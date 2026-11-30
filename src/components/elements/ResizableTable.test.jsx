@@ -49,4 +49,12 @@ describe("ResizableTable", () => {
       screen.getByRole("columnheader", { name: "Address" }).style.width,
     ).toBe("260px");
   });
+
+  it("still fills its card when the saved columns are narrower", () => {
+    localStorage.setItem("columnWidths:test-table:2", JSON.stringify([80, 60]));
+    const { container } = render(<Table />);
+    const table = container.querySelector("table");
+    expect(table.style.width).toBe("140px");
+    expect(table.style.minWidth).toBe("100%");
+  });
 });

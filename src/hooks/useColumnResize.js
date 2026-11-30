@@ -41,15 +41,17 @@ const headerCells = (table) => [
   ...table.querySelectorAll(":scope > thead > tr > th"),
 ];
 
-// Fixed layout makes each column exactly its set width; the table is as
-// wide as its columns, so widening one scrolls instead of squeezing others.
+// Fixed layout keeps the columns in their set proportions. The table still
+// fills its card when the columns add up to less (narrowing one never leaves
+// a gap on the right), and is as wide as its columns when they add up to
+// more, so widening one scrolls instead of squeezing the others.
 function applyWidths(table, widths) {
   headerCells(table).forEach((th, i) => {
     th.style.width = `${widths[i]}px`;
   });
   table.style.tableLayout = "fixed";
   table.style.width = `${widths.reduce((sum, w) => sum + w, 0)}px`;
-  table.style.minWidth = "0";
+  table.style.minWidth = "100%";
 }
 
 function resetWidths(table) {
