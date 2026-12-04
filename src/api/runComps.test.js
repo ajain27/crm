@@ -40,7 +40,11 @@ import {
 } from "../../api/_lib/comps/arv.js";
 import { highwayBetween } from "../../api/_lib/comps/highways.js";
 import { parseRedfinSoldCsv } from "../../api/_lib/comps/sales.js";
-import { runComps } from "../../api/_lib/comps/runComps.js";
+import {
+  runComps,
+  SCRAPE_CUTOFF_MS,
+  TIME_BUDGET_MS,
+} from "../../api/_lib/comps/runComps.js";
 
 const NOW = Date.parse("2026-10-08T12:00:00");
 const ENV = { SERPER_API_KEY: "serper", FIRECRAWL_API_KEY: "firecrawl" };
@@ -1367,5 +1371,57 @@ describe("findRedfinUrl", () => {
     expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual([
       { q: "11742 S Harvard Ave, Chicago, IL 60628 site:redfin.com", num: 10 },
     ]);
+  });
+});
+
+// Vercel stops run-comps at 60s; a run must answer inside its time budget
+// even when a listing page or Claude hangs.
+describe("runComps time budget", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    claudeCreate.mockReset();
+  });
+
+  const zillowHangs = (body) =>
+    body.url.includes("zillow")
+      ? new Promise(() => {})
+      : json(200, { success: true, data: { json: SUBJECT_PAGE } });
+
+  it("leaves out a listing page that never loads and still returns comps", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    mockFetch({ firecrawl: zillowHangs });
+    const run = runComps(ADDRESS, ENV, NOW);
+    await vi.advanceTimersByTimeAsync(SCRAPE_CUTOFF_MS + 1000);
+    const out = await run;
+    expect(out.sourceErrors.zillow).toMatch(/took too long/);
+    expect(out.property.beds).toBe(SUBJECT_PAGE.beds);
+    expect(out.topComps.length).toBeGreaterThan(0);
+  });
+
+  it("falls back to the ranked comps when Claude's review would run past the budget", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    mockFetch();
+    claudeCreate.mockReturnValue(new Promise(() => {}));
+    const run = runComps(ADDRESS, { ...ENV, ANTHROPIC_API_KEY: "k" }, NOW);
+    await vi.advanceTimersByTimeAsync(TIME_BUDGET_MS);
+    const out = await run;
+    expect(out.method).toBe("rules");
+    expect(out.aiError).toMatch(/took too long/);
+    expect(out.topComps.length).toBeGreaterThan(0);
+  });
+
+  it("skips Claude when the pages used up the time", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    mockFetch({ firecrawl: zillowHangs });
+    const run = runComps(ADDRESS, { ...ENV, ANTHROPIC_API_KEY: "k" }, NOW);
+    // Just before the scrape cutoff the clock jumps (as if the other steps
+    // were slow too), leaving no time for Claude.
+    await vi.advanceTimersByTimeAsync(SCRAPE_CUTOFF_MS - 100);
+    vi.setSystemTime(Date.now() + 15_000);
+    await vi.advanceTimersByTimeAsync(200);
+    const out = await run;
+    expect(claudeCreate).not.toHaveBeenCalled();
+    expect(out.method).toBe("rules");
+    expect(out.aiError).toMatch(/skipped so comps finish in time/);
   });
 });

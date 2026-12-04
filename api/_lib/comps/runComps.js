@@ -76,6 +76,36 @@ import {
 } from "./arv.js";
 import { historyFromSources } from "../propertyHistory.js";
 
+// Vercel stops run-comps at 60 seconds (vercel.json), and a run still going
+// then fails with a 504 — the user gets "the comps service isn't
+// reachable" and nothing else. So a run fits itself into this budget: a
+// slow listing page is left out, and Claude's review is skipped (the
+// ranking's top 5 are used) when there isn't time for it.
+export const TIME_BUDGET_MS = 52_000;
+// Listing pages still loading this far into the run are left out.
+export const SCRAPE_CUTOFF_MS = 32_000;
+// Claude's review only starts with at least this much time left.
+const MIN_REVIEW_MS = 15_000;
+const NOTES_MAX_MS = 6_000;
+
+// `promise`, or `onTimeout()` (its value, or its thrown error) once `ms`
+// have passed.
+export function within(promise, ms, onTimeout) {
+  let timer;
+  return Promise.race([
+    Promise.resolve(promise).finally(() => clearTimeout(timer)),
+    new Promise((resolve, reject) => {
+      timer = setTimeout(() => {
+        try {
+          resolve(onTimeout());
+        } catch (err) {
+          reject(err);
+        }
+      }, Math.max(0, ms));
+    }),
+  ]);
+}
+
 // The sales and major highways around a location, loaded together.
 async function loadArea(location, search = SEARCH) {
   const [sales, highways] = await Promise.all([
@@ -87,7 +117,7 @@ async function loadArea(location, search = SEARCH) {
 
 // Finds the subject's pages, reads its facts from each, locates it and
 // loads the sales around it.
-async function gatherSubject(address, env) {
+async function gatherSubject(address, env, started = Date.now()) {
   const missing = [
     env.SERPER_API_KEY ? null : "SERPER_API_KEY",
     missingScraperKey(env, "extract"),
@@ -115,7 +145,15 @@ async function gatherSubject(address, env) {
         return [site.key, { url: null, data: null, error: "No page found" }];
       }
       try {
-        const data = await extractSubject(url, env);
+        const data = await within(
+          extractSubject(url, env),
+          started + SCRAPE_CUTOFF_MS - Date.now(),
+          () => {
+            throw new Error(
+              "The page took too long to load; left out so comps finish in time",
+            );
+          },
+        );
         return [site.key, { url, data, error: null }];
       } catch (err) {
         return [site.key, { url, data: null, error: err.message }];
@@ -195,6 +233,8 @@ export async function runComps(
   adjust = null,
   known = null,
 ) {
+  const started = Date.now();
+  const timeLeft = () => started + TIME_BUDGET_MS - Date.now();
   let location;
   let sales;
   let highways;
@@ -218,7 +258,7 @@ export async function runComps(
     property = sanitizeSubject(adjust.subject);
   } else {
     ({ location, sales, highways, sources, listingUrls, property } =
-      await gatherSubject(address, env));
+      await gatherSubject(address, env, started));
   }
   const knownLot = saneValue("lotSqft", Number(known?.lotSqft) || null);
   if (knownLot !== null) property = { ...property, lotSqft: knownLot };
@@ -277,17 +317,22 @@ export async function runComps(
   let picked = ranked
     .slice(0, COMP_RULES.maxComps)
     .map((m) => ({ ...m, reason: ruleReason(m) }));
-  if (env.ANTHROPIC_API_KEY && candidates.length > 0) {
+  if (env.ANTHROPIC_API_KEY && candidates.length > 0 && timeLeft() < MIN_REVIEW_MS) {
+    aiError =
+      "Claude's review was skipped so comps finish in time (the listing pages were slow).";
+  } else if (env.ANTHROPIC_API_KEY && candidates.length > 0) {
     try {
-      const listingNotes = await fetchListingNotes(
-        candidates,
-        env.SERPER_API_KEY,
+      const listingNotes = await within(
+        fetchListingNotes(candidates, env.SERPER_API_KEY),
+        Math.min(NOTES_MAX_MS, timeLeft() - MIN_REVIEW_MS),
+        () => candidates.map(() => ""),
       );
-      const review = await claudeReview(
-        property,
-        candidates,
-        env.ANTHROPIC_API_KEY,
-        listingNotes,
+      const review = await within(
+        claudeReview(property, candidates, env.ANTHROPIC_API_KEY, listingNotes),
+        timeLeft() - 3000,
+        () => {
+          throw new Error("Claude's review took too long");
+        },
       );
       picked = review.selected
         .slice(0, COMP_RULES.maxComps)
@@ -373,7 +418,8 @@ export async function runComps(
     estimates,
     state,
   });
-  const photo = await photoData;
+  // The photo is optional: it doesn't hold up the comps.
+  const photo = await within(photoData, Math.max(timeLeft(), 1000), () => null);
 
   return {
     address,
