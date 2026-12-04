@@ -29,6 +29,23 @@ describe("CurrencyInput", () => {
     expect(input).toHaveValue("$100,000.5");
   });
 
+  it("passes data-* attributes through to handlers (rental tenant rent)", () => {
+    const onChange = vi.fn();
+    render(
+      <CurrencyInput
+        aria-label="Rent"
+        name="monthlyRent"
+        value=""
+        data-tenant-id="t1"
+        onChange={onChange}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Rent"), {
+      target: { value: "2000" },
+    });
+    expect(onChange.mock.calls[0][0].target.dataset.tenantId).toBe("t1");
+  });
+
   it("shows values saved before formatting as dollars", () => {
     render(<Controlled initial="100000" />);
     expect(screen.getByLabelText("Amount")).toHaveValue("$100,000");
@@ -40,7 +57,7 @@ describe("CurrencyInput", () => {
     fireEvent.change(screen.getByLabelText("Amount"), {
       target: { value: "2500" },
     });
-    expect(onChange.mock.calls[0][0].target).toEqual({
+    expect(onChange.mock.calls[0][0].target).toMatchObject({
       name: "amount",
       value: "$2,500",
     });

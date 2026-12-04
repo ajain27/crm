@@ -22,7 +22,7 @@ function positionAfterDigits(text, count) {
 // the caret where it was. Values saved before formatting ("100000") show
 // formatted too.
 //
-// `onChange` gets an event-like { target: { name, value } } with the
+// `onChange` gets an event-like { target: { name, value, dataset } } with the
 // formatted value, so form handlers that read e.target work unchanged;
 // `onValueChange(value)` is there for setters that take the value alone.
 const CurrencyInput = forwardRef(function CurrencyInput(
@@ -56,7 +56,12 @@ const CurrencyInput = forwardRef(function CurrencyInput(
       typed,
       e.target.selectionStart ?? typed.length,
     );
-    onChange?.({ target: { name, value: formatted }, currentTarget: e.target });
+    // dataset carries data-* attributes (e.g. data-tenant-id) that some
+    // form handlers read from e.target.
+    onChange?.({
+      target: { name, value: formatted, dataset: e.target.dataset },
+      currentTarget: e.target,
+    });
     onValueChange?.(formatted);
   }
 
