@@ -5,6 +5,7 @@ import { Field } from "../elements/elements";
 import { STATE_OPTIONS } from "../../constants/stateOptions";
 import { currency, displayPhone } from "../../utils/utils";
 import TenantFormSection from "./TenantFormSection";
+import RentChangeForm from "./RentChangeForm";
 import {
   PmFeeFields,
   InsurancePaidEveryField,
@@ -260,7 +261,8 @@ export default function RentalEditModal({
                 <span>Monthly Rent</span>
                 <span className="readonly-input">{currency(rent)}</span>
                 <span className="rm-field-hint">
-                  From {currentTenant.name || "the tenant"}&rsquo;s rent log
+                  This month, from {currentTenant.name || "the tenant"}&rsquo;s
+                  rent log
                 </span>
               </label>
             ) : (
@@ -283,6 +285,16 @@ export default function RentalEditModal({
               placeholder="$1,200"
               inputMode="numeric"
             />
+            {currentTenant && (
+              <div className="rm-field-wide">
+                <RentChangeForm
+                  key={currentTenant.id}
+                  tenant={currentTenant}
+                  onChange={onChange}
+                  fallbackRent={editForm.monthlyRent}
+                />
+              </div>
+            )}
             {/* The costs cashflow subtracts, editable here as well as in
                 their own sections below (same form values). */}
             <PmFeeFields form={editForm} onChange={onChange} />

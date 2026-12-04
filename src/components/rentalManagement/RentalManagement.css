@@ -647,21 +647,6 @@
     margin-top: 0.6rem;
   }
 
-  .rm-rent-change-form {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.85rem;
-    color: var(--muted);
-  }
-
-  .rm-rent-change-form input {
-    width: auto;
-    min-width: 0;
-    max-width: 10rem;
-  }
-
   .rm-rent-changes {
     display: flex;
     flex-wrap: wrap;
@@ -742,5 +727,61 @@
   .rm-field-hint {
     color: var(--muted);
     font-size: 0.75rem;
+  }
+
+  /* ── Change Rent form ────────────────────────────────── */
+  .rm-rent-change {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-bottom: 0.6rem;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  .rm-rent-change-title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--text);
+  }
+
+  .rm-rent-change-now {
+    color: var(--muted);
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .rm-rent-change-fields {
+    display: grid;
+    grid-template-columns: 1.2fr 1.2fr 0.8fr auto;
+    align-items: end;
+    gap: 0.75rem;
+  }
+
+  .rm-rent-change-fields .field {
+    margin: 0;
+  }
+
+  .rm-rent-change-btn {
+    height: 2.5rem;
+  }
+
+  .rm-rent-change-saved {
+    margin: 0;
+    color: var(--green, var(--blue));
+    font-size: 0.8rem;
+  }
+
+  @media (max-width: 600px) {
+    .rm-rent-change-fields {
+      grid-template-columns: 1fr;
+    }
   }
 }

@@ -1,21 +1,14 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight, X } from "lucide-react";
-import CurrencyInput from "../elements/CurrencyInput";
-import { currency, parseCurrency } from "../../utils/utils";
-import {
-  formatMonth,
-  monthKey,
-  sortedRentChanges,
-  tenantRentLog,
-} from "./rentalUtils";
+import { currency } from "../../utils/utils";
+import { formatMonth, sortedRentChanges, tenantRentLog } from "./rentalUtils";
+import RentChangeForm from "./RentChangeForm";
 
 // A tenant's rent, month by month up to today, and the rent changes behind
-// it. "Change rent from <month> to <amount>" adds a change; every
-// calculation uses the rent in effect for each month.
+// it, with the Change Rent form above. Every calculation uses the rent in
+// effect for each month.
 export default function RentLog({ tenant, onChange }) {
   const [open, setOpen] = useState(false);
-  const [from, setFrom] = useState(monthKey());
-  const [rent, setRent] = useState("");
 
   const changes = sortedRentChanges(tenant);
   const log = tenantRentLog(tenant);
@@ -31,19 +24,13 @@ export default function RentLog({ tenant, onChange }) {
     });
   }
 
-  function addChange() {
-    if (!from || !parseCurrency(rent)) return;
-    // One change per month: a second one for the same month replaces it.
-    emit([...changes.filter((c) => c.from !== from), { from, rent }]);
-    setRent("");
-  }
-
   function removeChange(month) {
     emit(changes.filter((c) => c.from !== month));
   }
 
   return (
     <div className="rm-rent-log">
+      <RentChangeForm tenant={tenant} onChange={onChange} />
       <button
         type="button"
         className="rm-rent-log-toggle"
@@ -60,33 +47,6 @@ export default function RentLog({ tenant, onChange }) {
 
       {open && (
         <div className="rm-rent-log-body">
-          {onChange && (
-            <div className="rm-rent-change-form">
-              <span>Change rent from</span>
-              <input
-                type="month"
-                aria-label="Month the new rent starts"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-              />
-              <span>to</span>
-              <CurrencyInput
-                aria-label="New monthly rent"
-                value={rent}
-                onValueChange={setRent}
-                placeholder="$1,700"
-              />
-              <button
-                type="button"
-                className="rm-add-tenant-btn"
-                onClick={addChange}
-                disabled={!from || !parseCurrency(rent)}
-              >
-                Save Change
-              </button>
-            </div>
-          )}
-
           <div className="rm-rent-changes">
             <span className="rm-rent-change-chip">
               Starting rent: {tenant.monthlyRent || "—"}
