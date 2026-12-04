@@ -16,6 +16,7 @@ import {
   calculateTenantTotalRent,
   getCurrentTenant,
   normalizeRentalForm,
+  monthlyCashflow,
 } from "./rentalUtils";
 import RentalStatsGrid from "./RentalStatsGrid";
 import RentalAddForm from "./RentalAddForm";
@@ -43,7 +44,11 @@ function createEmptyForm() {
     pmAgentName: "",
     pmContactPhone: "",
     pmContactEmail: "",
+    hasPmFee: "No",
+    pmFeeType: "flat",
+    pmFeeAmount: "",
     hasApplianceInsurance: "No",
+    applianceInsurancePaidEvery: "month",
     applianceInsuranceCompany: "",
     applianceInsuranceTermYears: "",
     applianceInsurancePricePaid: "",
@@ -67,6 +72,19 @@ function applyFieldChange(prev, name, value, tenantId) {
       return { ...t, [name]: value };
     });
     return { ...prev, tenants: updatedTenants };
+  }
+  // Switching between $ and % starts the fee amount over.
+  if (name === "pmFeeType") {
+    return { ...prev, pmFeeType: value, pmFeeAmount: "" };
+  }
+  if (name === "pmFeeAmount") {
+    return {
+      ...prev,
+      pmFeeAmount:
+        prev.pmFeeType === "percent"
+          ? String(value).replace(/[^0-9.]/g, "")
+          : fmtCurrencyInput(value),
+    };
   }
   // Handle form-level fields
   if (
@@ -218,7 +236,12 @@ export default function RentalManagement({
       pmAgentName: rental.pmAgentName || "",
       pmContactPhone: rental.pmContactPhone || "",
       pmContactEmail: rental.pmContactEmail || "",
+      hasPmFee: rental.hasPmFee || "No",
+      pmFeeType: rental.pmFeeType || "flat",
+      pmFeeAmount: rental.pmFeeAmount || "",
       hasApplianceInsurance: rental.hasApplianceInsurance || "No",
+      applianceInsurancePaidEvery:
+        rental.applianceInsurancePaidEvery || "month",
       applianceInsuranceCompany: rental.applianceInsuranceCompany || "",
       applianceInsuranceTermYears: rental.applianceInsuranceTermYears || "",
       applianceInsurancePricePaid: rental.applianceInsurancePricePaid || "",
@@ -357,7 +380,14 @@ export default function RentalManagement({
     (sum, r) => sum + parseCurrency(r.monthlyMortgage),
     0,
   );
-  const netCashflow = totalRent - totalMortgage;
+  // Rent − mortgage − management fee − appliance insurance.
+  const netCashflow = filtered.reduce((sum, r) => {
+    const currentTenant = getCurrentTenant(r.tenants);
+    const rent = parseCurrency(
+      currentTenant?.monthlyRent || r.monthlyRent || "0",
+    );
+    return sum + monthlyCashflow(r, rent);
+  }, 0);
   const section8Count = filtered.filter((r) => {
     const currentTenant = getCurrentTenant(r.tenants);
     return currentTenant && currentTenant.type === "Section 8";
@@ -404,18 +434,15 @@ export default function RentalManagement({
     const monthlyRent = parseCurrency(
       totalRentAllProperties > 0 ? r.monthlyRent : "0",
     );
-    const monthlyMortgage = parseCurrency(r.monthlyMortgage || "0");
-    const monthlyNet = monthlyRent - monthlyMortgage;
+    const monthlyNet = monthlyCashflow(r, monthlyRent);
 
     return sum + monthlyNet * Math.max(1, months);
   }, 0);
 
   const statsSubtitle = hasActiveFilters ? "Current filters" : "All properties";
 
-  const editingCashflow = editingRental
-    ? parseCurrency(editingRental.monthlyRent) -
-      parseCurrency(editingRental.monthlyMortgage)
-    : 0;
+  // From the form, so it updates as the fields change.
+  const editingCashflow = editForm ? monthlyCashflow(editForm) : 0;
   const editingAccumulatedRent = editingRental
     ? (editingRental.tenants || []).reduce(
         (sum, tenant) =>
@@ -542,9 +569,7 @@ export default function RentalManagement({
             </thead>
             <tbody>
               {rentalPages.pageItems.map((rental) => {
-                const cashflow =
-                  parseCurrency(rental.monthlyRent) -
-                  parseCurrency(rental.monthlyMortgage);
+                const cashflow = monthlyCashflow(rental);
                 const currentTenant = getCurrentTenant(rental.tenants);
                 const hasMultipleTenants = (rental.tenants || []).length > 1;
                 const propertyAccumulatedRent = (rental.tenants || []).reduce(

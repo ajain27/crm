@@ -5,18 +5,21 @@ import {
   getCurrentTenant,
   normalizeRentalForm,
   createEmptyTenant,
+  monthlyPmFee,
+  monthlyApplianceInsurance,
+  monthlyCashflow,
 } from "./rentalUtils";
 
 describe("rentalUtils", () => {
   describe("calculateLeaseDurationMonths", () => {
     it("calculates correct months between two dates", () => {
       const months = calculateLeaseDurationMonths("2023-01-01", "2023-12-31");
-      expect(months).toBe(13); // Including both start and end month
+      expect(months).toBe(12); // Jan through Dec
     });
 
     it("calculates 1 month for same month dates", () => {
       const months = calculateLeaseDurationMonths("2023-01-01", "2023-01-31");
-      expect(months).toBe(2); // Same month still counts as 1, but calculation adds 1
+      expect(months).toBe(1); // Same month counts as 1
     });
 
     it("calculates months across years", () => {
@@ -46,7 +49,7 @@ describe("rentalUtils", () => {
 
     it("calculates months for 2 year lease", () => {
       const months = calculateLeaseDurationMonths("2023-01-01", "2024-12-31");
-      expect(months).toBe(25); // Including both start and end month
+      expect(months).toBe(24); // Jan 2023 through Dec 2024
     });
   });
 
@@ -60,7 +63,7 @@ describe("rentalUtils", () => {
         isCurrent: false,
       };
       const rent = calculateTenantTotalRent(tenant, "0");
-      expect(rent).toBe(19500); // 1500 * 13
+      expect(rent).toBe(18000); // 1500 * 12
     });
 
     it("uses property-level rent as fallback", () => {
@@ -72,7 +75,7 @@ describe("rentalUtils", () => {
         isCurrent: false,
       };
       const rent = calculateTenantTotalRent(tenant, "$2,000");
-      expect(rent).toBe(26000); // 2000 * 13
+      expect(rent).toBe(24000); // 2000 * 12
     });
 
     it("uses today's date for current tenant without end date", () => {
@@ -99,7 +102,7 @@ describe("rentalUtils", () => {
         isCurrent: false,
       };
       const rent = calculateTenantTotalRent(tenant, "0");
-      expect(rent).toBe(32500); // 2500 * 13
+      expect(rent).toBe(30000); // 2500 * 12
     });
 
     it("returns at least 1 month of rent", () => {
@@ -327,6 +330,95 @@ describe("rentalUtils", () => {
       const tenant2 = createEmptyTenant();
 
       expect(tenant1.id).not.toBe(tenant2.id);
+    });
+  });
+
+  describe("accumulated rent stops at today", () => {
+    const today = new Date(2026, 11, 4); // Dec 4, 2026
+    const tenant = {
+      monthlyRent: "$1,650",
+      leaseStartDate: "2026-10-01",
+      leaseEndDate: "2027-10-01",
+      isCurrent: true,
+    };
+
+    it("counts Oct–Dec, not the rest of the lease", () => {
+      expect(calculateTenantTotalRent(tenant, "0", today)).toBe(1650 * 3);
+    });
+
+    it("counts nothing for a lease that hasn't started", () => {
+      expect(
+        calculateTenantTotalRent(
+          { ...tenant, leaseStartDate: "2027-01-01" },
+          "0",
+          today,
+        ),
+      ).toBe(0);
+    });
+  });
+
+  describe("monthly costs and cashflow", () => {
+    const base = { monthlyRent: "$1,650", monthlyMortgage: "$799" };
+
+    it("is rent − mortgage with no fees", () => {
+      expect(monthlyCashflow(base)).toBe(851);
+    });
+
+    it("subtracts a flat management fee", () => {
+      const r = {
+        ...base,
+        hasPmFee: "Yes",
+        pmFeeType: "flat",
+        pmFeeAmount: "$150",
+      };
+      expect(monthlyPmFee(r, 1650)).toBe(150);
+      expect(monthlyCashflow(r)).toBe(701);
+    });
+
+    it("subtracts a percent-of-rent management fee", () => {
+      const r = {
+        ...base,
+        hasPmFee: "Yes",
+        pmFeeType: "percent",
+        pmFeeAmount: "10",
+      };
+      expect(monthlyCashflow(r)).toBeCloseTo(686);
+    });
+
+    it("ignores the fee when the answer is No", () => {
+      expect(monthlyPmFee({ hasPmFee: "No", pmFeeAmount: "$150" }, 1650)).toBe(
+        0,
+      );
+    });
+
+    it("spreads appliance insurance by how often it's paid", () => {
+      const ins = {
+        hasApplianceInsurance: "Yes",
+        applianceInsurancePricePaid: "$600",
+        applianceInsuranceTermYears: "2",
+      };
+      expect(monthlyApplianceInsurance(ins)).toBe(600); // monthly (default)
+      expect(
+        monthlyApplianceInsurance({
+          ...ins,
+          applianceInsurancePaidEvery: "term",
+        }),
+      ).toBe(25);
+      expect(
+        monthlyApplianceInsurance({
+          ...ins,
+          applianceInsurancePaidEvery: "year",
+        }),
+      ).toBe(50);
+      expect(
+        monthlyApplianceInsurance({
+          ...ins,
+          applianceInsurancePaidEvery: "month",
+        }),
+      ).toBe(600);
+      expect(
+        monthlyApplianceInsurance({ ...ins, hasApplianceInsurance: "No" }),
+      ).toBe(0);
     });
   });
 });

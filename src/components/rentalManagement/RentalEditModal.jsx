@@ -3,8 +3,15 @@ import { Check, Pencil, Trash2 } from "lucide-react";
 import Modal from "../modal/Modal";
 import { Field } from "../elements/elements";
 import { STATE_OPTIONS } from "../../constants/stateOptions";
-import { currency, displayPhone } from "../../utils/utils";
+import { currency, displayPhone, parseCurrency } from "../../utils/utils";
 import TenantFormSection from "./TenantFormSection";
+import {
+  PmFeeFields,
+  InsurancePaidEveryField,
+  pmFeeLabel,
+  insurancePaidEveryLabel,
+} from "./RentalCostFields";
+import { monthlyPmFee, monthlyApplianceInsurance } from "./rentalUtils";
 import ModalActions, { ActionButton } from "../elements/ModalActions";
 
 function formatAddress(form) {
@@ -97,6 +104,10 @@ export default function RentalEditModal({
     setIsEditingPM(false);
     setIsEditingInsurance(false);
   }, [isOpen]);
+
+  const rent = parseCurrency(editForm?.monthlyRent);
+  const pmFeeMonthly = editForm ? monthlyPmFee(editForm, rent) : 0;
+  const insuranceMonthly = editForm ? monthlyApplianceInsurance(editForm) : 0;
 
   return (
     <Modal
@@ -219,6 +230,14 @@ export default function RentalEditModal({
                   label="Monthly Mortgage"
                   value={editForm.monthlyMortgage}
                 />
+                <ReadOnlyField
+                  label="Management Fee"
+                  value={currency(pmFeeMonthly)}
+                />
+                <ReadOnlyField
+                  label="Appliance Insurance"
+                  value={currency(insuranceMonthly)}
+                />
                 <ReadOnlyField label="Cashflow" value={currency(cashflow)} />
                 <ReadOnlyField
                   label="Accumulated Rent"
@@ -245,6 +264,16 @@ export default function RentalEditModal({
               placeholder="$1,200"
               inputMode="numeric"
             />
+            <label className="field">
+              <span>Management Fee</span>
+              <span className="readonly-input">{currency(pmFeeMonthly)}</span>
+            </label>
+            <label className="field">
+              <span>Appliance Insurance</span>
+              <span className="readonly-input">
+                {currency(insuranceMonthly)}
+              </span>
+            </label>
             <label className="field">
               <span>Cashflow</span>
               <span className="readonly-input">{currency(cashflow)}</span>
@@ -275,6 +304,10 @@ export default function RentalEditModal({
                 <ReadOnlyField
                   label="Contact Email"
                   value={editForm.pmContactEmail}
+                />
+                <ReadOnlyField
+                  label="Management Fee"
+                  value={pmFeeLabel(editForm)}
                 />
               </>
             }
@@ -308,6 +341,7 @@ export default function RentalEditModal({
               onChange={onChange}
               placeholder="manager@acmepm.com"
             />
+            <PmFeeFields form={editForm} onChange={onChange} />
           </EditableSection>
 
           <EditableSection
@@ -332,7 +366,11 @@ export default function RentalEditModal({
                     />
                     <ReadOnlyField
                       label="Price Paid"
-                      value={editForm.applianceInsurancePricePaid}
+                      value={
+                        editForm.applianceInsurancePricePaid
+                          ? `${editForm.applianceInsurancePricePaid} (${insurancePaidEveryLabel(editForm).toLowerCase()})`
+                          : ""
+                      }
                     />
                   </>
                 )}
@@ -376,6 +414,7 @@ export default function RentalEditModal({
                   placeholder="$500"
                   inputMode="numeric"
                 />
+                <InsurancePaidEveryField form={editForm} onChange={onChange} />
               </>
             )}
           </EditableSection>

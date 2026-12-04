@@ -46,7 +46,7 @@ export default function RentalStatsGrid({
       <SimpleStat
         icon={<TrendingUp size={20} />}
         label="Net Cashflow"
-        subtitle="Rent − mortgage"
+        subtitle="Rent − mortgage − fees"
         numericValue={netCashflow}
         format={currency}
         colorTheme={netCashflow < 0 ? "red" : "green"}
@@ -77,7 +77,7 @@ export default function RentalStatsGrid({
       <SimpleStat
         icon={<TrendingUp size={20} />}
         label="Net Rent (Accumulated)"
-        subtitle="Total collected minus mortgages paid"
+        subtitle="Total collected minus mortgages and fees"
         numericValue={netCashflowAllProperties}
         format={currency}
         colorTheme={netCashflowAllProperties < 0 ? "red" : "green"}

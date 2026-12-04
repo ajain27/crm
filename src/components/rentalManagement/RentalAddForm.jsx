@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { Field } from "../elements/elements";
 import { STATE_OPTIONS } from "../../constants/stateOptions";
 import { TENANT_TYPES } from "./rentalUtils";
+import { PmFeeFields, InsurancePaidEveryField } from "./RentalCostFields";
 import { useAddressAutocomplete } from "../../hooks/useAddressAutocomplete";
 
 export default function RentalAddForm({
@@ -175,6 +176,7 @@ export default function RentalAddForm({
           onChange={onChange}
           placeholder="manager@acmepm.com"
         />
+        <PmFeeFields form={form} onChange={onChange} />
         <label className="field">
           <span>Appliance Insurance</span>
           <select
@@ -212,6 +214,7 @@ export default function RentalAddForm({
               placeholder="$500"
               inputMode="numeric"
             />
+            <InsurancePaidEveryField form={form} onChange={onChange} />
           </>
         )}
 
