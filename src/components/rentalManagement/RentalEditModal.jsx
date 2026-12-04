@@ -3,7 +3,7 @@ import { Check, Pencil, Trash2 } from "lucide-react";
 import Modal from "../modal/Modal";
 import { Field } from "../elements/elements";
 import { STATE_OPTIONS } from "../../constants/stateOptions";
-import { currency, displayPhone, parseCurrency } from "../../utils/utils";
+import { currency, displayPhone } from "../../utils/utils";
 import TenantFormSection from "./TenantFormSection";
 import {
   PmFeeFields,
@@ -11,7 +11,12 @@ import {
   pmFeeLabel,
   insurancePaidEveryLabel,
 } from "./RentalCostFields";
-import { monthlyPmFee, monthlyApplianceInsurance } from "./rentalUtils";
+import {
+  monthlyPmFee,
+  monthlyApplianceInsurance,
+  getCurrentTenant,
+  propertyCurrentRent,
+} from "./rentalUtils";
 import ModalActions, { ActionButton } from "../elements/ModalActions";
 
 function formatAddress(form) {
@@ -105,7 +110,14 @@ export default function RentalEditModal({
     setIsEditingInsurance(false);
   }, [isOpen]);
 
-  const rent = parseCurrency(editForm?.monthlyRent);
+  // This month's rent: from the current tenant's rent log when they have a
+  // rent, else the property's own Monthly Rent.
+  const rent = editForm ? propertyCurrentRent(editForm) : 0;
+  const currentTenant = getCurrentTenant(editForm?.tenants);
+  const rentFromTenant = Boolean(
+    currentTenant &&
+    (currentTenant.monthlyRent || (currentTenant.rentChanges || []).length),
+  );
   const pmFeeMonthly = editForm ? monthlyPmFee(editForm, rent) : 0;
   const insuranceMonthly = editForm ? monthlyApplianceInsurance(editForm) : 0;
 
@@ -222,10 +234,7 @@ export default function RentalEditModal({
             onToggleEdit={() => setIsEditingFinancials((v) => !v)}
             summary={
               <>
-                <ReadOnlyField
-                  label="Monthly Rent"
-                  value={editForm.monthlyRent}
-                />
+                <ReadOnlyField label="Monthly Rent" value={currency(rent)} />
                 <ReadOnlyField
                   label="Monthly Mortgage"
                   value={editForm.monthlyMortgage}
@@ -246,15 +255,25 @@ export default function RentalEditModal({
               </>
             }
           >
-            <Field
-              currency
-              label="Monthly Rent"
-              name="monthlyRent"
-              value={editForm.monthlyRent}
-              onChange={onChange}
-              placeholder="$2,000"
-              inputMode="numeric"
-            />
+            {rentFromTenant ? (
+              <label className="field">
+                <span>Monthly Rent</span>
+                <span className="readonly-input">{currency(rent)}</span>
+                <span className="rm-field-hint">
+                  From {currentTenant.name || "the tenant"}&rsquo;s rent log
+                </span>
+              </label>
+            ) : (
+              <Field
+                currency
+                label="Monthly Rent"
+                name="monthlyRent"
+                value={editForm.monthlyRent}
+                onChange={onChange}
+                placeholder="$2,000"
+                inputMode="numeric"
+              />
+            )}
             <Field
               currency
               label="Monthly Mortgage"
@@ -264,16 +283,34 @@ export default function RentalEditModal({
               placeholder="$1,200"
               inputMode="numeric"
             />
-            <label className="field">
-              <span>Management Fee</span>
-              <span className="readonly-input">{currency(pmFeeMonthly)}</span>
-            </label>
+            {/* The costs cashflow subtracts, editable here as well as in
+                their own sections below (same form values). */}
+            <PmFeeFields form={editForm} onChange={onChange} />
             <label className="field">
               <span>Appliance Insurance</span>
-              <span className="readonly-input">
-                {currency(insuranceMonthly)}
-              </span>
+              <select
+                name="hasApplianceInsurance"
+                value={editForm.hasApplianceInsurance}
+                onChange={onChange}
+              >
+                <option value="No">No</option>
+                <option value="Yes">Yes</option>
+              </select>
             </label>
+            {editForm.hasApplianceInsurance === "Yes" && (
+              <>
+                <Field
+                  currency
+                  label="Insurance Price"
+                  name="applianceInsurancePricePaid"
+                  value={editForm.applianceInsurancePricePaid}
+                  onChange={onChange}
+                  placeholder="$30"
+                  inputMode="numeric"
+                />
+                <InsurancePaidEveryField form={editForm} onChange={onChange} />
+              </>
+            )}
             <label className="field">
               <span>Cashflow</span>
               <span className="readonly-input">{currency(cashflow)}</span>

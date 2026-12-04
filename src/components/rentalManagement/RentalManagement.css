@@ -609,4 +609,138 @@
   .rm-field-wide {
     grid-column: 1 / -1;
   }
+
+  /* ── Rent log (per tenant, month by month) ───────────── */
+  .rm-rent-log {
+    margin-top: 0.85rem;
+    border-top: 1px solid var(--border);
+    padding-top: 0.6rem;
+  }
+
+  .rm-rent-log-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.2rem 0;
+    background: none;
+    border: none;
+    color: var(--text);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+  }
+
+  .rm-rent-log-count {
+    margin-left: 0.35rem;
+    color: var(--muted);
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  .rm-rent-log-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-top: 0.6rem;
+  }
+
+  .rm-rent-change-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+
+  .rm-rent-change-form input {
+    width: auto;
+    min-width: 0;
+    max-width: 10rem;
+  }
+
+  .rm-rent-changes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .rm-rent-change-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.15rem 0.55rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 0.78rem;
+    color: var(--text);
+  }
+
+  .rm-rent-change-chip button {
+    display: inline-flex;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--red);
+    cursor: pointer;
+  }
+
+  .rm-rent-log-table {
+    width: 100%;
+    max-height: 16rem;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+
+  .rm-rent-log-table th,
+  .rm-rent-log-table td {
+    padding: 0.35rem 0.5rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .rm-rent-log-table th:last-child,
+  .rm-rent-log-table td:last-child {
+    text-align: right;
+  }
+
+  .rm-rent-log-table th {
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  .rm-rent-log-table tfoot td {
+    font-weight: 700;
+    border-bottom: none;
+  }
+
+  .rm-rent-log-changed td {
+    background: color-mix(in srgb, var(--blue) 8%, transparent 92%);
+  }
+
+  .rm-rent-log-tag {
+    margin-left: 0.5rem;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--blue) 18%, transparent 82%);
+    color: var(--blue);
+    font-size: 0.68rem;
+    font-weight: 700;
+  }
+
+  .rm-rent-log-empty {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  .rm-field-hint {
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
 }

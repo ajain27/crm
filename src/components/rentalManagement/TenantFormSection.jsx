@@ -1,8 +1,14 @@
 import { useState } from "react";
 import { Trash2, Plus, Pencil, Check, X } from "lucide-react";
 import { Field } from "../elements/elements";
-import { TENANT_TYPES } from "./rentalUtils";
-import { displayPhone, formatPhone, fmtCurrencyInput } from "../../utils/utils";
+import { TENANT_TYPES, currentTenantRent } from "./rentalUtils";
+import RentLog from "./RentLog";
+import {
+  currency,
+  displayPhone,
+  formatPhone,
+  fmtCurrencyInput,
+} from "../../utils/utils";
 
 function formatDate(dateStr) {
   if (!dateStr) return "—";
@@ -26,7 +32,8 @@ function emptyDraft() {
   };
 }
 
-function TenantRecord({ tenant, current, onEdit, onRemove }) {
+function TenantRecord({ tenant, current, onEdit, onRemove, onChange }) {
+  const hasRent = tenant.monthlyRent || (tenant.rentChanges || []).length > 0;
   return (
     <div
       className={`rm-tenant-record${current ? " rm-tenant-record--current" : ""}`}
@@ -73,8 +80,12 @@ function TenantRecord({ tenant, current, onEdit, onRemove }) {
           <span className="rm-detail-value">{tenant.type || "Regular"}</span>
         </div>
         <div className="rm-record-detail">
-          <span className="rm-detail-label">Monthly Rent:</span>
-          <span className="rm-detail-value">{tenant.monthlyRent || "—"}</span>
+          <span className="rm-detail-label">
+            {current ? "Rent This Month:" : "Last Rent:"}
+          </span>
+          <span className="rm-detail-value">
+            {hasRent ? currency(currentTenantRent(tenant)) : "—"}
+          </span>
         </div>
         <div className="rm-record-detail">
           <span className="rm-detail-label">Lease:</span>
@@ -84,6 +95,7 @@ function TenantRecord({ tenant, current, onEdit, onRemove }) {
           </span>
         </div>
       </div>
+      <RentLog tenant={tenant} onChange={onChange} />
     </div>
   );
 }
@@ -146,6 +158,7 @@ export default function TenantFormSection({
           current
           onEdit={draft ? undefined : () => setIsEditingCurrent(true)}
           onRemove={() => onRemoveTenant(currentTenant.id)}
+          onChange={isEditMode ? onChange : undefined}
         />
       )}
 
@@ -217,7 +230,7 @@ export default function TenantFormSection({
           </label>
           <Field
             currency
-            label="Monthly Rent"
+            label="Starting Rent"
             name="monthlyRent"
             value={currentTenant.monthlyRent}
             onChange={onChange}
@@ -337,6 +350,7 @@ export default function TenantFormSection({
               key={tenant.id}
               tenant={tenant}
               onRemove={() => onRemoveTenant(tenant.id)}
+              onChange={isEditMode ? onChange : undefined}
             />
           ))}
         </div>

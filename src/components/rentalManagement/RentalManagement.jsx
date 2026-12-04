@@ -17,6 +17,10 @@ import {
   getCurrentTenant,
   normalizeRentalForm,
   monthlyCashflow,
+  monthKey,
+  monthsBetween,
+  propertyRentForMonth,
+  propertyCurrentRent,
 } from "./rentalUtils";
 import RentalStatsGrid from "./RentalStatsGrid";
 import RentalAddForm from "./RentalAddForm";
@@ -366,28 +370,18 @@ export default function RentalManagement({
     setSearch("");
   }
 
-  // Calculate stats using current tenant for each property
-  const totalRent = filtered.reduce((sum, r) => {
-    const currentTenant = getCurrentTenant(r.tenants);
-    // Use tenant's rent if available, otherwise fall back to property-level rent
-    const tenantRent = parseCurrency(
-      currentTenant?.monthlyRent || r.monthlyRent || "0",
-    );
-    return sum + tenantRent;
-  }, 0);
+  // This month's rent for each property (rent changes included).
+  const totalRent = filtered.reduce(
+    (sum, r) => sum + propertyCurrentRent(r),
+    0,
+  );
 
   const totalMortgage = filtered.reduce(
     (sum, r) => sum + parseCurrency(r.monthlyMortgage),
     0,
   );
   // Rent − mortgage − management fee − appliance insurance.
-  const netCashflow = filtered.reduce((sum, r) => {
-    const currentTenant = getCurrentTenant(r.tenants);
-    const rent = parseCurrency(
-      currentTenant?.monthlyRent || r.monthlyRent || "0",
-    );
-    return sum + monthlyCashflow(r, rent);
-  }, 0);
+  const netCashflow = filtered.reduce((sum, r) => sum + monthlyCashflow(r), 0);
   const section8Count = filtered.filter((r) => {
     const currentTenant = getCurrentTenant(r.tenants);
     return currentTenant && currentTenant.type === "Section 8";
@@ -408,35 +402,23 @@ export default function RentalManagement({
   }, 0);
 
   // Total rent across all rentals (unfiltered, current tenants only)
-  const totalRentAllProperties = rentals.reduce((sum, r) => {
-    const currentTenant = getCurrentTenant(r.tenants);
-    // Use tenant's rent if available, otherwise fall back to property-level rent
-    const tenantRent = parseCurrency(
-      currentTenant?.monthlyRent || r.monthlyRent || "0",
-    );
-    return sum + tenantRent;
-  }, 0);
+  const totalRentAllProperties = rentals.reduce(
+    (sum, r) => sum + propertyCurrentRent(r),
+    0,
+  );
 
-  // Net rent across all properties: (monthly rent - monthly mortgage) × months since purchase
+  // Net rent across all properties: each month since purchase, that month's
+  // rent (rent changes included) − mortgage − fees.
   const netCashflowAllProperties = rentals.reduce((sum, r) => {
-    const purchaseDate = r.purchaseDate;
-    if (!purchaseDate) return sum;
-
-    const startDate = new Date(purchaseDate + "T00:00:00");
-    const endDate = new Date();
-
-    // Calculate months from purchase date to today
-    const months =
-      (endDate.getFullYear() - startDate.getFullYear()) * 12 +
-      (endDate.getMonth() - startDate.getMonth()) +
-      1;
-
-    const monthlyRent = parseCurrency(
-      totalRentAllProperties > 0 ? r.monthlyRent : "0",
+    if (!r.purchaseDate) return sum;
+    const months = monthsBetween(monthKey(r.purchaseDate), monthKey());
+    return (
+      sum +
+      months.reduce(
+        (s, ym) => s + monthlyCashflow(r, propertyRentForMonth(r, ym)),
+        0,
+      )
     );
-    const monthlyNet = monthlyCashflow(r, monthlyRent);
-
-    return sum + monthlyNet * Math.max(1, months);
   }, 0);
 
   const statsSubtitle = hasActiveFilters ? "Current filters" : "All properties";
@@ -616,7 +598,7 @@ export default function RentalManagement({
                       </span>
                     </td>
                     <td data-label="Rent">
-                      {currency(parseCurrency(rental.monthlyRent))}
+                      {currency(propertyCurrentRent(rental))}
                     </td>
                     <td data-label="Mortgage">
                       {currency(parseCurrency(rental.monthlyMortgage))}

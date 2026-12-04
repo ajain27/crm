@@ -8,6 +8,10 @@ import {
   monthlyPmFee,
   monthlyApplianceInsurance,
   monthlyCashflow,
+  rentForMonth,
+  tenantRentLog,
+  propertyCurrentRent,
+  propertyRentForMonth,
 } from "./rentalUtils";
 
 describe("rentalUtils", () => {
@@ -419,6 +423,77 @@ describe("rentalUtils", () => {
       expect(
         monthlyApplianceInsurance({ ...ins, hasApplianceInsurance: "No" }),
       ).toBe(0);
+    });
+  });
+
+  describe("rent changes", () => {
+    const today = new Date(2026, 11, 4); // Dec 4, 2026
+    const tenant = {
+      id: "t1",
+      name: "Amarie",
+      monthlyRent: "$1,650",
+      leaseStartDate: "2026-10-01",
+      leaseEndDate: "2027-10-01",
+      isCurrent: true,
+      rentChanges: [{ from: "2026-11", rent: "$1,700" }],
+    };
+
+    it("uses the starting rent before a change and the new rent after", () => {
+      expect(rentForMonth(tenant, "2026-10")).toBe(1650);
+      expect(rentForMonth(tenant, "2026-11")).toBe(1700);
+      expect(rentForMonth(tenant, "2027-05")).toBe(1700);
+    });
+
+    it("applies the latest of several changes, in any order", () => {
+      const t = {
+        ...tenant,
+        rentChanges: [
+          { from: "2027-03", rent: "$1,800" },
+          { from: "2026-11", rent: "$1,700" },
+        ],
+      };
+      expect(rentForMonth(t, "2027-02")).toBe(1700);
+      expect(rentForMonth(t, "2027-03")).toBe(1800);
+    });
+
+    it("logs each month up to today with the rent for that month", () => {
+      expect(tenantRentLog(tenant, "0", today)).toEqual([
+        { month: "2026-10", rent: 1650, changed: false },
+        { month: "2026-11", rent: 1700, changed: true },
+        { month: "2026-12", rent: 1700, changed: false },
+      ]);
+    });
+
+    it("adds up accumulated rent month by month", () => {
+      expect(calculateTenantTotalRent(tenant, "0", today)).toBe(
+        1650 + 1700 + 1700,
+      );
+    });
+
+    it("uses the new rent for the property's rent and cashflow", () => {
+      const rental = {
+        monthlyRent: "$1,650",
+        monthlyMortgage: "$799",
+        tenants: [tenant],
+      };
+      expect(propertyCurrentRent(rental, today)).toBe(1700);
+      expect(propertyRentForMonth(rental, "2026-10")).toBe(1650);
+      expect(monthlyCashflow(rental, propertyCurrentRent(rental, today))).toBe(
+        901,
+      );
+    });
+
+    it("saves the property's Monthly Rent as this month's rent", () => {
+      const form = {
+        address: "429 Fieldbrook Dr",
+        city: "Montgomery",
+        state: "AL",
+        monthlyRent: "$1,650",
+        tenants: [
+          { ...tenant, rentChanges: [{ from: "2020-01", rent: "$1,700" }] },
+        ],
+      };
+      expect(normalizeRentalForm(form, false).monthlyRent).toBe("$1,700");
     });
   });
 });
