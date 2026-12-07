@@ -41,6 +41,29 @@ describe("Buyers component", () => {
     expect(await screen.findByText("Jane Doe")).toBeInTheDocument();
   });
 
+  it("calls and texts a buyer from the table without opening the buyer", async () => {
+    fetchBuyers.mockResolvedValue([
+      {
+        id: "b1",
+        fullName: "Van Wayne",
+        email: "van@example.com",
+        state: "OH",
+        phone: "216-534-9146",
+      },
+    ]);
+
+    render(<Buyers theme="light" setTheme={vi.fn()} />);
+    await screen.findByText("Van Wayne");
+
+    const call = screen.getByRole("link", { name: "216-534-9146" });
+    expect(call).toHaveAttribute("href", "tel:216-534-9146");
+    const text = screen.getByRole("link", { name: "Text 216-534-9146" });
+    expect(text).toHaveAttribute("href", "sms:+12165349146");
+
+    fireEvent.click(text);
+    expect(document.querySelector(".modal-overlay")).toBeNull();
+  });
+
   it("prevents adding a buyer with duplicate email", async () => {
     fetchBuyers.mockResolvedValue([
       {

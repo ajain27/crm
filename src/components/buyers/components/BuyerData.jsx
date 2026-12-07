@@ -5,6 +5,7 @@ import { Edit2, Check } from "lucide-react";
 import Pagination from "../../pagination/Pagination";
 import AccordionTable from "../../elements/AccordionTable";
 import { PAGE_SIZE } from "../../pagination/usePagination";
+import { PhoneLink } from "../../leads/components/LeadTableCells";
 
 const EMPTY_SET = new Set();
 
@@ -134,11 +135,12 @@ function BuyerData({
               key={buyer.id}
               className="clickable-row"
               onClick={(e) => {
-                // The checkboxes and inline edits keep their own clicks
+                // The checkboxes, inline edits and call / text links keep
+                // their own clicks
                 // (the name's accordion label still opens the buyer).
                 if (
                   e.target.closest(
-                    "button, input, textarea, .buyer-type-option, .buyer-checkbox-cell",
+                    "a, button, input, textarea, .buyer-type-option, .buyer-checkbox-cell",
                   )
                 ) {
                   return;
@@ -295,9 +297,8 @@ function BuyerData({
                   </div>
                 ) : (
                   <div className="field-with-action">
-                    <span className="table-text">
-                      {buyer.phone ? formatPhone(buyer.phone) : "—"}
-                    </span>
+                    {/* Tap the number to call; the speech bubble texts. */}
+                    <PhoneLink phone={buyer.phone} />
                     <button
                       className="ghost-btn icon-button"
                       onClick={() => startEditingField(buyer, "phone")}
