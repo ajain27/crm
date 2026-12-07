@@ -19,6 +19,13 @@ vi.mock("../../services/compsService", () => ({
   requestComps: vi.fn(),
 }));
 vi.mock("../leads/comps/CompsMap", () => ({ default: () => null }));
+// Street View needs Google Maps; the pane just names its address here.
+vi.mock("../elements/StreetView", () => ({
+  StreetViewButton: () => null,
+  StreetViewPane: ({ address }) => (
+    <div data-testid="street-view-pane">{address}</div>
+  ),
+}));
 vi.mock("../../services/marketListingsService", () => ({
   requestMarketListings: vi.fn(),
   requestListingDetails: vi.fn(),
@@ -251,6 +258,57 @@ describe("OnMarketDeals", () => {
     expect(dialog.getByText(/upper-quartile \$211\/sq ft/)).toBeInTheDocument();
     expect(dialog.getByText("1 Comp St")).toBeInTheDocument();
     expect(dialog.getByText("2 Comp St")).toBeInTheDocument();
+  });
+
+  it("Analyze opens the analysis with the list price and the comps' ARV", async () => {
+    requestListingDetails.mockResolvedValue({
+      contacts: [],
+      photos: [],
+      facts: [],
+    });
+    requestComps.mockResolvedValue({
+      address: "372 W Columbia Ave, Pontiac, MI 48340",
+      arvEstimate: 200000,
+      property: { beds: 3, baths: 1, sqft: 948 },
+      topComps: [
+        { address: "1 Comp St, Pontiac, MI", price: 190000, sqft: 900 },
+      ],
+    });
+    await searchPontiac();
+    await act(async () => {
+      fireEvent.click(screen.getByText("372 W Columbia Ave"));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Run comps" }));
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Analyze" }));
+    expect(screen.getByLabelText("ARV")).toHaveValue("$200,000");
+    // Numbers show once the work is picked; the list price is the asking price.
+    fireEvent.click(screen.getByText("None"));
+    expect(screen.getAllByText(/Seller asks \$112,000/).length).toBeGreaterThan(
+      0,
+    );
+  });
+
+  it("shows Street View in the window, opening on it when there are no photos", async () => {
+    requestListingDetails.mockResolvedValue({
+      contacts: [],
+      photos: ["https://p/1.jpg"],
+      facts: [],
+    });
+    await searchPontiac();
+    await act(async () => {
+      fireEvent.click(screen.getByText("372 W Columbia Ave"));
+    });
+    const dialog = within(document.querySelector(".omd-modal"));
+    // Photos first when there are some.
+    expect(dialog.queryByTestId("street-view-pane")).toBeNull();
+    fireEvent.click(dialog.getByRole("tab", { name: "Street View" }));
+    expect(dialog.getByTestId("street-view-pane")).toHaveTextContent(
+      "372 W Columbia Ave, Pontiac, MI 48340",
+    );
+    fireEvent.click(dialog.getByRole("tab", { name: /Photos/ }));
+    expect(dialog.queryByTestId("street-view-pane")).toBeNull();
   });
 
   it("shows 20 homes a page", () => {

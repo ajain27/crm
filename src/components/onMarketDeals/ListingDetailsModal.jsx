@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  Calculator,
   ChartColumn,
   FileSignature,
   ChevronLeft,
@@ -13,7 +14,8 @@ import {
 import Modal from "../modal/Modal";
 import FavoriteButton from "./FavoriteButton";
 import Spinner from "../elements/Spinner";
-import { StreetViewButton } from "../elements/StreetView";
+import { StreetViewPane } from "../elements/StreetView";
+import DealAnalysisModal from "../dealAnalyzer/components/quickAnalysis/DealAnalysisModal";
 import { smsHref } from "../leads/components/LeadTableCells";
 import LeadCompsPanel from "../leads/comps/LeadCompsPanel";
 import { leadComps, medianPricePerSqft } from "../leads/comps/leadComps";
@@ -299,6 +301,10 @@ export default function ListingDetailsModal({
   onClose,
 }) {
   const [loiOpen, setLoiOpen] = useState(false);
+  const [analyzeOpen, setAnalyzeOpen] = useState(false);
+  // Photos or Street View in the media area; null = photos when there are
+  // any, else Street View.
+  const [mediaTab, setMediaTab] = useState(null);
   if (!l) return null;
   const { details, loading, error, retry } = detailsState;
   const under = belowZestimate(l);
@@ -310,6 +316,22 @@ export default function ListingDetailsModal({
     : l.photo
       ? [l.photo]
       : [];
+  const media = mediaTab || (photos.length ? "photos" : "street");
+  const location =
+    l.lat != null && l.lng != null ? { lat: l.lat, lng: l.lng } : undefined;
+  // The Analyze window's inputs: list price as the asking price, the ARV
+  // from this listing's comps when they've been run.
+  const compsArv = compsState?.saved?.result
+    ? leadComps({ address: l.address, compsResult: compsState.saved.result })
+        ?.arv
+    : null;
+  const analysisItem = {
+    address: l.address,
+    state: l.state,
+    askingPrice: l.price ? String(l.price) : "",
+    squareFootage: l.sqft ? String(l.sqft) : "",
+    arv: compsArv > 0 ? String(Math.round(compsArv)) : "",
+  };
   const facts = [
     ["Beds", l.beds ?? "—"],
     ["Baths", l.baths ?? "—"],
@@ -357,7 +379,37 @@ export default function ListingDetailsModal({
     >
       <div className="omd-modal-body">
         <div className="omd-modal-media">
-          <Gallery photos={photos} alt={l.street || l.address} />
+          <div
+            className="omd-media-tabs"
+            role="tablist"
+            aria-label="Photos or Street View"
+          >
+            {[
+              ["photos", `Photos${photos.length ? ` (${photos.length})` : ""}`],
+              ["street", "Street View"],
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={media === value}
+                className={`omd-media-tab${media === value ? " is-active" : ""}`}
+                onClick={() => setMediaTab(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {media === "street" ? (
+            <StreetViewPane
+              key={l.address}
+              address={l.address}
+              location={location}
+              className="omd-street-view"
+            />
+          ) : (
+            <Gallery photos={photos} alt={l.street || l.address} />
+          )}
           <div className="omd-links">
             {l.zillowUrl && (
               <a href={l.zillowUrl} target="_blank" rel="noopener noreferrer">
@@ -371,14 +423,6 @@ export default function ListingDetailsModal({
                 Redfin
               </a>
             )}
-            <StreetViewButton
-              address={l.address}
-              location={
-                l.lat != null && l.lng != null
-                  ? { lat: l.lat, lng: l.lng }
-                  : undefined
-              }
-            />
           </div>
 
           {/* Under the photos, so the two columns run about even. */}
@@ -409,6 +453,12 @@ export default function ListingDetailsModal({
               favorite={favorite}
               onToggle={onToggleFavorite}
               withLabel
+            />
+            <ActionButton
+              icon={Calculator}
+              label="Analyze"
+              onClick={() => setAnalyzeOpen(true)}
+              title="Wholesale and novation numbers from the ARV, with a report"
             />
             <ActionButton
               icon={FileSignature}
@@ -485,6 +535,14 @@ export default function ListingDetailsModal({
 
         <CompsSection listing={l} compsState={compsState} />
       </div>
+      {analyzeOpen && (
+        <DealAnalysisModal
+          isOpen
+          onClose={() => setAnalyzeOpen(false)}
+          item={analysisItem}
+          address={l.address}
+        />
+      )}
       {loiOpen && (
         <LoiModal
           listing={l}

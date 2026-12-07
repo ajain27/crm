@@ -69,9 +69,11 @@ function nearestPanorama(maps, location) {
   });
 }
 
-// Google Street View of `address`, facing the house. Pass `location`
-// ({ lat, lng }) when known; otherwise the address is looked up.
-export function StreetViewModal({ address, location, onClose }) {
+// Google Street View of `address`, facing the house, drawn in place.
+// Pass `location` ({ lat, lng }) when known; otherwise the address is
+// looked up. `className` sizes it (the window's is tall; inline ones can
+// be shorter).
+export function StreetViewPane({ address, location, className = "" }) {
   const containerRef = useRef(null);
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
@@ -108,6 +110,27 @@ export function StreetViewModal({ address, location, onClose }) {
   }, []);
 
   return (
+    <div className={`street-view-body ${className}`.trim()}>
+      <div
+        ref={containerRef}
+        className="street-view-canvas"
+        data-testid="street-view-canvas"
+        hidden={status === "error"}
+      />
+      {status === "loading" && (
+        <div className="street-view-overlay">
+          <Loader className="loading-spinner" size={22} />
+          <span>Loading Street View…</span>
+        </div>
+      )}
+      {status === "error" && <p className="street-view-error">{error}</p>}
+    </div>
+  );
+}
+
+// Street View of `address` in its own window.
+export function StreetViewModal({ address, location, onClose }) {
+  return (
     <Modal
       isOpen
       onClose={onClose}
@@ -119,21 +142,7 @@ export function StreetViewModal({ address, location, onClose }) {
         height: "auto",
       }}
     >
-      <div className="street-view-body">
-        <div
-          ref={containerRef}
-          className="street-view-canvas"
-          data-testid="street-view-canvas"
-          hidden={status === "error"}
-        />
-        {status === "loading" && (
-          <div className="street-view-overlay">
-            <Loader className="loading-spinner" size={22} />
-            <span>Loading Street View…</span>
-          </div>
-        )}
-        {status === "error" && <p className="street-view-error">{error}</p>}
-      </div>
+      <StreetViewPane address={address} location={location} />
     </Modal>
   );
 }

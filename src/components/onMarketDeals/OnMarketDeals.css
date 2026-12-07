@@ -1120,4 +1120,44 @@
   .omd-city-tabs .omd-tab-fav.active {
     border-color: #f43f5e;
   }
+
+  /* ── Listing window: Photos | Street View ────────────── */
+  .omd-media-tabs {
+    display: inline-flex;
+    align-self: flex-start;
+    gap: 0.25rem;
+    padding: 0.2rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+
+  .omd-media-tab {
+    padding: 0.3rem 0.85rem;
+    border: none;
+    border-radius: 999px;
+    background: none;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .omd-media-tab.is-active {
+    background: var(--badge-bg);
+    color: var(--text);
+  }
+
+  .omd-street-view {
+    padding-bottom: 0;
+  }
+
+  .omd-street-view .street-view-canvas {
+    height: auto;
+    aspect-ratio: 4 / 3;
+    border-radius: 0.9rem;
+  }
+
+  .omd-street-view .street-view-overlay {
+    inset: 0;
+  }
 }
