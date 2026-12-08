@@ -26,6 +26,7 @@ import AddLeadButton from "../components/AddLeadButton";
 import LeadDedupeButton from "../components/LeadDedupeButton";
 import LeadExportButton from "../components/LeadExportButton";
 import LeadBulkDeleteButton from "../components/LeadBulkDeleteButton";
+import LeadAiQueueButton from "../voiceAgent/LeadAiQueueButton";
 import {
   leadMatchesSearch,
   matchesCallFilter,
@@ -66,6 +67,7 @@ export default function ResidentialLeadList({
   onSetLeadQuality,
   onRunAutomation,
   onStopAutomation,
+  onStartAiQueue,
 }) {
   const { search, filters, setFilter, selectedIds } = listState;
   const selectedLeads = leads.filter((l) => selectedIds.has(l.id));
@@ -109,6 +111,11 @@ export default function ResidentialLeadList({
       <LeadStateFilter listState={listState} leads={leads} />
       <LeadCallFilter listState={listState} />
       <LeadClearFilters listState={listState} />
+      <LeadAiQueueButton
+        selectedLeads={selectedLeads}
+        listState={listState}
+        onStart={onStartAiQueue}
+      />
       <LeadBulkDeleteButton
         selectedLeads={selectedLeads}
         listState={listState}

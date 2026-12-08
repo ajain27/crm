@@ -8,6 +8,7 @@ export const VIEWS = [
   "leads",
   "pm-deals",
   "on-market-deals",
+  "ai-calls",
   "title-companies",
   "rental-management",
   "buyers",

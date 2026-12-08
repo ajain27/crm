@@ -44,6 +44,7 @@ import DealAnalyzer from "../../dealAnalyzer/components/DealAnalyzer";
 import PMDealsTab from "../../pmDeals/PMDealsTab";
 import TitleCompanies from "../../titleCompanies/TitleCompanies";
 import OnMarketDeals from "../../onMarketDeals/OnMarketDeals.jsx";
+import AiCalls from "../../voiceAgent/AiCalls.jsx";
 import PageHero from "../../elements/PageHero";
 import { PAGE_HEROES } from "./pageHeroes";
 
@@ -576,6 +577,8 @@ function Wholesale() {
           />
         ) : !ppcOnly && activeView === "on-market-deals" ? (
           <OnMarketDeals />
+        ) : !ppcOnly && activeView === "ai-calls" ? (
+          <AiCalls currentUser={currentUser} leads={leads} />
         ) : !ppcOnly && activeView === "title-companies" ? (
           <TitleCompanies
             currentUser={currentUser}

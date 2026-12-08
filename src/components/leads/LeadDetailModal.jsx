@@ -35,6 +35,7 @@ import CurrencyInput from "../elements/CurrencyInput";
 import ModalActions, { ActionButton } from "../elements/ModalActions";
 import DealAnalysisModal from "../dealAnalyzer/components/quickAnalysis/DealAnalysisModal";
 import { Calculator, ChartColumn, HousePlus } from "lucide-react";
+import LeadAiCallPanel from "./voiceAgent/LeadAiCallPanel";
 
 function Field({ label, action, children }) {
   return (
@@ -649,6 +650,10 @@ export default function LeadDetailModal({
               </LeadMainPhotoRow>
 
               <ExtraDetails fields={draft.extraFields} />
+
+              {!isNewProperty && (
+                <LeadAiCallPanel lead={lead} currentUserId={currentUserId} />
+              )}
 
               <div className="ldm-section">
                 <div className="ldm-section-label ldm-notes-label">

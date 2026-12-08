@@ -1,6 +1,9 @@
 import { useState, useEffect } from "react";
 import Modal from "../modal/Modal";
 import LeadDetailModal from "./LeadDetailModal";
+import { preserveAiFields } from "./voiceAgent/preserveAiFields";
+import AiCallQueueBar from "../voiceAgent/AiCallQueueBar";
+import { startAiQueue } from "../../services/voiceAgentService";
 import CommercialLeadDetailModal from "./CommercialLeadDetailModal";
 import LeadsStatsRow from "./components/LeadsStatsRow";
 import LeadsTabBar from "./components/LeadsTabBar";
@@ -565,8 +568,9 @@ export default function PotentialLeads({
         return false;
       }
     }
-    await saveLead(updated);
-    setLeads((prev) => prev.map((l) => (l.id === updated.id ? updated : l)));
+    const toSave = preserveAiFields(updated, before);
+    await saveLead(toSave);
+    setLeads((prev) => prev.map((l) => (l.id === updated.id ? toSave : l)));
     return true;
   }
 
@@ -755,7 +759,22 @@ export default function PotentialLeads({
     onSetLeadQuality: handleSetLeadQuality,
     onRunAutomation: handleRunAutomation,
     onStopAutomation: handleStopAutomation,
+    onStartAiQueue: ppcOnly ? undefined : handleStartAiQueue,
   };
+
+  // "Call with AI" on selected leads: one queue, called one after another.
+  async function handleStartAiQueue(selected) {
+    try {
+      await startAiQueue({
+        userId: currentUser.id,
+        leadIds: selected.map((l) => l.id),
+      });
+      return true;
+    } catch (err) {
+      alert(err.message);
+      return false;
+    }
+  }
 
   // A lead picked in the search: its tab, with it open.
   function openSearchedLead(lead) {
@@ -817,6 +836,8 @@ export default function PotentialLeads({
           onOpenCountyRecord={openSearchedCountyRecord}
         />
       )}
+
+      {!ppcOnly && <AiCallQueueBar currentUser={currentUser} leads={leads} />}
 
       <LeadsTabBar tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
 

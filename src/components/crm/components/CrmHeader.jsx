@@ -13,6 +13,7 @@ import {
   Receipt,
   Menu,
   Store,
+  Bot,
 } from "lucide-react";
 import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -24,6 +25,7 @@ const NAV_ITEMS = [
   { id: "leads", label: "Leads", icon: Crosshair },
   { id: "deal-analyzer", label: "Deal Analyzer", icon: BarChart3 },
   { id: "on-market-deals", label: "On Market Deals", icon: Store },
+  { id: "ai-calls", label: "AI Calls", icon: Bot },
   { id: "pm-deals", label: "PML Deals", icon: Landmark },
   { id: "title-companies", label: "Title Companies", icon: Building2 },
   { id: "rental-management", label: "Rental Management", icon: KeyRound },

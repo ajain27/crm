@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Bot,
   Building2,
   Calculator,
   Crosshair,
@@ -49,6 +50,12 @@ export const PAGE_HEROES = {
     "On Market Deals",
     ["Find your ", "on-market deals", " here."],
     'Homes for sale whose listing reads like an investor deal — "as is", "TLC", "motivated seller" and more. Pick your markets, then find deals.',
+  ),
+  "ai-calls": hero(
+    Bot,
+    "AI Calls",
+    ["Every seller call, ", "qualified."],
+    "Alex, your AI acquisitions assistant, answers and calls sellers, scores each lead and lines up callbacks and appointments for your team.",
   ),
   "pm-deals": hero(
     Landmark,

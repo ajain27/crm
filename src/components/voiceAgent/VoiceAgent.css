@@ -1,0 +1,389 @@
+@layer components {
+  /* ── Shared ─────────────────────────────────────────── */
+  .va-muted {
+    color: var(--muted);
+  }
+
+  .va-small {
+    font-size: 0.75rem;
+  }
+
+  .va-score {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 999px;
+    padding: 0.1rem 0.55rem;
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    border: 1px solid currentColor;
+  }
+
+  .va-score--hot {
+    color: var(--red);
+    background: var(--bg-red-light);
+  }
+
+  .va-score--warm {
+    color: #b45309;
+    background: rgba(245, 158, 11, 0.12);
+  }
+
+  .va-score--cold {
+    color: var(--blue);
+    background: var(--badge-bg);
+  }
+
+  .va-chip {
+    border-radius: 999px;
+    padding: 0.1rem 0.5rem;
+    font-size: 0.72rem;
+    background: var(--badge-bg);
+    color: var(--text);
+  }
+
+  .va-chip--live {
+    background: var(--bg-green-light);
+    color: var(--green);
+  }
+
+  .va-chip--bad {
+    background: var(--bg-red-light);
+    color: var(--red);
+  }
+
+  .va-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    border: 0;
+    background: none;
+    padding: 0;
+    color: var(--blue);
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+
+  .va-error-text {
+    color: var(--red);
+    font-size: 0.8rem;
+    margin: 0;
+  }
+
+  /* ── Call list ──────────────────────────────────────── */
+  .va-calls {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+
+  .va-call {
+    border: 1px solid var(--line);
+    border-radius: 0.6rem;
+    padding: 0.6rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .va-call-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+  }
+
+  .va-call-when {
+    font-weight: 600;
+  }
+
+  .va-call-title {
+    color: var(--muted);
+  }
+
+  .va-call-summary {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.45;
+  }
+
+  .va-transcript {
+    white-space: pre-wrap;
+    font-family: inherit;
+    font-size: 0.8rem;
+    line-height: 1.5;
+    max-height: 18rem;
+    overflow: auto;
+    margin: 0;
+    padding: 0.6rem;
+    border-radius: 0.5rem;
+    background: var(--badge-bg);
+  }
+
+  /* ── Lead window panel ──────────────────────────────── */
+  .va-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .va-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .va-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+  }
+
+  .va-status--ok {
+    color: var(--green);
+  }
+
+  .va-status--bad {
+    color: var(--red);
+  }
+
+  .va-reasons {
+    margin: 0;
+    padding: 0.5rem 0.75rem 0.5rem 1.6rem;
+    border-radius: 0.5rem;
+    background: var(--bg-red-light);
+    color: var(--red);
+    font-size: 0.8rem;
+  }
+
+  .va-consent-form {
+    display: grid;
+    gap: 0.6rem;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    border: 1px dashed var(--line);
+    border-radius: 0.6rem;
+    padding: 0.75rem;
+  }
+
+  .va-consent-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .va-consent-form label.va-check {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--text);
+    font-size: 0.82rem;
+  }
+
+  .va-consent-form .va-wide {
+    grid-column: 1 / -1;
+  }
+
+  .va-facts {
+    display: grid;
+    gap: 0.35rem 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    margin: 0;
+    font-size: 0.82rem;
+  }
+
+  .va-facts dt {
+    color: var(--muted);
+    font-size: 0.7rem;
+  }
+
+  .va-facts dd {
+    margin: 0;
+  }
+
+  .va-conflicts {
+    margin: 0;
+    padding-left: 1.1rem;
+    font-size: 0.8rem;
+    color: #b45309;
+  }
+
+  /* ── AI Calls page ──────────────────────────────────── */
+  .va-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .va-card {
+    padding: var(--panel-pad, 1.25rem);
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .va-card h2 {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .va-stats {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  }
+
+  .va-stat {
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .va-stat-value {
+    font-size: 1.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .va-stat-label {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  .va-columns {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  }
+
+  .va-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .va-list li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.85rem;
+  }
+
+  .va-list li:last-child {
+    border-bottom: 0;
+  }
+
+  .va-list-main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+
+  .va-list-main span {
+    color: var(--muted);
+    font-size: 0.78rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .va-priority--urgent {
+    color: var(--red);
+    font-weight: 700;
+  }
+
+  .va-priority--high {
+    color: #b45309;
+    font-weight: 600;
+  }
+
+  .va-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .va-empty {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin: 0;
+  }
+}
+
+@layer components {
+  /* ── Call queue bar ─────────────────────────────────── */
+  .va-queue {
+    padding: 0.9rem 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+  }
+
+  .va-queue-head {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .va-queue-title {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    font-size: 0.85rem;
+  }
+
+  .va-queue-title span {
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .va-progress {
+    height: 0.35rem;
+    border-radius: 999px;
+    background: var(--badge-bg);
+    overflow: hidden;
+  }
+
+  .va-progress > div {
+    height: 100%;
+    background: var(--blue);
+    transition: width 0.4s ease;
+  }
+
+  .va-pulse {
+    color: var(--green);
+    animation: va-pulse 1.4s ease-in-out infinite;
+  }
+
+  @keyframes va-pulse {
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .va-pulse {
+      animation: none;
+    }
+  }
+}

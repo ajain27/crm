@@ -30,6 +30,9 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
+// Shared with voiceAgentStore.js.
+export { db };
+
 const propertiesCollection = collection(db, "properties");
 const buyersCollection = collection(db, "buyers");
 const usersCollection = collection(db, "users");

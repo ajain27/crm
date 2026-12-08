@@ -901,6 +901,31 @@
     background: color-mix(in srgb, #dc2626 18%, var(--panel) 82%);
   }
 
+  .leads-ai-call-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    height: 2rem;
+    padding: 0 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid color-mix(in srgb, var(--blue) 50%, transparent 50%);
+    background: color-mix(in srgb, var(--blue) 10%, var(--panel) 90%);
+    color: var(--blue);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .leads-ai-call-btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--blue) 18%, var(--panel) 82%);
+  }
+
+  .leads-ai-call-btn:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
   .leads-export-btn {
     display: inline-flex;
     align-items: center;

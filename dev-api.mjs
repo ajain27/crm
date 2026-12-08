@@ -7,7 +7,15 @@ dotenv.config({ path: ".env.local" });
 
 const app = express();
 app.use(cors());
-app.use(express.json({ limit: "10mb" }));
+// rawBody keeps the exact bytes for webhook signature checks (api/voice.js).
+app.use(
+  express.json({
+    limit: "10mb",
+    verify: (req, _res, buf) => {
+      req.rawBody = buf;
+    },
+  }),
+);
 
 // Dynamically import the Vercel handler and adapt it to Express
 app.post("/api/send-invoice", async (req, res) => {
@@ -53,6 +61,11 @@ app.post("/api/run-comps", async (req, res) => {
 
 app.post("/api/market-listings", async (req, res) => {
   const { default: handler } = await import("./api/market-listings.js");
+  await handler(req, res);
+});
+
+app.all("/api/voice", async (req, res) => {
+  const { default: handler } = await import("./api/voice.js");
   await handler(req, res);
 });
 
