@@ -1,3 +1,4 @@
+import { STATE_OPTIONS } from "../../constants/stateOptions";
 // On Market Deals: combining each city's keyword searches into one list of
 // homes, and the filters and sorts the page offers.
 
@@ -49,6 +50,15 @@ export const isAuction = (l) =>
   Boolean(l.isAuction) || /auction/i.test(l.statusText || "");
 
 export const cityKey = ({ city, state }) => `${city}, ${state}`.toLowerCase();
+
+// A market is a city ({ city, state }) or a whole state ({ city: "",
+// state }). "Pontiac, MI" / "All of Michigan".
+export function marketLabel({ city, state }) {
+  if (city) return `${city}, ${state}`;
+  const option = STATE_OPTIONS.find((o) => o.value === state);
+  const name = option ? option.label.replace(/\s*\([A-Z]{2}\)$/, "") : state;
+  return `All of ${name}`;
+}
 
 // "372 W Columbia Ave" + "48340" → "372 w columbia ave|48340", for matching
 // a Zillow listing to Redfin's.

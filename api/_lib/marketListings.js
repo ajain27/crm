@@ -18,10 +18,13 @@ import { missingScraperKey, scrapeHtml } from "./scraper.js";
 
 // Zillow fills its results in after the page loads.
 const ZILLOW_WAIT_MS = 2000;
-// Pages of results per keyword (Zillow shows ~40 a page).
+// Pages of results per keyword (Zillow shows ~40 a page). A whole state
+// has many more homes than a city, so it reads more pages.
 const MAX_PAGES = 2;
+const MAX_STATE_PAGES = 5;
 
-// "Pontiac", "MI" → "pontiac-mi", Zillow's city path.
+// "Pontiac", "MI" → "pontiac-mi", Zillow's city path; no city → "mi",
+// the whole state's.
 export function zillowCitySlug(city, state) {
   return `${city} ${state}`
     .toLowerCase()
@@ -161,14 +164,16 @@ async function fetchZillowPage(url, env) {
   return parsed;
 }
 
-// Zillow listings in the city whose description has `keyword`.
+// Zillow listings in the city (or, without a city, the whole state) whose
+// description has `keyword`.
 export async function fetchZillowKeyword(city, state, keyword, env) {
   const first = await fetchZillowPage(
     zillowSearchUrl(city, state, keyword),
     env,
   );
+  const maxPages = city ? MAX_PAGES : MAX_STATE_PAGES;
   const more = await Promise.all(
-    Array.from({ length: Math.min(first.totalPages, MAX_PAGES) - 1 }, (_, i) =>
+    Array.from({ length: Math.min(first.totalPages, maxPages) - 1 }, (_, i) =>
       fetchZillowPage(zillowSearchUrl(city, state, keyword, i + 2), env)
         .then((p) => p.listings)
         .catch((err) => {
@@ -179,9 +184,12 @@ export async function fetchZillowKeyword(city, state, keyword, env) {
         }),
     ),
   );
-  // Zillow fills a thin search with nearby towns; keep the city's own.
-  const inCity = (l) => !l.city || l.city.toLowerCase() === city.toLowerCase();
-  return [...first.listings, ...more.flat()].filter(inCity);
+  // Zillow fills a thin search with nearby towns; keep the city's own (or,
+  // for a whole state, the state's).
+  const inArea = city
+    ? (l) => !l.city || l.city.toLowerCase() === city.toLowerCase()
+    : (l) => !l.state || l.state.toUpperCase() === state.toUpperCase();
+  return [...first.listings, ...more.flat()].filter(inArea);
 }
 
 const humanize = (id) =>

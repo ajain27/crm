@@ -120,6 +120,26 @@ describe("OnMarketDeals", () => {
     );
   });
 
+  it("searches a whole state, without Redfin", async () => {
+    render(<OnMarketDeals />);
+    fireEvent.change(screen.getByLabelText("Add a whole state"), {
+      target: { value: "MI" },
+    });
+    expect(screen.getAllByText("All of Michigan").length).toBeGreaterThan(0);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /Find deals/ }));
+    });
+    expect(requestMarketListings).toHaveBeenCalledWith({
+      city: "",
+      state: "MI",
+      keyword: "investor",
+    });
+    expect(requestMarketListings).not.toHaveBeenCalledWith(
+      expect.objectContaining({ redfin: true }),
+    );
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+  });
+
   it("choosing Any days shows newer listings too", async () => {
     await searchPontiac();
     fireEvent.click(screen.getByRole("radio", { name: "Any" }));

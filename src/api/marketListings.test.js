@@ -77,6 +77,13 @@ describe("Zillow search", () => {
     expect(query.filterState.auc).toEqual({ value: false });
   });
 
+  it("searches a whole state when there's no city", () => {
+    expect(zillowCitySlug("", "MI")).toBe("mi");
+    expect(zillowSearchUrl("", "MI", "investor")).toMatch(
+      /^https:\/\/www\.zillow\.com\/mi\/\?/,
+    );
+  });
+
   it("reads each listing's photo and details from the page's data", () => {
     const { listings, totalPages } = parseZillowSearchHtml(
       zillowPage([zillowResult()], 3),

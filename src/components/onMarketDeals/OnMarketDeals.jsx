@@ -31,6 +31,7 @@ import {
   SORTS,
   belowZestimate,
   cityKey,
+  marketLabel,
   combineCityResults,
   keywordLabel,
   money,
@@ -38,6 +39,7 @@ import {
   uniqueListings,
   visibleListings,
 } from "./marketDeals";
+import { STATE_OPTIONS } from "../../constants/stateOptions";
 import "./OnMarketDeals.css";
 
 // The chosen cities, keywords and settings, and each city's last results,
@@ -404,6 +406,18 @@ export default function OnMarketDeals() {
     { types: ["(cities)"] },
   );
 
+  // A whole state: { city: "", state }.
+  function addState(state) {
+    if (!state) return;
+    const market = { city: "", state };
+    setCities((prev) => {
+      if (prev.some((c) => cityKey(c) === cityKey(market))) return prev;
+      const next = [...prev, market];
+      persist({ cities: next });
+      return next;
+    });
+  }
+
   function removeCity(c) {
     const next = cities.filter((x) => cityKey(x) !== cityKey(c));
     setCities(next);
@@ -457,10 +471,15 @@ export default function OnMarketDeals() {
     const tasks = toSearch.flatMap((c) => {
       const bucket = perCity[cityKey(c)];
       return [
-        () =>
-          requestMarketListings({ ...c, redfin: true })
-            .then((homes) => (bucket.redfin = homes))
-            .catch(() => {}),
+        // Redfin's extra details need a city: its data covers a small area.
+        ...(c.city
+          ? [
+              () =>
+                requestMarketListings({ ...c, redfin: true })
+                  .then((homes) => (bucket.redfin = homes))
+                  .catch(() => {}),
+            ]
+          : []),
         ...keywords.map(
           (keyword) => () =>
             withRetry(
@@ -559,7 +578,7 @@ export default function OnMarketDeals() {
     .filter((c) => results[cityKey(c)].failed?.length)
     .map(
       (c) =>
-        `${c.city}: ${results[cityKey(c)].failed.map(keywordLabel).join(", ")}`,
+        `${marketLabel(c)}: ${results[cityKey(c)].failed.map(keywordLabel).join(", ")}`,
     );
   const searching = progress !== null;
   const lastSearched = shownCities
@@ -567,10 +586,10 @@ export default function OnMarketDeals() {
     .sort()
     .at(-1);
   const statusLine = !cities.length
-    ? "Add a city to start. Each city takes about 1–2 minutes to search."
+    ? "Add a city or state to start. Each city takes about 1–2 minutes to search, a whole state a few more."
     : lastSearched
       ? `Last searched ${timeAgo(lastSearched)} · results are kept for a day`
-      : `Ready to search ${cities.length} ${cities.length === 1 ? "city" : "cities"} · about 1–2 minutes each`;
+      : `Ready to search ${cities.length} ${cities.length === 1 ? "market" : "markets"} · about 1–2 minutes each`;
   const needsSearch = cities.some((c) => !isFresh(c));
 
   return (
@@ -581,7 +600,7 @@ export default function OnMarketDeals() {
             <div className="omd-block-head">
               <MapPin size={16} />
               <h2>Markets</h2>
-              <span className="omd-hint">Cities to search</span>
+              <span className="omd-hint">Cities or whole states</span>
             </div>
             <div
               className={`omd-tag-input${searching ? " is-disabled" : ""}`}
@@ -589,11 +608,11 @@ export default function OnMarketDeals() {
             >
               {cities.map((c) => (
                 <span key={cityKey(c)} className="omd-chip">
-                  {c.city}, {c.state}
+                  {marketLabel(c)}
                   <button
                     type="button"
                     onClick={() => removeCity(c)}
-                    aria-label={`Remove ${c.city}, ${c.state}`}
+                    aria-label={`Remove ${marketLabel(c)}`}
                     disabled={searching}
                   >
                     <X size={12} />
@@ -613,6 +632,20 @@ export default function OnMarketDeals() {
                 disabled={searching}
               />
             </div>
+            <select
+              className="omd-state-select"
+              aria-label="Add a whole state"
+              value=""
+              onChange={(e) => addState(e.target.value)}
+              disabled={searching}
+            >
+              <option value="">Or search a whole state…</option>
+              {STATE_OPTIONS.filter((o) => o.value).map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="omd-block">
@@ -650,7 +683,7 @@ export default function OnMarketDeals() {
             <Tag size={16} />
             <h2>Listing keywords</h2>
             <span className="omd-hint">
-              {keywords.length} searches per city · quotes match the exact
+              {keywords.length} searches per market · quotes match the exact
               phrase
             </span>
             <button
@@ -799,7 +832,7 @@ export default function OnMarketDeals() {
                   className={cityFilter === cityKey(c) ? "active" : ""}
                   onClick={() => setCityFilter(cityKey(c))}
                 >
-                  {c.city}, {c.state}
+                  {marketLabel(c)}
                   <span className="omd-tab-count">{countFor(c)}</span>
                 </button>
               ))}

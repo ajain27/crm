@@ -1,5 +1,5 @@
-// POST { city, state, keyword } → Zillow homes for sale in the city whose
-// description has the keyword; { city, state, redfin: true } → Redfin's
+// POST { city, state, keyword } → Zillow homes for sale in the city (no
+// city: the whole state) whose description has the keyword; { city, state, redfin: true } → Redfin's
 // homes for sale there; { detailsUrl } → one home's full details from its
 // Zillow page (description, photos, agent and broker contacts). The page
 // combines them. The steps live in api/_lib/marketListings.js.
@@ -53,10 +53,16 @@ export default async function handler(req, res) {
       });
     }
   }
-  if (!city || !/^[A-Za-z]{2}$/.test(state) || (!redfin && !keyword)) {
+  // No city searches the whole state (Zillow only: Redfin's data covers a
+  // small area, so it needs a city).
+  if (
+    !/^[A-Za-z]{2}$/.test(state) ||
+    (redfin && !city) ||
+    (!redfin && !keyword)
+  ) {
     return res
       .status(400)
-      .json({ error: "Choose a city, and a keyword to search for." });
+      .json({ error: "Choose a city or state, and a keyword to search for." });
   }
 
   try {
