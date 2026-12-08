@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { uniqueListings } from "./marketDeals";
+import { matchesSearch, uniqueListings } from "./marketDeals";
 
 describe("uniqueListings", () => {
   it("shows a home two city searches both found once, with both keywords", () => {
@@ -14,5 +14,41 @@ describe("uniqueListings", () => {
       { ...home, keywords: ["fixer", "as is"] },
       neighbor,
     ]);
+  });
+});
+
+describe("matchesSearch", () => {
+  const l = {
+    address: "372 W Columbia Ave, Pontiac, MI 48340",
+    street: "372 W Columbia Ave",
+    city: "Pontiac",
+    state: "MI",
+    zip: "48340",
+    mls: "61042055",
+    price: 112000,
+    keywords: ['"as is"', "investor"],
+  };
+
+  it("matches everything when the box is empty", () => {
+    expect(matchesSearch(l, "")).toBe(true);
+    expect(matchesSearch(l, "   ")).toBe(true);
+  });
+
+  it("matches the address, city, ZIP, MLS# and keywords, ignoring case", () => {
+    expect(matchesSearch(l, "columbia")).toBe(true);
+    expect(matchesSearch(l, "PONTIAC")).toBe(true);
+    expect(matchesSearch(l, "48340")).toBe(true);
+    expect(matchesSearch(l, "61042055")).toBe(true);
+    expect(matchesSearch(l, "as is")).toBe(true);
+  });
+
+  it("needs every word to match", () => {
+    expect(matchesSearch(l, "columbia pontiac")).toBe(true);
+    expect(matchesSearch(l, "columbia detroit")).toBe(false);
+  });
+
+  it("matches a price typed with or without $ and commas", () => {
+    expect(matchesSearch(l, "112000")).toBe(true);
+    expect(matchesSearch(l, "$112,000")).toBe(true);
   });
 });

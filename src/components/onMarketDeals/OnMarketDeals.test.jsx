@@ -140,6 +140,19 @@ describe("OnMarketDeals", () => {
     expect(screen.getAllByRole("article")).toHaveLength(1);
   });
 
+  it("narrows the homes shown with the search box", async () => {
+    await searchPontiac();
+    fireEvent.click(screen.getByRole("radio", { name: "Any" }));
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    const box = screen.getByLabelText("Search these homes");
+    fireEvent.change(box, { target: { value: "elm" } });
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.getByText("9 Elm St")).toBeInTheDocument();
+    fireEvent.change(box, { target: { value: "nowhere" } });
+    expect(screen.queryAllByRole("article")).toHaveLength(0);
+    expect(screen.getByText('No homes match "nowhere".')).toBeInTheDocument();
+  });
+
   it("choosing Any days shows newer listings too", async () => {
     await searchPontiac();
     fireEvent.click(screen.getByRole("radio", { name: "Any" }));

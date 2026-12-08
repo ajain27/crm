@@ -32,6 +32,7 @@ import {
   belowZestimate,
   cityKey,
   marketLabel,
+  matchesSearch,
   combineCityResults,
   keywordLabel,
   money,
@@ -288,6 +289,8 @@ export default function OnMarketDeals() {
   // results refresh or their city is removed: { id: listing }.
   const [favorites, setFavorites] = useState(saved.favorites || {});
   const [cityInput, setCityInput] = useState("");
+  // The results' search box: narrows the homes shown.
+  const [search, setSearch] = useState("");
   const [keywordInput, setKeywordInput] = useState("");
   const [editingKeywords, setEditingKeywords] = useState(false);
   const [progress, setProgress] = useState(null);
@@ -548,11 +551,13 @@ export default function OnMarketDeals() {
       .flatMap((c) => results[cityKey(c)].listings),
   );
   // Favorites show whatever their days on market.
-  const listings = showingFavorites
-    ? [...favoriteList].sort(SORTS[sort]?.compare || SORTS.longest.compare)
-    : visibleListings(pooled, { minDays, sort });
+  const listings = (
+    showingFavorites
+      ? [...favoriteList].sort(SORTS[sort]?.compare || SORTS.longest.compare)
+      : visibleListings(pooled, { minDays, sort })
+  ).filter((l) => matchesSearch(l, search));
   const listingPages = usePagination(listings, {
-    resetOn: [cityFilter, sort, minDays, results],
+    resetOn: [cityFilter, sort, minDays, results, search],
   });
   const openListing = openId
     ? shownCities
@@ -851,6 +856,16 @@ export default function OnMarketDeals() {
                 <span className="omd-tab-count">{favoriteList.length}</span>
               </button>
             </div>
+            <label className="omd-search">
+              <Search size={14} aria-hidden="true" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search address, city, ZIP, MLS#, broker…"
+                aria-label="Search these homes"
+              />
+            </label>
             <label className="omd-sort">
               Sort
               <select
@@ -902,9 +917,11 @@ export default function OnMarketDeals() {
             </>
           ) : (
             <p className="omd-empty">
-              {showingFavorites
-                ? "No favorites yet — tap the heart on a home to save it here."
-                : `No listings with these keywords have been on the market more than ${minDays} days.`}
+              {search.trim()
+                ? `No homes match "${search.trim()}".`
+                : showingFavorites
+                  ? "No favorites yet — tap the heart on a home to save it here."
+                  : `No listings with these keywords have been on the market more than ${minDays} days.`}
             </p>
           )}
         </section>

@@ -171,6 +171,41 @@ export const SORTS = {
 
 // The listings to show: on the market more than `minDays` (homes without a
 // days-on-market count are left out), no auctions, sorted.
+// Does the listing match what's typed in the results' search box? Every
+// word must appear in its address, city, state, ZIP, MLS#, broker, home
+// type, matched keywords or price ("150000" and "$150,000" both match).
+export function matchesSearch(listing, query) {
+  const words = String(query || "")
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (!words.length) return true;
+  const l = listing || {};
+  const haystack = [
+    l.address,
+    l.street,
+    l.city,
+    l.state,
+    l.zip,
+    l.mls,
+    l.broker,
+    HOME_TYPES[l.homeType] || l.homeType,
+    l.propertyType,
+    ...(l.keywords || []).map((k) => keywordLabel(k)),
+    l.price != null ? String(l.price) : "",
+  ]
+    .filter(Boolean)
+    .join(" ")
+    .toLowerCase();
+  return words.every((w) => {
+    const digits = w.replace(/[$,]/g, "");
+    return (
+      haystack.includes(w) ||
+      (/^\d+$/.test(digits) && haystack.includes(digits))
+    );
+  });
+}
+
 export function visibleListings(listings, { minDays, sort }) {
   return listings
     .filter(
