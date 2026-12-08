@@ -1175,9 +1175,23 @@
     flex: 1 1 16rem;
     max-width: 24rem;
     padding: 0 0.7rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--input-border);
     border-radius: 999px;
+    background: var(--panel);
     color: var(--muted);
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  :root.dark .omd-search {
+    border-color: rgba(255, 255, 255, 0.2);
+    background: rgba(10, 16, 26, 0.7);
+  }
+
+  .omd-search:focus-within {
+    border-color: rgba(20, 184, 166, 0.7);
+    box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.15);
   }
 
   .omd-search input {

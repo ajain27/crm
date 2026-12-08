@@ -3,6 +3,8 @@
     --bg: #f8f9fb;
     --panel: #ffffff;
     --line: #dfe7f3;
+    /* Borders on cards and controls; several components use this name. */
+    --border: var(--line);
     --text: #101827;
     --muted: #69758b;
     --blue: #1769e8;
@@ -39,6 +41,7 @@
     --bg: #0c1322;
     --panel: #141d2e;
     --line: rgba(255, 255, 255, 0.08);
+    --border: rgba(255, 255, 255, 0.12);
     --text: #f1f5f9;
     --muted: #94a3b8;
     --blue: #14b8a6;
