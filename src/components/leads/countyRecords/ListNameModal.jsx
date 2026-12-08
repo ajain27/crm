@@ -55,6 +55,7 @@ export default function ListNameModal({
                 disabled={saving}
               />
               <ActionButton
+                busy={saving}
                 label={saving ? "Saving…" : submitLabel}
                 tone="primary"
                 onClick={handleSubmit}

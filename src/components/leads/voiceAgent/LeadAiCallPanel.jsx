@@ -202,6 +202,7 @@ export default function LeadAiCallPanel({ lead: openedLead, currentUserId }) {
 
       <div className="va-row">
         <ActionButton
+          busy={calling}
           icon={PhoneCall}
           label={calling ? "Starting call…" : "Call with AI"}
           tone="primary"

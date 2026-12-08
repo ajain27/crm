@@ -1,4 +1,5 @@
 import { Download } from "lucide-react";
+import Spinner from "../../../elements/Spinner";
 
 // `bare` skips the wrapping `.deal-analyzer-actions` div — use it when
 // rendering more than one report button so the caller supplies a single
@@ -16,7 +17,11 @@ export default function GenerateReportButton({
       onClick={onClick}
       disabled={exporting}
     >
-      <Download size={14} />
+      {exporting ? (
+        <Spinner size={14} decorative className="spinner--current" />
+      ) : (
+        <Download size={14} />
+      )}
       {exporting ? "Generating…" : label}
     </button>
   );

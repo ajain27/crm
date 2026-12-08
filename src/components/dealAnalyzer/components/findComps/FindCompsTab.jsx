@@ -543,7 +543,11 @@ function FindCompsTab({ tab }) {
                 !address.trim() || status === "loading" || status === "done"
               }
             >
-              <Search size={16} />
+              {status === "loading" ? (
+                <Spinner size={16} decorative className="spinner--current" />
+              ) : (
+                <Search size={16} />
+              )}
               {status === "loading" ? "Searching…" : "Find Comps"}
             </button>
           </div>
@@ -644,6 +648,16 @@ function FindCompsTab({ tab }) {
                 error={rerunError}
                 onRerun={handleAdjust}
               />
+            )}
+
+            {rerunning && (
+              <div className="find-comps-loader">
+                <Spinner
+                  size="lg"
+                  stacked
+                  label="Re-running the comps with your changes…"
+                />
+              </div>
             )}
 
             {result.summary && (

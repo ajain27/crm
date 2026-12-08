@@ -144,6 +144,7 @@ export default function CommercialLeadDetailModal({
                   disabled={saving}
                 />
                 <ActionButton
+                  busy={saving}
                   label={saving ? "Saving…" : "Save Changes"}
                   tone="primary"
                   onClick={handleSave}

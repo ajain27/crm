@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { useAddressAutocomplete } from "../../hooks/useAddressAutocomplete";
 import "./PMDealsTable.css";
 import CurrencyInput from "../elements/CurrencyInput";
+import Spinner from "../elements/Spinner";
 
 export default function PMDealAddForm({
   form,
@@ -130,7 +131,11 @@ export default function PMDealAddForm({
           type="submit"
           disabled={!isFormComplete || saving}
         >
-          <Plus size={14} />
+          {saving ? (
+            <Spinner size={14} decorative className="spinner--current" />
+          ) : (
+            <Plus size={14} />
+          )}
           {saving ? "Saving…" : "Add Deal"}
         </button>
       </form>

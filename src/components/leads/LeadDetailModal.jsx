@@ -279,6 +279,7 @@ export default function LeadDetailModal({
                   disabled={saving}
                 />
                 <ActionButton
+                  busy={saving}
                   label={saving ? "Saving…" : "Save Changes"}
                   tone="primary"
                   onClick={handleSave}

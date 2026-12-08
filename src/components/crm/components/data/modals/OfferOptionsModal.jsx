@@ -218,6 +218,7 @@ export default function OfferOptionsModal({
             <>
               <ActionButton label="Cancel" onClick={onClose} />
               <ActionButton
+                busy={drafting}
                 label={drafting ? "Writing clause (about 30s)…" : "Generate"}
                 tone="primary"
                 onClick={handleSubmit}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Bot } from "lucide-react";
 import { toE164 } from "../../../utils/voiceShared";
+import Spinner from "../../elements/Spinner";
 
 // The leads to queue from a selection: one per phone number (a seller's
 // several properties share a number, and they get one call), skipping
@@ -63,7 +64,11 @@ export default function LeadAiQueueButton({
       onClick={handleClick}
       disabled={starting}
     >
-      <Bot size={13} />
+      {starting ? (
+        <Spinner size={13} decorative className="spinner--current" />
+      ) : (
+        <Bot size={13} />
+      )}
       {starting ? "Starting…" : `Call with AI (${leads.length})`}
     </button>
   );

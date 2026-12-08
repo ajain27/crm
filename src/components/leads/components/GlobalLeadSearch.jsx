@@ -11,6 +11,7 @@ import {
   searchCountyRecords,
   searchLeads,
 } from "../globalSearch";
+import Spinner from "../../elements/Spinner";
 
 // Results shown per group; the rest are counted.
 const GROUP_LIMIT = 8;
@@ -148,9 +149,11 @@ export default function GlobalLeadSearch({
         <div className="global-search-results" role="listbox">
           {groups.length === 0 && (
             <p className="global-search-empty">
-              {county.status === "loading"
-                ? "Searching…"
-                : `No leads match "${deferredQuery}".`}
+              {county.status === "loading" ? (
+                <Spinner size="sm" label="Searching…" />
+              ) : (
+                `No leads match "${deferredQuery}".`
+              )}
             </p>
           )}
           {groups.map((group) => (

@@ -254,6 +254,7 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
             <>
               <ActionButton label="Cancel" onClick={onClose} disabled={busy} />
               <ActionButton
+                busy={busy}
                 icon={Send}
                 label={busy ? "Sending…" : "Send LOI"}
                 tone="primary"

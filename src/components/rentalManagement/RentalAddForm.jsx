@@ -5,6 +5,7 @@ import { STATE_OPTIONS } from "../../constants/stateOptions";
 import { TENANT_TYPES } from "./rentalUtils";
 import { PmFeeFields, InsurancePaidEveryField } from "./RentalCostFields";
 import { useAddressAutocomplete } from "../../hooks/useAddressAutocomplete";
+import Spinner from "../elements/Spinner";
 
 export default function RentalAddForm({
   form,
@@ -228,7 +229,11 @@ export default function RentalAddForm({
             type="submit"
             disabled={!isComplete(form) || !!addressError || saving}
           >
-            <Plus size={14} />
+            {saving ? (
+              <Spinner size={14} decorative className="spinner--current" />
+            ) : (
+              <Plus size={14} />
+            )}
             {saving ? "Saving…" : "Add Property"}
           </button>
         </div>

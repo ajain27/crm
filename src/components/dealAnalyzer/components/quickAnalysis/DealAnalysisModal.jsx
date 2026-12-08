@@ -231,6 +231,7 @@ export default function DealAnalysisModal({
               <>
                 <ActionButton label="Close" onClick={onClose} />
                 <ActionButton
+                  busy={reportBusy}
                   icon={FileText}
                   tone="primary"
                   label={reportBusy ? "Making report…" : "View report"}

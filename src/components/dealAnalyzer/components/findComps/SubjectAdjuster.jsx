@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
+import Spinner from "../../../elements/Spinner";
 
 const fmt = (n) => (n != null ? `$${Math.round(n).toLocaleString()}` : "—");
 
@@ -163,7 +164,11 @@ export default function SubjectAdjuster({
           className="secondary-btn find-comps-rerun-btn"
           disabled={!changed || busy}
         >
-          <RefreshCw size={14} />
+          {busy ? (
+            <Spinner size={14} decorative className="spinner--current" />
+          ) : (
+            <RefreshCw size={14} />
+          )}
           {busy ? "Re-running…" : "Re-run comps with these values"}
         </button>
         {changed && !busy && (

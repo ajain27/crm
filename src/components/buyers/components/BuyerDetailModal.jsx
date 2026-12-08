@@ -73,6 +73,7 @@ function BuyerDetailModal({ buyer, onClose, onSave, propertyTypes = [] }) {
             <>
               <ActionButton label="Cancel" onClick={onClose} />
               <ActionButton
+                busy={saving}
                 label={saving ? "Saving…" : "Save Changes"}
                 tone="primary"
                 onClick={handleSave}

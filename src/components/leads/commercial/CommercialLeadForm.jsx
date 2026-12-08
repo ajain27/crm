@@ -12,6 +12,7 @@ import {
   TextField,
 } from "../components/LeadFormFields";
 import { COMMERCIAL_PROPERTY_TYPES } from "../leadsConfig";
+import Spinner from "../../elements/Spinner";
 
 // `leadForm` is the useLeadForm() state for commercial leads. `inModal`
 // gives just the form, for the Add a lead window.
@@ -130,7 +131,11 @@ export default function CommercialLeadForm({ leadForm, inModal = false }) {
         type="submit"
         disabled={!form.address.trim() || saving}
       >
-        <Plus size={15} />
+        {saving ? (
+          <Spinner size={15} decorative className="spinner--current" />
+        ) : (
+          <Plus size={15} />
+        )}
         {saving ? "Saving…" : "Add Lead"}
       </button>
     </form>

@@ -66,6 +66,7 @@ export default function PMDealEditModal({
             <>
               <ActionButton label="Cancel" onClick={onClose} />
               <ActionButton
+                busy={editSaving}
                 label={editSaving ? "Saving…" : "Save Changes"}
                 tone="primary"
                 onClick={onSave}

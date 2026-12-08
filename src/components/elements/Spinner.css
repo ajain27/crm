@@ -22,6 +22,15 @@
     animation: spinner-turn 0.8s linear infinite;
   }
 
+  /* Inside a button: takes the button's text color. */
+  .spinner--current {
+    color: inherit;
+  }
+  .spinner--current .spinner-ring {
+    border-color: color-mix(in srgb, currentColor 30%, transparent);
+    border-top-color: currentColor;
+  }
+
   .spinner-label {
     font-size: 0.875rem;
     font-weight: 500;

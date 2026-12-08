@@ -1,24 +1,32 @@
+import Spinner from "./Spinner";
 import "./ModalActions.css";
 
 // Small, compact buttons for a modal's footer, shared by every detail
 // window. `tone`: "default" (outlined), "primary" (filled — the main
 // action), "accent" (green fill) or "danger" (red text). `icon` is a
-// lucide icon component, shown before the label.
+// lucide icon component, shown before the label. `busy` swaps the icon
+// for a spinner while the button's work is in progress.
 export function ActionButton({
   icon: Icon,
   label,
   tone = "default",
   className = "",
   type = "button",
+  busy = false,
   ...props
 }) {
   return (
     <button
       type={type}
       className={`action-btn action-btn--${tone} ${className}`.trim()}
+      aria-busy={busy || undefined}
       {...props}
     >
-      {Icon && <Icon size={14} strokeWidth={2} aria-hidden="true" />}
+      {busy ? (
+        <Spinner size={14} decorative className="spinner--current" />
+      ) : (
+        Icon && <Icon size={14} strokeWidth={2} aria-hidden="true" />
+      )}
       {label}
     </button>
   );

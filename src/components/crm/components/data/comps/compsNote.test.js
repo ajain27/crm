@@ -104,7 +104,7 @@ describe("formatCompsNote", () => {
         stats: { nearbySales: 3, matched: 0, outsideRules: 3, excluded: {} },
       }),
     ).toBe(
-      "None sold within 1 mi in the last 6 months, so the search widened: 3 homes sold within 2 mi in the last 12 months; 0 meet every rule. 3 of the comps shown fall outside the rules.",
+      "No comps within 1 mi in the last 6 months, so the search widened: 3 homes sold within 2 mi in the last 12 months; 0 meet every rule. 3 of the comps shown fall outside the rules.",
     );
   });
 });

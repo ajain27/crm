@@ -277,6 +277,7 @@ export default function CountyRecordModal({
                   />
                 ) : (
                   <ActionButton
+                    busy={adding}
                     icon={Plus}
                     label={adding ? "Adding…" : "Add to CRM"}
                     onClick={handleAdd}
@@ -289,6 +290,7 @@ export default function CountyRecordModal({
               <>
                 <ActionButton label="Close" onClick={onClose} />
                 <ActionButton
+                  busy={saving}
                   icon={Save}
                   label={saving ? "Saving…" : "Save changes"}
                   tone="primary"

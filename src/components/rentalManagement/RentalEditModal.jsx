@@ -205,6 +205,7 @@ export default function RentalEditModal({
             <>
               <ActionButton label="Cancel" onClick={onClose} />
               <ActionButton
+                busy={editSaving}
                 label={editSaving ? "Saving…" : "Save Changes"}
                 tone="primary"
                 onClick={onSave}

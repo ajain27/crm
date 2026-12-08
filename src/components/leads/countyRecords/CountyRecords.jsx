@@ -35,6 +35,7 @@ import { cashOfferText } from "../leadUtils";
 import ListNameModal from "./ListNameModal";
 import ResizableTable from "../../elements/ResizableTable";
 import { PAGE_SIZE } from "../../pagination/usePagination";
+import Spinner from "../../elements/Spinner";
 
 const MAX_FILE_MB = 30;
 
@@ -539,7 +540,11 @@ export default function CountyRecords({
             onClick={() => fileInputRef.current?.click()}
             disabled={importing}
           >
-            <Upload size={13} />
+            {importing ? (
+              <Spinner size={13} decorative className="spinner--current" />
+            ) : (
+              <Upload size={13} />
+            )}
             {importing ? "Reading file…" : "Add list"}
           </button>
           {selectedRows.size > 0 && (

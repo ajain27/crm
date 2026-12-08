@@ -28,21 +28,23 @@ export const COMP_RULES = {
   // comps; ones outside the rules are labeled with how they differ.
   searchRadiusMiles: 1,
   searchDays: 180,
-  // When that finds no sales at all, one more mile and 6 more months.
-  wideSearchRadiusMiles: 2,
+  // When that finds no comps, the search goes out to each of these in
+  // turn (over 12 months) until it does: 2 mi, then 5, then 10.
+  wideSearchRadiusMiles: [2, 5, 10],
   wideSearchDays: 365,
 };
 
-// The area sales are gathered from: the usual one, and the wider one used
-// when the usual one has no sales.
+// The areas sales are gathered from: the usual one, then the wider ones,
+// tried in order while there are still no comps.
 export const SEARCH = {
   miles: COMP_RULES.searchRadiusMiles,
   days: COMP_RULES.searchDays,
 };
-export const WIDE_SEARCH = {
-  miles: COMP_RULES.wideSearchRadiusMiles,
+export const WIDE_SEARCHES = COMP_RULES.wideSearchRadiusMiles.map((miles) => ({
+  miles,
   days: COMP_RULES.wideSearchDays,
-};
+}));
+export const SEARCHES = [SEARCH, ...WIDE_SEARCHES];
 
 export const isNum = (v) =>
   typeof v === "number" && Number.isFinite(v) && v > 0;

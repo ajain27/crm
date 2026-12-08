@@ -724,6 +724,46 @@ describe("run-comps", () => {
     );
   });
 
+  it("widens to 5 mi, then 10 mi, while nothing has sold nearby", async () => {
+    // 1 mi and 2 mi (two Redfin calls each) find nothing; 5 mi does.
+    let redfinCalls = 0;
+    mockFetch({
+      redfin: () => text(200, (redfinCalls += 1) <= 4 ? HEADER : REDFIN_CSV),
+    });
+    const out = await runComps(ADDRESS, ENV, NOW);
+    expect(out.criteria).toMatchObject({
+      searchRadiusMiles: 5,
+      searchDays: 365,
+      widened: true,
+    });
+    expect(out.topComps.length).toBeGreaterThan(0);
+  });
+
+  it("widens again when Claude finds none of the sales fit", async () => {
+    mockFetch();
+    const none = {
+      stop_reason: "end_turn",
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify({
+            selected: [],
+            removed: [{ id: "0", reason: "Poor comp" }],
+          }),
+        },
+      ],
+    };
+    claudeCreate.mockResolvedValueOnce(none).mockResolvedValue(CLAUDE_REVIEW);
+    const out = await runComps(
+      ADDRESS,
+      { ...ENV, ANTHROPIC_API_KEY: "k" },
+      NOW,
+    );
+    expect(out.criteria).toMatchObject({ searchRadiusMiles: 2, widened: true });
+    expect(out.topComps.length).toBeGreaterThan(0);
+    expect(claudeCreate).toHaveBeenCalledTimes(2);
+  });
+
   it("doesn't widen when sales were found within 1 mi", async () => {
     mockFetch();
     const out = await runComps(ADDRESS, ENV, NOW);
@@ -739,7 +779,7 @@ describe("run-comps", () => {
     expect(out.topComps).toEqual([]);
     expect(out.arvEstimate).toBeNull();
     expect(out.summary).toBe(
-      "No homes sold within 2 mi in the last 12 months.",
+      "No homes sold within 10 mi in the last 12 months.",
     );
   });
 

@@ -15,8 +15,9 @@
 //      within 1 mile over 180 days is ranked: those meeting all
 //      the rules above first (closest, then most recent), then the rest by
 //      how closely they match. The top 5 are shown; any outside the rules
-//      are labeled with exactly how they differ. When there are no sales
-//      at all, the search widens to 2 miles over 12 months.
+//      are labeled with exactly how they differ. When there are no comps
+//      (no sales, or Claude finds none fit), the search widens over 12
+//      months to 2 miles, then 5, then 10.
 //   4. Claude (optional) reviews the top candidates — with what web
 //      search results say about each sale — drops bad or irrelevant comps,
 //      labels each picked sale renovated, as-is or unknown, and picks the 5
@@ -41,7 +42,7 @@
 import {
   COMP_RULES,
   SEARCH,
-  WIDE_SEARCH,
+  SEARCHES,
   errorWithStatus,
   isNum,
 } from "./rules.js";
@@ -87,6 +88,9 @@ export const SCRAPE_CUTOFF_MS = 32_000;
 // Claude's review only starts with at least this much time left.
 const MIN_REVIEW_MS = 15_000;
 const NOTES_MAX_MS = 6_000;
+// The search only widens with at least this much time left (loading a
+// wider area's sales takes a few seconds).
+const MIN_WIDEN_MS = 8_000;
 
 // `promise`, or `onTimeout()` (its value, or its thrown error) once `ms`
 // have passed.
@@ -95,13 +99,16 @@ export function within(promise, ms, onTimeout) {
   return Promise.race([
     Promise.resolve(promise).finally(() => clearTimeout(timer)),
     new Promise((resolve, reject) => {
-      timer = setTimeout(() => {
-        try {
-          resolve(onTimeout());
-        } catch (err) {
-          reject(err);
-        }
-      }, Math.max(0, ms));
+      timer = setTimeout(
+        () => {
+          try {
+            resolve(onTimeout());
+          } catch (err) {
+            reject(err);
+          }
+        },
+        Math.max(0, ms),
+      );
     }),
   ]);
 }
@@ -296,31 +303,40 @@ export async function runComps(
       subjectAddress: address,
       now,
     });
-  let search = SEARCH;
+  let step = 0;
+  let search = SEARCHES[step];
   let ranking = rank(search);
-  // No sales at all nearby: look a mile further out and 6 months further
-  // back.
-  if (ranking.ranked.length === 0) {
-    search = WIDE_SEARCH;
+  const canWiden = () =>
+    step < SEARCHES.length - 1 && timeLeft() > MIN_WIDEN_MS;
+  // Look further out (2 mi, then 5, then 10, over 12 months).
+  const widen = async () => {
+    step += 1;
+    search = SEARCHES[step];
     ({ sales, highways } = await loadArea(location, search));
     ranking = rank(search);
-  }
-  const { ranked, strictCount, excluded, acrossHighway, distressed, unknown } =
-    ranking;
+  };
+  // No sales at all nearby: widen until some turn up.
+  while (ranking.ranked.length === 0 && canWiden()) await widen();
 
   // The 5 best-ranked; Claude, when available, reviews the top candidates,
   // drops bad ones and picks the 5 closest (it never sets the value).
-  const candidates = ranked.slice(0, 15);
-  let method = "rules";
-  let aiError = null;
-  let removedByAi = [];
-  let picked = ranked
-    .slice(0, COMP_RULES.maxComps)
-    .map((m) => ({ ...m, reason: ruleReason(m) }));
-  if (env.ANTHROPIC_API_KEY && candidates.length > 0 && timeLeft() < MIN_REVIEW_MS) {
-    aiError =
-      "Claude's review was skipped so comps finish in time (the listing pages were slow).";
-  } else if (env.ANTHROPIC_API_KEY && candidates.length > 0) {
+  const reviewRanked = async (ranked) => {
+    const candidates = ranked.slice(0, 15);
+    const out = {
+      candidates,
+      method: "rules",
+      aiError: null,
+      removedByAi: [],
+      picked: ranked
+        .slice(0, COMP_RULES.maxComps)
+        .map((m) => ({ ...m, reason: ruleReason(m) })),
+    };
+    if (!env.ANTHROPIC_API_KEY || candidates.length === 0) return out;
+    if (timeLeft() < MIN_REVIEW_MS) {
+      out.aiError =
+        "Claude's review was skipped so comps finish in time (the listing pages were slow).";
+      return out;
+    }
     try {
       const listingNotes = await within(
         fetchListingNotes(candidates, env.SERPER_API_KEY),
@@ -334,23 +350,33 @@ export async function runComps(
           throw new Error("Claude's review took too long");
         },
       );
-      picked = review.selected
+      out.picked = review.selected
         .slice(0, COMP_RULES.maxComps)
         .map(({ id, reason, condition }) => ({
           ...candidates[Number(id)],
           reason,
           condition,
         }));
-      removedByAi = review.removed.map(({ id, reason }) => ({
+      out.removedByAi = review.removed.map(({ id, reason }) => ({
         address: candidates[Number(id)].address,
         reason,
       }));
-      method = "claude";
+      out.method = "claude";
     } catch (err) {
-      aiError = err.message;
+      out.aiError = err.message;
       console.warn("run-comps: Claude unavailable, using rules:", err.message);
     }
+    return out;
+  };
+  let reviewed = await reviewRanked(ranking.ranked);
+  // Claude found none of the sales fit: widen and look again.
+  while (reviewed.picked.length === 0 && canWiden()) {
+    await widen();
+    reviewed = await reviewRanked(ranking.ranked);
   }
+  const { ranked, strictCount, excluded, acrossHighway, distressed, unknown } =
+    ranking;
+  const { candidates, method, aiError, removedByAi, picked } = reviewed;
 
   const topComps = picked.map((c) => ({
     address: c.address,
@@ -469,7 +495,7 @@ export async function runComps(
       baths: property.baths,
       searchRadiusMiles: search.miles,
       searchDays: search.days,
-      widened: search === WIDE_SEARCH,
+      widened: search !== SEARCH,
       yearBuiltFrom: isNum(property.yearBuilt)
         ? property.yearBuilt - COMP_RULES.yearBuiltTolerance
         : null,

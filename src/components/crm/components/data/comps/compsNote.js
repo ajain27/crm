@@ -61,7 +61,7 @@ const EXCLUDED_LABELS = {
 
 // "30 homes sold within 1 mi in the last 6 months; 3 meet every rule
 // (others: 4 too far, …). 2 of the comps shown fall outside the rules."
-// When none sold that close, the wider search is said to be widened.
+// When there were no comps that close, the search is said to be widened.
 export function compsStatsText(result) {
   const s = result.stats;
   const c = result.criteria || {};
@@ -85,7 +85,7 @@ export function compsStatsText(result) {
     ? ` ${s.outsideRules} of the comps shown ${s.outsideRules === 1 ? "falls" : "fall"} outside the rules.`
     : "";
   const widened = c.widened
-    ? "None sold within 1 mi in the last 6 months, so the search widened: "
+    ? "No comps within 1 mi in the last 6 months, so the search widened: "
     : "";
   return (
     widened +

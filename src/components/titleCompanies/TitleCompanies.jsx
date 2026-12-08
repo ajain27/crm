@@ -13,6 +13,7 @@ import PageHero from "../elements/PageHero";
 import { PAGE_HEROES } from "../crm/components/pageHeroes";
 import ModalActions, { ActionButton } from "../elements/ModalActions";
 import { CopyButton } from "../leads/components/LeadTableCells";
+import Spinner from "../elements/Spinner";
 
 function createEmptyForm() {
   return {
@@ -330,7 +331,11 @@ export default function TitleCompanies({
             onClick={handleImportDirectory}
             disabled={importing}
           >
-            <Download size={14} />
+            {importing ? (
+              <Spinner size={14} decorative className="spinner--current" />
+            ) : (
+              <Download size={14} />
+            )}
             {importing
               ? "Importing…"
               : `Import Directory (${missingDirectoryEntries.length})`}
@@ -466,7 +471,11 @@ export default function TitleCompanies({
               type="submit"
               disabled={!isComplete(form) || !!nameError || saving}
             >
-              <Plus size={14} />
+              {saving ? (
+                <Spinner size={14} decorative className="spinner--current" />
+              ) : (
+                <Plus size={14} />
+              )}
               {saving ? "Saving…" : "Add Company"}
             </button>
           </div>
@@ -662,6 +671,7 @@ export default function TitleCompanies({
               <>
                 <ActionButton label="Cancel" onClick={closeEdit} />
                 <ActionButton
+                  busy={editSaving}
                   label={editSaving ? "Saving…" : "Save Changes"}
                   tone="primary"
                   onClick={handleEditSave}

@@ -19,6 +19,7 @@ import {
   SELLER_MOTIVATION_OPTIONS,
   SELLING_URGENCY_OPTIONS,
 } from "../leadsConfig";
+import Spinner from "../../elements/Spinner";
 
 const YES_NO = ["No", "Yes"];
 
@@ -316,7 +317,11 @@ export default function ResidentialLeadForm({
           saving
         }
       >
-        <Plus size={15} />
+        {saving ? (
+          <Spinner size={15} decorative className="spinner--current" />
+        ) : (
+          <Plus size={15} />
+        )}
         {saving ? "Saving…" : "Add Lead"}
       </button>
     </form>

@@ -84,6 +84,7 @@ import {
   dealLeadDetail,
 } from "../../crmConfig";
 import CurrencyInput from "../../../../elements/CurrencyInput";
+import Spinner from "../../../../elements/Spinner";
 
 function formatFullAddress(deal) {
   const stateZip = [deal?.state, deal?.zipCode].filter(Boolean).join(" ");
@@ -225,7 +226,11 @@ function DocLink({ onClick, busy, children }) {
       onClick={onClick}
       disabled={busy}
     >
-      <FileText size={12} />
+      {busy ? (
+        <Spinner size={12} decorative className="spinner--current" />
+      ) : (
+        <FileText size={12} />
+      )}
       {busy ? "Generating…" : children}
     </button>
   );
@@ -757,6 +762,7 @@ function DealDetailModal({
                 {!isRental && (
                   <ActionButton
                     icon={FileText}
+                    busy={exportingOffer}
                     label={exportingOffer ? "Generating…" : "Generate Offer"}
                     tone="accent"
                     onClick={() => setOfferOptionsOpen(true)}
@@ -766,6 +772,7 @@ function DealDetailModal({
                 {!isRental && (
                   <ActionButton
                     icon={FileX}
+                    busy={exportingRelease}
                     label={
                       exportingRelease ? "Generating…" : "Send Cancellation"
                     }
@@ -800,6 +807,7 @@ function DealDetailModal({
                   disabled={saving}
                 />
                 <ActionButton
+                  busy={saving}
                   label={saving ? "Saving…" : "Save Changes"}
                   tone="primary"
                   onClick={handleSave}
