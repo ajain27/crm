@@ -96,8 +96,8 @@ function PropertyCell({ home, isSubject }) {
   );
 }
 
-// Copies every comp at once, as readable text (and a table for apps that
-// take one); a check shows for a moment once it has.
+// Copies every comp at once as plain text that pastes the same anywhere;
+// a check shows for a moment once it has.
 function CopyCompsButton({ comps, lead }) {
   const [state, setState] = useState(null); // null | "copied" | "failed"
   useEffect(() => {
