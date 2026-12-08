@@ -1,7 +1,7 @@
 // Thin wrappers around the /api WordPress lead endpoints.
 
 export async function fetchWordPressLeads() {
-  const resp = await fetch("/api/fetch-wp-leads");
+  const resp = await fetch("/api/wp-leads");
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) {
     throw new Error(data?.error || `WordPress sync failed (${resp.status})`);
@@ -18,7 +18,7 @@ export async function deleteWordPressLead(lead) {
     return true;
   }
   try {
-    const resp = await fetch("/api/delete-wp-lead", {
+    const resp = await fetch("/api/wp-leads", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

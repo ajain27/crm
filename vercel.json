@@ -1,7 +1,20 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
+  "rewrites": [
+    {
+      "source": "/api/fetch-wp-leads",
+      "destination": "/api/wp-leads"
+    },
+    {
+      "source": "/api/delete-wp-lead",
+      "destination": "/api/wp-leads"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/index.html"
+    }
+  ],
   "functions": {
     "api/send-invoice.js": {
       "maxDuration": 30
