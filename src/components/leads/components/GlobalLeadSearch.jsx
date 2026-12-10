@@ -1,5 +1,4 @@
 import { useDeferredValue, useEffect, useRef, useState } from "react";
-import { Search, X } from "lucide-react";
 import {
   fetchCountyRecordImports,
   fetchCountyRecordRows,
@@ -12,6 +11,7 @@ import {
   searchLeads,
 } from "../globalSearch";
 import Spinner from "../../elements/Spinner";
+import SearchBox from "../../elements/SearchBox";
 
 // Results shown per group; the rest are counted.
 const GROUP_LIMIT = 8;
@@ -109,41 +109,28 @@ export default function GlobalLeadSearch({
 
   return (
     <div className="global-search" ref={wrapRef}>
-      <div className="global-search-box">
-        <Search size={14} className="global-search-icon" aria-hidden="true" />
-        <input
-          type="search"
-          className="global-search-input"
-          placeholder="Search all leads by anything: name, address, phone, notes…"
-          aria-label="Search all leads"
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setOpen(true);
-            county.load();
-          }}
-          onFocus={() => {
-            if (query.trim()) setOpen(true);
-            county.load();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") setOpen(false);
-          }}
-        />
-        {query && (
-          <button
-            type="button"
-            className="global-search-clear"
-            aria-label="Clear search"
-            onClick={() => {
-              setQuery("");
-              setOpen(false);
-            }}
-          >
-            <X size={14} />
-          </button>
-        )}
-      </div>
+      <SearchBox
+        className="global-search-box"
+        placeholder="Search all leads by anything: name, address, phone, notes…"
+        label="Search all leads"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setOpen(true);
+          county.load();
+        }}
+        onClear={() => {
+          setQuery("");
+          setOpen(false);
+        }}
+        onFocus={() => {
+          if (query.trim()) setOpen(true);
+          county.load();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setOpen(false);
+        }}
+      />
 
       {open && deferredQuery && (
         <div className="global-search-results" role="listbox">

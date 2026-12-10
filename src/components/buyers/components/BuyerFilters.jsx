@@ -1,7 +1,7 @@
-import { Search, Mail, Trash2, X } from "lucide-react";
+import { Mail, Trash2 } from "lucide-react";
 import { Select } from "../../elements/elements";
 import ClearFiltersButton from "../../elements/ClearFiltersButton";
-import { useEffect, useRef, useState } from "react";
+import SearchBox from "../../elements/SearchBox";
 
 function BuyerFilters({
   filters,
@@ -13,15 +13,6 @@ function BuyerFilters({
   onDeleteSelected,
   onClearSelection,
 }) {
-  const [searchExpanded, setSearchExpanded] = useState(Boolean(filters.search));
-  const searchInputRef = useRef(null);
-
-  useEffect(() => {
-    if (searchExpanded) {
-      searchInputRef.current?.focus();
-    }
-  }, [searchExpanded]);
-
   const handleFilter = (e) => {
     const { name, value } = e.target;
     setFilters((prev) => ({ ...prev, [name]: value }));
@@ -45,53 +36,14 @@ function BuyerFilters({
       <div className="panel-header">
         <div className="search-container search-container--inline">
           <h2 style={{ margin: 0 }}>Find Buyer</h2>
-          <button
-            type="button"
-            className="search-icon-btn"
-            onClick={() => {
-              if (searchExpanded && filters.search) {
-                searchInputRef.current?.focus();
-                return;
-              }
-              setSearchExpanded((prev) => !prev);
-            }}
-            title="Find Buyer"
-          >
-            <Search size={18} />
-          </button>
-          {searchExpanded && (
-            <div className="search-input-wrap">
-              <input
-                ref={searchInputRef}
-                type="text"
-                className="search-input-expanded search-input-expanded--right"
-                id="buyer-search"
-                name="search"
-                placeholder="Search buyers by name, email, phone, city..."
-                value={filters.search}
-                onChange={handleFilter}
-                onBlur={() => {
-                  if (!filters.search) {
-                    setSearchExpanded(false);
-                  }
-                }}
-              />
-              {filters.search && (
-                <button
-                  type="button"
-                  className="search-clear-btn"
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    setFilters((prev) => ({ ...prev, search: "" }));
-                    searchInputRef.current?.focus();
-                  }}
-                  title="Clear search"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-          )}
+          <SearchBox
+            id="buyer-search"
+            value={filters.search}
+            onChange={handleFilter}
+            onClear={() => setFilters((prev) => ({ ...prev, search: "" }))}
+            placeholder="Search buyers by name, email, phone, city..."
+            label="Find Buyer"
+          />
         </div>
       </div>
       <div className="filters">

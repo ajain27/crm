@@ -1,0 +1,47 @@
+/* SearchBox: the one search field every page uses. */
+@layer components {
+  .search-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    flex: 1 1 220px;
+    min-width: 0;
+    max-width: 500px;
+  }
+
+  .search-input-expanded {
+    @apply h-10 w-full rounded-lg border bg-app-panel pl-9 pr-8 text-sm text-app-text outline-none;
+    min-width: 0;
+    border-color: var(--input-border);
+  }
+
+  .search-input-expanded::placeholder {
+    @apply text-app-muted;
+  }
+
+  .search-input-icon {
+    position: absolute;
+    left: 0.75rem;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .search-clear-btn {
+    @apply flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-transparent p-0 text-app-muted transition-colors duration-150;
+    position: absolute;
+    right: 0.5rem;
+  }
+
+  .search-clear-btn:hover {
+    @apply text-app-text;
+  }
+
+  /* Phones: always a full line of its own, whatever width a page gives
+     it on bigger screens (div. outranks those single-class page rules). */
+  @media (max-width: 600px) {
+    div.search-input-wrap {
+      flex: 1 1 100%;
+      max-width: none;
+    }
+  }
+}

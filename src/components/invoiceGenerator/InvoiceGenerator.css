@@ -1092,3 +1092,60 @@
   background: color-mix(in srgb, #059669 15%, transparent);
   color: #047857;
 }
+
+/* Phones: each line item stacks — description across the top, then
+   amount, months and total side by side with their own labels — so
+   nothing scrolls sideways or gets cut off. */
+@media (max-width: 600px) {
+  .ig-lines-scroll {
+    overflow-x: visible;
+  }
+
+  .ig-lines-head {
+    display: none;
+  }
+
+  .ig-lines-head,
+  .ig-line-row {
+    grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr) 32px;
+    min-width: 0;
+    row-gap: 10px;
+  }
+
+  .ig-line-row .igc-desc {
+    grid-column: 1 / -1;
+  }
+
+  .ig-line-row .igc-del {
+    align-self: end;
+  }
+
+  .ig-line-row .igc-amt::before,
+  .ig-line-row .igc-months::before,
+  .ig-line-row .igc-total::before {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--blue, #1769e8);
+  }
+
+  .ig-line-row .igc-amt::before {
+    content: "Amount";
+  }
+
+  .ig-line-row .igc-months::before {
+    content: "Months";
+  }
+
+  .ig-line-row .igc-total::before {
+    content: "Total";
+  }
+
+  .ig-line-row input {
+    width: 100%;
+    min-width: 0;
+  }
+}

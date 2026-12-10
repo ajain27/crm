@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import SearchBox from "../../elements/SearchBox";
 import ClearFiltersButton from "../../elements/ClearFiltersButton";
 import Pagination from "../../pagination/Pagination";
 import { leadStateOf, paginate, pluralizeLeads } from "../leadUtils";
@@ -6,16 +6,12 @@ import AccordionTable from "../../elements/AccordionTable";
 
 export function LeadSearchInput({ value, onChange, placeholder }) {
   return (
-    <div className="leads-search-wrap">
-      <Search size={13} className="leads-search-icon" />
-      <input
-        type="text"
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="leads-search-input"
-      />
-    </div>
+    <SearchBox
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      onClear={() => onChange("")}
+      placeholder={placeholder}
+    />
   );
 }
 

@@ -203,9 +203,23 @@
   }
 
   /* Filter bar */
+  /* Inset 1.5rem, like the table/cards below it, so the toolbar's left
+     edge lines up with the list. */
   .leads-list-header {
     flex-wrap: wrap;
     gap: 0.75rem;
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+
+  /* Phones: the dropdowns share rows two by two (the search takes its own
+     full row, see SearchBox.css), instead of sitting at their natural
+     widths. */
+  @media (max-width: 600px) {
+    .leads-filters .leads-filter-select {
+      flex: 1 1 calc(50% - 0.25rem);
+      min-width: 0;
+    }
   }
 
   .leads-filters {
@@ -224,48 +238,12 @@
     margin-left: auto;
   }
 
-  /* When the list shows as cards, each card is pushed 2rem right to make
-     room for its checkbox (accordion cards below); start the toolbar where
-     the cards start. The cards switch on at 1300px of the table's content
-     width — the panel's width less the table's 1.5rem side padding. */
-  .leads-list-panel {
-    container: leads-panel / inline-size;
-  }
-
-  @container leads-panel (max-width: 1348px) {
-    .leads-list-panel .leads-filters {
-      padding-left: 2rem;
+  /* The list search (SearchBox) beside the filters: a set width that
+     shrinks if it must, rather than pushing the buttons onto a new row. */
+  @media (min-width: 601px) {
+    .leads-filters .search-input-wrap {
+      flex: 0 1 280px;
     }
-  }
-
-  .leads-search-wrap {
-    position: relative;
-    display: flex;
-    align-items: center;
-  }
-
-  .leads-search-icon {
-    position: absolute;
-    left: 0.6rem;
-    pointer-events: none;
-    color: var(--muted);
-  }
-
-  .leads-search-input {
-    height: 2rem;
-    border-radius: 0.25rem;
-    border: 1px solid var(--line);
-    background: transparent;
-    padding: 0 0.75rem 0 1.9rem;
-    font-size: 0.8125rem;
-    color: var(--text);
-    outline: none;
-    width: 180px;
-    transition: border-color 0.15s;
-  }
-
-  .leads-search-input:focus {
-    border-color: var(--text);
   }
 
   /* The browser's own arrow ignores padding and sits against the border,
@@ -1547,49 +1525,9 @@
     margin-bottom: 1rem;
   }
 
-  .global-search-box {
-    position: relative;
-    display: flex;
-    align-items: center;
-  }
-
-  .global-search-icon {
-    position: absolute;
-    left: 0.75rem;
-    color: var(--muted);
-    pointer-events: none;
-  }
-
-  .global-search-input {
-    width: 100%;
-    height: 2.25rem;
-    padding: 0 2.25rem 0 2.25rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background: var(--panel);
-    color: var(--text);
-    font-size: 0.875rem;
-    outline: none;
-    transition: border-color 0.15s;
-  }
-
-  .global-search-input:focus {
-    border-color: var(--blue);
-  }
-
-  .global-search-input::-webkit-search-cancel-button {
-    display: none;
-  }
-
-  .global-search-clear {
-    position: absolute;
-    right: 0.5rem;
-    display: inline-flex;
-    padding: 0.25rem;
-    border: 0;
-    background: none;
-    color: var(--muted);
-    cursor: pointer;
+  /* Its SearchBox fills the 560px container. */
+  .global-search .search-input-wrap {
+    max-width: none;
   }
 
   .global-search-results {

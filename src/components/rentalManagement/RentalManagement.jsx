@@ -27,6 +27,7 @@ import RentalAddForm from "./RentalAddForm";
 import RentalEditModal from "./RentalEditModal";
 import "./RentalManagement.css";
 import AccordionTable from "../elements/AccordionTable";
+import SearchBox from "../elements/SearchBox";
 import Pagination from "../pagination/Pagination";
 import { usePagination } from "../pagination/usePagination";
 
@@ -479,15 +480,14 @@ export default function RentalManagement({
           </div>
           {rentals.length > 0 && (
             <div className="rm-filters">
-              <label className="search-field rm-search">
-                <span>Search</span>
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Address, tenant, email…"
-                />
-              </label>
+              <SearchBox
+                className="rm-search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onClear={() => setSearch("")}
+                placeholder="Address, tenant, email…"
+                label="Search rentals"
+              />
               <Select
                 label="State"
                 name="filterState"

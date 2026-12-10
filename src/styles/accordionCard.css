@@ -45,6 +45,16 @@
     padding: 0 1.5rem;
   }
 
+  /* On phones a card list sitting straight on the page (not inside a panel,
+     e.g. Buyers) spans the same width as the panels above it, so their
+     edges line up. Below 600px it's always in card view, so this can't move
+     the table/card breakpoint. */
+  @media (max-width: 600px) {
+    .acc-card-container:not(.panel *) {
+      padding: 0;
+    }
+  }
+
   /* Text label for acc-delete-btn: icon-only on desktop, shown on mobile. */
   .acc-delete-label {
     display: none;
@@ -265,25 +275,15 @@
     }
 
     /* AccordionHeaderCell's `leading` content (a row-select checkbox):
-       outside the card in a left gutter, centered on the header whatever
-       its height, visible whether the card is collapsed or expanded.
-       Cards with one are inset to make the gutter. */
-    .acc-card-container .acc-card tr:has(.acc-header-leading) {
-      width: calc(100% - 2rem);
-      margin-left: 2rem;
-    }
-
-    .acc-card-container .acc-card .acc-col-header:has(.acc-header-leading) {
-      position: relative;
-    }
-
+       inside the card, at the start of its header row (before the label),
+       visible whether the card is collapsed or expanded. Cards keep their
+       full width, so they line up with the panels above them. */
     .acc-card-container .acc-card .acc-header-leading {
       display: flex;
       align-items: center;
-      position: absolute;
-      top: 50%;
-      left: -2rem;
-      transform: translateY(-50%);
+      flex-shrink: 0;
+      order: -1;
+      margin-right: -0.4rem;
     }
 
     /* Hidden while collapsed (like any other field); once the accordion
@@ -565,25 +565,15 @@
     }
 
     /* Same as accordionCard.css: AccordionHeaderCell's `leading` content (a row-select checkbox):
-       outside the card in a left gutter, centered on the header whatever
-       its height, visible whether the card is collapsed or expanded.
-       Cards with one are inset to make the gutter. */
-    .acc-card-container .acc-card tr:has(.acc-header-leading) {
-      width: calc(100% - 2rem);
-      margin-left: 2rem;
-    }
-
-    .acc-card-container .acc-card .acc-col-header:has(.acc-header-leading) {
-      position: relative;
-    }
-
+       inside the card, at the start of its header row (before the label),
+       visible whether the card is collapsed or expanded. Cards keep their
+       full width, so they line up with the panels above them. */
     .acc-card-container .acc-card .acc-header-leading {
       display: flex;
       align-items: center;
-      position: absolute;
-      top: 50%;
-      left: -2rem;
-      transform: translateY(-50%);
+      flex-shrink: 0;
+      order: -1;
+      margin-right: -0.4rem;
     }
 
     .acc-card-container .acc-card .acc-col-action-mobile {

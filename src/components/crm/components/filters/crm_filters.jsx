@@ -1,7 +1,6 @@
-import { Search, Plus } from "lucide-react";
 import { Select } from "../../../elements/elements";
 import ClearFiltersButton from "../../../elements/ClearFiltersButton";
-import { useState } from "react";
+import SearchBox from "../../../elements/SearchBox";
 import AddLeadButton from "../../../leads/components/AddLeadButton";
 
 function Crm_filters({
@@ -14,7 +13,6 @@ function Crm_filters({
   setFilters,
   onAddLead,
 }) {
-  const [searchExpanded, setSearchExpanded] = useState(false);
   return (
     <div>
       <section
@@ -25,31 +23,15 @@ function Crm_filters({
         <div className="panel-header">
           <div className="search-container search-container--inline">
             <h2 style={{ margin: 0 }}>Filter Lead</h2>
-            <button
-              type="button"
-              className="search-icon-btn"
-              onClick={() => setSearchExpanded(!searchExpanded)}
-              title="Find Lead"
-            >
-              <Search size={18} />
-            </button>
-            {searchExpanded && (
-              <input
-                autoFocus
-                type="text"
-                className="search-input-expanded search-input-expanded--right"
-                value={filters.search}
-                onChange={(e) =>
-                  setFilters({ ...filters, search: e.target.value })
-                }
-                onBlur={() => {
-                  if (!filters.search) {
-                    setSearchExpanded(false);
-                  }
-                }}
-                placeholder="Search Deals..."
-              />
-            )}
+            <SearchBox
+              value={filters.search}
+              onChange={(e) =>
+                setFilters({ ...filters, search: e.target.value })
+              }
+              onClear={() => setFilters({ ...filters, search: "" })}
+              placeholder="Search Deals..."
+              label="Find Lead"
+            />
           </div>
           {onAddLead && <AddLeadButton onClick={onAddLead} />}
         </div>

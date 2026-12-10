@@ -4,8 +4,24 @@
     border-color: var(--line);
   }
 
+  /* Wraps on narrow screens, so a heading with an open search box and a
+     button beside it (e.g. "Add a lead") puts the button on its own line
+     instead of squeezing it to one letter per line. */
   .panel-header {
-    @apply flex items-start justify-between px-7 pb-0 pt-7;
+    @apply flex flex-wrap items-start justify-between gap-3 px-7 pb-0 pt-7;
+  }
+
+  /* Filter panels: the heading and search box line up with the filter
+     fields below (.filters is inset 22px). */
+  .panel-header:has(+ .filters) {
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+
+  .panel-header > button,
+  .panel-header > .leads-export-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 
   .panel-header h2 {

@@ -8,6 +8,7 @@ import { displayPhone } from "../../utils/utils";
 import { TITLE_COMPANY_DIRECTORY } from "./titleCompanyDirectory";
 import "./TitleCompanies.css";
 import AccordionTable from "../elements/AccordionTable";
+import SearchBox from "../elements/SearchBox";
 import { PAGE_SIZE } from "../pagination/usePagination";
 import PageHero from "../elements/PageHero";
 import { PAGE_HEROES } from "../crm/components/pageHeroes";
@@ -501,19 +502,20 @@ export default function TitleCompanies({
           </div>
           {companies.length > 0 && (
             <div className="tc-filters">
-              <label className="tc-search">
-                <span className="tc-row-label">Search</span>
-                <input
-                  className="tc-control"
-                  type="search"
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPage(1);
-                  }}
-                  placeholder="Company, contact, email, notes…"
-                />
-              </label>
+              <SearchBox
+                className="tc-search"
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                onClear={() => {
+                  setSearch("");
+                  setPage(1);
+                }}
+                placeholder="Company, contact, email, notes…"
+                label="Search title companies"
+              />
               <Select
                 label="Filter by State"
                 name="filterState"

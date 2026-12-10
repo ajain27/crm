@@ -63,9 +63,8 @@ describe("BuyerFilters", () => {
     ).toBeDisabled();
   });
 
-  it("search icon expands the input on click", () => {
+  it("the search box is always open", () => {
     render(<BuyerFilters {...baseProps()} />);
-    fireEvent.click(screen.getByTitle("Find Buyer"));
     expect(
       screen.getByPlaceholderText(/Search buyers by name/i),
     ).toBeInTheDocument();

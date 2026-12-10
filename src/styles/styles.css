@@ -34,6 +34,7 @@
 @import "../components/stats/Stats.css";
 @import "../components/crm/css/crm_form.css";
 @import "../components/crm/css/crm_filters.css";
+@import "../components/elements/SearchBox.css";
 @import "../components/crm/css/crm_table.css";
 @import "../components/dealAnalyzer/css/DealAnalyzer.css";
 @import "../components/mortgageCalculator/MortgageCalculator.css";

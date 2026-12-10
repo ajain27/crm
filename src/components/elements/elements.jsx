@@ -214,8 +214,8 @@ function AccordionHeaderCell({
         }
       }}
     >
-      {/* Card view only: shown just outside the card's left edge, centered
-          on the header (e.g. a row-select checkbox). */}
+      {/* Card view only: shown inside the card at the start of the header,
+          before the label (e.g. a row-select checkbox). */}
       {leading && <span className="acc-header-leading">{leading}</span>}
       <input
         type="checkbox"

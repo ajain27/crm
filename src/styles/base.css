@@ -357,6 +357,13 @@
     color: var(--blue);
   }
 
+  /* The copy inside the mobile top bar: an ordinary item in the bar, not
+     fixed. Hidden on desktop along with the bar. */
+  .prime-rate-fixed.prime-rate-in-bar {
+    position: static;
+    justify-self: end;
+  }
+
   /* User card row */
   .sb-user-wrap {
     position: relative;
@@ -580,15 +587,27 @@
   /* ── Responsive ──────────────────────────────────── */
   @media (max-width: 900px) {
     .app-mobile-bar {
-      display: flex;
       align-items: center;
-      justify-content: space-between;
       padding: 0.625rem 1rem;
       background: var(--panel);
       border-bottom: 1px solid var(--line);
       position: sticky;
       top: 0;
       z-index: 50;
+      /* Menu button | logo (centered) | prime rate */
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 0.5rem;
+    }
+
+    .app-mobile-bar .mobile-hamburger {
+      justify-self: start;
+    }
+
+    /* The bar shows the prime rate itself; the fixed corner badge would sit
+       behind it. */
+    .prime-rate-fixed.prime-rate-corner {
+      display: none;
     }
 
     .app-shell {
@@ -1015,7 +1034,6 @@
   .ghost-btn::after,
   .danger-btn::after,
   .profile-avatar-btn::after,
-  .search-icon-btn::after,
   .sidebar-theme-btn::after {
     content: "";
     @apply pointer-events-none absolute left-1/2 top-1/2 h-2 w-2 rounded-full opacity-0;
@@ -1045,7 +1063,6 @@
   .ghost-btn:hover::after,
   .danger-btn:hover::after,
   .profile-avatar-btn:hover::after,
-  .search-icon-btn:hover::after,
   .sidebar-theme-btn:hover::after,
   nav a:hover::after {
     opacity: 0.42;
@@ -1214,7 +1231,6 @@
   .danger-btn,
   .sidebar-theme-btn,
   .readonly-input,
-  .search-icon-btn,
   th,
   td {
     border-color: transparent !important;
@@ -1297,8 +1313,9 @@
   }
 
   @media (max-width: 600px) {
+    /* 1rem gap under the mobile top bar, same as the sides. */
     .main {
-      @apply px-4 pb-10 pt-0;
+      @apply px-4 pb-10 pt-4;
     }
 
     .header-prime-rate-label {

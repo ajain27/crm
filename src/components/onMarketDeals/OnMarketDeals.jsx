@@ -11,6 +11,7 @@ import {
   Tag,
   X,
 } from "lucide-react";
+import SearchBox from "../elements/SearchBox";
 import { useAddressAutocomplete } from "../../hooks/useAddressAutocomplete";
 import {
   requestListingDetails,
@@ -856,16 +857,14 @@ export default function OnMarketDeals() {
                 <span className="omd-tab-count">{favoriteList.length}</span>
               </button>
             </div>
-            <label className="omd-search">
-              <Search size={14} aria-hidden="true" />
-              <input
-                type="search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search address, city, ZIP, MLS#, broker…"
-                aria-label="Search these homes"
-              />
-            </label>
+            <SearchBox
+              className="omd-search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onClear={() => setSearch("")}
+              placeholder="Search address, city, ZIP, MLS#, broker…"
+              label="Search these homes"
+            />
             <label className="omd-sort">
               Sort
               <select

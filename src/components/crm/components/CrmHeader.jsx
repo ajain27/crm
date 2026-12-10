@@ -144,7 +144,17 @@ function CrmHeader({
           <Menu size={20} />
         </button>
         <img src={logo} alt="You Win Estates" className="mobile-logo" />
-        <div style={{ width: "2.25rem" }} />
+        {/* Phones/tablets: the prime rate sits in the bar, where the fixed
+            corner badge would be hidden behind it. */}
+        <div
+          className="prime-rate-fixed prime-rate-in-bar"
+          title={primeTooltip}
+          aria-label={primeAriaLabel}
+        >
+          <TrendingUp size={12} />
+          <span>Prime</span>
+          <strong>{primeRate.rate.toFixed(2)}%</strong>
+        </div>
       </div>
 
       {/* ── Backdrop (mobile only — CSS hides it on desktop) ── */}
@@ -273,9 +283,10 @@ function CrmHeader({
         </div>
       </aside>
 
-      {/* ── Fixed prime rate badge — always visible top-right ── */}
+      {/* ── Fixed prime rate badge — top-right on desktop (in the mobile
+          bar on smaller screens) ── */}
       <div
-        className="prime-rate-fixed"
+        className="prime-rate-fixed prime-rate-corner"
         title={primeTooltip}
         aria-label={primeAriaLabel}
       >
