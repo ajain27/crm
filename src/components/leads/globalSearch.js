@@ -1,5 +1,5 @@
 // Search across every lead list at once: Residential, Commercial, PPC, PPL,
-// Cold Calling and County Records.
+// Cold Calling, Bad Leads and County Records.
 
 import {
   leadAddress,
@@ -20,6 +20,7 @@ export const SEARCH_GROUPS = [
   { id: "ppc", label: "PPC" },
   { id: "ppl", label: "PPL" },
   { id: "coldcall", label: "Cold Calling" },
+  { id: "badleads", label: "Bad Leads" },
   { id: "county", label: "County Records" },
 ];
 

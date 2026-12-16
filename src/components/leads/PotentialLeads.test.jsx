@@ -517,6 +517,36 @@ describe("PotentialLeads", () => {
     ).toHaveAttribute("aria-selected", "true");
   });
 
+  it("moves cold calling leads marked bad to the Bad Leads tab", async () => {
+    const updateLeadPatch = vi.fn().mockResolvedValue(undefined);
+    const leads = [
+      { id: "a", source: "Cold Call", address: "1 Oak St", sellerName: "Ann" },
+      {
+        id: "b",
+        source: "Cold Call",
+        address: "2 Elm St",
+        sellerName: "Bob",
+        quality: "bad",
+      },
+    ];
+    render(
+      <PotentialLeads
+        {...baseProps({ leads, updateLeadPatch, initialTab: "coldcall" })}
+      />,
+    );
+    expect(screen.getAllByText("1 Oak St").length).toBeGreaterThan(0);
+    expect(screen.queryAllByText("2 Elm St")).toHaveLength(0);
+
+    fireEvent.click(screen.getByTitle(/Mark as bad lead/i));
+    await waitFor(() =>
+      expect(updateLeadPatch).toHaveBeenCalledWith("a", { quality: "bad" }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /Bad Leads/ }));
+    expect(screen.getAllByText("2 Elm St").length).toBeGreaterThan(0);
+    expect(screen.queryAllByText("1 Oak St")).toHaveLength(0);
+  });
+
   it("shows a duplicate-address warning on address blur", () => {
     const leads = [
       {

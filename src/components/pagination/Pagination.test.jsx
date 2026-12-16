@@ -82,4 +82,45 @@ describe("Pagination", () => {
     expect(reducer(2)).toBe(1);
     expect(reducer(1)).toBe(1); // clamped to 1
   });
+
+  it("First and Last jump to the ends and are disabled there", () => {
+    const setCurrentPage = vi.fn();
+    const { rerender } = render(
+      <Pagination
+        currentPage={2}
+        totalPages={5}
+        setCurrentPage={setCurrentPage}
+      >
+        x
+      </Pagination>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /First/i }));
+    expect(setCurrentPage).toHaveBeenLastCalledWith(1);
+    fireEvent.click(screen.getByRole("button", { name: /Last/i }));
+    expect(setCurrentPage).toHaveBeenLastCalledWith(5);
+
+    rerender(
+      <Pagination
+        currentPage={1}
+        totalPages={5}
+        setCurrentPage={setCurrentPage}
+      >
+        x
+      </Pagination>,
+    );
+    expect(screen.getByRole("button", { name: /First/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Last/i })).not.toBeDisabled();
+
+    rerender(
+      <Pagination
+        currentPage={5}
+        totalPages={5}
+        setCurrentPage={setCurrentPage}
+      >
+        x
+      </Pagination>,
+    );
+    expect(screen.getByRole("button", { name: /First/i })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: /Last/i })).toBeDisabled();
+  });
 });

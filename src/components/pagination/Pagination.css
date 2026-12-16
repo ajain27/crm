@@ -11,6 +11,22 @@
     @apply px-2.5 py-1.5;
   }
 
+  /* Four buttons don't fit beside the page count on a phone, so there they
+     show only their arrows. */
+  @media (max-width: 480px) {
+    .pagination-actions {
+      @apply gap-1;
+    }
+
+    .pagination-button-label {
+      @apply sr-only;
+    }
+
+    .pagination-info {
+      @apply mx-1;
+    }
+  }
+
   .pagination-info {
     @apply mx-2 flex items-center text-sm font-medium text-app-muted;
   }

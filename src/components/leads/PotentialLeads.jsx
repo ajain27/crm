@@ -31,6 +31,7 @@ import {
   createEmptyCommercialForm,
   createEmptyResidentialForm,
   dedupeLeads,
+  isBadColdCallLead,
   isColdCallLead,
   isCommercialLead,
   isPpcLead,
@@ -111,6 +112,7 @@ export default function PotentialLeads({
   const ppcList = useLeadListState();
   const pplList = useLeadListState();
   const coldCallList = useLeadListState();
+  const badLeadsList = useLeadListState();
 
   const wpSync = useWordPressLeadSync({
     currentUser,
@@ -157,7 +159,11 @@ export default function PotentialLeads({
   ];
   const ppcLeads = sortNewestFirst(dedupeLeads(visibleLeads.filter(isPpcLead)));
   const pplLeads = sortNewestFirst(dedupeLeads(visibleLeads.filter(isPplLead)));
-  const coldCallLeads = sortNewestFirst(leads.filter(isColdCallLead));
+  // A thumbs down moves a cold calling lead to Bad Leads.
+  const coldCallLeads = sortNewestFirst(
+    leads.filter((l) => isColdCallLead(l) && !isBadColdCallLead(l)),
+  );
+  const badLeads = sortNewestFirst(leads.filter(isBadColdCallLead));
   const residentialLeads = leads.filter(isResidentialLead);
   const commercialLeads = leads.filter(isCommercialLead);
 
@@ -247,6 +253,7 @@ export default function PotentialLeads({
         ppc: ppcLeads,
         ppl: pplLeads,
         coldcall: coldCallLeads,
+        badleads: badLeads,
       }[leadTabOf(lead)] || [];
     return (
       groupLeadsBySeller(tabLeads).find((g) =>
@@ -304,9 +311,14 @@ export default function PotentialLeads({
     wpSync.setFetchedLeads((prev) => prev.filter((l) => !matches(l)));
 
     const removedIds = [...ids, ...matchingLocalLeads.map((l) => l.id)];
-    [residentialList, commercialList, ppcList, pplList, coldCallList].forEach(
-      (list) => list.setManySelected(removedIds, false),
-    );
+    [
+      residentialList,
+      commercialList,
+      ppcList,
+      pplList,
+      coldCallList,
+      badLeadsList,
+    ].forEach((list) => list.setManySelected(removedIds, false));
   }
 
   async function recordPpcDeleted(count) {
@@ -466,9 +478,14 @@ export default function PotentialLeads({
     setLeads((prev) =>
       prev.filter((l) => !removed.has(l.id)).map((l) => byId.get(l.id) || l),
     );
-    [residentialList, commercialList, ppcList, pplList, coldCallList].forEach(
-      (list) => list.setManySelected(removedIds, false),
-    );
+    [
+      residentialList,
+      commercialList,
+      ppcList,
+      pplList,
+      coldCallList,
+      badLeadsList,
+    ].forEach((list) => list.setManySelected(removedIds, false));
 
     alert(
       [
@@ -659,6 +676,14 @@ export default function PotentialLeads({
     return patchLead(lead, { quality });
   }
 
+  // On Cold Calling and Bad Leads a row is a seller, so the rating goes on
+  // all their properties and they move between the tabs together.
+  function handleSetSellerQuality(lead, quality) {
+    return Promise.all(
+      sellerGroupOf(lead).map((property) => patchLead(property, { quality })),
+    );
+  }
+
   async function handleRunAutomation(lead) {
     await handleLeadSave({
       ...lead,
@@ -807,6 +832,7 @@ export default function PotentialLeads({
             label: "Cold Calling",
             count: coldCallLeads.length,
           },
+          { id: "badleads", label: "Bad Leads", count: badLeads.length },
           { id: "county", label: "County Records" },
         ]),
   ];
@@ -830,6 +856,7 @@ export default function PotentialLeads({
             ...ppcLeads,
             ...pplLeads,
             ...coldCallLeads,
+            ...badLeads,
           ]}
           currentUser={currentUser}
           onOpenLead={openSearchedLead}
@@ -915,6 +942,20 @@ export default function PotentialLeads({
           onRemoveDuplicates={() => handleRemoveDuplicates(coldCallLeads)}
           onAddLead={() => setAddLeadTab("coldcall")}
           {...leadActions}
+          onSetLeadQuality={handleSetSellerQuality}
+        />
+      )}
+
+      {activeTab === "badleads" && !ppcOnly && (
+        <CampaignLeadList
+          title="Bad Leads"
+          leads={badLeads}
+          listState={badLeadsList}
+          noLeadsSubtitle="No bad leads."
+          noLeadsMessage="Cold calling leads you give a thumbs down move here. Clear the rating to send one back."
+          onBulkDelete={handleBulkDelete}
+          {...leadActions}
+          onSetLeadQuality={handleSetSellerQuality}
         />
       )}
 

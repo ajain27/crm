@@ -22,6 +22,7 @@ export const LEAD_TABS = [
   "ppc",
   "ppl",
   "coldcall",
+  "badleads",
   "county",
 ];
 

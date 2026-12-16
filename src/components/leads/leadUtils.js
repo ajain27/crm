@@ -51,6 +51,12 @@ export function isColdCallLead(lead) {
   return /cold ?call/i.test(String(lead?.source || ""));
 }
 
+// Cold calling leads given a thumbs down: listed on their own Bad Leads tab
+// until the rating is cleared or changed.
+export function isBadColdCallLead(lead) {
+  return isColdCallLead(lead) && lead?.quality === "bad";
+}
+
 export function isResidentialLead(lead) {
   return (
     (!lead.leadType || lead.leadType === "residential") &&
@@ -77,11 +83,15 @@ export function leadTabOf(lead) {
   if (isCommercialLead(lead)) return "commercial";
   if (isPpcLead(lead)) return "ppc";
   if (isPplLead(lead)) return "ppl";
+  if (isBadColdCallLead(lead)) return "badleads";
   if (isColdCallLead(lead)) return "coldcall";
   return "residential";
 }
 
-export const leadTabLabel = (tab) => LEAD_TABS[tab] || LEAD_TABS.residential;
+// Bad Leads isn't a tab a lead can be moved to (it goes by the rating), so
+// it's kept out of LEAD_TABS.
+export const leadTabLabel = (tab) =>
+  tab === "badleads" ? "Bad Leads" : LEAD_TABS[tab] || LEAD_TABS.residential;
 
 // The tabs a lead can be moved to, in the Leads page's order.
 export const LEAD_TAB_IDS = Object.keys(LEAD_TABS);
