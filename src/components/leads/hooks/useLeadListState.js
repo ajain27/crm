@@ -44,6 +44,12 @@ export function useLeadListState(initialFilters = {}) {
     });
   }
 
+  // Exactly these, dropping anything selected before (e.g. leads the filters
+  // now hide).
+  function selectOnly(ids) {
+    setSelectedIds(new Set(ids));
+  }
+
   function clearSelection() {
     setSelectedIds(new Set());
   }
@@ -60,6 +66,7 @@ export function useLeadListState(initialFilters = {}) {
     selectedIds,
     toggleSelected,
     setManySelected,
+    selectOnly,
     clearSelection,
   };
 }

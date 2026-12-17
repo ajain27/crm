@@ -299,6 +299,26 @@
     cursor: not-allowed;
   }
 
+  .leads-select-all {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    /* Lines the checkbox up with the ones on the cards. */
+    padding: 0 2.5rem 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .leads-select-all label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+  }
+
   /* Table */
   .leads-table-wrap {
     /* Left/right inset comes from .acc-card-container (accordionCard.css)

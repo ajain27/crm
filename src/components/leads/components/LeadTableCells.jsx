@@ -542,16 +542,35 @@ export function CardSelectCheckbox({ checked, onToggle }) {
   );
 }
 
-// Header checkbox that selects/deselects every row on the current page.
-export function SelectAllHeader({ ids, selectedIds, onChange }) {
+// Selects every lead matching the filters (`ids`), on all pages, and only
+// those; ticked when exactly they are selected, and then clears. A dash means
+// the selection is something else.
+export function SelectAllCheckbox({ ids, selectedLeads, listState, label }) {
+  const selected = new Set(selectedLeads.map((l) => l.id));
+  const exact =
+    ids.length > 0 &&
+    selected.size === ids.length &&
+    ids.every((id) => selected.has(id));
+  return (
+    <input
+      type="checkbox"
+      className="buyer-checkbox"
+      aria-label={label}
+      checked={exact}
+      ref={(el) => {
+        if (el) el.indeterminate = !exact && selected.size > 0;
+      }}
+      onChange={() =>
+        exact ? listState.clearSelection() : listState.selectOnly(ids)
+      }
+    />
+  );
+}
+
+export function SelectAllHeader(props) {
   return (
     <th className="buyer-checkbox-cell">
-      <input
-        type="checkbox"
-        className="buyer-checkbox"
-        checked={ids.length > 0 && ids.every((id) => selectedIds.has(id))}
-        onChange={(e) => onChange(ids, e.target.checked)}
-      />
+      <SelectAllCheckbox {...props} label="Select all leads" />
     </th>
   );
 }

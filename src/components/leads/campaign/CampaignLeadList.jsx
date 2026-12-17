@@ -96,6 +96,8 @@ export default function CampaignLeadList({
   const sellerGroups = groupLeadsBySeller(filtered);
   const groupOf = new Map(sellerGroups.map((g) => [g[0].id, g]));
 
+  const selectAll = { ids: filtered.map((l) => l.id), selectedLeads };
+
   const filterBar = (
     <>
       <LeadSearchInput
@@ -156,6 +158,7 @@ export default function CampaignLeadList({
         matchCount={filtered.length}
         listState={listState}
         filters={filterBar}
+        selectAll={readOnly ? undefined : selectAll}
         statusMessage={statusMessage}
         noLeadsSubtitle={noLeadsSubtitle}
         noLeadsMessage={noLeadsMessage}
@@ -167,13 +170,7 @@ export default function CampaignLeadList({
               <tr>
                 {!readOnly && (
                   <>
-                    <SelectAllHeader
-                      ids={pageLeads.flatMap((l) =>
-                        groupOf.get(l.id).map((g) => g.id),
-                      )}
-                      selectedIds={selectedIds}
-                      onChange={listState.setManySelected}
-                    />
+                    <SelectAllHeader {...selectAll} listState={listState} />
                     <th></th>
                   </>
                 )}

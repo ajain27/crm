@@ -51,6 +51,8 @@ export default function CommercialLeadList({
   );
   const selectedLeads = leads.filter((l) => selectedIds.has(l.id));
 
+  const selectAll = { ids: filtered.map((l) => l.id), selectedLeads };
+
   const filterBar = (
     <>
       <LeadSearchInput
@@ -85,6 +87,7 @@ export default function CommercialLeadList({
       filteredLeads={filtered}
       listState={listState}
       filters={filterBar}
+      selectAll={selectAll}
       noLeadsSubtitle="No commercial leads yet."
       noLeadsMessage="Add your first commercial lead above to get started."
       revealDelay="140ms"
@@ -94,11 +97,7 @@ export default function CommercialLeadList({
         <>
           <thead>
             <tr>
-              <SelectAllHeader
-                ids={pageLeads.map((l) => l.id)}
-                selectedIds={selectedIds}
-                onChange={listState.setManySelected}
-              />
+              <SelectAllHeader {...selectAll} listState={listState} />
               <th></th>
               <th>Name</th>
               <th>Seller Name</th>

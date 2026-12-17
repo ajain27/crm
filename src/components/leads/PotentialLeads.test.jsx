@@ -572,6 +572,40 @@ describe("PotentialLeads", () => {
     ).toBeInTheDocument();
   });
 
+  it("selects every lead matching the filters, on all pages, and only those", () => {
+    const leads = Array.from({ length: 120 }, (_, i) => ({
+      id: `l${i}`,
+      source: "Cold Call",
+      sellerName: `Seller ${i}`,
+      phone: `206-555-${String(1000 + i)}`,
+      callCount: i < 20 ? 1 : 0,
+    }));
+    render(
+      <PotentialLeads {...baseProps({ leads, initialTab: "coldcall" })} />,
+    );
+    const selectAll = () =>
+      screen.getByRole("checkbox", { name: /Select all \d+/ });
+
+    fireEvent.click(selectAll());
+    expect(screen.getByText("120 selected")).toBeInTheDocument();
+
+    // Filtering leaves the called ones selected but hidden; selecting all
+    // again drops them.
+    fireEvent.change(screen.getByLabelText("Filter by called"), {
+      target: { value: "notCalled" },
+    });
+    expect(screen.getByText(/Select all 100 matching leads/)).toBeVisible();
+    expect(selectAll()).not.toBeChecked();
+    fireEvent.click(selectAll());
+    expect(screen.getByText("100 selected")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Power dial selected (100)" }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(selectAll());
+    expect(screen.queryByText(/\d+ selected$/)).toBeNull();
+  });
+
   it("shows a duplicate-address warning on address blur", () => {
     const leads = [
       {

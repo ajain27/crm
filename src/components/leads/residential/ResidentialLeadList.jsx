@@ -89,6 +89,8 @@ export default function ResidentialLeadList({
 
   const usedSources = unique(leads.map((l) => l.source));
 
+  const selectAll = { ids: filtered.map((l) => l.id), selectedLeads };
+
   const filterBar = (
     <>
       <LeadSearchInput
@@ -141,6 +143,7 @@ export default function ResidentialLeadList({
       matchCount={filtered.length}
       listState={listState}
       filters={filterBar}
+      selectAll={selectAll}
       noLeadsSubtitle="No leads yet."
       noLeadsMessage="Add your first lead above to get started."
       noMatchMessage="No leads match the current filters."
@@ -150,13 +153,7 @@ export default function ResidentialLeadList({
         <>
           <thead>
             <tr>
-              <SelectAllHeader
-                ids={pageLeads.flatMap((l) =>
-                  groupOf.get(l.id).map((g) => g.id),
-                )}
-                selectedIds={selectedIds}
-                onChange={listState.setManySelected}
-              />
+              <SelectAllHeader {...selectAll} listState={listState} />
               <th></th>
               <th>Address</th>
               <th>Seller</th>

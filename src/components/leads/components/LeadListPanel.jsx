@@ -3,6 +3,7 @@ import ClearFiltersButton from "../../elements/ClearFiltersButton";
 import Pagination from "../../pagination/Pagination";
 import { leadStateOf, paginate, pluralizeLeads } from "../leadUtils";
 import AccordionTable from "../../elements/AccordionTable";
+import { SelectAllCheckbox } from "./LeadTableCells";
 
 export function LeadSearchInput({ value, onChange, placeholder }) {
   return (
@@ -69,7 +70,8 @@ export function LeadClearFilters({ listState }) {
 // Columns can be resized by dragging their header edges; widths are
 // remembered under `resizeKey` (the title by default). `matchCount` is how
 // many leads match when rows stand for more than one (a seller's
-// properties share a row).
+// properties share a row). `selectAll` ({ ids, selectedLeads }) adds the
+// "Select all" line, which the card layout needs since it has no header row.
 export default function LeadListPanel({
   title,
   totalCount,
@@ -83,6 +85,7 @@ export default function LeadListPanel({
   noMatchMessage = "No leads match the current search.",
   revealDelay = "80ms",
   resizeKey,
+  selectAll,
   children,
 }) {
   const { pageItems, totalPages, page, summary } = paginate(
@@ -119,6 +122,19 @@ export default function LeadListPanel({
         </div>
       ) : (
         <>
+          {selectAll && (
+            <div className="leads-select-all">
+              <label>
+                <SelectAllCheckbox {...selectAll} listState={listState} />
+                Select all {selectAll.ids.length}
+                {listState.hasActiveFilters ? " matching" : ""}{" "}
+                {pluralizeLeads(selectAll.ids.length)}
+              </label>
+              {selectAll.selectedLeads.length > 0 && (
+                <span>{selectAll.selectedLeads.length} selected</span>
+              )}
+            </div>
+          )}
           <AccordionTable
             wide
             resizeKey={resizeKey || title}
