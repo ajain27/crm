@@ -16,6 +16,17 @@ import {
   resumeQueue,
 } from "./_lib/voice/queue.js";
 import { runTool } from "./_lib/voice/tools.js";
+import {
+  DIALER_ENV_VARS,
+  checkDial,
+  dialTwiml,
+  dialerConfig,
+  dialerToken,
+  isDialerConfigured,
+  parseTwilioBody,
+  twilioSignatureValid,
+  userIdFromClient,
+} from "./_lib/voice/dialer.js";
 
 // One function for the whole voice agent (keeps the Vercel function count
 // down), routed by ?action=:
@@ -28,6 +39,9 @@ import { runTool } from "./_lib/voice/tools.js";
 //   inbound         ElevenLabs → who is calling (Twilio personalization)
 //   webhook         ElevenLabs → post-call transcript + analysis
 //   status          CRM → is the agent configured / outbound enabled
+//   dialer-token    CRM → Twilio token for the power dialer (person talks)
+//   dialer-check    CRM → may this lead be dialed at this number now
+//   dialer-twiml    Twilio → what to do with a power-dialer call
 
 // Raw body, needed for the webhook signature. The dev server keeps it as
 // req.rawBody; on Vercel the stream is read before req.body is touched.
@@ -202,12 +216,46 @@ async function handleInbound(db, config, body, res) {
   });
 }
 
+// ── Power dialer (a person on the call, through Twilio) ──
+async function handleDialer(db, dialer, action, body, res) {
+  if (!isDialerConfigured(dialer)) {
+    const missing = DIALER_ENV_VARS.filter((name) => !process.env[name]);
+    return res.status(500).json({
+      error: `The power dialer isn't set up yet (missing ${missing.join(", ") || "a valid DIALER_CALLER_ID"}).`,
+    });
+  }
+  const { userId } = body;
+  if (!(await crmUserCanCall(db, userId))) {
+    return res.status(403).json({ error: "This account can't place calls." });
+  }
+  if (action === "dialer-token") return res.status(200).json({ token: dialerToken(dialer, userId) });
+  const check = await checkDial(db, dialer, { leadId: body.leadId, userId, phone: body.phone });
+  return res.status(200).json(check);
+}
+
+// ── Twilio → TwiML for a power-dialer call (checked again here) ──
+async function handleDialerTwiml(db, dialer, req, raw, res) {
+  const params = parseTwilioBody(raw, req.body);
+  res.setHeader("Content-Type", "text/xml");
+  if (!twilioSignatureValid(dialer, req.headers["x-twilio-signature"], params)) {
+    return res.status(403).send("<Response><Reject/></Response>");
+  }
+  const userId = userIdFromClient(params.From);
+  const check =
+    userId && (await crmUserCanCall(db, userId))
+      ? await checkDial(db, dialer, { leadId: params.leadId, userId, phone: params.phone })
+      : { ok: false, reasons: ["This account can't place calls."] };
+  return res.status(200).send(dialTwiml(dialer, check));
+}
+
 export default async function handler(req, res) {
   const action = String(req.query?.action || "");
   const config = voiceConfig();
+  const dialer = dialerConfig();
 
   if (req.method === "GET" && action === "status") {
     return res.status(200).json({
+      dialerConfigured: isDialerConfigured(dialer),
       configured: isConfigured(config),
       outboundEnabled: config.outboundEnabled,
       transferConfigured: Boolean(config.transferNumber),
@@ -218,6 +266,15 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   const raw = await readRawBody(req);
+  if (action === "dialer-twiml") {
+    try {
+      return await handleDialerTwiml(getDb(), dialer, req, raw, res);
+    } catch (err) {
+      console.error("voice dialer-twiml failed:", err);
+      return res.status(500).send("<Response><Hangup/></Response>");
+    }
+  }
+
   let body = {};
   try {
     body = raw ? JSON.parse(raw) : {};
@@ -236,7 +293,7 @@ export default async function handler(req, res) {
       // 401 isn't retried by ElevenLabs.
       return res.status(401).json({ error: "Invalid signature" });
     }
-  } else if (action !== "start-outbound" && !action.startsWith("queue-")) {
+  } else if (!["start-outbound", "dialer-token", "dialer-check"].includes(action) && !action.startsWith("queue-")) {
     return res.status(404).json({ error: `Unknown action "${action}"` });
   }
 
@@ -250,6 +307,7 @@ export default async function handler(req, res) {
 
   try {
     if (action === "start-outbound") return await startOutbound(db, config, body, res);
+    if (action === "dialer-token" || action === "dialer-check") return await handleDialer(db, dialer, action, body, res);
     if (["queue-start", "queue-stop", "queue-resume", "queue-check"].includes(action)) {
       return await handleQueue(db, config, action, body, res);
     }

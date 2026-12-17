@@ -31,6 +31,7 @@ import AddLeadButton from "../components/AddLeadButton";
 import LeadDedupeButton from "../components/LeadDedupeButton";
 import LeadBulkDeleteButton from "../components/LeadBulkDeleteButton";
 import LeadAiQueueButton from "../voiceAgent/LeadAiQueueButton";
+import PowerDialButton from "../dialer/PowerDialButton";
 import {
   groupLeadsBySeller,
   leadMatchesSearch,
@@ -74,6 +75,7 @@ export default function CampaignLeadList({
   onRemoveDuplicates,
   onAddLead,
   onStartAiQueue,
+  onStartDialer,
 }) {
   const [badModalLead, setBadModalLead] = useState(null);
   const { selectedIds } = listState;
@@ -104,6 +106,18 @@ export default function CampaignLeadList({
       <LeadStateFilter listState={listState} leads={leads} />
       {showCalls && <LeadCallFilter listState={listState} />}
       <LeadClearFilters listState={listState} />
+      {!readOnly && onStartDialer && (
+        <PowerDialButton
+          selectedLeads={selectedLeads}
+          uncalledLeads={sellerGroups
+            .map((g) => g[0])
+            .filter((l) => !(Number(l.callCount) > 0))}
+          onStart={(queue) => {
+            listState.clearSelection();
+            onStartDialer(queue);
+          }}
+        />
+      )}
       {!readOnly && (
         <LeadAiQueueButton
           selectedLeads={selectedLeads}

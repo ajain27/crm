@@ -55,6 +55,8 @@ import {
   stopEmailSequence,
 } from "../../constants/emailSequence";
 import CallNotesModal from "./components/CallNotesModal";
+import PowerDialer from "./dialer/PowerDialer";
+import { callNoteLine } from "./dialer/dialerQueue";
 import { withNoteAdded } from "../crm/components/data/comps/compsNote";
 import {
   addressConflictMessage,
@@ -106,6 +108,8 @@ export default function PotentialLeads({
   const [newProperty, setNewProperty] = useState(null);
   // The call being added ({ lead, count }), while its notes are asked for.
   const [callNotes, setCallNotes] = useState(null);
+  // The leads the power dialer is calling, while it's open.
+  const [dialerQueue, setDialerQueue] = useState(null);
 
   const residentialList = useLeadListState(RESIDENTIAL_FILTERS);
   const commercialList = useLeadListState();
@@ -684,6 +688,29 @@ export default function PotentialLeads({
     );
   }
 
+  // A power-dialer call: counted, noted with how it went, and for a bad
+  // lead or Do Not Call, marked on all the seller's properties.
+  async function handleDialerLog(lead, { outcome, notes }) {
+    const latest = leads.find((l) => l.id === lead.id) || lead;
+    const now = new Date();
+    const count = (Number(latest.callCount) || 0) + 1;
+    await patchLead(latest, {
+      callCount: count,
+      lastCalledAt: now.toISOString(),
+      lastCallOutcome: outcome,
+      notes: withNoteAdded(
+        latest.notes,
+        callNoteLine({ count, outcome, notes, now }),
+      ),
+      ...(outcome === "dnc" ? { doNotCall: true } : {}),
+    });
+    if (outcome === "bad") await handleSetSellerQuality(latest, "bad");
+    if (outcome === "dnc") {
+      const others = sellerGroupOf(latest).filter((l) => l.id !== latest.id);
+      await Promise.all(others.map((l) => patchLead(l, { doNotCall: true })));
+    }
+  }
+
   async function handleRunAutomation(lead) {
     await handleLeadSave({
       ...lead,
@@ -943,6 +970,7 @@ export default function PotentialLeads({
           onAddLead={() => setAddLeadTab("coldcall")}
           {...leadActions}
           onSetLeadQuality={handleSetSellerQuality}
+          onStartDialer={setDialerQueue}
         />
       )}
 
@@ -956,6 +984,16 @@ export default function PotentialLeads({
           onBulkDelete={handleBulkDelete}
           {...leadActions}
           onSetLeadQuality={handleSetSellerQuality}
+        />
+      )}
+
+      {dialerQueue && !ppcOnly && (
+        <PowerDialer
+          queue={dialerQueue}
+          currentUser={currentUser}
+          getLead={(id) => leads.find((l) => l.id === id)}
+          onLog={handleDialerLog}
+          onClose={() => setDialerQueue(null)}
         />
       )}
 

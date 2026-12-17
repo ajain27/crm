@@ -547,6 +547,31 @@ describe("PotentialLeads", () => {
     expect(screen.queryAllByText("1 Oak St")).toHaveLength(0);
   });
 
+  it("offers to power dial the cold calling leads not called yet", () => {
+    const leads = [
+      {
+        id: "a",
+        source: "Cold Call",
+        sellerName: "Ann",
+        phone: "206-555-0123",
+      },
+      {
+        id: "b",
+        source: "Cold Call",
+        sellerName: "Bob",
+        phone: "509-555-0199",
+        callCount: 2,
+      },
+      { id: "c", source: "Cold Call", sellerName: "Cy", phone: "" },
+    ];
+    render(
+      <PotentialLeads {...baseProps({ leads, initialTab: "coldcall" })} />,
+    );
+    expect(
+      screen.getByRole("button", { name: "Power dial (1)" }),
+    ).toBeInTheDocument();
+  });
+
   it("shows a duplicate-address warning on address blur", () => {
     const leads = [
       {

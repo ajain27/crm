@@ -1,0 +1,184 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import PowerDialer from "./PowerDialer";
+import { checkDial, fetchDialerToken } from "../../../services/dialerService";
+
+vi.mock("../../../services/dialerService", () => ({
+  fetchDialerToken: vi.fn(),
+  checkDial: vi.fn(),
+}));
+
+// A stand-in for Twilio's Device: each connect() records a call whose
+// events the test fires.
+const calls = [];
+vi.mock("@twilio/voice-sdk", () => {
+  class FakeCall {
+    constructor(params) {
+      this.params = params;
+      this.handlers = {};
+      this.disconnect = vi.fn(() => this.emit("disconnect"));
+      this.mute = vi.fn();
+    }
+    on(event, fn) {
+      this.handlers[event] = fn;
+    }
+    emit(event, arg) {
+      this.handlers[event]?.(arg);
+    }
+  }
+  class Device {
+    on() {}
+    async connect({ params }) {
+      const call = new FakeCall(params);
+      calls.push(call);
+      return call;
+    }
+    disconnectAll() {}
+    destroy() {}
+  }
+  return { Device };
+});
+
+const leads = [
+  { id: "a", firstName: "Ann", phone: "206-555-0123", address: "1 Oak St" },
+  { id: "b", firstName: "Bob", phone: "509-555-0199", address: "2 Elm St" },
+];
+
+function renderDialer(props = {}) {
+  const onLog = vi.fn().mockResolvedValue(undefined);
+  const onClose = vi.fn();
+  render(
+    <PowerDialer
+      queue={leads}
+      currentUser={{ id: "u1" }}
+      getLead={(id) => leads.find((l) => l.id === id)}
+      onLog={onLog}
+      onClose={onClose}
+      {...props}
+    />,
+  );
+  return { onLog, onClose };
+}
+
+describe("PowerDialer", () => {
+  beforeEach(() => {
+    calls.length = 0;
+    fetchDialerToken.mockResolvedValue("token");
+    checkDial.mockResolvedValue({ ok: true, reasons: [] });
+  });
+  afterEach(() => vi.clearAllMocks());
+
+  it("dials each lead in turn and logs how the call went", async () => {
+    const { onLog } = renderDialer();
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].params).toEqual({
+      To: "+12065550123",
+      leadId: "a",
+      phone: "+12065550123",
+    });
+    expect(checkDial).toHaveBeenCalledWith({
+      userId: "u1",
+      leadId: "a",
+      phone: "+12065550123",
+    });
+    expect(screen.getByText("Ann")).toBeInTheDocument();
+
+    act(() => calls[0].emit("accept"));
+    expect(screen.getByText(/On the call with/)).toBeInTheDocument();
+    act(() => calls[0].emit("disconnect"));
+
+    fireEvent.change(screen.getByLabelText("Notes for this call"), {
+      target: { value: "Wants $150k" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Talked" }));
+
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(onLog).toHaveBeenCalledWith(leads[0], {
+      outcome: "talked",
+      notes: "Wants $150k",
+    });
+    expect(screen.getByText("Bob")).toBeInTheDocument();
+    expect(screen.getByLabelText("Notes for this call")).toHaveValue("");
+  });
+
+  it("logs an unanswered call as No answer on its own", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { onLog } = renderDialer();
+      await waitFor(() => expect(calls).toHaveLength(1));
+      act(() => calls[0].emit("disconnect"));
+      expect(screen.getByText(/Logging "No answer"/)).toBeInTheDocument();
+      for (let i = 0; i < 5; i += 1) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1000);
+        });
+      }
+      await waitFor(() =>
+        expect(onLog).toHaveBeenCalledWith(leads[0], {
+          outcome: "no_answer",
+          notes: "",
+        }),
+      );
+      await waitFor(() => expect(calls).toHaveLength(2));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("picking an outcome during a call hangs up first", async () => {
+    const { onLog } = renderDialer();
+    await waitFor(() => expect(calls).toHaveLength(1));
+    act(() => calls[0].emit("accept"));
+    fireEvent.click(screen.getByRole("button", { name: "Bad lead" }));
+    expect(calls[0].disconnect).toHaveBeenCalled();
+    await waitFor(() =>
+      expect(onLog).toHaveBeenCalledWith(leads[0], {
+        outcome: "bad",
+        notes: "",
+      }),
+    );
+  });
+
+  it("shows why the server won't dial a lead, and doesn't call it", async () => {
+    checkDial.mockResolvedValueOnce({
+      ok: false,
+      reasons: ["Outside calling hours."],
+    });
+    renderDialer();
+    expect(
+      await screen.findByText(/Not dialed: Outside calling hours\./),
+    ).toBeInTheDocument();
+    expect(calls).toHaveLength(0);
+    fireEvent.click(screen.getByRole("button", { name: "Skip" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].params.leadId).toBe("b");
+  });
+
+  it("shows the setup error when the dialer can't start", async () => {
+    fetchDialerToken.mockRejectedValueOnce(
+      new Error("The power dialer isn't set up yet."),
+    );
+    renderDialer();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The power dialer isn't set up yet.",
+    );
+  });
+
+  it("ends with a summary", async () => {
+    renderDialer({ queue: [leads[0]] });
+    await waitFor(() => expect(calls).toHaveLength(1));
+    act(() => calls[0].emit("accept"));
+    act(() => calls[0].emit("disconnect"));
+    fireEvent.click(screen.getByRole("button", { name: "Left voicemail" }));
+    expect(
+      await screen.findByText("Power Dialer: finished"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Left voicemail: 1")).toBeInTheDocument();
+  });
+});

@@ -1,0 +1,182 @@
+import twilio from "twilio";
+import { COL } from "./admin.js";
+import { phoneKey, toE164 } from "./phone.js";
+import { timezoneForAddress, zonedParts } from "./time.js";
+
+// The power dialer: the CRM page calls leads through Twilio from the
+// browser, and a person, not the AI, does the talking. The browser gets a
+// short-lived Twilio token; when it places a call, Twilio asks this server
+// (dialer-twiml) what to do, and the number is dialed only if the checks
+// below pass. CRM logins are checked in the browser only, so these checks
+// are what keep the Twilio account from being used to call anyone else.
+
+function num(value, fallback) {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+export function dialerConfig(env = process.env) {
+  return {
+    accountSid: env.TWILIO_ACCOUNT_SID || "",
+    authToken: env.TWILIO_AUTH_TOKEN || "",
+    apiKeySid: env.TWILIO_API_KEY_SID || "",
+    apiKeySecret: env.TWILIO_API_KEY_SECRET || "",
+    twimlAppSid: env.TWILIO_TWIML_APP_SID || "",
+    // The number sellers see: a Twilio number, or your own cell once it's
+    // verified in Twilio as an outgoing caller ID.
+    callerId: toE164(env.DIALER_CALLER_ID),
+    publicBaseUrl: String(env.VOICE_PUBLIC_BASE_URL || "").replace(/\/+$/, ""),
+    timezone: env.VOICE_BUSINESS_TIMEZONE || "America/Los_Angeles",
+    // The seller's local time [start, end). The federal limit is 8am–9pm.
+    callStartHour: num(env.DIALER_CALL_START_HOUR, 9),
+    callEndHour: num(env.DIALER_CALL_END_HOUR, 20),
+  };
+}
+
+export const DIALER_ENV_VARS = [
+  "TWILIO_ACCOUNT_SID",
+  "TWILIO_AUTH_TOKEN",
+  "TWILIO_API_KEY_SID",
+  "TWILIO_API_KEY_SECRET",
+  "TWILIO_TWIML_APP_SID",
+  "DIALER_CALLER_ID",
+  "VOICE_PUBLIC_BASE_URL",
+];
+
+export function isDialerConfigured(c) {
+  return Boolean(
+    c.accountSid &&
+    c.authToken &&
+    c.apiKeySid &&
+    c.apiKeySecret &&
+    c.twimlAppSid &&
+    c.callerId &&
+    c.publicBaseUrl,
+  );
+}
+
+const IDENTITY_PREFIX = "crm-";
+
+export const identityFor = (userId) => `${IDENTITY_PREFIX}${userId}`;
+
+// "client:crm-abc123" (Twilio's From for a browser call) → "abc123".
+export function userIdFromClient(from) {
+  const match = String(from || "").match(/^client:crm-(.+)$/);
+  return match ? match[1] : "";
+}
+
+// Whether `lead` may be dialed at `phone` now. Pure, so it's testable.
+export function evaluateDial({
+  config,
+  lead,
+  userId,
+  phone,
+  dncRecord,
+  now = new Date(),
+}) {
+  const reasons = [];
+  const target = toE164(phone);
+  const timezone = timezoneForAddress(lead?.address, config.timezone);
+
+  if (!lead) reasons.push("Lead not found.");
+  else if (!userId || lead.userId !== userId)
+    reasons.push("This lead belongs to another user.");
+  if (!target) reasons.push("Not a valid US phone number.");
+  else if (lead && ![lead.phone, lead.phone2].some((p) => toE164(p) === target))
+    reasons.push("That number isn't on this lead.");
+  if (lead?.doNotCall || dncRecord)
+    reasons.push("The number is on the Do Not Call list.");
+
+  const local = zonedParts(now, timezone);
+  if (local.hour < config.callStartHour || local.hour >= config.callEndHour) {
+    const hhmm = `${String(local.hour).padStart(2, "0")}:${String(local.minute).padStart(2, "0")}`;
+    reasons.push(
+      `Outside calling hours: it's ${hhmm} for the seller (${timezone}); calls are allowed ${config.callStartHour}:00–${config.callEndHour}:00.`,
+    );
+  }
+  return { ok: reasons.length === 0, reasons, phone: target, timezone };
+}
+
+export async function checkDial(db, config, { leadId, userId, phone }) {
+  const snap = leadId
+    ? await db.collection(COL.leads).doc(String(leadId)).get()
+    : null;
+  const lead = snap?.exists ? { id: snap.id, ...snap.data() } : null;
+  const key = phoneKey(phone);
+  const dncSnap = key
+    ? await db.collection(COL.doNotCall).doc(key).get()
+    : null;
+  return evaluateDial({
+    config,
+    lead,
+    userId,
+    phone,
+    dncRecord: dncSnap?.exists ? dncSnap.data() : null,
+  });
+}
+
+// A one-hour token that lets the browser place calls through the TwiML app
+// (and nothing else: it can't receive calls or use other Twilio products).
+export function dialerToken(config, userId) {
+  const { AccessToken } = twilio.jwt;
+  const token = new AccessToken(
+    config.accountSid,
+    config.apiKeySid,
+    config.apiKeySecret,
+    {
+      identity: identityFor(userId),
+      ttl: 3600,
+    },
+  );
+  token.addGrant(
+    new AccessToken.VoiceGrant({ outgoingApplicationSid: config.twimlAppSid }),
+  );
+  return token.toJwt();
+}
+
+// The address Twilio posts to (the TwiML app's Voice URL), which its
+// request signature is computed over.
+export const twimlUrl = (config) =>
+  `${config.publicBaseUrl}/api/voice?action=dialer-twiml`;
+
+export function twilioSignatureValid(config, signature, params) {
+  if (!signature || !config.authToken) return false;
+  return twilio.validateRequest(
+    config.authToken,
+    String(signature),
+    twimlUrl(config),
+    params,
+  );
+}
+
+// What Twilio does with the browser's call: ring the seller, showing the
+// caller ID; the browser keeps hearing the ring until they answer
+// (answerOnBridge), so the page knows whether the call was picked up.
+export function dialTwiml(config, check) {
+  const response = new twilio.twiml.VoiceResponse();
+  if (!check.ok) {
+    response.say(`Call blocked. ${check.reasons.join(" ")}`);
+    response.hangup();
+    return response.toString();
+  }
+  const dial = response.dial({
+    callerId: config.callerId,
+    answerOnBridge: true,
+    timeout: 25,
+  });
+  dial.number(check.phone);
+  return response.toString();
+}
+
+// Twilio posts form fields; the dev server and some runtimes hand over JSON.
+export function parseTwilioBody(raw, parsedBody) {
+  const text = String(raw || "").trim();
+  if (text && !text.startsWith("{"))
+    return Object.fromEntries(new URLSearchParams(text));
+  if (parsedBody && typeof parsedBody === "object") return { ...parsedBody };
+  try {
+    return text ? JSON.parse(text) : {};
+  } catch {
+    return {};
+  }
+}

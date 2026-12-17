@@ -1,0 +1,62 @@
+# Power dialer — setup
+
+The power dialer calls your Cold Calling leads one after another from the Leads page. **You** do the talking, through your computer's microphone and speakers (a headset works best). After each call you pick how it went, and it's logged on the lead. A call nobody answers is logged as "No answer" on its own, and the next lead is dialed.
+
+```
+Browser (Twilio Voice SDK) ──token──  /api/voice?action=dialer-token
+        │                  ──check──  /api/voice?action=dialer-check
+        └─ call ─→ Twilio ──asks──→  /api/voice?action=dialer-twiml ──→ dials the seller
+```
+
+The server dials a number only if it belongs to one of your leads, isn't marked Do Not Call, and it's inside calling hours where the seller lives. It checks this twice: when the page asks, and again when Twilio places the call.
+
+## 1. Twilio
+
+1. Create a Twilio account and **upgrade it** (a trial account can only call numbers you've verified, and plays a trial message first).
+2. **The number sellers see.** Use one of these:
+   - **Your own cell**: Console → Phone Numbers → Manage → **Verified Caller IDs** → Add. Twilio calls you with a code. Sellers see your cell, and their callbacks ring your phone.
+   - **A Twilio number** (about $1.15 a month): Phone Numbers → Buy a number. Callbacks go to Twilio, so set up forwarding to your phone if you want them.
+3. **API key**: Console → Account → API keys & tokens → **Create API key** (Standard). Copy the SID (`SK…`) and the secret; the secret is shown only once.
+4. **TwiML App**: Console → Voice → Manage → **TwiML Apps** → Create:
+   - Friendly name: `CRM power dialer`
+   - Voice Request URL: `https://<your-app>.vercel.app/api/voice?action=dialer-twiml`, method **HTTP POST**. It must match `VOICE_PUBLIC_BASE_URL` exactly, because Twilio signs its requests with this address.
+   - Copy the App SID (`AP…`).
+5. **Geo permissions**: Voice → Settings → **Geo permissions**: allow only the United States. This blocks costly international calls if anything goes wrong.
+
+## 2. Environment variables (Vercel + `.env.local`)
+
+| Variable | Value |
+|---|---|
+| `TWILIO_ACCOUNT_SID` | `AC…`, from the Console dashboard |
+| `TWILIO_AUTH_TOKEN` | From the Console dashboard. Checks that requests really come from Twilio. |
+| `TWILIO_API_KEY_SID` | `SK…`, from step 1.3 |
+| `TWILIO_API_KEY_SECRET` | The API key's secret |
+| `TWILIO_TWIML_APP_SID` | `AP…`, from step 1.4 |
+| `DIALER_CALLER_ID` | Your verified cell or Twilio number, e.g. `+14255550100` |
+| `VOICE_PUBLIC_BASE_URL` | `https://<your-app>.vercel.app` (already set if the AI agent is set up) |
+| `DIALER_CALL_START_HOUR` | Optional, default `9`: earliest hour, in the seller's local time |
+| `DIALER_CALL_END_HOUR` | Optional, default `20`: calls stop at this hour (the federal limit is 9pm) |
+
+Redeploy after adding them. Twilio can't reach `localhost`, so test on the deployed app.
+
+## 3. Using it
+
+On **Leads → Cold Calling**, click **Power dial (N)**. N is the leads in the list, as filtered, that haven't been called yet. Tick leads first to dial just those instead. The browser asks for the microphone the first time.
+
+- The window shows the seller, their address and earlier notes, and the call's status.
+- While the call is live: **Hang up** and **Mute**.
+- Pick an outcome: **No answer**, **Left voicemail**, **Talked**, **Call back**, **Wrong number**, **Bad lead** (moves it to Bad Leads), or **Do not call** (marks every property of that seller, and the AI agent won't call them either). The call is counted, and "Call 2 (12/16/2026): Talked: …" is added to the lead's notes with whatever you typed.
+- The next lead is dialed as soon as you pick. If nobody answers, "No answer" is logged after a few seconds; typing a note stops that.
+- **Pause after this call** stops it from dialing the next lead. **Skip** moves on without logging anything. If a lead has a second number, a button calls it.
+
+## Costs (approximate, US)
+
+About $0.014 a minute for the call to the seller, plus about $0.004 a minute for the browser's side of the call. 1,000 two-minute calls cost roughly $36.
+
+## Compliance
+
+This is general information, not legal advice.
+
+- The dialer only skips leads marked Do Not Call in this CRM. It **doesn't check the National Do Not Call Registry**. Scrub your lists before importing them; most skip-tracing and list providers offer this.
+- Calls aren't recorded. Some states require everyone on the call to agree before a call is recorded.
+- Some states have stricter rules than federal law on calling hours and on how often you can call, for example Florida and Oklahoma. Adjust `DIALER_CALL_START_HOUR` and `DIALER_CALL_END_HOUR` if needed.

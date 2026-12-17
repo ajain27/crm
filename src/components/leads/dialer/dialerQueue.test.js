@@ -1,0 +1,45 @@
+import { describe, it, expect } from "vitest";
+import { buildDialQueue, callNoteLine, dialableNumbers } from "./dialerQueue";
+
+describe("dialableNumbers", () => {
+  it("lists the lead's valid numbers once, primary first", () => {
+    expect(
+      dialableNumbers({ phone: "206-555-0123", phone2: "(206) 555-0123" }),
+    ).toEqual(["+12065550123"]);
+    expect(dialableNumbers({ phone: "123", phone2: "509 555 0199" })).toEqual([
+      "+15095550199",
+    ]);
+  });
+});
+
+describe("buildDialQueue", () => {
+  it("leaves out Do Not Call, missing numbers and repeated numbers", () => {
+    const { queue, noPhone, doNotCall } = buildDialQueue([
+      { id: "a", phone: "206-555-0123" },
+      { id: "b", phone: "206-555-0123" },
+      { id: "c", phone: "" },
+      { id: "d", phone: "509-555-0199", doNotCall: true },
+      { id: "e", phone: "", phone2: "425-555-0111" },
+    ]);
+    expect(queue.map((l) => l.id)).toEqual(["a", "e"]);
+    expect(noPhone).toBe(1);
+    expect(doNotCall).toBe(1);
+  });
+});
+
+describe("callNoteLine", () => {
+  const now = new Date(2026, 11, 16);
+  it("records the call number, date, outcome and notes", () => {
+    expect(
+      callNoteLine({
+        count: 2,
+        outcome: "talked",
+        notes: " wants $150k ",
+        now,
+      }),
+    ).toBe("Call 2 (12/16/2026): Talked: wants $150k");
+    expect(callNoteLine({ count: 1, outcome: "no_answer", now })).toBe(
+      "Call 1 (12/16/2026): No answer",
+    );
+  });
+});
