@@ -69,12 +69,18 @@ function resetWidths(table) {
 // directly, so the table's own markup doesn't change.
 export function useColumnResize(storageKey) {
   const tableRef = useRef(null);
+  // Whether a column is being dragged right now.
+  const draggingRef = useRef(false);
 
   // Runs after every render: the header can re-render with different
   // columns, and new cells need handles and their saved widths.
   useLayoutEffect(() => {
     const table = tableRef.current;
     if (!table || !storageKey) return;
+    // A drag that ended without its handle hearing (the header re-rendered,
+    // the pointer was released elsewhere) mustn't leave the resize cursor
+    // on the whole table.
+    if (!draggingRef.current) table.classList.remove("is-col-resizing");
     const cells = headerCells(table);
 
     cells.forEach((th) => {
@@ -99,6 +105,7 @@ export function useColumnResize(storageKey) {
         const startX = e.clientX;
         const startWidth = widths[index];
         handle.setPointerCapture?.(e.pointerId);
+        draggingRef.current = true;
         table.classList.add("is-col-resizing");
 
         const onMove = (move) => {
@@ -108,16 +115,26 @@ export function useColumnResize(storageKey) {
           );
           applyWidths(table, widths);
         };
+        // However the drag ends: released, cancelled, or the pointer lost
+        // (e.g. the handle left the page).
         const onUp = () => {
+          if (!draggingRef.current) return;
+          draggingRef.current = false;
           handle.removeEventListener("pointermove", onMove);
           handle.removeEventListener("pointerup", onUp);
           handle.removeEventListener("pointercancel", onUp);
+          handle.removeEventListener("lostpointercapture", onUp);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("blur", onUp);
           table.classList.remove("is-col-resizing");
           writeWidths(storageKey, widths.map(Math.round));
         };
         handle.addEventListener("pointermove", onMove);
         handle.addEventListener("pointerup", onUp);
         handle.addEventListener("pointercancel", onUp);
+        handle.addEventListener("lostpointercapture", onUp);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("blur", onUp);
       });
       th.appendChild(handle);
     });

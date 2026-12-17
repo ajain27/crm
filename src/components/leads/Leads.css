@@ -391,7 +391,7 @@
 
   /* Checkboxes that follow the theme; the browser's own are stark white
      squares on the dark one. */
-  .leads-list-panel input.buyer-checkbox {
+  :is(.leads-list-panel, .county-records-table) input.buyer-checkbox {
     appearance: none;
     -webkit-appearance: none;
     display: inline-grid;
@@ -410,22 +410,24 @@
       border-color 0.12s;
   }
 
-  .leads-list-panel input.buyer-checkbox:hover {
+  :is(.leads-list-panel, .county-records-table) input.buyer-checkbox:hover {
     border-color: var(--green);
   }
 
-  .leads-list-panel input.buyer-checkbox:focus-visible {
+  :is(.leads-list-panel, .county-records-table)
+    input.buyer-checkbox:focus-visible {
     outline: 2px solid var(--green);
     outline-offset: 2px;
   }
 
-  .leads-list-panel input.buyer-checkbox:checked,
-  .leads-list-panel input.buyer-checkbox:indeterminate {
+  :is(.leads-list-panel, .county-records-table) input.buyer-checkbox:checked,
+  :is(.leads-list-panel, .county-records-table)
+    input.buyer-checkbox:indeterminate {
     border-color: var(--green);
     background: var(--green);
   }
 
-  .leads-list-panel input.buyer-checkbox::before {
+  :is(.leads-list-panel, .county-records-table) input.buyer-checkbox::before {
     content: "";
     width: 0.7rem;
     height: 0.7rem;
@@ -434,11 +436,13 @@
     clip-path: polygon(14% 47%, 4% 58%, 39% 90%, 97% 22%, 86% 12%, 38% 68%);
   }
 
-  .leads-list-panel input.buyer-checkbox:checked::before {
+  :is(.leads-list-panel, .county-records-table)
+    input.buyer-checkbox:checked::before {
     transform: scale(1);
   }
 
-  .leads-list-panel input.buyer-checkbox:indeterminate::before {
+  :is(.leads-list-panel, .county-records-table)
+    input.buyer-checkbox:indeterminate::before {
     transform: scale(1);
     clip-path: inset(40% 8% 40% 8% round 1px);
   }

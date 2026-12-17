@@ -50,6 +50,21 @@ describe("ResizableTable", () => {
     ).toBe("260px");
   });
 
+  it("drops the resize cursor however the drag ends", () => {
+    const { container } = render(<Table />);
+    const table = container.querySelector("table");
+    const handle = table.querySelector(".col-resize-handle");
+    fireEvent(handle, new MouseEvent("pointerdown", { bubbles: true }));
+    expect(table).toHaveClass("is-col-resizing");
+    // Released away from the handle, which never hears it.
+    fireEvent(window, new MouseEvent("pointerup"));
+    expect(table).not.toHaveClass("is-col-resizing");
+
+    fireEvent(handle, new MouseEvent("pointerdown", { bubbles: true }));
+    fireEvent(handle, new MouseEvent("lostpointercapture"));
+    expect(table).not.toHaveClass("is-col-resizing");
+  });
+
   it("still fills its card when the saved columns are narrower", () => {
     localStorage.setItem("columnWidths:test-table:2", JSON.stringify([80, 60]));
     const { container } = render(<Table />);
