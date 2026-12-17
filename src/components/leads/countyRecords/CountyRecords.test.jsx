@@ -27,6 +27,38 @@ vi.mock(
   }),
 );
 
+vi.mock("../../../firebase/doNotCallStore", () => ({
+  addNumbersToDoNotCall: vi.fn().mockResolvedValue([]),
+}));
+vi.mock("../dialer/PowerDialer", () => ({
+  // The dialer itself is tested on its own; this one logs on demand.
+  default: ({ queue, onLog, onClose }) => (
+    <div role="dialog" aria-label="Power dialer">
+      {queue.map((lead) => (
+        <div key={lead.id}>
+          <span>{`${lead.sellerName}: ${lead.phone}`}</span>
+          {["talked", "crm"].map((outcome) => (
+            <button
+              key={outcome}
+              type="button"
+              onClick={() =>
+                onLog(lead, { outcome, notes: "Wants 200k" }).then((saved) =>
+                  window.__dialerSaved.push(saved),
+                )
+              }
+            >
+              {`${outcome} ${lead.sellerName}`}
+            </button>
+          ))}
+        </div>
+      ))}
+      <button type="button" onClick={onClose}>
+        Close dialer
+      </button>
+    </div>
+  ),
+}));
+
 vi.mock("../../../firebase/firestoreService", () => ({
   fetchCountyRecordImports: vi.fn(),
   fetchCountyRecordRows: vi.fn(),
@@ -1012,5 +1044,89 @@ describe("CountyRecords", () => {
       "href",
       "https://www.zillow.com/homes/2619-156TH-ST-SW-Lynnwood-WA_rb/",
     );
+  });
+
+  it("power dials records, logging each call on the record", async () => {
+    window.__dialerSaved = [];
+    fetchCountyRecordImports.mockResolvedValue([
+      {
+        id: "imp1",
+        userId: "u1",
+        fileName: "dallas.csv",
+        columns: ["Owner Name", "Situs Address", "Situs City", "Phone"],
+        rowCount: 3,
+        importedAt: "2026-10-06T00:00:00Z",
+      },
+    ]);
+    fetchCountyRecordRows.mockResolvedValue([
+      ["Jane Doe", "1 Oak St", "Dallas", "214-555-0100"],
+      ["Bob Roe", "9 Elm St", "Austin", "512-555-0100"],
+      ["No Phone", "5 Pine St", "Dallas", ""],
+    ]);
+    updateCountyRecordRow.mockResolvedValue(undefined);
+    const saveDeal = vi.fn().mockResolvedValue(undefined);
+    render(
+      <CountyRecords
+        currentUser={user}
+        deals={[{ address: "9 Elm St", city: "Austin" }]}
+        saveDeal={saveDeal}
+        setDeals={vi.fn()}
+      />,
+    );
+    await findInTable("Jane Doe");
+    // Bob is in the CRM already and the last record has no number.
+    fireEvent.click(screen.getByRole("button", { name: "Power dial (1)" }));
+    const dialer = within(screen.getByRole("dialog"));
+    expect(dialer.getByText("Jane Doe: 214-555-0100")).toBeInTheDocument();
+
+    fireEvent.click(dialer.getByText("talked Jane Doe"));
+    await waitFor(() => expect(window.__dialerSaved).toEqual(["talked"]));
+    // A Call Log column is added, and the call goes in it.
+    expect(updateCountyRecordImport).toHaveBeenCalledWith("imp1", {
+      columns: [
+        "Owner Name",
+        "Situs Address",
+        "Situs City",
+        "Phone",
+        "Call Log",
+      ],
+    });
+    const [, index, row] = updateCountyRecordRow.mock.calls[0];
+    expect(index).toBe(0);
+    expect(row[4]).toMatch(/^Call 1 \([^)]+\): Wants 200k$/);
+
+    // Add to CRM: the deal gets the call log too, and the second call adds
+    // to the log.
+    fireEvent.click(dialer.getByText("crm Jane Doe"));
+    await waitFor(() =>
+      expect(window.__dialerSaved).toEqual(["talked", "crm"]),
+    );
+    expect(saveDeal.mock.calls[0][0]).toMatchObject({
+      address: "1 Oak St",
+      notes: expect.stringMatching(
+        /Call Log: Call 1 .*\nCall 2 \([^)]+\): Wants 200k/,
+      ),
+    });
+    expect(updateCountyRecordRow.mock.calls[1][2][4]).toMatch(
+      /Call 1 .*\nCall 2 /,
+    );
+
+    // A record already in the CRM is still logged, as Talked.
+    fireEvent.click(dialer.getByText("Close dialer"));
+    fireEvent.click(
+      inTable().getByText("Bob Roe").closest("tr").querySelector("input"),
+    );
+    vi.spyOn(window, "alert").mockImplementation(() => {});
+    fireEvent.click(
+      screen.getByRole("button", { name: "Power dial selected (1)" }),
+    );
+    fireEvent.click(screen.getByText("crm Bob Roe"));
+    await waitFor(() =>
+      expect(window.__dialerSaved).toEqual(["talked", "crm", "talked"]),
+    );
+    expect(window.alert).toHaveBeenCalledWith(
+      expect.stringMatching(/already in the CRM/),
+    );
+    expect(saveDeal).toHaveBeenCalledTimes(1);
   });
 });

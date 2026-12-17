@@ -3,6 +3,7 @@
 import { describe, it, expect } from "vitest";
 import twilio from "twilio";
 import {
+  countyRecordAsLead,
   dialTwiml,
   dialerConfig,
   dialerToken,
@@ -93,6 +94,39 @@ describe("evaluateDial", () => {
     const r = evaluateDial({ ...base, phone: lead.phone, now: late });
     expect(r.ok).toBe(false);
     expect(r.reasons[0]).toMatch(/Outside calling hours/);
+  });
+});
+
+describe("county records", () => {
+  const list = {
+    userId: "u1",
+    columns: ["Owner", "Situs State", "Phone 1", "Fax", "Mobile"],
+    deletedRows: [3],
+  };
+  const rows = [
+    ["Ann", "Texas", "(214) 555-0100; 469-555-0123", "214-555-0199", ""],
+  ];
+
+  it("allows only the record's own phone-column numbers, in its state's hours", () => {
+    const record = countyRecordAsLead(list, rows, 0);
+    expect(record).toMatchObject({ userId: "u1", address: ", TX" });
+    const base = { config, lead: record, userId: "u1", now: noon };
+    expect(evaluateDial({ ...base, phone: "4695550123" })).toMatchObject({
+      ok: true,
+      timezone: "America/Chicago",
+    });
+    expect(evaluateDial({ ...base, phone: "2145550199" }).reasons).toContain(
+      "That number isn't on this lead.",
+    );
+    expect(
+      evaluateDial({ ...base, userId: "u2", phone: "2145550100" }).ok,
+    ).toBe(false);
+  });
+
+  it("finds no record that was deleted or isn't there", () => {
+    expect(countyRecordAsLead(list, rows, 3)).toBeNull();
+    expect(countyRecordAsLead(list, rows, 1)).toBeNull();
+    expect(countyRecordAsLead(null, rows, 0)).toBeNull();
   });
 });
 

@@ -33,7 +33,7 @@ The server dials a number only if it belongs to one of your leads, isn't marked 
 | `TWILIO_API_KEY_SECRET` | The API key's secret |
 | `TWILIO_TWIML_APP_SID` | `AP…`, from step 1.4 |
 | `DIALER_CALLER_ID` | Your verified cell or Twilio number, e.g. `+14255550100` |
-| `VOICE_PUBLIC_BASE_URL` | `https://<your-app>.vercel.app` (already set if the AI agent is set up) |
+| `VOICE_PUBLIC_BASE_URL` | `https://<your-app>.vercel.app` |
 | `DIALER_CALL_START_HOUR` | Optional, default `9`: earliest hour, in the seller's local time |
 | `DIALER_CALL_END_HOUR` | Optional, default `20`: calls stop at this hour (the federal limit is 9pm) |
 
@@ -41,14 +41,16 @@ Redeploy after adding them. Twilio can't reach `localhost`, so test on the deplo
 
 ## 3. Using it
 
-On **Leads → Cold Calling**, click **Power dial (N)**. N is the leads in the list, as filtered, that haven't been called yet. Tick leads first to dial just those instead. The browser asks for the microphone the first time.
+On any list under **Leads** (Residential, Commercial, PPC, PPL, Cold Calling or County Records), click **Power dial (N)**. N is the leads in the list, as filtered, that haven't been called yet. Tick leads first to dial just those instead. The browser asks for the microphone the first time.
 
 - The window shows the seller, their address and earlier notes, and the call's status.
 - While the call is live: **Hang up** and **Mute**.
-- Pick an outcome: **No answer**, **Left voicemail**, **Talked**, **Call back**, **Wrong number**, **Bad lead** (moves it to Bad Leads), or **Do not call** (marks every property of that seller, and the AI agent won't call them either). The call is counted, and "Call 2 (12/16/2026): …" is added to the lead's notes with whatever you typed.
+- Pick an outcome: **No answer**, **Left voicemail**, **Talked**, **Call back**, **Wrong number**, **Bad lead** (moves it to Bad Leads), or **Do not call** (marks every property of that seller). The call is counted, and "Call 2 (12/16/2026): …" is added to the lead's notes with whatever you typed.
 - **Talked**, **Call back** and **Add to CRM** wait for your notes if you haven't typed any yet; the call stays up until you save.
 - **Add to CRM** moves a good lead, with all of that seller's properties, to the CRM with the call's notes on it, then dials the next lead.
 - The next lead is dialed as soon as you pick. If nobody answers, "No answer" is logged after a few seconds; typing a note stops that.
+- **Bad lead** sets a PPC lead's PPC rating; on other lists it gives the lead a thumbs down. **Do not call** also puts the numbers on the Do Not Call list, which the server checks before every call.
+- **County Records**: "uncalled" means records with nothing in their **Call Log** column that aren't in the CRM yet. Each call is added to that column (it's created the first time), every number in the record's phone columns can be dialed, and **Add to CRM** makes a deal of the record, call log included. The record stays in the list, marked In CRM.
 - **Pause after this call** stops it from dialing the next lead. **Skip** moves on without logging anything. If a lead has a second number, a button calls it.
 
 ## Costs (approximate, US)

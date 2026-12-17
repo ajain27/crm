@@ -25,8 +25,8 @@ import LeadImportButton from "../components/LeadImportButton";
 import AddLeadButton from "../components/AddLeadButton";
 import LeadDedupeButton from "../components/LeadDedupeButton";
 import LeadExportButton from "../components/LeadExportButton";
+import PowerDialButton from "../dialer/PowerDialButton";
 import LeadBulkDeleteButton from "../components/LeadBulkDeleteButton";
-import LeadAiQueueButton from "../voiceAgent/LeadAiQueueButton";
 import {
   leadMatchesSearch,
   matchesCallFilter,
@@ -65,9 +65,9 @@ export default function ResidentialLeadList({
   onAddToCrm,
   onSetCalls,
   onSetLeadQuality,
+  onStartDialer,
   onRunAutomation,
   onStopAutomation,
-  onStartAiQueue,
 }) {
   const { search, filters, setFilter, selectedIds } = listState;
   const selectedLeads = leads.filter((l) => selectedIds.has(l.id));
@@ -128,11 +128,18 @@ export default function ResidentialLeadList({
 
   const selectionActions = (
     <>
-      <LeadAiQueueButton
-        selectedLeads={selectedLeads}
-        listState={listState}
-        onStart={onStartAiQueue}
-      />
+      {onStartDialer && (
+        <PowerDialButton
+          selectedLeads={selectedLeads}
+          uncalledLeads={sellerGroups
+            .map((g) => g[0])
+            .filter((l) => !(Number(l.callCount) > 0))}
+          onStart={(queue) => {
+            listState.clearSelection();
+            onStartDialer(queue);
+          }}
+        />
+      )}
       <LeadBulkDeleteButton
         selectedLeads={selectedLeads}
         listState={listState}

@@ -1,8 +1,8 @@
 import { initializeApp, getApps, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 
-// Same service-account resolution as api/lead-webhook.js, so the voice agent
-// works with whichever Firebase Admin credentials are set in Vercel.
+// Same service-account resolution as api/lead-webhook.js, so the power
+// dialer works with whichever Firebase Admin credentials are set in Vercel.
 export function getDb() {
   if (!getApps().length) {
     let credential;
@@ -29,30 +29,10 @@ export function getDb() {
   return getFirestore();
 }
 
-// Firestore collections the voice agent reads and writes. Sellers and
-// properties stay in `leads` (one lead = one seller + one property, as the
-// rest of the CRM already works); everything else is new.
+// Firestore collections the power dialer reads.
 export const COL = {
   leads: "leads",
-  calls: "calls",
-  followupTasks: "followupTasks",
-  appointments: "appointments",
-  consentEvents: "consentEvents",
+  users: "users",
   doNotCall: "doNotCall",
-  audit: "aiAuditLog",
-  webhookEvents: "voiceWebhookEvents",
-  status: "voiceAgentStatus",
+  countyRecordImports: "countyRecordImports",
 };
-
-// Every write the agent makes is logged, so there's a full trail of what the
-// AI changed and on which call.
-export async function audit(db, entry) {
-  try {
-    await db.collection(COL.audit).add({
-      ...entry,
-      at: new Date().toISOString(),
-    });
-  } catch (err) {
-    console.error("voice audit log failed:", err);
-  }
-}

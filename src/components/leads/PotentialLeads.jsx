@@ -1,9 +1,8 @@
 import { useState, useEffect } from "react";
 import Modal from "../modal/Modal";
 import LeadDetailModal from "./LeadDetailModal";
-import { preserveAiFields } from "./voiceAgent/preserveAiFields";
-import AiCallQueueBar from "../voiceAgent/AiCallQueueBar";
-import { startAiQueue } from "../../services/voiceAgentService";
+import { preserveServerFields } from "./preserveServerFields";
+import { addNumbersToDoNotCall } from "../../firebase/doNotCallStore";
 import CommercialLeadDetailModal from "./CommercialLeadDetailModal";
 import LeadsStatsRow from "./components/LeadsStatsRow";
 import LeadsTabBar from "./components/LeadsTabBar";
@@ -589,7 +588,7 @@ export default function PotentialLeads({
         return false;
       }
     }
-    const toSave = preserveAiFields(updated, before);
+    const toSave = preserveServerFields(updated, before);
     await saveLead(toSave);
     setLeads((prev) => prev.map((l) => (l.id === updated.id ? toSave : l)));
     return true;
@@ -724,10 +723,24 @@ export default function PotentialLeads({
       return "talked";
     }
     await saveCall(outcome);
-    if (outcome === "bad") await handleSetSellerQuality(latest, "bad");
+    // PPC leads keep their own rating; the rest rate the whole seller.
+    if (outcome === "bad") {
+      if (isPpcLead(latest))
+        await patchLead(latest, {
+          ppcQuality: "bad",
+          ppcBadReason: "Marked in the power dialer",
+        });
+      else await handleSetSellerQuality(latest, "bad");
+    }
     if (outcome === "dnc") {
-      const others = sellerGroupOf(latest).filter((l) => l.id !== latest.id);
+      const group = sellerGroupOf(latest);
+      const others = group.filter((l) => l.id !== latest.id);
       await Promise.all(others.map((l) => patchLead(l, { doNotCall: true })));
+      // The list the dialer's server checks, so no copy of the lead is called.
+      await addNumbersToDoNotCall(
+        group.flatMap((l) => [l.phone, l.phone2]),
+        currentUser.id,
+      ).catch((err) => console.error("Couldn't add to Do Not Call", err));
     }
     return outcome;
   }
@@ -838,22 +851,7 @@ export default function PotentialLeads({
     onSetLeadQuality: handleSetLeadQuality,
     onRunAutomation: handleRunAutomation,
     onStopAutomation: handleStopAutomation,
-    onStartAiQueue: ppcOnly ? undefined : handleStartAiQueue,
   };
-
-  // "Call with AI" on selected leads: one queue, called one after another.
-  async function handleStartAiQueue(selected) {
-    try {
-      await startAiQueue({
-        userId: currentUser.id,
-        leadIds: selected.map((l) => l.id),
-      });
-      return true;
-    } catch (err) {
-      alert(err.message);
-      return false;
-    }
-  }
 
   // A lead picked in the search: its tab, with it open.
   function openSearchedLead(lead) {
@@ -918,8 +916,6 @@ export default function PotentialLeads({
         />
       )}
 
-      {!ppcOnly && <AiCallQueueBar currentUser={currentUser} leads={leads} />}
-
       <LeadsTabBar tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
 
       {activeTab === "residential" && (
@@ -932,6 +928,7 @@ export default function PotentialLeads({
             onRemoveDuplicates={() => handleRemoveDuplicates(residentialLeads)}
             onAddLead={() => setAddLeadTab("residential")}
             {...leadActions}
+            onStartDialer={setDialerQueue}
           />
         </>
       )}
@@ -949,6 +946,7 @@ export default function PotentialLeads({
             onDelete={handleDelete}
             onSetCalls={handleSetCalls}
             onSetLeadQuality={handleSetLeadQuality}
+            onStartDialer={setDialerQueue}
           />
         </>
       )}
@@ -966,6 +964,7 @@ export default function PotentialLeads({
           onSetQuality={handleSetQuality}
           onAddLead={() => setAddLeadTab("ppc")}
           {...leadActions}
+          onStartDialer={ppcOnly ? undefined : setDialerQueue}
         />
       )}
 
@@ -981,6 +980,7 @@ export default function PotentialLeads({
           onRemoveDuplicates={() => handleRemoveDuplicates(pplLeads)}
           onAddLead={() => setAddLeadTab("ppl")}
           {...leadActions}
+          onStartDialer={setDialerQueue}
         />
       )}
 

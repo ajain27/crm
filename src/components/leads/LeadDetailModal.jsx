@@ -35,7 +35,7 @@ import CurrencyInput from "../elements/CurrencyInput";
 import ModalActions, { ActionButton } from "../elements/ModalActions";
 import DealAnalysisModal from "../dealAnalyzer/components/quickAnalysis/DealAnalysisModal";
 import { Calculator, ChartColumn, HousePlus } from "lucide-react";
-import LeadAiCallPanel from "./voiceAgent/LeadAiCallPanel";
+import DoNotCallSection from "./components/DoNotCallSection";
 
 function Field({ label, action, children }) {
   return (
@@ -653,7 +653,7 @@ export default function LeadDetailModal({
               <ExtraDetails fields={draft.extraFields} />
 
               {!isNewProperty && (
-                <LeadAiCallPanel lead={lead} currentUserId={currentUserId} />
+                <DoNotCallSection lead={lead} currentUserId={currentUserId} />
               )}
 
               <div className="ldm-section">

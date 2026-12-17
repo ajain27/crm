@@ -1,22 +1,21 @@
 import { buildDealFromLead, parseAddress } from "../leadUtils";
+import {
+  PHONE_COLUMN,
+  PHONE_NUMBER,
+  PROPERTY_PREFIX,
+  STATE_FIELD,
+  countyRecordPhones,
+  findColumn,
+  phoneNumbers,
+} from "../../../utils/countyRecordShared";
+
+export { PHONE_COLUMN, PHONE_NUMBER, phoneNumbers };
 
 // County exports name the same fields many ways ("Situs Address",
 // "Property Address", "Site City", "Owner 1 Name"…). Each field lists
 // header patterns in priority order; the first column matching one (and not
 // excluded) wins. Mailing-address columns are always excluded so the
 // owner's mailing address is never taken for the property.
-const PROPERTY_PREFIX = "(situs|site|property|prop|location|physical|parcel)";
-const MAILING = /mail/i;
-
-// Columns holding a phone number ("Phone", "Phone 2", "Cell", "Mobile"…).
-export const PHONE_COLUMN = /phone|cell|mobile|\btel\b|telephone/i;
-export const PHONE_NUMBER =
-  /(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}/g;
-
-// Every phone number in a cell: "(313) 274-5192; (727) 785-9729" → both.
-export function phoneNumbers(text) {
-  return [...String(text || "").matchAll(PHONE_NUMBER)].map((m) => m[0]);
-}
 
 const FIELDS = {
   street: {
@@ -34,13 +33,7 @@ const FIELDS = {
       /\bcity\b/i,
     ],
   },
-  state: {
-    patterns: [
-      new RegExp(`^${PROPERTY_PREFIX}\\b.*\\bstate\\b`, "i"),
-      /^state$/i,
-      /\bstate\b/i,
-    ],
-  },
+  state: STATE_FIELD,
   zip: {
     patterns: [
       new RegExp(`^${PROPERTY_PREFIX}\\b.*\\b(zip|postal)`, "i"),
@@ -66,14 +59,6 @@ const FIELDS = {
     ],
   },
 };
-
-function findColumn(columns, { patterns, exclude = MAILING }) {
-  for (const pattern of patterns) {
-    const index = columns.findIndex((c) => pattern.test(c) && !exclude.test(c));
-    if (index !== -1) return index;
-  }
-  return -1;
-}
 
 // "Amount Due", "Total Due", "Balance Due", "Taxes Due", "Delinquent
 // Amount"… — shown in red.
@@ -126,21 +111,7 @@ export function countyRecordFields(columns, row) {
   const ownerName =
     value("ownerName") || [firstName, lastName].filter(Boolean).join(" ");
 
-  // Every number in every phone column (fax and mailing ones aside), each
-  // once.
-  const seen = new Set();
-  const phones = columns
-    .flatMap((column, i) =>
-      PHONE_COLUMN.test(column) && !/fax|mail/i.test(column)
-        ? phoneNumbers(row[i])
-        : [],
-    )
-    .filter((phone) => {
-      const digits = phone.replace(/\D/g, "").slice(-10);
-      if (seen.has(digits)) return false;
-      seen.add(digits);
-      return true;
-    });
+  const phones = countyRecordPhones(columns, row);
 
   return {
     address,

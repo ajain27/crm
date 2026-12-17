@@ -1,43 +1,27 @@
 import { describe, it, expect } from "vitest";
-import { preserveAiFields } from "./preserveAiFields";
+import { preserveServerFields } from "./preserveServerFields";
 
-describe("preserveAiFields", () => {
-  const live = {
-    id: "L1",
-    askingPrice: "$350,000",
-    occupant: "Vacant",
-    doNotCall: true,
-    aiVoice: { leadScore: 87, leadTemperature: "hot" },
-    aiFieldSources: {
-      askingPrice: { source: "ai_voice" },
-      occupant: { source: "ai_voice" },
-      aiVoice__property__bedrooms: { source: "ai_voice" },
-    },
-  };
-  it("keeps what the agent wrote while the window was open", () => {
-    const stale = {
-      id: "L1",
-      askingPrice: "$350,000",
-      occupant: "Vacant",
-      notes: "edited",
-    };
-    const saved = preserveAiFields(stale, live);
-    expect(saved.aiVoice.leadScore).toBe(87);
-    expect(saved.doNotCall).toBe(true);
-    expect(saved.notes).toBe("edited");
-  });
-  it("makes a field the person changed theirs", () => {
-    const saved = preserveAiFields(
-      { ...live, askingPrice: "$300,000", doNotCall: false },
+describe("preserveServerFields", () => {
+  it("keeps the live Do Not Call flag, whatever the window saves", () => {
+    const live = { id: "L1", doNotCall: true, doNotCallAt: "2026-12-01" };
+    const saved = preserveServerFields(
+      { id: "L1", notes: "edited", doNotCall: false },
       live,
     );
-    expect(saved.doNotCall).toBe(true);
-    expect(saved.aiFieldSources.askingPrice).toBeUndefined();
-    expect(saved.aiFieldSources.occupant).toBeTruthy();
-    expect(saved.aiFieldSources.aiVoice__property__bedrooms).toBeTruthy();
+    expect(saved).toEqual({
+      id: "L1",
+      notes: "edited",
+      doNotCall: true,
+      doNotCallAt: "2026-12-01",
+    });
+  });
+  it("doesn't add the flag when the lead has none", () => {
+    expect(
+      preserveServerFields({ id: "L1", doNotCall: true }, { id: "L1" }),
+    ).toEqual({ id: "L1" });
   });
   it("passes through when there's no live lead", () => {
     const u = { id: "new" };
-    expect(preserveAiFields(u, undefined)).toBe(u);
+    expect(preserveServerFields(u, undefined)).toBe(u);
   });
 });

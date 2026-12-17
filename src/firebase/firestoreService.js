@@ -30,7 +30,7 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
-// Shared with voiceAgentStore.js.
+// Shared with doNotCallStore.js.
 export { db };
 
 const propertiesCollection = collection(db, "properties");

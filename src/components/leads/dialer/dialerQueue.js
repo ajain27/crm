@@ -17,9 +17,16 @@ export const DIAL_OUTCOMES = [
 export const outcomeLabel = (id) =>
   DIAL_OUTCOMES.find((o) => o.id === id)?.label || id;
 
-// A lead's own numbers that can be dialed, primary first.
+// A lead's own numbers that can be dialed, primary first (`phones`: any
+// more, as county records have).
 export function dialableNumbers(lead) {
-  return [...new Set([lead?.phone, lead?.phone2].map(toE164).filter(Boolean))];
+  return [
+    ...new Set(
+      [lead?.phone, lead?.phone2, ...(lead?.phones || [])]
+        .map(toE164)
+        .filter(Boolean),
+    ),
+  ];
 }
 
 // The leads to dial, in order: one per phone number (a seller's properties

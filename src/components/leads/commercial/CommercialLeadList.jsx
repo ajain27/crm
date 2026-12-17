@@ -22,6 +22,7 @@ import LeadImportButton from "../components/LeadImportButton";
 import AddLeadButton from "../components/AddLeadButton";
 import LeadDedupeButton from "../components/LeadDedupeButton";
 import LeadExportButton from "../components/LeadExportButton";
+import PowerDialButton from "../dialer/PowerDialButton";
 import LeadBulkDeleteButton from "../components/LeadBulkDeleteButton";
 import {
   leadMatchesSearch,
@@ -41,6 +42,7 @@ export default function CommercialLeadList({
   onBulkDelete,
   onSetCalls,
   onSetLeadQuality,
+  onStartDialer,
 }) {
   const { selectedIds } = listState;
   const filtered = leads.filter(
@@ -78,6 +80,16 @@ export default function CommercialLeadList({
 
   const selectionActions = (
     <>
+      {onStartDialer && (
+        <PowerDialButton
+          selectedLeads={selectedLeads}
+          uncalledLeads={filtered.filter((l) => !(Number(l.callCount) > 0))}
+          onStart={(queue) => {
+            listState.clearSelection();
+            onStartDialer(queue);
+          }}
+        />
+      )}
       <LeadBulkDeleteButton
         selectedLeads={selectedLeads}
         listState={listState}

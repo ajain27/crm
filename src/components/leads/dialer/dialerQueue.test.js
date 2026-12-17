@@ -9,6 +9,9 @@ describe("dialableNumbers", () => {
     expect(dialableNumbers({ phone: "123", phone2: "509 555 0199" })).toEqual([
       "+15095550199",
     ]);
+    expect(
+      dialableNumbers({ phone: "206-555-0123", phones: ["425 555 0111"] }),
+    ).toEqual(["+12065550123", "+14255550111"]);
   });
 });
 

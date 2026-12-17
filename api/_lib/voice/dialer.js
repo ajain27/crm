@@ -2,6 +2,11 @@ import twilio from "twilio";
 import { COL } from "./admin.js";
 import { phoneKey, toE164 } from "./phone.js";
 import { timezoneForAddress, zonedParts } from "./time.js";
+import {
+  countyRecordPhones,
+  countyRecordState,
+  parseCountyDialId,
+} from "../../../src/utils/countyRecordShared.js";
 
 // The power dialer: the CRM page calls leads through Twilio from the
 // browser, and a person, not the AI, does the talking. The browser gets a
@@ -86,7 +91,12 @@ export function evaluateDial({
   else if (!userId || lead.userId !== userId)
     reasons.push("This lead belongs to another user.");
   if (!target) reasons.push("Not a valid US phone number.");
-  else if (lead && ![lead.phone, lead.phone2].some((p) => toE164(p) === target))
+  else if (
+    lead &&
+    ![lead.phone, lead.phone2, ...(lead.phones || [])].some(
+      (p) => toE164(p) === target,
+    )
+  )
     reasons.push("That number isn't on this lead.");
   if (lead?.doNotCall || dncRecord)
     reasons.push("The number is on the Do Not Call list.");
@@ -101,11 +111,50 @@ export function evaluateDial({
   return { ok: reasons.length === 0, reasons, phone: target, timezone };
 }
 
+// A county record as the checks above see a lead: its list's owner, the
+// numbers in its phone columns, and its state (for the seller's time zone).
+// null when the record doesn't exist or was deleted.
+export function countyRecordAsLead(list, rows, rowIndex) {
+  if (!list || (list.deletedRows || []).includes(rowIndex)) return null;
+  const row = rows[rowIndex];
+  if (!Array.isArray(row)) return null;
+  const columns = list.columns || [];
+  const state = countyRecordState(columns, row);
+  return {
+    userId: list.userId,
+    phones: countyRecordPhones(columns, row),
+    address: state ? `, ${state}` : "",
+  };
+}
+
+async function loadCountyRecord(db, { importId, rowIndex }) {
+  const ref = db.collection(COL.countyRecordImports).doc(importId);
+  const snap = await ref.get();
+  if (!snap.exists) return null;
+  // Rows are stored in chunks, in file order; read until the one holding it.
+  const chunks = await ref.collection("chunks").orderBy("index").get();
+  let start = 0;
+  for (const chunk of chunks.docs) {
+    const rows = JSON.parse(chunk.data().rows || "[]");
+    if (rowIndex < start + rows.length) {
+      const sparse = [];
+      sparse[rowIndex] = rows[rowIndex - start];
+      return countyRecordAsLead(snap.data(), sparse, rowIndex);
+    }
+    start += rows.length;
+  }
+  return null;
+}
+
 export async function checkDial(db, config, { leadId, userId, phone }) {
-  const snap = leadId
-    ? await db.collection(COL.leads).doc(String(leadId)).get()
-    : null;
-  const lead = snap?.exists ? { id: snap.id, ...snap.data() } : null;
+  const county = parseCountyDialId(leadId);
+  let lead = null;
+  if (county) {
+    lead = await loadCountyRecord(db, county);
+  } else if (leadId) {
+    const snap = await db.collection(COL.leads).doc(String(leadId)).get();
+    lead = snap.exists ? { id: snap.id, ...snap.data() } : null;
+  }
   const key = phoneKey(phone);
   const dncSnap = key
     ? await db.collection(COL.doNotCall).doc(key).get()

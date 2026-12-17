@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FileSpreadsheet, Pencil, Trash2, Upload, X } from "lucide-react";
 import Pagination from "../../pagination/Pagination";
 import LoadingScreen from "../../loader/LoadingScreen";
@@ -36,6 +36,15 @@ import ListNameModal from "./ListNameModal";
 import ResizableTable from "../../elements/ResizableTable";
 import { PAGE_SIZE } from "../../pagination/usePagination";
 import Spinner from "../../elements/Spinner";
+import PowerDialButton from "../dialer/PowerDialButton";
+import PowerDialer from "../dialer/PowerDialer";
+import { callNoteLine, dialableNumbers } from "../dialer/dialerQueue";
+import { addNumbersToDoNotCall } from "../../../firebase/doNotCallStore";
+import {
+  CALL_LOG_COLUMN,
+  countyDialId,
+  parseCountyDialId,
+} from "../../../utils/countyRecordShared";
 
 const MAX_FILE_MB = 30;
 
@@ -86,6 +95,24 @@ export function listName(list) {
 // What the tab has loaded, per user, kept while the app is open so leaving
 // the tab and coming back renders straight away (then refreshes).
 const sessionCache = new Map();
+
+// A county record as the power dialer sees a lead: its owner, address and
+// every number in its phone columns, with its call log as the notes.
+function dialLeadOf(importId, columns, index, row) {
+  const fields = countyRecordFields(columns, row);
+  const logIndex = columns.indexOf(CALL_LOG_COLUMN);
+  return {
+    id: countyDialId(importId, index),
+    firstName: fields.firstName,
+    lastName: fields.lastName,
+    sellerName: fields.ownerName,
+    address: fields.address,
+    phone: fields.phones[0] || "",
+    phone2: fields.phones[1] || "",
+    phones: fields.phones.slice(2),
+    notes: logIndex === -1 ? "" : row[logIndex] || "",
+  };
+}
 
 export function clearCountyRecordsCache() {
   sessionCache.clear();
@@ -393,28 +420,36 @@ export default function CountyRecords({
 
   // Saves an edited record; `newColumns` (e.g. "Phone 2") are added to
   // the list's columns first — other records just have them blank.
-  async function handleSaveRecord(index, row, newColumns = []) {
+  async function saveRecord(importId, index, row, newColumns = []) {
     if (newColumns.length) {
-      const nextColumns = [...columns, ...newColumns];
-      await updateCountyRecordImport(selectedId, { columns: nextColumns });
+      const list = imports.find((i) => i.id === importId);
+      const nextColumns = [...list.columns, ...newColumns];
+      await updateCountyRecordImport(importId, { columns: nextColumns });
       setImports((prev) =>
         prev.map((i) =>
-          i.id === selectedId ? { ...i, columns: nextColumns } : i,
+          i.id === importId ? { ...i, columns: nextColumns } : i,
         ),
       );
     }
-    await updateCountyRecordRow(selectedId, index, row);
+    await updateCountyRecordRow(importId, index, row);
     setRowsById((prev) => ({
       ...prev,
-      [selectedId]: prev[selectedId].map((r, i) => (i === index ? row : r)),
+      [importId]: prev[importId].map((r, i) => (i === index ? row : r)),
     }));
   }
 
-  async function handleAddToCrm(row, comps) {
+  const handleSaveRecord = (index, row, newColumns) =>
+    saveRecord(selectedId, index, row, newColumns);
+
+  const handleAddToCrm = (row, comps) =>
+    addRecordToCrm(selectedId, columns, row, comps);
+
+  async function addRecordToCrm(importId, recordColumns, row, comps) {
+    const list = imports.find((i) => i.id === importId);
     const deal = buildDealFromCountyRecord({
-      columns,
+      columns: recordColumns,
       row,
-      fileName: selected.fileName,
+      fileName: list.fileName,
       userId: currentUser.id,
       comps,
     });
@@ -425,6 +460,55 @@ export default function CountyRecords({
     await saveDeal(deal);
     setDeals((prev) => [deal, ...prev]);
   }
+  // The power dialer, on this list's records. Each call is added to the
+  // record's "Call Log" column (made when first needed); "Add to CRM" makes a
+  // deal of it, call log included.
+  const [dialerQueue, setDialerQueue] = useState(null);
+
+  function dialerLead(id) {
+    const at = parseCountyDialId(id);
+    const list = at && imports.find((i) => i.id === at.importId);
+    const row = list && rowsById[at.importId]?.[at.rowIndex];
+    return row ? dialLeadOf(at.importId, list.columns, at.rowIndex, row) : null;
+  }
+
+  async function handleDialerLog(lead, { outcome, notes }) {
+    const { importId, rowIndex } = parseCountyDialId(lead.id);
+    const list = imports.find((i) => i.id === importId);
+    const row = rowsById[importId]?.[rowIndex];
+    if (!list || !row) throw new Error("This record is no longer in the list.");
+    const newColumns = list.columns.includes(CALL_LOG_COLUMN)
+      ? []
+      : [CALL_LOG_COLUMN];
+    const recordColumns = [...list.columns, ...newColumns];
+    const logIndex = recordColumns.indexOf(CALL_LOG_COLUMN);
+    const log = String(row[logIndex] || "").trim();
+    const count = (log.match(/^Call \d+ \(/gm) || []).length + 1;
+    const logged = (loggedAs) => {
+      const next = recordColumns.map((_, i) => row[i] ?? "");
+      next[logIndex] = [log, callNoteLine({ count, outcome: loggedAs, notes })]
+        .filter(Boolean)
+        .join("\n");
+      return next;
+    };
+
+    let savedAs = outcome;
+    if (outcome === "crm") {
+      try {
+        await addRecordToCrm(importId, recordColumns, logged("crm"));
+      } catch (err) {
+        // Already in the CRM, or no address: the call is still logged.
+        alert(`${err.message} The call is logged on the record.`);
+        savedAs = "talked";
+      }
+    }
+    await saveRecord(importId, rowIndex, logged(savedAs), newColumns);
+    if (outcome === "dnc") {
+      await addNumbersToDoNotCall(dialableNumbers(lead), currentUser.id);
+    }
+    return savedAs;
+  }
+
   const allRows = rowsById[selectedId] || [];
   const query = search.trim().toLowerCase();
   // Each entry keeps its row's index in the import, so the open record
@@ -458,6 +542,34 @@ export default function CountyRecords({
   }
   const hasFilters =
     Boolean(query) || Object.values(columnFilters).some(Boolean);
+  // Records to dial when none are ticked: the ones shown with no call
+  // logged that aren't in the CRM yet.
+  const callLogIndex = columns.indexOf(CALL_LOG_COLUMN);
+  const uncalledDialLeads = useMemo(
+    () =>
+      filtered
+        .filter(
+          ({ row }) =>
+            !(callLogIndex !== -1 && String(row[callLogIndex] || "").trim()) &&
+            !isInCrm(row),
+        )
+        .map(({ row, index }) => dialLeadOf(selectedId, columns, index, row)),
+    // `filtered` is rebuilt every render; these are what it's made from.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      selectedId,
+      allRows,
+      columns,
+      query,
+      columnFilters,
+      deals,
+      selected?.deletedRows,
+    ],
+  );
+  const selectedDialLeads = [...selectedRows]
+    .filter((index) => allRows[index] && !deletedRows.has(index))
+    .map((index) => dialLeadOf(selectedId, columns, index, allRows[index]));
+
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
   const pageStart = (currentPage - 1) * PAGE_SIZE;
@@ -547,6 +659,16 @@ export default function CountyRecords({
             )}
             {importing ? "Reading file…" : "Add list"}
           </button>
+          {selected && !isLoading && (
+            <PowerDialButton
+              selectedLeads={selectedDialLeads}
+              uncalledLeads={uncalledDialLeads}
+              onStart={(queue) => {
+                setSelectedRows(new Set());
+                setDialerQueue(queue);
+              }}
+            />
+          )}
           {selectedRows.size > 0 && (
             <button
               type="button"
@@ -868,6 +990,15 @@ export default function CountyRecords({
           }
           onClose={() => setOpenRowIndex(null)}
           onDelete={() => handleDeleteRecord(openRowIndex)}
+        />
+      )}
+      {dialerQueue && (
+        <PowerDialer
+          queue={dialerQueue}
+          currentUser={currentUser}
+          getLead={dialerLead}
+          onLog={handleDialerLog}
+          onClose={() => setDialerQueue(null)}
         />
       )}
       {pendingImport && (

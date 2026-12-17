@@ -145,4 +145,67 @@ describe("power dialer on the Cold Calling tab", () => {
     expect(saveDeal).not.toHaveBeenCalled();
     expect(deleteLeadById).not.toHaveBeenCalled();
   });
+
+  it("is on every lead list, and rates a PPC lead bad with its own rating", async () => {
+    const all = [
+      {
+        id: "r",
+        firstName: "Res",
+        phone: "2065550101",
+        leadType: "residential",
+        source: "Propwire",
+      },
+      { id: "c", name: "Com", phone: "2065550102", leadType: "commercial" },
+      {
+        id: "p",
+        firstName: "Ppc",
+        phone: "2065550103",
+        ppcSource: true,
+        source: "Website",
+      },
+      { id: "l", firstName: "Ppl", phone: "2065550104", source: "Leadzolo" },
+    ];
+    const updateLeadPatch = vi.fn().mockResolvedValue(undefined);
+    function Page() {
+      const [current, setLeads] = useState(all);
+      return (
+        <PotentialLeads
+          currentUser={{ id: "u1" }}
+          saveLead={vi.fn()}
+          saveLeadFile={vi.fn()}
+          fetchLeadFile={vi.fn()}
+          deleteLeadFileById={vi.fn()}
+          deleteLeadById={vi.fn()}
+          saveDeal={vi.fn()}
+          setActiveView={vi.fn()}
+          updateLeadPatch={updateLeadPatch}
+          leads={current}
+          setLeads={setLeads}
+          deals={[]}
+          setDeals={vi.fn()}
+        />
+      );
+    }
+    render(<Page />);
+    for (const tab of [
+      /^Residential/,
+      /^Commercial/,
+      /^PPL Leads/,
+      /^PPC Leads/,
+    ]) {
+      fireEvent.click(screen.getByRole("button", { name: tab }));
+      expect(
+        screen.getByRole("button", { name: "Power dial (1)" }),
+      ).toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Power dial (1)" }));
+    await screen.findByText(/Ringing \(206\) 555-0103/);
+    fireEvent.click(screen.getByRole("button", { name: "Bad lead" }));
+    await waitFor(() =>
+      expect(updateLeadPatch).toHaveBeenCalledWith("p", {
+        ppcQuality: "bad",
+        ppcBadReason: "Marked in the power dialer",
+      }),
+    );
+  });
 });

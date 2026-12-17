@@ -30,7 +30,6 @@ import LeadImportButton from "../components/LeadImportButton";
 import AddLeadButton from "../components/AddLeadButton";
 import LeadDedupeButton from "../components/LeadDedupeButton";
 import LeadBulkDeleteButton from "../components/LeadBulkDeleteButton";
-import LeadAiQueueButton from "../voiceAgent/LeadAiQueueButton";
 import PowerDialButton from "../dialer/PowerDialButton";
 import {
   groupLeadsBySeller,
@@ -74,7 +73,6 @@ export default function CampaignLeadList({
   onImport,
   onRemoveDuplicates,
   onAddLead,
-  onStartAiQueue,
   onStartDialer,
 }) {
   const [badModalLead, setBadModalLead] = useState(null);
@@ -139,11 +137,6 @@ export default function CampaignLeadList({
           }}
         />
       )}
-      <LeadAiQueueButton
-        selectedLeads={selectedLeads}
-        listState={listState}
-        onStart={onStartAiQueue}
-      />
       <LeadBulkDeleteButton
         selectedLeads={selectedLeads}
         listState={listState}
