@@ -96,7 +96,11 @@ export default function CampaignLeadList({
   const sellerGroups = groupLeadsBySeller(filtered);
   const groupOf = new Map(sellerGroups.map((g) => [g[0].id, g]));
 
-  const selectAll = { ids: filtered.map((l) => l.id), selectedLeads };
+  const selectAll = {
+    ids: filtered.map((l) => l.id),
+    selectedLeads,
+    idsOfRow: (lead) => groupOf.get(lead.id).map((g) => g.id),
+  };
 
   const filterBar = (
     <>

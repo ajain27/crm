@@ -606,6 +606,45 @@ describe("PotentialLeads", () => {
     expect(screen.queryByText(/\d+ selected$/)).toBeNull();
   });
 
+  it("selects the leads on this page, adding up across pages", () => {
+    // The first seller has two properties, which share a row.
+    const leads = Array.from({ length: 60 }, (_, i) => ({
+      id: `p${i}`,
+      firstName: i < 2 ? "Ronald" : `Seller${i}`,
+      lastName: "Price",
+      phone: i < 2 ? "2065550100" : `206556${String(1000 + i)}`,
+      address: `${i + 1} Main St, Seattle, WA 98101`,
+      source: "Cold Call",
+    }));
+    render(
+      <PotentialLeads {...baseProps({ leads, initialTab: "coldcall" })} />,
+    );
+    const selectPage = () =>
+      screen.getByRole("checkbox", { name: /Select this page/ });
+    const pageCount = () =>
+      Number(screen.getByText(/Select this page/).textContent.match(/\d+/)[0]);
+
+    const first = pageCount();
+    expect(first).toBeLessThan(60);
+    fireEvent.click(selectPage());
+    expect(selectPage()).toBeChecked();
+    expect(screen.getByText(`${first} selected`)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /next/i }));
+    expect(selectPage()).not.toBeChecked();
+    const second = pageCount();
+    fireEvent.click(selectPage());
+    expect(screen.getByText(`${first + second} selected`)).toBeInTheDocument();
+
+    // Unticking takes out this page only.
+    fireEvent.click(selectPage());
+    expect(screen.getByText(`${first} selected`)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: /Select all 60/ }));
+    expect(screen.getByText("60 selected")).toBeInTheDocument();
+    expect(selectPage()).toBeChecked();
+  });
+
   it("shows a duplicate-address warning on address blur", () => {
     const leads = [
       {

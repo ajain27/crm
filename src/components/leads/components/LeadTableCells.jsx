@@ -567,6 +567,24 @@ export function SelectAllCheckbox({ ids, selectedLeads, listState, label }) {
   );
 }
 
+// Adds the current page's leads (`ids`) to the selection, or takes them out
+// when all of them are in it; leads picked on other pages stay selected.
+export function SelectPageCheckbox({ ids, listState }) {
+  const count = ids.filter((id) => listState.selectedIds.has(id)).length;
+  const all = ids.length > 0 && count === ids.length;
+  return (
+    <input
+      type="checkbox"
+      className="buyer-checkbox"
+      checked={all}
+      ref={(el) => {
+        if (el) el.indeterminate = !all && count > 0;
+      }}
+      onChange={() => listState.setManySelected(ids, !all)}
+    />
+  );
+}
+
 export function SelectAllHeader(props) {
   return (
     <th className="buyer-checkbox-cell">

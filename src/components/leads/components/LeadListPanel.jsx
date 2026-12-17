@@ -3,7 +3,7 @@ import ClearFiltersButton from "../../elements/ClearFiltersButton";
 import Pagination from "../../pagination/Pagination";
 import { leadStateOf, paginate, pluralizeLeads } from "../leadUtils";
 import AccordionTable from "../../elements/AccordionTable";
-import { SelectAllCheckbox } from "./LeadTableCells";
+import { SelectAllCheckbox, SelectPageCheckbox } from "./LeadTableCells";
 
 export function LeadSearchInput({ value, onChange, placeholder }) {
   return (
@@ -71,9 +71,11 @@ export function LeadClearFilters({ listState }) {
 // Columns can be resized by dragging their header edges; widths are
 // remembered under `resizeKey` (the title by default). `matchCount` is how
 // many leads match when rows stand for more than one (a seller's
-// properties share a row). `selectAll` ({ ids, selectedLeads }) adds the
-// selection bar: "Select all" (the card layout has no header row for it), how
-// many are selected, and `selectionActions`, the buttons that act on them.
+// properties share a row). `selectAll` ({ ids, selectedLeads, idsOfRow })
+// adds the selection bar: "Select this page" (when there are more) and "Select
+// all" (the card layout has no header row for it), how many are selected, and
+// `selectionActions`, the buttons that act on them. `idsOfRow(lead)` gives
+// the leads a row stands for, when it can be more than one.
 export default function LeadListPanel({
   title,
   totalCount,
@@ -98,6 +100,7 @@ export default function LeadListPanel({
   );
 
   const selectedCount = selectAll?.selectedLeads.length || 0;
+  const pageIds = pageItems.flatMap((l) => selectAll?.idsOfRow?.(l) ?? [l.id]);
 
   return (
     <section
@@ -123,6 +126,12 @@ export default function LeadListPanel({
         <div
           className={`leads-selection-bar${selectedCount > 0 ? " is-active" : ""}`}
         >
+          {totalPages > 1 && (
+            <label className="leads-select-all">
+              <SelectPageCheckbox ids={pageIds} listState={listState} />
+              <span>Select this page ({pageIds.length})</span>
+            </label>
+          )}
           <label className="leads-select-all">
             <SelectAllCheckbox {...selectAll} listState={listState} />
             <span>
