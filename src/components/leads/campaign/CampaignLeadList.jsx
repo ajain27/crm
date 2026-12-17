@@ -108,7 +108,22 @@ export default function CampaignLeadList({
       <LeadStateFilter listState={listState} leads={leads} />
       {showCalls && <LeadCallFilter listState={listState} />}
       <LeadClearFilters listState={listState} />
-      {!readOnly && onStartDialer && (
+    </>
+  );
+
+  const listActions = (
+    <>
+      {onAddLead && <AddLeadButton onClick={onAddLead} />}
+      {onImport && <LeadImportButton onImport={onImport} />}
+      {onRemoveDuplicates && (
+        <LeadDedupeButton leads={leads} onRemove={onRemoveDuplicates} />
+      )}
+    </>
+  );
+
+  const selectionActions = (
+    <>
+      {onStartDialer && (
         <PowerDialButton
           selectedLeads={selectedLeads}
           uncalledLeads={sellerGroups
@@ -120,32 +135,21 @@ export default function CampaignLeadList({
           }}
         />
       )}
-      {!readOnly && (
-        <LeadAiQueueButton
-          selectedLeads={selectedLeads}
-          listState={listState}
-          onStart={onStartAiQueue}
-        />
-      )}
-      {!readOnly && (
-        <LeadBulkDeleteButton
-          selectedLeads={selectedLeads}
-          listState={listState}
-          onDelete={onBulkDelete}
-        />
-      )}
-      {!readOnly && onAddLead && <AddLeadButton onClick={onAddLead} />}
-      {!readOnly && onImport && <LeadImportButton onImport={onImport} />}
-      {!readOnly && onRemoveDuplicates && (
-        <LeadDedupeButton leads={leads} onRemove={onRemoveDuplicates} />
-      )}
-      {!readOnly && (
-        <LeadExportButton
-          selectedLeads={selectedLeads}
-          listTitle={title}
-          includeAgent={false}
-        />
-      )}
+      <LeadAiQueueButton
+        selectedLeads={selectedLeads}
+        listState={listState}
+        onStart={onStartAiQueue}
+      />
+      <LeadBulkDeleteButton
+        selectedLeads={selectedLeads}
+        listState={listState}
+        onDelete={onBulkDelete}
+      />
+      <LeadExportButton
+        selectedLeads={selectedLeads}
+        listTitle={title}
+        includeAgent={false}
+      />
     </>
   );
 
@@ -158,6 +162,8 @@ export default function CampaignLeadList({
         matchCount={filtered.length}
         listState={listState}
         filters={filterBar}
+        actions={readOnly ? undefined : listActions}
+        selectionActions={selectionActions}
         selectAll={readOnly ? undefined : selectAll}
         statusMessage={statusMessage}
         noLeadsSubtitle={noLeadsSubtitle}

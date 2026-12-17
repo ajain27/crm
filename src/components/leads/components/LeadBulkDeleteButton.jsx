@@ -26,7 +26,7 @@ export default function LeadBulkDeleteButton({
       </button>
       <button
         type="button"
-        className="leads-export-btn"
+        className="leads-cancel-btn"
         onClick={listState.clearSelection}
       >
         <X size={13} />

@@ -63,16 +63,26 @@ export default function CommercialLeadList({
       <LeadStateFilter listState={listState} leads={leads} />
       <LeadCallFilter listState={listState} />
       <LeadClearFilters listState={listState} />
-      <LeadBulkDeleteButton
-        selectedLeads={selectedLeads}
-        listState={listState}
-        onDelete={onBulkDelete}
-      />
+    </>
+  );
+
+  const listActions = (
+    <>
       {onAddLead && <AddLeadButton onClick={onAddLead} />}
       <LeadImportButton onImport={onImport} />
       {onRemoveDuplicates && (
         <LeadDedupeButton leads={leads} onRemove={onRemoveDuplicates} />
       )}
+    </>
+  );
+
+  const selectionActions = (
+    <>
+      <LeadBulkDeleteButton
+        selectedLeads={selectedLeads}
+        listState={listState}
+        onDelete={onBulkDelete}
+      />
       <LeadExportButton
         selectedLeads={selectedLeads}
         listTitle="Commercial Leads"
@@ -87,6 +97,8 @@ export default function CommercialLeadList({
       filteredLeads={filtered}
       listState={listState}
       filters={filterBar}
+      actions={listActions}
+      selectionActions={selectionActions}
       selectAll={selectAll}
       noLeadsSubtitle="No commercial leads yet."
       noLeadsMessage="Add your first commercial lead above to get started."

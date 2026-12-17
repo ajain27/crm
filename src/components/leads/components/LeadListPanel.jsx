@@ -64,14 +64,16 @@ export function LeadClearFilters({ listState }) {
   );
 }
 
-// The panel every lead list shares: title + "X of Y leads" count, a filter
-// bar, empty states, the table and pagination. `children` is a render
+// The panel every lead list shares: title + "X of Y leads" count with the
+// list's own buttons (`actions`: Add, Import…), the search and filters,
+// empty states, the table and pagination. `children` is a render
 // function given the current page's leads; it returns the <thead>/<tbody>.
 // Columns can be resized by dragging their header edges; widths are
 // remembered under `resizeKey` (the title by default). `matchCount` is how
 // many leads match when rows stand for more than one (a seller's
 // properties share a row). `selectAll` ({ ids, selectedLeads }) adds the
-// "Select all" line, which the card layout needs since it has no header row.
+// selection bar: "Select all" (the card layout has no header row for it), how
+// many are selected, and `selectionActions`, the buttons that act on them.
 export default function LeadListPanel({
   title,
   totalCount,
@@ -79,6 +81,8 @@ export default function LeadListPanel({
   matchCount = filteredLeads.length,
   listState,
   filters,
+  actions,
+  selectionActions,
   statusMessage,
   noLeadsSubtitle,
   noLeadsMessage,
@@ -92,6 +96,8 @@ export default function LeadListPanel({
     filteredLeads,
     listState.page,
   );
+
+  const selectedCount = selectAll?.selectedLeads.length || 0;
 
   return (
     <section
@@ -108,9 +114,33 @@ export default function LeadListPanel({
               : `${matchCount} of ${totalCount} ${pluralizeLeads(totalCount)}`}
           </p>
         </div>
-        <div className="leads-filters">{filters}</div>
+        {actions && <div className="leads-list-actions">{actions}</div>}
       </div>
+      <div className="leads-filters">{filters}</div>
       {statusMessage && <p className="leads-sync-status">{statusMessage}</p>}
+
+      {selectAll && totalCount > 0 && (
+        <div
+          className={`leads-selection-bar${selectedCount > 0 ? " is-active" : ""}`}
+        >
+          <label className="leads-select-all">
+            <SelectAllCheckbox {...selectAll} listState={listState} />
+            <span>
+              Select all {selectAll.ids.length}
+              {listState.hasActiveFilters ? " matching" : ""}{" "}
+              {pluralizeLeads(selectAll.ids.length)}
+            </span>
+          </label>
+          {selectedCount > 0 && (
+            <span className="leads-selected-count" aria-live="polite">
+              {selectedCount} selected
+            </span>
+          )}
+          {selectionActions && (
+            <div className="leads-selection-actions">{selectionActions}</div>
+          )}
+        </div>
+      )}
 
       {totalCount === 0 ? (
         <div className="leads-empty">
@@ -122,19 +152,6 @@ export default function LeadListPanel({
         </div>
       ) : (
         <>
-          {selectAll && (
-            <div className="leads-select-all">
-              <label>
-                <SelectAllCheckbox {...selectAll} listState={listState} />
-                Select all {selectAll.ids.length}
-                {listState.hasActiveFilters ? " matching" : ""}{" "}
-                {pluralizeLeads(selectAll.ids.length)}
-              </label>
-              {selectAll.selectedLeads.length > 0 && (
-                <span>{selectAll.selectedLeads.length} selected</span>
-              )}
-            </div>
-          )}
           <AccordionTable
             wide
             resizeKey={resizeKey || title}

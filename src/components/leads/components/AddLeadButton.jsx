@@ -4,11 +4,7 @@ import { Plus } from "lucide-react";
 // It starts the toolbar's action buttons, which sit at its right end.
 export default function AddLeadButton({ onClick }) {
   return (
-    <button
-      type="button"
-      className="leads-export-btn leads-actions-start"
-      onClick={onClick}
-    >
+    <button type="button" className="leads-export-btn" onClick={onClick}>
       <Plus size={13} />
       Add a lead
     </button>

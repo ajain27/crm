@@ -113,6 +113,21 @@ export default function ResidentialLeadList({
       <LeadStateFilter listState={listState} leads={leads} />
       <LeadCallFilter listState={listState} />
       <LeadClearFilters listState={listState} />
+    </>
+  );
+
+  const listActions = (
+    <>
+      {onAddLead && <AddLeadButton onClick={onAddLead} />}
+      {onImport && <LeadImportButton onImport={onImport} />}
+      {onRemoveDuplicates && (
+        <LeadDedupeButton leads={leads} onRemove={onRemoveDuplicates} />
+      )}
+    </>
+  );
+
+  const selectionActions = (
+    <>
       <LeadAiQueueButton
         selectedLeads={selectedLeads}
         listState={listState}
@@ -123,11 +138,6 @@ export default function ResidentialLeadList({
         listState={listState}
         onDelete={onBulkDelete}
       />
-      {onAddLead && <AddLeadButton onClick={onAddLead} />}
-      {onImport && <LeadImportButton onImport={onImport} />}
-      {onRemoveDuplicates && (
-        <LeadDedupeButton leads={leads} onRemove={onRemoveDuplicates} />
-      )}
       <LeadExportButton
         selectedLeads={selectedLeads}
         listTitle="Residential Leads"
@@ -143,6 +153,8 @@ export default function ResidentialLeadList({
       matchCount={filtered.length}
       listState={listState}
       filters={filterBar}
+      actions={listActions}
+      selectionActions={selectionActions}
       selectAll={selectAll}
       noLeadsSubtitle="No leads yet."
       noLeadsMessage="Add your first lead above to get started."
