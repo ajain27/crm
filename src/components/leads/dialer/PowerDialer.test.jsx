@@ -17,6 +17,9 @@ vi.mock("../../../services/dialerService", () => ({
 // A stand-in for Twilio's Device: each connect() records a call whose
 // events the test fires.
 const calls = [];
+// Set to a Twilio error to have the next connect() refused the way Twilio's
+// SDK does it: an error event, then a rejection with no reason.
+const refusal = vi.hoisted(() => ({ error: null }));
 vi.mock("@twilio/voice-sdk", () => {
   class FakeCall {
     constructor(params) {
@@ -33,8 +36,14 @@ vi.mock("@twilio/voice-sdk", () => {
     }
   }
   class Device {
-    on() {}
+    on(event, fn) {
+      if (event === "error") this.onError = fn;
+    }
     async connect({ params }) {
+      if (refusal.error) {
+        this.onError(refusal.error);
+        return Promise.reject();
+      }
       const call = new FakeCall(params);
       calls.push(call);
       return call;
@@ -69,6 +78,7 @@ function renderDialer(props = {}) {
 describe("PowerDialer", () => {
   beforeEach(() => {
     calls.length = 0;
+    refusal.error = null;
     fetchDialerToken.mockResolvedValue("token");
     checkDial.mockResolvedValue({ ok: true, reasons: [] });
   });
@@ -168,6 +178,38 @@ describe("PowerDialer", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The power dialer isn't set up yet.",
     );
+  });
+
+  it("says why Twilio refused the connection", async () => {
+    refusal.error = Object.assign(new Error("AccessTokenInvalid (20101)"), {
+      code: 20101,
+    });
+    renderDialer();
+    expect(
+      await screen.findByText(/Twilio rejected the CRM's login.*20101/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/didn't go through/)).toBeInTheDocument();
+    expect(screen.queryByText(/no answer\./)).not.toBeInTheDocument();
+  });
+
+  it("doesn't log a failed call as No answer", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { onLog } = renderDialer();
+      await waitFor(() => expect(calls).toHaveLength(1));
+      act(() => calls[0].emit("error", new Error("Connection error")));
+      act(() => calls[0].emit("disconnect"));
+      for (let i = 0; i < 6; i += 1) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1000);
+        });
+      }
+      expect(screen.getByText("Connection error")).toBeInTheDocument();
+      expect(onLog).not.toHaveBeenCalled();
+      expect(calls).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("ends with a summary", async () => {

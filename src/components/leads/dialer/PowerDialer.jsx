@@ -22,6 +22,22 @@ export const AUTO_ADVANCE_SECONDS = 4;
 const formatPhone = (e164) =>
   e164 ? `(${e164.slice(2, 5)}) ${e164.slice(5, 8)}-${e164.slice(8)}` : "";
 
+// Twilio's reason for a failed call, plus what to do about the usual ones.
+const ERROR_HINTS = {
+  20101:
+    "Twilio rejected the CRM's login. In Vercel, check that TWILIO_ACCOUNT_SID, TWILIO_API_KEY_SID and TWILIO_API_KEY_SECRET are right and from the same account, then redeploy.",
+  31201:
+    "Twilio rejected the CRM's login. Check the Twilio settings in Vercel, then redeploy.",
+  31401:
+    "The browser blocked the microphone. Allow it for this site, then call again.",
+};
+
+function callErrorText(err, fallback) {
+  const message = err?.message || fallback;
+  const hint = ERROR_HINTS[err?.code];
+  return hint ? `${hint} (${message})` : message;
+}
+
 const formatDuration = (s) =>
   `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
@@ -49,6 +65,8 @@ export default function PowerDialer({
   const [blockedReasons, setBlockedReasons] = useState([]);
   const [numberIndex, setNumberIndex] = useState(0);
   const [answered, setAnswered] = useState(false);
+  // The call failed, as opposed to ringing without an answer.
+  const [failed, setFailed] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [muted, setMuted] = useState(false);
   const [notes, setNotes] = useState("");
@@ -62,6 +80,7 @@ export default function PowerDialer({
   const pausedRef = useRef(false);
   const closedRef = useRef(false);
   const answeredRef = useRef(false);
+  const deviceErrorRef = useRef(null);
   const getLeadRef = useRef(getLead);
   getLeadRef.current = getLead;
   // What happens when the countdown runs out.
@@ -110,7 +129,9 @@ export default function PowerDialer({
     setIndex(leadIndex);
     setNumberIndex(numIndex);
     answeredRef.current = false;
+    deviceErrorRef.current = null;
     setAnswered(false);
+    setFailed(false);
     setSeconds(0);
     setMuted(false);
     setError("");
@@ -140,24 +161,34 @@ export default function PowerDialer({
         setAnswered(true);
         setPhase("connected");
       });
-      const ended = () => {
+      // A failed call is never logged on its own: nobody was called, and a
+      // setup problem would mark the whole queue "No answer".
+      const ended = (err) => {
         if (callRef.current !== call) return;
         callRef.current = null;
         setPhase("ended");
-        if (!answeredRef.current && !pausedRef.current) {
+        if (err) {
+          setFailed(true);
+          setError(callErrorText(err, "The call failed."));
+        } else if (!answeredRef.current && !pausedRef.current) {
           startCountdown(() => logRef.current("no_answer"));
         }
       };
-      call.on("disconnect", ended);
-      call.on("cancel", ended);
-      call.on("reject", ended);
-      call.on("error", (err) => {
-        setError(err?.message || "The call failed.");
-        ended();
-      });
+      call.on("disconnect", () => ended());
+      call.on("cancel", () => ended());
+      call.on("reject", () => ended());
+      call.on("error", (err) => ended(err || new Error("The call failed.")));
     } catch (err) {
       if (closedRef.current) return;
-      setError(err?.message || "Couldn't place the call.");
+      // When Twilio refuses the connection, connect() rejects with nothing;
+      // the reason came just before, as the device's error event.
+      setError(
+        callErrorText(
+          err || deviceErrorRef.current,
+          "Couldn't connect to Twilio. Check your internet connection and try again.",
+        ),
+      );
+      setFailed(true);
       setPhase("ended");
     }
   }
@@ -225,7 +256,11 @@ export default function PowerDialer({
             console.warn("[dialer] token refresh failed", err);
           }
         });
-        device.on("error", (err) => setError(err?.message || String(err)));
+        device.on("error", (err) => {
+          console.error("[dialer] Twilio error", err);
+          deviceErrorRef.current = err;
+          setError(callErrorText(err, String(err)));
+        });
         deviceRef.current = device;
         dial(0);
       } catch (err) {
@@ -331,6 +366,7 @@ export default function PowerDialer({
               phone={phone}
               seconds={seconds}
               answered={answered}
+              failed={failed}
               countdown={countdown}
               blockedReasons={blockedReasons}
             />
@@ -426,6 +462,7 @@ function DialerStatus({
   phone,
   seconds,
   answered,
+  failed,
   countdown,
   blockedReasons,
 }) {
@@ -452,6 +489,8 @@ function DialerStatus({
         </span>
       );
     case "ended":
+      if (failed && !answered)
+        return <span>The call to {number} didn't go through.</span>;
       return (
         <span>
           Call ended

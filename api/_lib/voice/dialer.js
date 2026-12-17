@@ -15,17 +15,21 @@ function num(value, fallback) {
   return Number.isFinite(n) ? n : fallback;
 }
 
+// Pasted settings often carry a stray space or line break, which would make
+// Twilio reject the token.
+const text = (value) => String(value || "").trim();
+
 export function dialerConfig(env = process.env) {
   return {
-    accountSid: env.TWILIO_ACCOUNT_SID || "",
-    authToken: env.TWILIO_AUTH_TOKEN || "",
-    apiKeySid: env.TWILIO_API_KEY_SID || "",
-    apiKeySecret: env.TWILIO_API_KEY_SECRET || "",
-    twimlAppSid: env.TWILIO_TWIML_APP_SID || "",
+    accountSid: text(env.TWILIO_ACCOUNT_SID),
+    authToken: text(env.TWILIO_AUTH_TOKEN),
+    apiKeySid: text(env.TWILIO_API_KEY_SID),
+    apiKeySecret: text(env.TWILIO_API_KEY_SECRET),
+    twimlAppSid: text(env.TWILIO_TWIML_APP_SID),
     // The number sellers see: a Twilio number, or your own cell once it's
     // verified in Twilio as an outgoing caller ID.
     callerId: toE164(env.DIALER_CALLER_ID),
-    publicBaseUrl: String(env.VOICE_PUBLIC_BASE_URL || "").replace(/\/+$/, ""),
+    publicBaseUrl: text(env.VOICE_PUBLIC_BASE_URL).replace(/\/+$/, ""),
     timezone: env.VOICE_BUSINESS_TIMEZONE || "America/Los_Angeles",
     // The seller's local time [start, end). The federal limit is 8am–9pm.
     callStartHour: num(env.DIALER_CALL_START_HOUR, 9),

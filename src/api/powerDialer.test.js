@@ -42,6 +42,9 @@ describe("power dialer config", () => {
       "https://crm.example.com/api/voice?action=dialer-twiml",
     );
     expect(isDialerConfigured(dialerConfig({}))).toBe(false);
+    expect(
+      dialerConfig({ TWILIO_API_KEY_SECRET: " key-secret\n" }).apiKeySecret,
+    ).toBe("key-secret");
   });
 });
 
