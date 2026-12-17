@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  Check,
   Mic,
   MicOff,
   Pause,
@@ -43,13 +44,15 @@ const formatDuration = (s) =>
 
 // Calls the queued leads one after another through Twilio, from this page:
 // you talk through the computer's microphone and speakers (a headset works
-// best). After each call you pick how it went and it's logged on the lead;
+// best). After each call you pick how it went and it's logged on the lead,
+// with the notes you typed (it waits for them after a conversation);
 // an unanswered call is logged as "No answer" on its own, and the next lead
 // is dialed straight away unless you pause.
 //
 // `queue` is fixed when the dialer opens; `getLead` returns a lead's latest
 // copy (so notes added by earlier calls aren't lost); `onLog(lead,
-// { outcome, notes })` saves a call.
+// { outcome, notes })` saves a call, and may return the outcome it was saved
+// as when that's different (a lead that couldn't be added to the CRM).
 export default function PowerDialer({
   queue,
   currentUser,
@@ -73,6 +76,8 @@ export default function PowerDialer({
   const [paused, setPaused] = useState(false);
   const [countdown, setCountdown] = useState(null);
   const [saving, setSaving] = useState(false);
+  // An outcome picked before any notes were typed, waiting for them.
+  const [pendingOutcome, setPendingOutcome] = useState("");
   const [results, setResults] = useState([]);
 
   const deviceRef = useRef(null);
@@ -81,6 +86,10 @@ export default function PowerDialer({
   const closedRef = useRef(false);
   const answeredRef = useRef(false);
   const deviceErrorRef = useRef(null);
+  const notesInputRef = useRef(null);
+  // Whether an unanswered call must wait: notes or an outcome are started.
+  const draftRef = useRef(false);
+  draftRef.current = Boolean(notes.trim() || pendingOutcome);
   const getLeadRef = useRef(getLead);
   getLeadRef.current = getLead;
   // What happens when the countdown runs out.
@@ -135,6 +144,7 @@ export default function PowerDialer({
     setSeconds(0);
     setMuted(false);
     setError("");
+    setPendingOutcome("");
     setBlockedReasons([]);
     setPhase("checking");
 
@@ -170,7 +180,11 @@ export default function PowerDialer({
         if (err) {
           setFailed(true);
           setError(callErrorText(err, "The call failed."));
-        } else if (!answeredRef.current && !pausedRef.current) {
+        } else if (
+          !answeredRef.current &&
+          !pausedRef.current &&
+          !draftRef.current
+        ) {
           startCountdown(() => logRef.current("no_answer"));
         }
       };
@@ -196,6 +210,8 @@ export default function PowerDialer({
   function next(fromIndex) {
     const nextIndex = fromIndex + 1;
     setNotes("");
+    setPendingOutcome("");
+    setError("");
     if (nextIndex >= queue.length) {
       setIndex(nextIndex);
       setPhase("done");
@@ -210,18 +226,41 @@ export default function PowerDialer({
     dial(nextIndex);
   }
 
+  // With a conversation to write down and nothing typed yet, waits for the
+  // notes (the call stays up); anything else is logged straight away.
+  function pickOutcome({ id, asksNotes }) {
+    if (asksNotes && !notes.trim()) {
+      cancelCountdown();
+      setPendingOutcome(id);
+      notesInputRef.current?.focus();
+      return;
+    }
+    log(id);
+  }
+
   async function log(outcome) {
     if (!lead || saving) return;
     cancelCountdown();
+    setError("");
     if (callRef.current) {
       const call = callRef.current;
       callRef.current = null;
       call.disconnect();
+      setPhase("ended");
     }
     setSaving(true);
     try {
-      await onLog(lead, { outcome, notes });
-      setResults((prev) => [...prev, { leadId: lead.id, outcome }]);
+      const savedAs = await onLog(lead, { outcome, notes });
+      setResults((prev) => [
+        ...prev,
+        { leadId: lead.id, outcome: savedAs || outcome },
+      ]);
+    } catch (err) {
+      console.error("[dialer] couldn't save the call", err);
+      setError(
+        "Couldn't save this call. Your notes are still here: try again.",
+      );
+      return;
     } finally {
       setSaving(false);
     }
@@ -303,8 +342,14 @@ export default function PowerDialer({
     }
   }
 
+  const confirmLoseNotes = () =>
+    phase === "done" ||
+    !notes.trim() ||
+    window.confirm("Your notes for this call aren't saved. Leave them?");
+
   function skip() {
     cancelCountdown();
+    if (!confirmLoseNotes()) return;
     if (callRef.current) {
       const call = callRef.current;
       callRef.current = null;
@@ -316,6 +361,7 @@ export default function PowerDialer({
   function close() {
     if (callRef.current && !window.confirm("Hang up and close the dialer?"))
       return;
+    if (!confirmLoseNotes()) return;
     onClose();
   }
 
@@ -409,6 +455,7 @@ export default function PowerDialer({
           </label>
           <textarea
             id="dialer-notes"
+            ref={notesInputRef}
             className="dialer-notes"
             value={notes}
             onChange={(e) => changeNotes(e.target.value)}
@@ -425,17 +472,38 @@ export default function PowerDialer({
               <button
                 key={o.id}
                 type="button"
-                className={`dialer-outcome dialer-outcome--${o.id}`}
+                className={`dialer-outcome dialer-outcome--${o.id}${pendingOutcome === o.id ? " is-picked" : ""}`}
+                aria-pressed={o.asksNotes ? pendingOutcome === o.id : undefined}
                 disabled={
                   saving ||
                   ["connecting", "checking", "blocked"].includes(phase)
                 }
-                onClick={() => log(o.id)}
+                onClick={() => pickOutcome(o)}
               >
                 {o.label}
               </button>
             ))}
           </div>
+
+          {pendingOutcome && (
+            <div className="dialer-pending" role="status">
+              <span>
+                Type what was said above, then save. It goes in the{" "}
+                {pendingOutcome === "crm" ? "deal's" : "lead's"} notes.
+              </span>
+              <ActionButton
+                icon={Check}
+                label={
+                  pendingOutcome === "crm"
+                    ? "Save and add to CRM"
+                    : `Save as ${outcomeLabel(pendingOutcome)}`
+                }
+                tone="primary"
+                onClick={() => log(pendingOutcome)}
+                disabled={saving}
+              />
+            </div>
+          )}
 
           <div className="dialer-footer">
             <ActionButton
@@ -527,7 +595,7 @@ function DialerSummary({ results, total }) {
       <ul>
         {Object.entries(counts).map(([outcome, n]) => (
           <li key={outcome}>
-            {outcomeLabel(outcome)}: {n}
+            {outcome === "crm" ? "Added to CRM" : outcomeLabel(outcome)}: {n}
           </li>
         ))}
       </ul>

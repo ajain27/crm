@@ -45,7 +45,9 @@ On **Leads → Cold Calling**, click **Power dial (N)**. N is the leads in the l
 
 - The window shows the seller, their address and earlier notes, and the call's status.
 - While the call is live: **Hang up** and **Mute**.
-- Pick an outcome: **No answer**, **Left voicemail**, **Talked**, **Call back**, **Wrong number**, **Bad lead** (moves it to Bad Leads), or **Do not call** (marks every property of that seller, and the AI agent won't call them either). The call is counted, and "Call 2 (12/16/2026): Talked: …" is added to the lead's notes with whatever you typed.
+- Pick an outcome: **No answer**, **Left voicemail**, **Talked**, **Call back**, **Wrong number**, **Bad lead** (moves it to Bad Leads), or **Do not call** (marks every property of that seller, and the AI agent won't call them either). The call is counted, and "Call 2 (12/16/2026): …" is added to the lead's notes with whatever you typed.
+- **Talked**, **Call back** and **Add to CRM** wait for your notes if you haven't typed any yet; the call stays up until you save.
+- **Add to CRM** moves a good lead, with all of that seller's properties, to the CRM with the call's notes on it, then dials the next lead.
 - The next lead is dialed as soon as you pick. If nobody answers, "No answer" is logged after a few seconds; typing a note stops that.
 - **Pause after this call** stops it from dialing the next lead. **Skip** moves on without logging anything. If a lead has a second number, a button calls it.
 

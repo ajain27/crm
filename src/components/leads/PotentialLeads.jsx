@@ -633,17 +633,19 @@ export default function PotentialLeads({
   // clicks, like + + on calls, each count) and undoing them if the save
   // fails.
   async function patchLead(lead, patch) {
-    if (ppcOnly) return;
+    if (ppcOnly) return false;
     setLeads((prev) =>
       prev.map((l) => (l.id === lead.id ? { ...l, ...patch } : l)),
     );
     try {
       if (updateLeadPatch) await updateLeadPatch(lead.id, patch);
       else await saveLead({ ...lead, ...patch });
+      return true;
     } catch (err) {
       console.error("Failed to save lead", err);
       setLeads((prev) => prev.map((l) => (l.id === lead.id ? lead : l)));
       alert("Couldn't save that change. Please try again.");
+      return false;
     }
   }
 
@@ -694,21 +696,40 @@ export default function PotentialLeads({
     const latest = leads.find((l) => l.id === lead.id) || lead;
     const now = new Date();
     const count = (Number(latest.callCount) || 0) + 1;
-    await patchLead(latest, {
+    const patch = (loggedAs) => ({
       callCount: count,
       lastCalledAt: now.toISOString(),
-      lastCallOutcome: outcome,
+      lastCallOutcome: loggedAs,
       notes: withNoteAdded(
         latest.notes,
-        callNoteLine({ count, outcome, notes, now }),
+        callNoteLine({ count, outcome: loggedAs, notes, now }),
       ),
-      ...(outcome === "dnc" ? { doNotCall: true } : {}),
+      ...(loggedAs === "dnc" ? { doNotCall: true } : {}),
     });
+    // Failing here keeps the dialer on this lead, with the notes typed.
+    const saveCall = async (loggedAs) => {
+      if (!(await patchLead(latest, patch(loggedAs))))
+        throw new Error("The call wasn't saved");
+    };
+    if (outcome === "crm") {
+      // The deal is made from the lead with this call already on it.
+      const moved = await moveToCrm(
+        sellerGroupOf(latest).map((l) =>
+          l.id === latest.id ? { ...l, ...patch("crm") } : l,
+        ),
+      );
+      if (moved.some((l) => l.id === latest.id)) return "crm";
+      // It stays in Leads (moveToCrm said why), so log the call there.
+      await saveCall("talked");
+      return "talked";
+    }
+    await saveCall(outcome);
     if (outcome === "bad") await handleSetSellerQuality(latest, "bad");
     if (outcome === "dnc") {
       const others = sellerGroupOf(latest).filter((l) => l.id !== latest.id);
       await Promise.all(others.map((l) => patchLead(l, { doNotCall: true })));
     }
+    return outcome;
   }
 
   async function handleRunAutomation(lead) {
@@ -741,8 +762,14 @@ export default function PotentialLeads({
     )
       return;
 
-    // A deal per property; ones with no address, or already in the CRM
-    // (or twice in this lead), stay in Leads.
+    const moved = await moveToCrm(group);
+    if (moved.length) setActiveView("dashboard");
+  }
+
+  // Makes a deal of each of a seller's properties (`group`) and takes them
+  // out of Leads; returns the ones moved. Ones with no address, or already in
+  // the CRM (or twice in this lead), stay, and an alert says why.
+  async function moveToCrm(group) {
     const moved = [];
     const newDeals = [];
     const problems = [];
@@ -773,7 +800,7 @@ export default function PotentialLeads({
           : `${problems[0]} It wasn't added to CRM.`;
       alert(skipped);
     }
-    if (!newDeals.length) return;
+    if (!newDeals.length) return [];
 
     await Promise.all(newDeals.map((deal) => saveDeal(deal)));
     await Promise.all(
@@ -781,7 +808,7 @@ export default function PotentialLeads({
     );
     setDeals((prev) => [...newDeals, ...prev]);
     await removeLeads(moved);
-    setActiveView("dashboard");
+    return moved;
   }
 
   // Residential and commercial bulk delete: same as deleting each one —

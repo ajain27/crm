@@ -180,6 +180,59 @@ describe("PowerDialer", () => {
     );
   });
 
+  it("waits for notes after a conversation, then saves what was typed", async () => {
+    const { onLog } = renderDialer();
+    await waitFor(() => expect(calls).toHaveLength(1));
+    act(() => calls[0].emit("accept"));
+    fireEvent.click(screen.getByRole("button", { name: "Talked" }));
+    expect(onLog).not.toHaveBeenCalled();
+    expect(calls[0].disconnect).not.toHaveBeenCalled();
+    const box = screen.getByLabelText("Notes for this call");
+    expect(box).toHaveFocus();
+
+    fireEvent.change(box, { target: { value: "Wants 3M" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save as Talked" }));
+    await waitFor(() =>
+      expect(onLog).toHaveBeenCalledWith(leads[0], {
+        outcome: "talked",
+        notes: "Wants 3M",
+      }),
+    );
+    await waitFor(() => expect(calls).toHaveLength(2));
+  });
+
+  it("adds a good lead to the CRM and dials the next one", async () => {
+    const { onLog } = renderDialer();
+    await waitFor(() => expect(calls).toHaveLength(1));
+    act(() => calls[0].emit("accept"));
+    fireEvent.change(screen.getByLabelText("Notes for this call"), {
+      target: { value: "Ready to sell" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add to CRM" }));
+    await waitFor(() =>
+      expect(onLog).toHaveBeenCalledWith(leads[0], {
+        outcome: "crm",
+        notes: "Ready to sell",
+      }),
+    );
+    await waitFor(() => expect(calls).toHaveLength(2));
+  });
+
+  it("keeps the notes when the call can't be saved", async () => {
+    const onLog = vi.fn().mockRejectedValue(new Error("offline"));
+    renderDialer({ onLog });
+    await waitFor(() => expect(calls).toHaveLength(1));
+    act(() => calls[0].emit("accept"));
+    const box = screen.getByLabelText("Notes for this call");
+    fireEvent.change(box, { target: { value: "Wants 3M" } });
+    fireEvent.click(screen.getByRole("button", { name: "Talked" }));
+    expect(
+      await screen.findByText(/Couldn't save this call/),
+    ).toBeInTheDocument();
+    expect(box).toHaveValue("Wants 3M");
+    expect(calls).toHaveLength(1);
+  });
+
   it("says why Twilio refused the connection", async () => {
     refusal.error = Object.assign(new Error("AccessTokenInvalid (20101)"), {
       code: 20101,

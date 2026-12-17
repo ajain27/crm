@@ -1,0 +1,148 @@
+import { useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import PotentialLeads from "../PotentialLeads";
+
+// The power dialer opened from the Cold Calling tab, down to what's saved.
+vi.mock("../../../services/dialerService", () => ({
+  fetchDialerToken: vi.fn().mockResolvedValue("token"),
+  checkDial: vi.fn().mockResolvedValue({ ok: true, reasons: [] }),
+}));
+vi.mock("@twilio/voice-sdk", () => ({
+  Device: class {
+    on() {}
+    async connect() {
+      return { on() {}, disconnect() {}, mute() {} };
+    }
+    disconnectAll() {}
+    destroy() {}
+  },
+}));
+
+const leads = [
+  {
+    id: "a",
+    firstName: "Ann",
+    phone: "206-555-0123",
+    address: "1 Oak St, Seattle, WA 98101",
+    source: "Cold Call",
+    notes: "Owner lives there",
+    dateAdded: "2026-12-02",
+  },
+  {
+    id: "b",
+    firstName: "Bob",
+    phone: "509-555-0199",
+    address: "2 Elm St, Spokane, WA 99201",
+    source: "Cold Call",
+    dateAdded: "2026-12-01",
+  },
+];
+
+function renderLeads(props) {
+  const spies = {
+    saveDeal: vi.fn().mockResolvedValue(undefined),
+    updateLeadPatch: vi.fn().mockResolvedValue(undefined),
+    deleteLeadById: vi.fn().mockResolvedValue(undefined),
+    setActiveView: vi.fn(),
+    ...props,
+  };
+  function Page() {
+    const [current, setLeads] = useState(leads);
+    const [deals, setDeals] = useState(props?.deals || []);
+    return (
+      <PotentialLeads
+        currentUser={{ id: "u1" }}
+        initialTab="coldcall"
+        saveLead={vi.fn()}
+        saveLeadFile={vi.fn()}
+        fetchLeadFile={vi.fn()}
+        deleteLeadFileById={vi.fn()}
+        {...spies}
+        leads={current}
+        setLeads={setLeads}
+        deals={deals}
+        setDeals={setDeals}
+      />
+    );
+  }
+  render(<Page />);
+  return spies;
+}
+
+async function dialAndType(text) {
+  fireEvent.click(screen.getByRole("button", { name: "Power dial (2)" }));
+  await screen.findByText(/Ringing \(206\) 555-0123/);
+  fireEvent.change(screen.getByLabelText("Notes for this call"), {
+    target: { value: text },
+  });
+}
+
+describe("power dialer on the Cold Calling tab", () => {
+  beforeEach(() => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.spyOn(window, "alert").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue({ ok: true, json: async () => ({ leads: [] }) }),
+    );
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("saves what was typed in the lead's notes", async () => {
+    const { updateLeadPatch } = renderLeads();
+    await dialAndType("Wants 3M");
+    fireEvent.click(screen.getByRole("button", { name: "Talked" }));
+    await waitFor(() => expect(updateLeadPatch).toHaveBeenCalled());
+    const [id, patch] = updateLeadPatch.mock.calls[0];
+    expect(id).toBe("a");
+    expect(patch.notes).toMatch(
+      /^Owner lives there\n\nCall 1 \([^)]+\): Wants 3M$/,
+    );
+  });
+
+  it("moves a good lead to the CRM with the call's notes, and keeps dialing", async () => {
+    const { saveDeal, deleteLeadById, setActiveView } = renderLeads();
+    await dialAndType("Ready to sell");
+    fireEvent.click(screen.getByRole("button", { name: "Add to CRM" }));
+    await screen.findByText(/Ringing \(509\) 555-0199/);
+    expect(saveDeal).toHaveBeenCalledTimes(1);
+    expect(saveDeal.mock.calls[0][0]).toMatchObject({
+      address: "1 Oak St",
+      notes: expect.stringMatching(
+        /Owner lives there\n\nCall 1 \([^)]+\): Ready to sell/,
+      ),
+    });
+    expect(deleteLeadById).toHaveBeenCalledWith("a");
+    expect(setActiveView).not.toHaveBeenCalled();
+  });
+
+  it("logs the call on the lead when it's already in the CRM", async () => {
+    const { saveDeal, updateLeadPatch, deleteLeadById } = renderLeads({
+      deals: [
+        {
+          id: "d1",
+          address: "1 Oak St",
+          city: "Seattle",
+          state: "WA",
+          zipCode: "98101",
+        },
+      ],
+    });
+    await dialAndType("Ready to sell");
+    fireEvent.click(screen.getByRole("button", { name: "Add to CRM" }));
+    await waitFor(() => expect(updateLeadPatch).toHaveBeenCalled());
+    expect(updateLeadPatch.mock.calls[0][1]).toMatchObject({
+      lastCallOutcome: "talked",
+      notes: expect.stringContaining("Ready to sell"),
+    });
+    expect(window.alert).toHaveBeenCalled();
+    expect(saveDeal).not.toHaveBeenCalled();
+    expect(deleteLeadById).not.toHaveBeenCalled();
+  });
+});

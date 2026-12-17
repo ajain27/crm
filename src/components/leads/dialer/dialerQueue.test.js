@@ -37,7 +37,16 @@ describe("callNoteLine", () => {
         notes: " wants $150k ",
         now,
       }),
-    ).toBe("Call 2 (12/16/2026): Talked: wants $150k");
+    ).toBe("Call 2 (12/16/2026): wants $150k");
+    expect(callNoteLine({ count: 1, outcome: "talked", now })).toBe(
+      "Call 1 (12/16/2026): Talked",
+    );
+    expect(callNoteLine({ count: 1, outcome: "crm", now })).toBe(
+      "Call 1 (12/16/2026): Good lead",
+    );
+    expect(
+      callNoteLine({ count: 1, outcome: "callback", notes: "Monday", now }),
+    ).toBe("Call 1 (12/16/2026): Call back: Monday");
     expect(callNoteLine({ count: 1, outcome: "no_answer", now })).toBe(
       "Call 1 (12/16/2026): No answer",
     );
