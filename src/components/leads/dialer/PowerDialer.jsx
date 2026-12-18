@@ -329,8 +329,15 @@ export default function PowerDialer({
 
   // Calls this lead again on the same number, or another of its numbers. A
   // call that failed (or a dialer that couldn't start) reconnects to Twilio
-  // first. Notes typed so far are kept.
+  // first. Notes typed so far are kept. During a call (a bad line, or it
+  // dropped without the dialer noticing) it hangs up first, without logging.
   function callAgain(numIndex = numberIndex) {
+    if (callRef.current) {
+      const call = callRef.current;
+      // Cleared first so its disconnect isn't taken as an unanswered call.
+      callRef.current = null;
+      call.disconnect();
+    }
     if (phase === "error" || failed) {
       resumeRef.current = { leadIndex: index, numIndex };
       setError("");
@@ -467,6 +474,12 @@ export default function PowerDialer({
                   label={muted ? "Unmute" : "Mute"}
                   onClick={toggleMute}
                   aria-pressed={muted}
+                />
+                <ActionButton
+                  icon={RotateCcw}
+                  label="Call again"
+                  onClick={() => callAgain()}
+                  title={`Hang up and call ${formatPhone(phone)} again`}
                 />
               </>
             ) : (

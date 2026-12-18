@@ -260,6 +260,35 @@ describe("PowerDialer", () => {
     }
   });
 
+  it("hangs up and calls again during a call, without logging it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { onLog } = renderDialer();
+      await waitFor(() => expect(calls).toHaveLength(1));
+      act(() => calls[0].emit("accept"));
+      fireEvent.change(screen.getByLabelText("Notes for this call"), {
+        target: { value: "Line was breaking up" },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Call again" }));
+      expect(calls[0].disconnect).toHaveBeenCalled();
+      await waitFor(() => expect(calls).toHaveLength(2));
+      expect(calls[1].params.leadId).toBe("a");
+      expect(calls[1].params.To).toBe("+12065550123");
+      expect(await screen.findByText(/Ringing/)).toBeInTheDocument();
+      expect(screen.getByLabelText("Notes for this call")).toHaveValue(
+        "Line was breaking up",
+      );
+      for (let i = 0; i < 6; i += 1) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1000);
+        });
+      }
+      expect(onLog).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("reconnects to Twilio to call again after a failed call", async () => {
     refusal.error = Object.assign(new Error("ConnectionError (31005)"), {
       code: 31005,
