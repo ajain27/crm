@@ -25,17 +25,17 @@ The server dials a number only if it belongs to one of your leads, isn't marked 
 
 ## 2. Environment variables (Vercel + `.env.local`)
 
-| Variable | Value |
-|---|---|
-| `TWILIO_ACCOUNT_SID` | `AC…`, from the Console dashboard |
-| `TWILIO_AUTH_TOKEN` | From the Console dashboard. Checks that requests really come from Twilio. |
-| `TWILIO_API_KEY_SID` | `SK…`, from step 1.3 |
-| `TWILIO_API_KEY_SECRET` | The API key's secret |
-| `TWILIO_TWIML_APP_SID` | `AP…`, from step 1.4 |
-| `DIALER_CALLER_ID` | Your verified cell or Twilio number, e.g. `+14255550100` |
-| `VOICE_PUBLIC_BASE_URL` | `https://<your-app>.vercel.app` |
-| `DIALER_CALL_START_HOUR` | Optional, default `9`: earliest hour, in the seller's local time |
-| `DIALER_CALL_END_HOUR` | Optional, default `20`: calls stop at this hour (the federal limit is 9pm) |
+| Variable                 | Value                                                                      |
+| ------------------------ | -------------------------------------------------------------------------- |
+| `TWILIO_ACCOUNT_SID`     | `AC…`, from the Console dashboard                                          |
+| `TWILIO_AUTH_TOKEN`      | From the Console dashboard. Checks that requests really come from Twilio.  |
+| `TWILIO_API_KEY_SID`     | `SK…`, from step 1.3                                                       |
+| `TWILIO_API_KEY_SECRET`  | The API key's secret                                                       |
+| `TWILIO_TWIML_APP_SID`   | `AP…`, from step 1.4                                                       |
+| `DIALER_CALLER_ID`       | Your verified cell or Twilio number, e.g. `+14255550100`                   |
+| `VOICE_PUBLIC_BASE_URL`  | `https://<your-app>.vercel.app`                                            |
+| `DIALER_CALL_START_HOUR` | Optional, default `9`: earliest hour, in the seller's local time           |
+| `DIALER_CALL_END_HOUR`   | Optional, default `20`: calls stop at this hour (the federal limit is 9pm) |
 
 Redeploy after adding them. Twilio can't reach `localhost`, so test on the deployed app.
 
@@ -44,8 +44,7 @@ Redeploy after adding them. Twilio can't reach `localhost`, so test on the deplo
 On any list under **Leads** (Residential, Commercial, PPC, PPL, Cold Calling or County Records), click **Power dial (N)**. N is the leads in the list, as filtered, that haven't been called yet. Tick leads first to dial just those instead. The browser asks for the microphone the first time.
 
 - The window shows the seller, their address and earlier notes, and the call's status.
-- While the call is live: **Hang up**, **Mute** and **Call again** (hangs up and redials the same number, for a bad line or a call that dropped; nothing is logged).
-- After a call ends, **Call again** redials the same lead, keeping your notes. Click it within the few seconds before "No answer" is logged, or type a note first to stop that. If the call failed, it reconnects to Twilio first.
+- While the call is live: **Hang up** and **Mute**.
 - Pick an outcome: **No answer**, **Left voicemail**, **Talked**, **Call back**, **Wrong number**, **Bad lead** (moves it to Bad Leads), or **Do not call** (marks every property of that seller). The call is counted, and "Call 2 (12/16/2026): …" is added to the lead's notes with whatever you typed.
 - **Talked**, **Call back** and **Add to CRM** wait for your notes if you haven't typed any yet; the call stays up until you save.
 - **Add to CRM** moves a good lead, with all of that seller's properties, to the CRM with the call's notes on it, then dials the next lead.
