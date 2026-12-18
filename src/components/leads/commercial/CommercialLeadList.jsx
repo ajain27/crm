@@ -60,7 +60,7 @@ export default function CommercialLeadList({
       <LeadSearchInput
         value={listState.search}
         onChange={listState.setSearch}
-        placeholder="Search anything: name, address, phone, notes…"
+        placeholder="Search anything: name, address, city, zip, phone, notes…"
       />
       <LeadStateFilter listState={listState} leads={leads} />
       <LeadCallFilter listState={listState} />

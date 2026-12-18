@@ -31,7 +31,7 @@ import {
 } from "./countyRecordDeal";
 import CountyRecordModal from "./CountyRecordModal";
 import PhoneLinks from "./PhoneLinks";
-import { cashOfferText } from "../leadUtils";
+import { cashOfferText, matchesQuery } from "../leadUtils";
 import ListNameModal from "./ListNameModal";
 import ResizableTable from "../../elements/ResizableTable";
 import { PAGE_SIZE } from "../../pagination/usePagination";
@@ -531,7 +531,7 @@ export default function CountyRecords({
         ({ field, column }) =>
           !columnFilters[field] || row[column] === columnFilters[field],
       ) &&
-      (!query || row.some((cell) => cell.toLowerCase().includes(query))),
+      (!query || matchesQuery(row, query)),
   );
   if (sort) {
     filtered.sort(

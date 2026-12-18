@@ -96,7 +96,7 @@ export default function ResidentialLeadList({
       <LeadSearchInput
         value={search}
         onChange={listState.setSearch}
-        placeholder="Search anything: name, address, phone, notes…"
+        placeholder="Search anything: name, address, city, zip, phone, notes…"
       />
       <select
         value={filters.source}

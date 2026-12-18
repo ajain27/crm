@@ -105,7 +105,7 @@ export default function CampaignLeadList({
       <LeadSearchInput
         value={listState.search}
         onChange={listState.setSearch}
-        placeholder="Search anything: name, address, phone, notes…"
+        placeholder="Search anything: name, address, city, zip, phone, notes…"
       />
       <LeadStateFilter listState={listState} leads={leads} />
       {showCalls && <LeadCallFilter listState={listState} />}

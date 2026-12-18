@@ -405,24 +405,127 @@ export function cashOfferText(lead) {
 
 const digitsOf = (value) => String(value || "").replace(/\D/g, "");
 
-// Whether `values` (a record's fields) match `query`. A query that's only
-// a number ("313 682", "(313) 682-2695", "4601") matches by digits, so a
-// phone is found however it's written; otherwise every word must appear
-// somewhere ("leah allen park").
-export function matchesQuery(values, query) {
+// Street words, both ways round, so "Kaufman Street" finds "Kaufman St"
+// and "Old Hwy" finds "Old Highway". Only in fields with a number in them
+// (addresses), so a note's "s" or "dr" doesn't count as "south" or "drive".
+const ADDRESS_WORDS = Object.entries({
+  st: "street",
+  ave: "avenue",
+  av: "avenue",
+  rd: "road",
+  dr: "drive",
+  hwy: "highway",
+  ln: "lane",
+  blvd: "boulevard",
+  ct: "court",
+  cir: "circle",
+  pl: "place",
+  pkwy: "parkway",
+  ter: "terrace",
+  trl: "trail",
+  cv: "cove",
+  sq: "square",
+  apt: "apartment",
+  ste: "suite",
+  mt: "mount",
+  ft: "fort",
+  n: "north",
+  s: "south",
+  e: "east",
+  w: "west",
+  ne: "northeast",
+  nw: "northwest",
+  se: "southeast",
+  sw: "southwest",
+});
+const ADDRESS_SYNONYMS = new Map([
+  ...ADDRESS_WORDS,
+  ...ADDRESS_WORDS.map(([short, long]) => [long, short]),
+]);
+const STATE_NAME_BY_CODE = new Map(
+  [...STATE_BY_NAME].map(([name, code]) => [code.toLowerCase(), name]),
+);
+
+// Lowercase words, without punctuation: "Houston, TX" → ["houston", "tx"].
+const searchWords = (value) =>
+  String(value)
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+
+// A value's words, then the other ways of writing them: street words, and
+// a state code where a state sits (last, or before a ZIP) as its name. The
+// extras go after the value's own words, so "North Carolina" stays whole.
+function searchableWords(value) {
+  const words = searchWords(value);
+  const isAddress = /\d/.test(String(value));
+  const extras = words.flatMap((word, i) => {
+    const extra = [];
+    if (isAddress && ADDRESS_SYNONYMS.has(word)) {
+      extra.push(ADDRESS_SYNONYMS.get(word));
+    }
+    const nextWord = words[i + 1];
+    if (
+      STATE_NAME_BY_CODE.has(word) &&
+      (nextWord === undefined || /^\d{5}$/.test(nextWord) || nextWord === "usa")
+    ) {
+      extra.push(STATE_NAME_BY_CODE.get(word));
+    }
+    return extra;
+  });
+  return [...words, ...extras];
+}
+
+// What a record is searched by, worked out once: its words (with the other
+// ways of writing them) and each field's digits. Kept per record (the lead,
+// or a county record's row): records are replaced, never changed, when
+// saved, so a changed one is worked out again.
+const searchIndexCache = new WeakMap();
+
+function searchIndexOf(key, getValues) {
+  let index = searchIndexCache.get(key);
+  if (!index) {
+    const values = getValues().filter(
+      (v) => v !== null && v !== undefined && v !== "",
+    );
+    let text = ` ${values.flatMap(searchableWords).join(" ")} `;
+    // A state written out ("North Carolina") also counts as its code.
+    for (const [name, code] of STATE_BY_NAME) {
+      if (text.includes(` ${name} `)) text += `${code.toLowerCase()} `;
+    }
+    index = { text, digits: values.map(digitsOf) };
+    searchIndexCache.set(key, index);
+  }
+  return index;
+}
+
+function indexMatches({ text, digits }, query) {
   const q = String(query || "")
     .trim()
     .toLowerCase();
   if (!q) return false;
-  const queryDigits = digitsOf(q);
+  let queryDigits = digitsOf(q);
   if (queryDigits.length >= 3 && /^[\d\s().+-]+$/.test(q)) {
-    return values.some((v) => digitsOf(v).includes(queryDigits));
+    // "+1 713 818 9328": the country code isn't in the saved number.
+    if (queryDigits.length === 11 && queryDigits.startsWith("1")) {
+      queryDigits = queryDigits.slice(1);
+    }
+    return digits.some((d) => d.includes(queryDigits));
   }
-  const text = values
-    .filter((v) => v !== null && v !== undefined && v !== "")
-    .map((v) => String(v).toLowerCase())
-    .join(" ");
-  return q.split(/\s+/).every((word) => text.includes(word));
+  return searchWords(q).every((word) => text.includes(word));
+}
+
+// Whether `values` (a record's fields) match `query`. A query that's only
+// a number ("313 682", "(313) 682-2695", "+1 313 682 2695", "4601") matches
+// by digits, so a phone is found however it's written; otherwise every word
+// must appear somewhere ("leah allen park"), punctuation aside, with states
+// by name or code ("Texas" / "TX") and street words either way ("St" /
+// "Street").
+export function matchesQuery(values, query) {
+  return indexMatches(
+    searchIndexOf(values, () => values),
+    query,
+  );
 }
 
 // Lead fields nobody searches by: ids, timestamps, links and saved data
@@ -504,7 +607,10 @@ export function sellerGroupPhones(group) {
 // Every lead list's search box: matches anything on the lead.
 export function leadMatchesSearch(lead, query) {
   if (!String(query || "").trim()) return true;
-  return matchesQuery(leadSearchValues(lead), query);
+  return indexMatches(
+    searchIndexOf(lead, () => leadSearchValues(lead)),
+    query,
+  );
 }
 
 // The Called filter: "called" keeps leads called at least once,

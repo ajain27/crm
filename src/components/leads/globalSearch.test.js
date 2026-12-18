@@ -16,6 +16,46 @@ describe("globalSearch", () => {
     expect(matchesQuery(["(313) 682-2695"], "313-682-2695")).toBe(true);
     expect(matchesQuery(["313.682.2695"], "682 2695")).toBe(true);
     expect(matchesQuery(["(313) 682-2695"], "999")).toBe(false);
+    expect(matchesQuery(["(313) 682-2695"], "+1 313 682 2695")).toBe(true);
+  });
+
+  it("ignores punctuation, so a typed comma still matches", () => {
+    const lead = ["Ronald", "Price", "500 Old Hwy 1187, Burleson, TX 76028"];
+    expect(matchesQuery(lead, "Price, Ronald")).toBe(true);
+    expect(matchesQuery(["1904 N kaufman st houston tx"], "Houston, TX")).toBe(
+      true,
+    );
+    expect(matchesQuery(lead, "Burleson, TX 76028")).toBe(true);
+  });
+
+  it("matches a state by its name or its code", () => {
+    expect(
+      matchesQuery(["1904 N kaufman st houston tx"], "houston texas"),
+    ).toBe(true);
+    expect(matchesQuery(["4710 125th St", "Lubbock", "Texas"], "TX")).toBe(
+      true,
+    );
+    expect(matchesQuery(["12 Elm St, Durham, North Carolina"], "nc")).toBe(
+      true,
+    );
+    expect(
+      matchesQuery(["113 W Cornwallis Rd, Durham, NC 27707"], "north carolina"),
+    ).toBe(true);
+    expect(matchesQuery(["1 Main St, Austin, TX"], "florida")).toBe(false);
+    // "in" in a note isn't Indiana.
+    expect(matchesQuery(["She lives in it, wants to sell"], "indiana")).toBe(
+      false,
+    );
+  });
+
+  it("matches street words written out or abbreviated", () => {
+    expect(
+      matchesQuery(["1904 N kaufman st houston tx"], "Kaufman Street"),
+    ).toBe(true);
+    expect(matchesQuery(["1904 N kaufman st"], "north kaufman")).toBe(true);
+    expect(matchesQuery(["500 Old Highway 1187"], "old hwy")).toBe(true);
+    // Only in addresses: a note's "s" isn't "south".
+    expect(matchesQuery(["the seller's son"], "south")).toBe(false);
   });
 
   it("finds leads with the tab each one is on", () => {

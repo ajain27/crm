@@ -111,7 +111,7 @@ export default function GlobalLeadSearch({
     <div className="global-search" ref={wrapRef}>
       <SearchBox
         className="global-search-box"
-        placeholder="Search all leads by anything: name, address, phone, notes…"
+        placeholder="Search all leads by anything: name, address, city, zip, phone, notes…"
         label="Search all leads"
         value={query}
         onChange={(e) => {
