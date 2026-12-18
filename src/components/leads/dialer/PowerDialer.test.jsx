@@ -233,6 +233,57 @@ describe("PowerDialer", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("calls the same lead again, keeping the notes", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { onLog } = renderDialer();
+      await waitFor(() => expect(calls).toHaveLength(1));
+      fireEvent.change(screen.getByLabelText("Notes for this call"), {
+        target: { value: "Try evening" },
+      });
+      act(() => calls[0].emit("disconnect"));
+      fireEvent.click(screen.getByRole("button", { name: "Call again" }));
+      await waitFor(() => expect(calls).toHaveLength(2));
+      expect(calls[1].params.leadId).toBe("a");
+      expect(calls[1].params.To).toBe("+12065550123");
+      expect(screen.getByLabelText("Notes for this call")).toHaveValue(
+        "Try evening",
+      );
+      for (let i = 0; i < 6; i += 1) {
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(1000);
+        });
+      }
+      expect(onLog).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reconnects to Twilio to call again after a failed call", async () => {
+    refusal.error = Object.assign(new Error("ConnectionError (31005)"), {
+      code: 31005,
+    });
+    renderDialer();
+    await screen.findByText(/didn't go through/);
+    const setups = fetchDialerToken.mock.calls.length;
+    refusal.error = null;
+    fireEvent.click(screen.getByRole("button", { name: "Call again" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(fetchDialerToken.mock.calls.length).toBe(setups + 1);
+    expect(calls[0].params.leadId).toBe("a");
+    expect(await screen.findByText(/Ringing/)).toBeInTheDocument();
+  });
+
+  it("tries again when the dialer couldn't start", async () => {
+    fetchDialerToken.mockRejectedValueOnce(new Error("Network down"));
+    renderDialer();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Network down");
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].params.leadId).toBe("a");
+  });
+
   it("says why Twilio refused the connection", async () => {
     refusal.error = Object.assign(new Error("AccessTokenInvalid (20101)"), {
       code: 20101,

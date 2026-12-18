@@ -7,6 +7,7 @@ import {
   Phone,
   PhoneOff,
   Play,
+  RotateCcw,
   SkipForward,
 } from "lucide-react";
 import Modal from "../../modal/Modal";
@@ -79,6 +80,8 @@ export default function PowerDialer({
   // An outcome picked before any notes were typed, waiting for them.
   const [pendingOutcome, setPendingOutcome] = useState("");
   const [results, setResults] = useState([]);
+  // Bumped to set Twilio up again (and redial) after a failure.
+  const [setupAttempt, setSetupAttempt] = useState(0);
 
   const deviceRef = useRef(null);
   const callRef = useRef(null);
@@ -94,6 +97,9 @@ export default function PowerDialer({
   getLeadRef.current = getLead;
   // What happens when the countdown runs out.
   const countdownActionRef = useRef(null);
+
+  // Where to dial once Twilio is (re)connected.
+  const resumeRef = useRef({ leadIndex: 0, numIndex: 0 });
 
   const entry = queue[index];
   const lead = entry ? getLead(entry.id) || entry : null;
@@ -270,7 +276,8 @@ export default function PowerDialer({
   const logRef = useRef(log);
   logRef.current = log;
 
-  // Sets up Twilio, then dials the first lead.
+  // Sets up Twilio, then dials the first lead (or, when trying again, the
+  // lead and number it was on).
   useEffect(() => {
     closedRef.current = false;
     // This run's own flag: if the effect is cleaned up and run again, the
@@ -301,7 +308,8 @@ export default function PowerDialer({
           setError(callErrorText(err, String(err)));
         });
         deviceRef.current = device;
-        dial(0);
+        const { leadIndex, numIndex } = resumeRef.current;
+        dial(leadIndex, numIndex);
       } catch (err) {
         if (cancelled) return;
         setError(err?.message || "Couldn't start the dialer.");
@@ -317,7 +325,21 @@ export default function PowerDialer({
       deviceRef.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [setupAttempt]);
+
+  // Calls this lead again on the same number, or another of its numbers. A
+  // call that failed (or a dialer that couldn't start) reconnects to Twilio
+  // first. Notes typed so far are kept.
+  function callAgain(numIndex = numberIndex) {
+    if (phase === "error" || failed) {
+      resumeRef.current = { leadIndex: index, numIndex };
+      setError("");
+      setPhase("connecting");
+      setSetupAttempt((n) => n + 1);
+      return;
+    }
+    dial(index, numIndex);
+  }
 
   function hangUp() {
     callRef.current?.disconnect();
@@ -387,8 +409,18 @@ export default function PowerDialer({
       style={{ width: "min(640px, 96vw)", maxWidth: "min(640px, 96vw)" }}
     >
       {phase === "error" && (
-        <div className="dialer-error" role="alert">
-          {error}
+        <div className="dialer-body">
+          <div className="dialer-error" role="alert">
+            {error}
+          </div>
+          <div className="dialer-call-controls">
+            <ActionButton
+              icon={RotateCcw}
+              label="Try again"
+              tone="primary"
+              onClick={() => callAgain(0)}
+            />
+          </div>
         </div>
       )}
 
@@ -438,15 +470,30 @@ export default function PowerDialer({
                 />
               </>
             ) : (
-              ["ended", "ready", "blocked"].includes(phase) &&
-              numbers.map((n, i) => (
-                <ActionButton
-                  key={n}
-                  icon={Phone}
-                  label={`Call ${formatPhone(n)}`}
-                  onClick={() => dial(index, i)}
-                />
-              ))
+              ["ended", "ready", "blocked"].includes(phase) && (
+                <>
+                  {phase !== "ready" && phone && (
+                    <ActionButton
+                      icon={RotateCcw}
+                      label="Call again"
+                      tone="primary"
+                      onClick={() => callAgain()}
+                      title={`Call ${formatPhone(phone)} again`}
+                    />
+                  )}
+                  {numbers.map(
+                    (n, i) =>
+                      (phase === "ready" || i !== numberIndex) && (
+                        <ActionButton
+                          key={n}
+                          icon={Phone}
+                          label={`Call ${formatPhone(n)}`}
+                          onClick={() => callAgain(i)}
+                        />
+                      ),
+                  )}
+                </>
+              )
             )}
           </div>
 
