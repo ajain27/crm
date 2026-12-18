@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import PotentialLeads from "../PotentialLeads";
 
 // The power dialer opened from the Cold Calling tab, down to what's saved.
@@ -8,11 +14,21 @@ vi.mock("../../../services/dialerService", () => ({
   fetchDialerToken: vi.fn().mockResolvedValue("token"),
   checkDial: vi.fn().mockResolvedValue({ ok: true, reasons: [] }),
 }));
+// Each call's event handlers, to answer it in a test.
+const placed = vi.hoisted(() => []);
 vi.mock("@twilio/voice-sdk", () => ({
   Device: class {
     on() {}
     async connect() {
-      return { on() {}, disconnect() {}, mute() {} };
+      const handlers = {};
+      placed.push(handlers);
+      return {
+        on(event, fn) {
+          handlers[event] = fn;
+        },
+        disconnect() {},
+        mute() {},
+      };
     }
     disconnectAll() {}
     destroy() {}
@@ -106,6 +122,65 @@ describe("power dialer on the Cold Calling tab", () => {
     );
   });
 
+  it("shows the lead called as soon as the call is answered, counted once", async () => {
+    placed.length = 0;
+    const { updateLeadPatch } = renderLeads();
+    await dialAndType("No asking price yet");
+    expect(updateLeadPatch).not.toHaveBeenCalled();
+    act(() => placed[0].accept());
+    await waitFor(() =>
+      expect(updateLeadPatch).toHaveBeenCalledWith(
+        "a",
+        expect.objectContaining({ callCount: 1 }),
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Talked" }));
+    await waitFor(() => expect(updateLeadPatch).toHaveBeenCalledTimes(2));
+    const [, patch] = updateLeadPatch.mock.calls[1];
+    expect(patch.callCount).toBe(1);
+    expect(patch.notes).toMatch(/Call 1 \([^)]+\): No asking price yet$/);
+  });
+
+  it("logs the call with its notes when the dialer is closed without an outcome", async () => {
+    placed.length = 0;
+    const { updateLeadPatch } = renderLeads();
+    await dialAndType("No asking price yet");
+    act(() => placed[0].accept());
+    fireEvent.click(document.querySelector(".modal-close"));
+    await waitFor(() => expect(updateLeadPatch).toHaveBeenCalledTimes(2));
+    const [id, patch] = updateLeadPatch.mock.calls[1];
+    expect(id).toBe("a");
+    expect(patch).toMatchObject({ callCount: 1, lastCallOutcome: "talked" });
+    expect(patch.notes).toMatch(
+      /^Owner lives there\n\nCall 1 \([^)]+\): No asking price yet$/,
+    );
+    await waitFor(() =>
+      expect(screen.queryByLabelText("Notes for this call")).toBeNull(),
+    );
+  });
+
+  it("adds to the CRM when it's picked before the notes are typed, and says so", async () => {
+    placed.length = 0;
+    const { saveDeal, deleteLeadById } = renderLeads();
+    fireEvent.click(screen.getByRole("button", { name: "Power dial (2)" }));
+    await screen.findByText(/Ringing \(206\) 555-0123/);
+    act(() => placed[0].accept());
+    fireEvent.click(screen.getByRole("button", { name: "Add to CRM" }));
+    fireEvent.change(screen.getByLabelText("Notes for this call"), {
+      target: { value: "Ready to sell" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Save and add to CRM/ }),
+    );
+    await waitFor(() => expect(saveDeal).toHaveBeenCalledTimes(1));
+    expect(deleteLeadById).toHaveBeenCalledWith("a");
+    expect(
+      await screen.findByText(
+        "Ann was added to the CRM. It's on the Dashboard now.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("moves a good lead to the CRM with the call's notes, and keeps dialing", async () => {
     const { saveDeal, deleteLeadById, setActiveView } = renderLeads();
     await dialAndType("Ready to sell");
@@ -144,6 +219,11 @@ describe("power dialer on the Cold Calling tab", () => {
     expect(window.alert).toHaveBeenCalled();
     expect(saveDeal).not.toHaveBeenCalled();
     expect(deleteLeadById).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText(
+        "Ann wasn't added to the CRM, so the call was saved as Talked.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("is on every lead list, and rates a PPC lead bad with its own rating", async () => {

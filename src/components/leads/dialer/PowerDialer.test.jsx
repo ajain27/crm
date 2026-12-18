@@ -112,6 +112,7 @@ describe("PowerDialer", () => {
     expect(onLog).toHaveBeenCalledWith(leads[0], {
       outcome: "talked",
       notes: "Wants $150k",
+      counted: true,
     });
     expect(screen.getByText("Bob")).toBeInTheDocument();
     expect(screen.getByLabelText("Notes for this call")).toHaveValue("");
@@ -133,11 +134,90 @@ describe("PowerDialer", () => {
         expect(onLog).toHaveBeenCalledWith(leads[0], {
           outcome: "no_answer",
           notes: "",
+          counted: true,
         }),
       );
       await waitFor(() => expect(calls).toHaveLength(2));
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it("counts the call once, as soon as it's answered", async () => {
+    const onCalled = vi.fn();
+    const { onLog } = renderDialer({ onCalled });
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(onCalled).not.toHaveBeenCalled();
+    act(() => calls[0].emit("accept"));
+    expect(onCalled).toHaveBeenCalledTimes(1);
+    expect(onCalled).toHaveBeenCalledWith(leads[0]);
+    // Calling the same lead again isn't another call on it.
+    fireEvent.click(screen.getByRole("button", { name: "Call again" }));
+    await waitFor(() => expect(calls).toHaveLength(2));
+    act(() => calls[1].emit("accept"));
+    act(() => calls[1].emit("disconnect"));
+    expect(onCalled).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "Left voicemail" }));
+    await waitFor(() =>
+      expect(onLog).toHaveBeenCalledWith(leads[0], {
+        outcome: "voicemail",
+        notes: "",
+        counted: true,
+      }),
+    );
+  });
+
+  it("counts an unanswered call when it rings out, not a failed one", async () => {
+    const onCalled = vi.fn();
+    renderDialer({ onCalled });
+    await waitFor(() => expect(calls).toHaveLength(1));
+    act(() => calls[0].emit("error", new Error("Connection error")));
+    expect(onCalled).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Call again" }));
+    await waitFor(() => expect(calls).toHaveLength(2));
+    act(() => calls[1].emit("disconnect"));
+    expect(onCalled).toHaveBeenCalledWith(leads[0]);
+  });
+
+  it("skipping a lead that was called still logs it, with the notes", async () => {
+    const { onLog } = renderDialer();
+    await waitFor(() => expect(calls).toHaveLength(1));
+    act(() => calls[0].emit("accept"));
+    fireEvent.change(screen.getByLabelText("Notes for this call"), {
+      target: { value: "No asking price yet" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Skip/ }));
+    await waitFor(() =>
+      expect(onLog).toHaveBeenCalledWith(leads[0], {
+        outcome: "talked",
+        notes: "No asking price yet",
+        counted: true,
+      }),
+    );
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(screen.getByText("Bob")).toBeInTheDocument();
+  });
+
+  it("closing after a call logs it before closing", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    try {
+      const { onLog, onClose } = renderDialer();
+      await waitFor(() => expect(calls).toHaveLength(1));
+      act(() => calls[0].emit("disconnect"));
+      fireEvent.change(screen.getByLabelText("Notes for this call"), {
+        target: { value: "Try evenings" },
+      });
+      fireEvent.click(document.querySelector(".modal-close"));
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(onLog).toHaveBeenCalledWith(leads[0], {
+        outcome: "no_answer",
+        notes: "Try evenings",
+        counted: true,
+      });
+      // Nothing to lose, so no "unsaved notes" question.
+      expect(confirm).not.toHaveBeenCalled();
+    } finally {
+      confirm.mockRestore();
     }
   });
 
@@ -151,6 +231,7 @@ describe("PowerDialer", () => {
       expect(onLog).toHaveBeenCalledWith(leads[0], {
         outcome: "bad",
         notes: "",
+        counted: true,
       }),
     );
   });
@@ -196,6 +277,7 @@ describe("PowerDialer", () => {
       expect(onLog).toHaveBeenCalledWith(leads[0], {
         outcome: "talked",
         notes: "Wants 3M",
+        counted: true,
       }),
     );
     await waitFor(() => expect(calls).toHaveLength(2));
@@ -213,6 +295,7 @@ describe("PowerDialer", () => {
       expect(onLog).toHaveBeenCalledWith(leads[0], {
         outcome: "crm",
         notes: "Ready to sell",
+        counted: true,
       }),
     );
     await waitFor(() => expect(calls).toHaveLength(2));

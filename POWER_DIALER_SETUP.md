@@ -44,14 +44,16 @@ Redeploy after adding them. Twilio can't reach `localhost`, so test on the deplo
 On any list under **Leads** (Residential, Commercial, PPC, PPL, Cold Calling or County Records), click **Power dial (N)**. N is the leads in the list, as filtered, that haven't been called yet. Tick leads first to dial just those instead. The browser asks for the microphone the first time.
 
 - The window shows the seller, their address and earlier notes, and the call's status.
-- While the call is live: **Hang up** and **Mute**.
+- While the call is live: **Hang up**, **Mute** and **Call again** (hangs up and redials the same number, for a bad line or a dropped call).
+- After a call ends, **Call again** redials the same lead, keeping your notes. If the call failed, it reconnects to Twilio first.
+- The lead shows as called (**Called 1×**) as soon as the call is answered, or rings out unanswered. A call that didn't go through isn't counted, and calling the same lead again in one go counts once.
 - Pick an outcome: **No answer**, **Left voicemail**, **Talked**, **Call back**, **Wrong number**, **Bad lead** (moves it to Bad Leads), or **Do not call** (marks every property of that seller). The call is counted, and "Call 2 (12/16/2026): …" is added to the lead's notes with whatever you typed.
 - **Talked**, **Call back** and **Add to CRM** wait for your notes if you haven't typed any yet; the call stays up until you save.
 - **Add to CRM** moves a good lead, with all of that seller's properties, to the CRM with the call's notes on it, then dials the next lead.
 - The next lead is dialed as soon as you pick. If nobody answers, "No answer" is logged after a few seconds; typing a note stops that.
 - **Bad lead** sets a PPC lead's PPC rating; on other lists it gives the lead a thumbs down. **Do not call** also puts the numbers on the Do Not Call list, which the server checks before every call.
 - **County Records**: "uncalled" means records with nothing in their **Call Log** column that aren't in the CRM yet. Each call is added to that column (it's created the first time), every number in the record's phone columns can be dialed, and **Add to CRM** makes a deal of the record, call log included. The record stays in the list, marked In CRM.
-- **Pause after this call** stops it from dialing the next lead. **Skip** moves on without logging anything. If a lead has a second number, a button calls it.
+- **Pause after this call** stops it from dialing the next lead. **Skip** moves on. If the lead was already called, the call is still logged with your notes (as Talked if it was answered, otherwise No answer); closing the dialer does the same. If a lead has a second number, a button calls it.
 
 ## Costs (approximate, US)
 

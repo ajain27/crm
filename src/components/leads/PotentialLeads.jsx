@@ -87,6 +87,8 @@ export default function PotentialLeads({
   ppcOnly = false,
   initialTab = null,
   onTabChange,
+  // Opens a CRM deal found by the search (on the Dashboard).
+  onOpenDeal,
   leadPhotoStore,
   updateLeadPatch,
 }) {
@@ -689,12 +691,25 @@ export default function PotentialLeads({
     );
   }
 
+  // The power dialer reached this lead (answered, or it rang out): counted
+  // right away, so the list shows it called even before it's logged.
+  async function handleDialerCalled(lead) {
+    const latest = leads.find((l) => l.id === lead.id) || lead;
+    await patchLead(latest, {
+      callCount: (Number(latest.callCount) || 0) + 1,
+      lastCalledAt: new Date().toISOString(),
+    });
+  }
+
   // A power-dialer call: counted, noted with how it went, and for a bad
   // lead or Do Not Call, marked on all the seller's properties.
-  async function handleDialerLog(lead, { outcome, notes }) {
+  async function handleDialerLog(lead, { outcome, notes, counted }) {
     const latest = leads.find((l) => l.id === lead.id) || lead;
     const now = new Date();
-    const count = (Number(latest.callCount) || 0) + 1;
+    // Counted when it was made (handleDialerCalled), or counted now.
+    const count = counted
+      ? Math.max(Number(latest.callCount) || 0, 1)
+      : (Number(latest.callCount) || 0) + 1;
     const patch = (loggedAs) => ({
       callCount: count,
       lastCalledAt: now.toISOString(),
@@ -913,6 +928,8 @@ export default function PotentialLeads({
           currentUser={currentUser}
           onOpenLead={openSearchedLead}
           onOpenCountyRecord={openSearchedCountyRecord}
+          deals={deals}
+          onOpenDeal={onOpenDeal}
         />
       )}
 
@@ -1020,6 +1037,7 @@ export default function PotentialLeads({
           currentUser={currentUser}
           getLead={(id) => leads.find((l) => l.id === id)}
           onLog={handleDialerLog}
+          onCalled={handleDialerCalled}
           onClose={() => setDialerQueue(null)}
         />
       )}

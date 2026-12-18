@@ -1825,6 +1825,12 @@
   }
 
   /* ── Power dialer ── */
+  /* As tall as what's in it (modals are otherwise 96% of the screen); a
+     long lead scrolls inside, up to the usual limit. */
+  .modal.dialer-modal {
+    height: auto;
+  }
+
   .dialer-body {
     display: flex;
     flex-direction: column;
@@ -1881,6 +1887,24 @@
   .dialer-error {
     color: var(--red);
     font-size: 0.8125rem;
+  }
+
+  /* What became of the lead just sent to the CRM. */
+  .dialer-crm-notice {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--green);
+    background: color-mix(in srgb, var(--green) 12%, transparent);
+  }
+
+  .dialer-crm-notice.is-not-added {
+    color: var(--red);
+    background: color-mix(in srgb, var(--red) 10%, transparent);
   }
 
   .dialer-call-controls,

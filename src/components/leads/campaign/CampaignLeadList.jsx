@@ -3,6 +3,7 @@ import { AccordionHeaderCell } from "../../elements/elements";
 import { formatDate } from "../../../utils/utils";
 import LeadListPanel, {
   LeadCallFilter,
+  LeadQualityFilter,
   LeadClearFilters,
   LeadSearchInput,
   LeadStateFilter,
@@ -35,6 +36,7 @@ import {
   groupLeadsBySeller,
   leadMatchesSearch,
   matchesCallFilter,
+  matchesQualityFilter,
   matchesStateFilter,
   sellerGroupPhones,
   sellerNameOf,
@@ -80,12 +82,15 @@ export default function CampaignLeadList({
   const isPpc = Boolean(onSetQuality);
   const showQuality = !readOnly && (isPpc || Boolean(onSetLeadQuality));
   const showCalls = !readOnly && Boolean(onSetCalls);
+  const qualityField = isPpc ? "ppcQuality" : "quality";
 
   const filtered = leads.filter(
     (l) =>
       leadMatchesSearch(l, listState.search) &&
       matchesStateFilter(l, listState.filters.state) &&
-      (!showCalls || matchesCallFilter(l, listState.filters.called)),
+      (!showCalls || matchesCallFilter(l, listState.filters.called)) &&
+      (!showQuality ||
+        matchesQualityFilter(l, listState.filters.quality, qualityField)),
   );
 
   const selectedLeads = leads.filter((l) => selectedIds.has(l.id));
@@ -109,6 +114,13 @@ export default function CampaignLeadList({
       />
       <LeadStateFilter listState={listState} leads={leads} />
       {showCalls && <LeadCallFilter listState={listState} />}
+      {showQuality && (
+        <LeadQualityFilter
+          listState={listState}
+          leads={leads}
+          field={qualityField}
+        />
+      )}
       <LeadClearFilters listState={listState} />
     </>
   );

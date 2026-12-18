@@ -16,9 +16,31 @@ import {
   LEAD_TAB_IDS,
   cashOfferText,
   matchesCallFilter,
+  matchesQualityFilter,
 } from "./leadUtils";
 
 describe("leadUtils", () => {
+  it("matches leads against the rating filter", () => {
+    const good = { quality: "good" };
+    const bad = { quality: "bad" };
+    const none = {};
+    expect([good, bad, none].map((l) => matchesQualityFilter(l, ""))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(
+      [good, bad, none].map((l) => matchesQualityFilter(l, "good")),
+    ).toEqual([true, false, false]);
+    expect(
+      [good, bad, none].map((l) => matchesQualityFilter(l, "none")),
+    ).toEqual([false, false, true]);
+    // PPC leads keep their rating in ppcQuality.
+    expect(
+      matchesQualityFilter({ ppcQuality: "good" }, "good", "ppcQuality"),
+    ).toBe(true);
+  });
+
   it("matches leads against the Called filter", () => {
     const called = { callCount: 2 };
     const notCalled = {};

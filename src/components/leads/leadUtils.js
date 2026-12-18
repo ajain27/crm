@@ -629,6 +629,15 @@ export function leadStateOf(lead) {
   );
 }
 
+// The rating filter (`filters.quality`): "good" keeps the leads marked
+// good (green), "bad" the ones marked bad (red), "none" the unrated; empty
+// keeps everything. `field` is where the rating is: "ppcQuality" on PPC.
+export function matchesQualityFilter(lead, value, field = "quality") {
+  if (!value) return true;
+  const quality = lead?.[field] || "";
+  return value === "none" ? !quality : quality === value;
+}
+
 // The State filter: empty keeps everything.
 export function matchesStateFilter(lead, value) {
   return !value || leadStateOf(lead) === value;

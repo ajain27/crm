@@ -8,6 +8,7 @@ import { listName } from "../countyRecords/CountyRecords";
 import {
   SEARCH_GROUPS,
   searchCountyRecords,
+  searchDeals,
   searchLeads,
 } from "../globalSearch";
 import Spinner from "../../elements/Spinner";
@@ -58,11 +59,14 @@ function useCountyLists(userId, enabled) {
 }
 
 // One search box for every lead list: Residential, Commercial, PPC, PPL,
-// Cold Calling and County Records. Matches show grouped by list; picking
-// one opens it (`onOpenLead(lead)`, `onOpenCountyRecord({ importId,
-// rowIndex })`).
+// Cold Calling and County Records, plus the CRM's deals (leads already
+// added to the CRM). Matches show grouped by list; picking one opens it
+// (`onOpenLead(lead)`, `onOpenCountyRecord({ importId, rowIndex })`,
+// `onOpenDeal(deal)`).
 export default function GlobalLeadSearch({
   leads,
+  deals = [],
+  onOpenDeal,
   currentUser,
   includeCountyRecords = true,
   onOpenLead,
@@ -88,6 +92,7 @@ export default function GlobalLeadSearch({
     ? [
         ...searchLeads(leads, deferredQuery),
         ...searchCountyRecords(county.lists, deferredQuery),
+        ...(onOpenDeal ? searchDeals(deals, deferredQuery) : []),
       ]
     : [];
   const groups = SEARCH_GROUPS.map((group) => ({
@@ -97,7 +102,9 @@ export default function GlobalLeadSearch({
 
   function pick(result) {
     setOpen(false);
-    if (result.group === "county") {
+    if (result.group === "crm") {
+      onOpenDeal(result.deal);
+    } else if (result.group === "county") {
       onOpenCountyRecord({
         importId: result.importId,
         rowIndex: result.rowIndex,

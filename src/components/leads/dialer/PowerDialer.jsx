@@ -9,6 +9,7 @@ import {
   Play,
   RotateCcw,
   SkipForward,
+  X,
 } from "lucide-react";
 import Modal from "../../modal/Modal";
 import Spinner from "../../elements/Spinner";
@@ -52,13 +53,19 @@ const formatDuration = (s) =>
 //
 // `queue` is fixed when the dialer opens; `getLead` returns a lead's latest
 // copy (so notes added by earlier calls aren't lost); `onLog(lead,
-// { outcome, notes })` saves a call, and may return the outcome it was saved
-// as when that's different (a lead that couldn't be added to the CRM).
+// { outcome, notes, counted })` saves a call, and may return the outcome it
+// was saved as when that's different (a lead that couldn't be added to the
+// CRM). `onCalled(lead)`, optional, counts the call as soon as it's made
+// (answered, or rang out): `counted` then tells onLog it's counted already.
+// Leaving a lead that was called without picking how it went (Skip, or
+// closing the dialer) still logs it, with the notes: Talked when it was
+// answered, else No answer.
 export default function PowerDialer({
   queue,
   currentUser,
   getLead,
   onLog,
+  onCalled,
   onClose,
 }) {
   const [index, setIndex] = useState(0);
@@ -80,6 +87,9 @@ export default function PowerDialer({
   // An outcome picked before any notes were typed, waiting for them.
   const [pendingOutcome, setPendingOutcome] = useState("");
   const [results, setResults] = useState([]);
+  // What became of the last lead sent to the CRM, shown on the next one:
+  // { added, text }.
+  const [crmNotice, setCrmNotice] = useState(null);
   // Bumped to set Twilio up again (and redial) after a failure.
   const [setupAttempt, setSetupAttempt] = useState(0);
 
@@ -95,8 +105,14 @@ export default function PowerDialer({
   draftRef.current = Boolean(notes.trim() || pendingOutcome);
   const getLeadRef = useRef(getLead);
   getLeadRef.current = getLead;
+  const onCalledRef = useRef(onCalled);
+  onCalledRef.current = onCalled;
   // What happens when the countdown runs out.
   const countdownActionRef = useRef(null);
+
+  // The lead on screen once it's been called: { leadId, answered }. Its
+  // call is counted once, however many times it's dialed again.
+  const calledRef = useRef(null);
 
   // Where to dial once Twilio is (re)connected.
   const resumeRef = useRef({ leadIndex: 0, numIndex: 0 });
@@ -176,6 +192,7 @@ export default function PowerDialer({
         answeredRef.current = true;
         setAnswered(true);
         setPhase("connected");
+        markCalled(current, true);
       });
       // A failed call is never logged on its own: nobody was called, and a
       // setup problem would mark the whole queue "No answer".
@@ -183,6 +200,7 @@ export default function PowerDialer({
         if (callRef.current !== call) return;
         callRef.current = null;
         setPhase("ended");
+        if (!err) markCalled(current, answeredRef.current);
         if (err) {
           setFailed(true);
           setError(callErrorText(err, "The call failed."));
@@ -213,8 +231,23 @@ export default function PowerDialer({
     }
   }
 
+  // A call was made to `called` (answered or not): counted straight away,
+  // once per lead.
+  function markCalled(called, wasAnswered) {
+    const prev = calledRef.current;
+    if (prev?.leadId === called.id) {
+      if (wasAnswered) prev.answered = true;
+      return;
+    }
+    calledRef.current = { leadId: called.id, answered: wasAnswered };
+    Promise.resolve(onCalledRef.current?.(called)).catch((err) =>
+      console.error("[dialer] couldn't count the call", err),
+    );
+  }
+
   function next(fromIndex) {
     const nextIndex = fromIndex + 1;
+    calledRef.current = null;
     setNotes("");
     setPendingOutcome("");
     setError("");
@@ -244,10 +277,13 @@ export default function PowerDialer({
     log(id);
   }
 
-  async function log(outcome) {
+  // Saves the call, then moves to the next lead (`then` "close": closes
+  // the dialer instead).
+  async function log(outcome, then = "next") {
     if (!lead || saving) return;
     cancelCountdown();
     setError("");
+    setCrmNotice(null);
     if (callRef.current) {
       const call = callRef.current;
       callRef.current = null;
@@ -256,11 +292,25 @@ export default function PowerDialer({
     }
     setSaving(true);
     try {
-      const savedAs = await onLog(lead, { outcome, notes });
+      const savedAs = await onLog(lead, {
+        outcome,
+        notes,
+        counted: calledRef.current?.leadId === lead.id,
+      });
       setResults((prev) => [
         ...prev,
         { leadId: lead.id, outcome: savedAs || outcome },
       ]);
+      if (outcome === "crm") {
+        const name = sellerNameOf(lead) || leadAddress(lead) || "The lead";
+        const added = (savedAs || outcome) === "crm";
+        setCrmNotice({
+          added,
+          text: added
+            ? `${name} was added to the CRM. It's on the Dashboard now.`
+            : `${name} wasn't added to the CRM, so the call was saved as Talked.`,
+        });
+      }
     } catch (err) {
       console.error("[dialer] couldn't save the call", err);
       setError(
@@ -270,7 +320,8 @@ export default function PowerDialer({
     } finally {
       setSaving(false);
     }
-    next(index);
+    if (then === "close") onClose();
+    else next(index);
   }
   // The no-answer countdown runs log from an older render.
   const logRef = useRef(log);
@@ -376,8 +427,22 @@ export default function PowerDialer({
     !notes.trim() ||
     window.confirm("Your notes for this call aren't saved. Leave them?");
 
+  // How a lead that was called, but with nothing picked, is logged when
+  // it's left: "" when it wasn't called (nothing to log).
+  function outcomeOnLeaving() {
+    if (phase === "done" || !lead || calledRef.current?.leadId !== lead.id)
+      return "";
+    return calledRef.current.answered ? "talked" : "no_answer";
+  }
+
   function skip() {
     cancelCountdown();
+    setCrmNotice(null);
+    const outcome = outcomeOnLeaving();
+    if (outcome) {
+      log(outcome);
+      return;
+    }
     if (!confirmLoseNotes()) return;
     if (callRef.current) {
       const call = callRef.current;
@@ -390,6 +455,11 @@ export default function PowerDialer({
   function close() {
     if (callRef.current && !window.confirm("Hang up and close the dialer?"))
       return;
+    const outcome = outcomeOnLeaving();
+    if (outcome) {
+      log(outcome, "close");
+      return;
+    }
     if (!confirmLoseNotes()) return;
     onClose();
   }
@@ -435,6 +505,15 @@ export default function PowerDialer({
 
       {lead && phase !== "done" && phase !== "error" && (
         <div className="dialer-body">
+          {crmNotice && (
+            <div
+              className={`dialer-crm-notice${crmNotice.added ? "" : " is-not-added"}`}
+              role="status"
+            >
+              {crmNotice.added ? <Check size={16} /> : <X size={16} />}
+              {crmNotice.text}
+            </div>
+          )}
           <div className="dialer-lead">
             <div className="dialer-lead-name">
               {sellerNameOf(lead) || "Unknown seller"}

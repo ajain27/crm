@@ -186,6 +186,12 @@ function Wholesale() {
   const { filters, setFilters, states, propertyTypes, years, filteredDeals } =
     useDealsFilter({ deals });
 
+  // A deal found by the Leads page's search: the Dashboard, searched to it.
+  function openDealFromSearch(deal) {
+    setFilters({ ...createDefaultFilters(), search: deal.address || "" });
+    setActiveView("dashboard");
+  }
+
   const {
     form,
     formError,
@@ -563,6 +569,7 @@ function Wholesale() {
             ppcOnly={ppcOnly}
             initialTab={leadsTab}
             onTabChange={setLeadsTab}
+            onOpenDeal={openDealFromSearch}
           />
         ) : !ppcOnly && activeView === "pm-deals" ? (
           <PMDealsTab

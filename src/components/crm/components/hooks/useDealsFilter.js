@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { createDefaultFilters } from "../crmConfig";
+import { dealSearchValues, matchesQuery } from "../../../leads/globalSearch";
 
 export function useDealsFilter({ deals }) {
   const [filters, setFilters] = useState(createDefaultFilters);
@@ -63,6 +64,8 @@ export function useDealsFilter({ deals }) {
         filters.closed === "All" || deal.closed === filters.closed;
       const matchesSearch =
         !query ||
+        // The seller (name, phone however it's typed, email) too.
+        matchesQuery(dealSearchValues(deal), filters.search) ||
         (() => {
           const searchText = [
             deal.address,

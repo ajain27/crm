@@ -87,6 +87,32 @@ describe("useDealsFilter", () => {
     expect(result.current.filteredDeals).toHaveLength(1);
   });
 
+  it("search finds a deal by its seller's name, phone or email", () => {
+    const withSeller = [
+      ...deals,
+      {
+        id: "d9",
+        address: "10292 Fm 2578",
+        city: "Terrell",
+        state: "TX",
+        sellerFirstName: "Cecil",
+        sellerLastName: "Wallace",
+        sellerPhone: "903-267-2456",
+        sellerEmail: "cecil@example.com",
+      },
+    ];
+    const { result } = renderHook(() => useDealsFilter({ deals: withSeller }));
+    for (const search of [
+      "(903) 267-2456",
+      "9032672456",
+      "cecil wallace",
+      "cecil@example.com",
+    ]) {
+      act(() => result.current.setFilters((p) => ({ ...p, search })));
+      expect(result.current.filteredDeals.map((d) => d.id)).toEqual(["d9"]);
+    }
+  });
+
   it("search matches multiple fields with multi-term AND", () => {
     const { result } = renderHook(() => useDealsFilter({ deals }));
     act(() =>

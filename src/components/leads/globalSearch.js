@@ -1,5 +1,6 @@
 // Search across every lead list at once: Residential, Commercial, PPC, PPL,
-// Cold Calling, Bad Leads and County Records.
+// Cold Calling, Bad Leads and County Records, and the CRM's deals (where a
+// lead goes when it's added to the CRM).
 
 import {
   leadAddress,
@@ -22,7 +23,43 @@ export const SEARCH_GROUPS = [
   { id: "coldcall", label: "Cold Calling" },
   { id: "badleads", label: "Bad Leads" },
   { id: "county", label: "County Records" },
+  { id: "crm", label: "In CRM" },
 ];
+
+// What a CRM deal is searched by: its address, the seller and the notes
+// (not its prices, so a phone number doesn't match an ARV).
+export function dealSearchValues(deal) {
+  return [
+    deal.address,
+    deal.city,
+    deal.state,
+    deal.zipCode,
+    deal.sellerFirstName,
+    deal.sellerLastName,
+    deal.sellerPhone,
+    ...(deal.sellerPhones || []),
+    deal.sellerEmail,
+    ...(deal.sellerEmails || []),
+    deal.notes,
+    deal.source,
+  ].filter((v) => typeof v === "string" || typeof v === "number");
+}
+
+// CRM deals matching `query`, to show beside the leads.
+export function searchDeals(deals, query) {
+  return (deals || [])
+    .filter((deal) => matchesQuery(dealSearchValues(deal), query))
+    .map((deal) => ({
+      key: `deal-${deal.id}`,
+      group: "crm",
+      deal,
+      name: [deal.sellerFirstName, deal.sellerLastName]
+        .filter(Boolean)
+        .join(" "),
+      address: [deal.address, deal.city, deal.state].filter(Boolean).join(", "),
+      phones: [deal.sellerPhone, ...(deal.sellerPhones || [])].filter(Boolean),
+    }));
+}
 
 export { matchesQuery };
 

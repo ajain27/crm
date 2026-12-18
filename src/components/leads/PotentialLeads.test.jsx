@@ -110,6 +110,31 @@ describe("PotentialLeads", () => {
     ).toBeInTheDocument();
   });
 
+  it("finds a lead already added to the CRM by phone, and opens it", async () => {
+    const onOpenDeal = vi.fn();
+    const deal = {
+      id: "d1",
+      address: "10292 Fm 2578",
+      city: "Terrell",
+      state: "TX",
+      sellerFirstName: "Cecil",
+      sellerLastName: "Wallace",
+      sellerPhone: "903-267-2456",
+    };
+    render(
+      <PotentialLeads
+        {...baseProps({ leads: [], deals: [deal], onOpenDeal })}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Search all leads"), {
+      target: { value: "(903) 267-2456" },
+    });
+    const results = await screen.findByRole("listbox");
+    expect(await within(results).findByText("In CRM")).toBeInTheDocument();
+    fireEvent.click(within(results).getByText("Cecil Wallace"));
+    expect(onOpenDeal).toHaveBeenCalledWith(deal);
+  });
+
   it("opens a county record found in the search on its tab", async () => {
     const list = {
       id: "i1",
@@ -224,6 +249,72 @@ describe("PotentialLeads", () => {
     fireEvent.change(filter, { target: { value: "notCalled" } });
     expect(screen.queryByText("1 Main St, Dallas, TX")).toBeNull();
     expect(screen.getByText("2 Oak Ave, Dallas, TX")).toBeInTheDocument();
+  });
+
+  it("filters leads by rating: good (green), bad or not rated", () => {
+    const leads = [
+      {
+        id: "l1",
+        leadType: "residential",
+        address: "1 Main St, Dallas, TX",
+        quality: "good",
+      },
+      {
+        id: "l2",
+        leadType: "residential",
+        address: "2 Oak Ave, Dallas, TX",
+        quality: "bad",
+      },
+      { id: "l3", leadType: "residential", address: "3 Elm Rd, Dallas, TX" },
+    ];
+    render(<PotentialLeads {...baseProps({ leads })} />);
+    const filter = screen.getByRole("combobox", { name: "Filter by rating" });
+    const shown = () =>
+      ["1 Main St", "2 Oak Ave", "3 Elm Rd"].filter((a) =>
+        screen.queryByText(`${a}, Dallas, TX`),
+      );
+    fireEvent.change(filter, { target: { value: "good" } });
+    expect(shown()).toEqual(["1 Main St"]);
+    fireEvent.change(filter, { target: { value: "bad" } });
+    expect(shown()).toEqual(["2 Oak Ave"]);
+    fireEvent.change(filter, { target: { value: "none" } });
+    expect(shown()).toEqual(["3 Elm Rd"]);
+    fireEvent.change(filter, { target: { value: "" } });
+    expect(shown()).toHaveLength(3);
+  });
+
+  it("filters cold calling leads to the good ones, and dials just those", () => {
+    const leads = [
+      {
+        id: "c1",
+        source: "Cold Call",
+        firstName: "Dwight",
+        phone: "206-555-0101",
+        address: "661 Sandy Ln, Fredericksburg, TX 78624",
+        quality: "good",
+      },
+      {
+        id: "c2",
+        source: "Cold Call",
+        firstName: "Mary",
+        phone: "206-555-0102",
+        address: "5014 Little Creek Trl, Spicewood, TX 78669",
+      },
+    ];
+    render(
+      <PotentialLeads {...baseProps({ leads, initialTab: "coldcall" })} />,
+    );
+    const filter = screen.getByRole("combobox", { name: "Filter by rating" });
+    // Bad cold calling leads are on the Bad Leads tab.
+    expect(
+      [...filter.querySelectorAll("option")].map((o) => o.textContent),
+    ).toEqual(["Any rating", "Good leads", "Not rated"]);
+    fireEvent.change(filter, { target: { value: "good" } });
+    expect(screen.getByText("Dwight")).toBeInTheDocument();
+    expect(screen.queryByText("Mary")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Power dial (1)" }),
+    ).toBeInTheDocument();
   });
 
   it("rates a lead with thumbs up / down, saving just that", async () => {

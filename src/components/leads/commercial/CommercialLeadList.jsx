@@ -2,6 +2,7 @@ import { Globe } from "lucide-react";
 import { AccordionHeaderCell } from "../../elements/elements";
 import LeadListPanel, {
   LeadCallFilter,
+  LeadQualityFilter,
   LeadClearFilters,
   LeadSearchInput,
   LeadStateFilter,
@@ -27,6 +28,7 @@ import LeadBulkDeleteButton from "../components/LeadBulkDeleteButton";
 import {
   leadMatchesSearch,
   matchesCallFilter,
+  matchesQualityFilter,
   matchesStateFilter,
   sellerNameOf,
 } from "../leadUtils";
@@ -49,7 +51,8 @@ export default function CommercialLeadList({
     (l) =>
       leadMatchesSearch(l, listState.search) &&
       matchesStateFilter(l, listState.filters.state) &&
-      matchesCallFilter(l, listState.filters.called),
+      matchesCallFilter(l, listState.filters.called) &&
+      matchesQualityFilter(l, listState.filters.quality),
   );
   const selectedLeads = leads.filter((l) => selectedIds.has(l.id));
 
@@ -64,6 +67,7 @@ export default function CommercialLeadList({
       />
       <LeadStateFilter listState={listState} leads={leads} />
       <LeadCallFilter listState={listState} />
+      <LeadQualityFilter listState={listState} leads={leads} />
       <LeadClearFilters listState={listState} />
     </>
   );

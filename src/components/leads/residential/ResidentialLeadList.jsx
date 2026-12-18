@@ -1,6 +1,7 @@
 import { AccordionHeaderCell } from "../../elements/elements";
 import LeadListPanel, {
   LeadCallFilter,
+  LeadQualityFilter,
   LeadClearFilters,
   LeadSearchInput,
   LeadStateFilter,
@@ -30,6 +31,7 @@ import LeadBulkDeleteButton from "../components/LeadBulkDeleteButton";
 import {
   leadMatchesSearch,
   matchesCallFilter,
+  matchesQualityFilter,
   matchesStateFilter,
   groupLeadsBySeller,
   sellerGroupPhones,
@@ -78,7 +80,8 @@ export default function ResidentialLeadList({
         leadMatchesSearch(l, search) &&
         (!filters.source || l.source === filters.source) &&
         matchesStateFilter(l, filters.state) &&
-        matchesCallFilter(l, filters.called),
+        matchesCallFilter(l, filters.called) &&
+        matchesQualityFilter(l, filters.quality),
     )
     .sort(byFollowUpDate);
 
@@ -112,6 +115,7 @@ export default function ResidentialLeadList({
       </select>
       <LeadStateFilter listState={listState} leads={leads} />
       <LeadCallFilter listState={listState} />
+      <LeadQualityFilter listState={listState} leads={leads} />
       <LeadClearFilters listState={listState} />
     </>
   );

@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { matchesQuery, searchCountyRecords, searchLeads } from "./globalSearch";
+import {
+  matchesQuery,
+  searchCountyRecords,
+  searchDeals,
+  searchLeads,
+} from "./globalSearch";
 
 describe("globalSearch", () => {
   it("matches every word, in any field, ignoring case", () => {
@@ -96,5 +101,32 @@ describe("globalSearch", () => {
         phones: ["(313) 682-2695"],
       },
     ]);
+  });
+
+  it("finds CRM deals by the seller's phone, however it's typed", () => {
+    const deal = {
+      id: "d1",
+      address: "10292 Fm 2578",
+      city: "Terrell",
+      state: "TX",
+      sellerFirstName: "Cecil",
+      sellerLastName: "Wallace",
+      sellerPhone: "903-267-2456",
+      arv: 9032672456,
+    };
+    const other = { id: "d2", address: "1 Main St", arv: 903000 };
+    expect(searchDeals([deal, other], "(903) 267-2456")).toEqual([
+      {
+        key: "deal-d1",
+        group: "crm",
+        deal,
+        name: "Cecil Wallace",
+        address: "10292 Fm 2578, Terrell, TX",
+        phones: ["903-267-2456"],
+      },
+    ]);
+    expect(searchDeals([deal, other], "cecil wallace")).toHaveLength(1);
+    // Prices aren't searched, so a number doesn't match an ARV.
+    expect(searchDeals([other], "903")).toEqual([]);
   });
 });
