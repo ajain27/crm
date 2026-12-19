@@ -120,6 +120,23 @@ describe("DealRow", () => {
     );
   });
 
+  it("calls the seller through the power dialer without opening the deal", () => {
+    const onRowDetailClick = vi.fn();
+    const onDial = vi.fn();
+    const withPhone = { ...deal, sellerPhone: "512-555-0100" };
+    renderRow({ deal: withPhone, onRowDetailClick, onDial });
+    fireEvent.click(screen.getByRole("button", { name: /call/i }));
+    expect(onDial).toHaveBeenCalledWith(withPhone);
+    expect(onRowDetailClick).not.toHaveBeenCalled();
+  });
+
+  it("offers no Call button without a dialer or a phone number", () => {
+    renderRow({ deal: { ...deal, sellerPhone: "512-555-0100" } });
+    expect(screen.queryByRole("button", { name: /^call$/i })).toBeNull();
+    renderRow({ deal, onDial: vi.fn() });
+    expect(screen.queryByRole("button", { name: /^call$/i })).toBeNull();
+  });
+
   it("clicking the row body calls onRowDetailClick", () => {
     const onRowDetailClick = vi.fn();
     renderRow({ onRowDetailClick });

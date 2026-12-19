@@ -19,7 +19,8 @@ function formatFullAddress(deal) {
   return [deal.address, deal.city, stateZip].filter(Boolean).join(", ");
 }
 
-// `onSetCalls(deal, count)` changes how many times the seller was called.
+// `onSetCalls(deal, count)` changes how many times the seller was called;
+// `onDial(deal)`, optional, calls them through the power dialer.
 // `group` is every property of this deal's seller on the tab; they share
 // this row, which lists each address.
 function DealRow({
@@ -28,6 +29,7 @@ function DealRow({
   index,
   onRowDetailClick,
   onSetCalls,
+  onDial,
 }) {
   const isRejected = isDealRejected(deal);
   // Made inactive by hand: greyed out like a withdrawn offer.
@@ -119,6 +121,7 @@ function DealRow({
           ...(deal.sellerPhones || []),
         ]}
         lead={deal}
+        onDial={onDial ? () => onDial(deal) : undefined}
       />
       {onSetCalls && (
         <CallCell

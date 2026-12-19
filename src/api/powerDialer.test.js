@@ -4,6 +4,7 @@ import { describe, it, expect } from "vitest";
 import twilio from "twilio";
 import {
   countyRecordAsLead,
+  dealAsLead,
   dialTwiml,
   dialerConfig,
   dialerToken,
@@ -127,6 +128,49 @@ describe("county records", () => {
     expect(countyRecordAsLead(list, rows, 3)).toBeNull();
     expect(countyRecordAsLead(list, rows, 1)).toBeNull();
     expect(countyRecordAsLead(null, rows, 0)).toBeNull();
+  });
+});
+
+describe("CRM deals", () => {
+  const deal = {
+    userId: "u1",
+    address: "1 Main St",
+    city: "Austin",
+    state: "TX",
+    zipCode: "78701",
+    sellerPhone: "",
+    agentPhone: "512-555-0199",
+    sellerPhones: ["(512) 555-0123"],
+  };
+
+  it("allows the numbers the Dashboard shows, in the deal's state's hours", () => {
+    const asLead = dealAsLead(deal);
+    const base = { config, lead: asLead, userId: "u1", now: noon };
+    expect(evaluateDial({ ...base, phone: "5125550199" })).toMatchObject({
+      ok: true,
+      timezone: "America/Chicago",
+    });
+    expect(evaluateDial({ ...base, phone: "512-555-0123" }).ok).toBe(true);
+    expect(evaluateDial({ ...base, phone: "2065550123" }).reasons).toContain(
+      "That number isn't on this lead.",
+    );
+    expect(
+      evaluateDial({ ...base, userId: "u2", phone: "5125550199" }).ok,
+    ).toBe(false);
+  });
+
+  it("refuses a deal marked Do Not Call, and finds no deal that isn't there", () => {
+    const asLead = dealAsLead({ ...deal, doNotCall: true });
+    expect(
+      evaluateDial({
+        config,
+        lead: asLead,
+        userId: "u1",
+        phone: "5125550199",
+        now: noon,
+      }).reasons,
+    ).toContain("The number is on the Do Not Call list.");
+    expect(dealAsLead(null)).toBeNull();
   });
 });
 

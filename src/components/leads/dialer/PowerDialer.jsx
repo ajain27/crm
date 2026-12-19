@@ -60,8 +60,11 @@ const formatDuration = (s) =>
 // Leaving a lead that was called without picking how it went (Skip, or
 // closing the dialer) still logs it, with the notes: Talked when it was
 // answered, else No answer.
+// `outcomes` (optional) narrows the choices, e.g. for CRM deals, which
+// can't be added to the CRM or marked as bad leads.
 export default function PowerDialer({
   queue,
+  outcomes = DIAL_OUTCOMES,
   currentUser,
   getLead,
   onLog,
@@ -607,7 +610,7 @@ export default function PowerDialer({
             role="group"
             aria-label="How did the call go?"
           >
-            {DIAL_OUTCOMES.map((o) => (
+            {outcomes.map((o) => (
               <button
                 key={o.id}
                 type="button"

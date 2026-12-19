@@ -556,6 +556,7 @@ function Wholesale() {
                 moveDealToLeads={ppcOnly ? undefined : moveDealToLeads}
                 leads={leads}
                 onRemoveDuplicates={ppcOnly ? undefined : removeDuplicateDeals}
+                canDial={!ppcOnly}
               />
             </LoadingScreen>
           </>

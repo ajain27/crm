@@ -35,4 +35,5 @@ export const COL = {
   users: "users",
   doNotCall: "doNotCall",
   countyRecordImports: "countyRecordImports",
+  properties: "properties",
 };

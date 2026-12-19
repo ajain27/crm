@@ -24,6 +24,41 @@ import AccordionTable from "../../../elements/AccordionTable";
 import CallNotesModal from "../../../leads/components/CallNotesModal";
 import { callCountOf } from "./comps/notesTable";
 import { withNoteAdded } from "./comps/compsNote";
+import PowerDialer from "../../../leads/dialer/PowerDialer";
+import {
+  buildDialQueue,
+  callNoteLine,
+  DIAL_OUTCOMES,
+  dialableNumbers,
+} from "../../../leads/dialer/dialerQueue";
+import { addNumbersToDoNotCall } from "../../../../firebase/doNotCallStore";
+import {
+  dealDialId,
+  dealFullAddress,
+  dealPhones,
+  parseDealDialId,
+} from "../../../../utils/dealDialShared";
+
+// A deal's call ends the way a lead's does, except it's already in the CRM
+// and isn't rated.
+const DEAL_DIAL_OUTCOMES = DIAL_OUTCOMES.filter(
+  (o) => !["crm", "bad"].includes(o.id),
+);
+
+// A deal as the power dialer shows and dials it.
+function dealAsDialLead(deal) {
+  const [phone = "", ...phones] = dealPhones(deal);
+  return {
+    id: dealDialId(deal.id),
+    firstName: deal.sellerFirstName,
+    lastName: deal.sellerLastName,
+    address: dealFullAddress(deal),
+    phone,
+    phones,
+    notes: deal.notes || "",
+    doNotCall: deal.doNotCall === true,
+  };
+}
 
 // Deals grouped by seller — the same phone, email or full name, as on the
 // Leads page — in list order. Each group is an array of deals.
@@ -62,6 +97,7 @@ function Wholesale_data({
   moveDealToLeads,
   leads = [],
   onRemoveDuplicates,
+  canDial = false,
 }) {
   const [tab, setTab] = useState("active");
   const [selectedDeal, setSelectedDeal] = useState(null);
@@ -69,6 +105,8 @@ function Wholesale_data({
   const [detailDealId, setDetailDealId] = useState(null);
   // The deal whose new call is being noted, and that call's number.
   const [callNotes, setCallNotes] = useState(null);
+  // The deal being called through the power dialer (the Twilio number).
+  const [dialerQueue, setDialerQueue] = useState(null);
   // A property being added for a deal's seller: an unsaved deal shown as
   // its own tab in the deal window until it's saved.
   const [newProperty, setNewProperty] = useState(null);
@@ -211,6 +249,60 @@ function Wholesale_data({
       lastCalledAt: new Date().toISOString(),
       ...(line ? { notes: withNoteAdded(deal.notes, line) } : {}),
     });
+  }
+
+  // Calls the deal's seller through the power dialer, from the same Twilio
+  // number as the Leads page.
+  function handleDialDeal(deal) {
+    const { queue } = buildDialQueue([dealAsDialLead(deal)]);
+    if (!queue.length) {
+      alert(
+        deal.doNotCall
+          ? "This seller is marked Do Not Call."
+          : "This deal has no phone number that can be dialed.",
+      );
+      return;
+    }
+    setDialerQueue(queue);
+  }
+
+  const dealOfDialId = (id) => {
+    const dealId = parseDealDialId(id);
+    return deals.find((d) => d.id === dealId) || null;
+  };
+
+  // A call to the deal's seller was made (answered or rang out).
+  function handleDealCalled(entry) {
+    const deal = dealOfDialId(entry.id);
+    if (!deal) return undefined;
+    return updateDealPatch(deal.id, {
+      callCount: callCountOf(deal) + 1,
+      lastCalledAt: new Date().toISOString(),
+    });
+  }
+
+  // How the call went, added to the deal's notes as "Call 2 (…): …"; Do
+  // not call also puts the numbers on the Do Not Call list.
+  async function handleDealDialLog(entry, { outcome, notes, counted }) {
+    const deal = dealOfDialId(entry.id);
+    if (!deal) throw new Error("This deal is no longer on the Dashboard.");
+    const now = new Date();
+    const calls = callCountOf(deal);
+    const count = counted ? Math.max(calls, 1) : calls + 1;
+    await updateDealPatch(deal.id, {
+      callCount: count,
+      lastCalledAt: now.toISOString(),
+      lastCallOutcome: outcome,
+      notes: withNoteAdded(
+        deal.notes,
+        callNoteLine({ count, outcome, notes, now }),
+      ),
+      ...(outcome === "dnc" ? { doNotCall: true } : {}),
+    });
+    if (outcome === "dnc") {
+      await addNumbersToDoNotCall(dialableNumbers(entry), currentUserId);
+    }
+    return outcome;
   }
 
   function reactivateDeal(deal) {
@@ -360,6 +452,7 @@ function Wholesale_data({
               index={index}
               onRowDetailClick={(d) => setDetailDealId(d.id)}
               onSetCalls={handleSetCalls}
+              onDial={canDial ? handleDialDeal : undefined}
             />
           ))}
         </tbody>
@@ -422,6 +515,21 @@ function Wholesale_data({
           callNumber={callNotes.count}
           onSave={handleSaveCall}
           onClose={() => setCallNotes(null)}
+        />
+      )}
+
+      {dialerQueue && (
+        <PowerDialer
+          queue={dialerQueue}
+          outcomes={DEAL_DIAL_OUTCOMES}
+          currentUser={{ id: currentUserId }}
+          getLead={(id) => {
+            const deal = dealOfDialId(id);
+            return deal ? dealAsDialLead(deal) : null;
+          }}
+          onLog={handleDealDialLog}
+          onCalled={handleDealCalled}
+          onClose={() => setDialerQueue(null)}
         />
       )}
 

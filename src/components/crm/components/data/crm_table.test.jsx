@@ -8,6 +8,20 @@ import {
 } from "@testing-library/react";
 import Wholesale_data from "./crm_table";
 
+// The power dialer itself is tested on its own; here it only hands back the
+// props the Dashboard gives it.
+const dialer = vi.hoisted(() => ({ props: null }));
+vi.mock("../../../leads/dialer/PowerDialer", () => ({
+  default: (props) => {
+    dialer.props = props;
+    return <div role="dialog" aria-label="Power dialer" />;
+  },
+}));
+const dnc = vi.hoisted(() => ({ add: vi.fn() }));
+vi.mock("../../../../firebase/doNotCallStore", () => ({
+  addNumbersToDoNotCall: dnc.add,
+}));
+
 const deal = {
   id: "d1",
   address: "123 Main St",
@@ -141,6 +155,62 @@ describe("Wholesale_data", () => {
     expect(saved.notes).toMatch(
       /^Call 1 \(11\/5\/2026\): wants 250k\n\nCall 2 \([^)]+\): offered 225k\n\nComps \(11\/6\/2026\):/,
     );
+  });
+
+  it("calls a deal's seller through the power dialer and logs it on the deal", async () => {
+    const called = {
+      ...deal,
+      userId: "u1",
+      sellerFirstName: "Ann",
+      sellerPhone: "512-555-0100",
+      notes: "Call 1 (12/1/2026): wants $200k",
+      callCount: 1,
+    };
+    const saveDeal = vi.fn((d) => Promise.resolve(d));
+    const props = {
+      filteredDeals: [called],
+      deals: [called],
+      deleteDeal: vi.fn(),
+      persist: vi.fn(),
+      saveDeal,
+      currentUserId: "u1",
+    };
+    const { rerender } = render(<Wholesale_data {...props} />);
+    // Without the dialer (a PPC user), no Call button.
+    expect(screen.queryByRole("button", { name: /^Call$/ })).toBeNull();
+
+    rerender(<Wholesale_data {...props} canDial />);
+    fireEvent.click(screen.getByRole("button", { name: /^Call$/ }));
+    expect(screen.getByRole("dialog", { name: "Power dialer" })).toBeVisible();
+    const [entry] = dialer.props.queue;
+    expect(entry).toMatchObject({
+      id: "deal:d1",
+      firstName: "Ann",
+      phone: "512-555-0100",
+      address: "123 Main St, Austin, TX 78701",
+    });
+    expect(dialer.props.currentUser).toEqual({ id: "u1" });
+    const offered = dialer.props.outcomes.map((o) => o.id);
+    expect(offered).not.toContain("crm");
+    expect(offered).not.toContain("bad");
+
+    await dialer.props.onLog(entry, {
+      outcome: "dnc",
+      notes: "Asked not to be called",
+      counted: false,
+    });
+    const saved = saveDeal.mock.calls.at(-1)[0];
+    expect(saved).toMatchObject({
+      id: "d1",
+      callCount: 2,
+      lastCallOutcome: "dnc",
+      doNotCall: true,
+    });
+    expect(saved.notes).toMatch(
+      /Call 2 \([^)]*\): Do not call: Asked not to be called$/,
+    );
+    expect(saved.notes).toContain("Call 1 (12/1/2026): wants $200k");
+    expect(dnc.add).toHaveBeenCalledWith(["+15125550100"], "u1");
   });
 
   it("opens the details modal by clicking the address cell", () => {

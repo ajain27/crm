@@ -7,8 +7,14 @@ import {
   countyRecordState,
   parseCountyDialId,
 } from "../../../src/utils/countyRecordShared.js";
+import {
+  dealFullAddress,
+  dealPhones,
+  parseDealDialId,
+} from "../../../src/utils/dealDialShared.js";
 
-// The power dialer: the CRM page calls leads through Twilio from the
+// The power dialer: the CRM page calls leads (and county records, and the
+// Dashboard's deals) through Twilio from the
 // browser, and a person, not the AI, does the talking. The browser gets a
 // short-lived Twilio token; when it places a call, Twilio asks this server
 // (dialer-twiml) what to do, and the number is dialed only if the checks
@@ -127,6 +133,18 @@ export function countyRecordAsLead(list, rows, rowIndex) {
   };
 }
 
+// A CRM deal as the checks above see a lead: its owner, the numbers the
+// Dashboard shows for it, and its address. null when it doesn't exist.
+export function dealAsLead(deal) {
+  if (!deal) return null;
+  return {
+    userId: deal.userId,
+    phones: dealPhones(deal),
+    address: dealFullAddress(deal),
+    doNotCall: deal.doNotCall === true,
+  };
+}
+
 async function loadCountyRecord(db, { importId, rowIndex }) {
   const ref = db.collection(COL.countyRecordImports).doc(importId);
   const snap = await ref.get();
@@ -148,9 +166,13 @@ async function loadCountyRecord(db, { importId, rowIndex }) {
 
 export async function checkDial(db, config, { leadId, userId, phone }) {
   const county = parseCountyDialId(leadId);
+  const dealId = parseDealDialId(leadId);
   let lead = null;
   if (county) {
     lead = await loadCountyRecord(db, county);
+  } else if (dealId) {
+    const snap = await db.collection(COL.properties).doc(dealId).get();
+    lead = snap.exists ? dealAsLead(snap.data()) : null;
   } else if (leadId) {
     const snap = await db.collection(COL.leads).doc(String(leadId)).get();
     lead = snap.exists ? { id: snap.id, ...snap.data() } : null;

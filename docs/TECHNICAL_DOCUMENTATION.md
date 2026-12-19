@@ -1,6 +1,6 @@
 # You Win Estates CRM — Technical Documentation
 
-**Last updated:** 2026-12-18 · **For:** engineers who build, run or take over this app
+**Last updated:** 2026-12-19 · **For:** engineers who build, run or take over this app
 
 This document explains how the CRM works: what it's built from, how its parts talk to each other, where data lives and how each main feature runs, end to end. Diagrams use UML notation (component, deployment, class, sequence and state diagrams), drawn with Mermaid.
 
@@ -450,6 +450,8 @@ The webhook accepts many field-name spellings (WordPress, Zapier) and needs at l
 
 The power dialer calls a queue of leads from the browser. The person talks through the computer; Twilio bridges the call to the seller. `buildDialQueue` (`leads/dialer/dialerQueue.js`) keeps one lead per phone number and leaves out leads with no valid number or marked Do Not Call. The rating filter on each list lets you dial only the good leads.
 
+The Dashboard uses the same dialer, from the same Twilio caller ID: each deal's phone cell has a **Call** button (hidden for `ppc` users) that opens it with that one deal. The deal goes to the dialer as `deal:<id>` (`utils/dealDialShared.js`, shared with the server so both agree on a deal's numbers: `sellerPhone`, else `agentPhone`, then `sellerPhones`). The outcomes are the lead ones without **Add to CRM** and **Bad lead**; the call is counted on the deal's `callCount` and noted in its notes, and **Do not call** sets `doNotCall` on the deal and adds its numbers to the list. County records go as `county:<importId>:<row>`.
+
 ```mermaid
 sequenceDiagram
   actor U as User
@@ -463,7 +465,7 @@ sequenceDiagram
   V-->>D: 1-hour access token (identity crm-userId)
   loop each lead in the queue
     D->>V: dialer-check (leadId, phone)
-    V->>F: lead, owner, numbers, doNotCall
+    V->>F: lead, deal or county record: owner, numbers, doNotCall
     V-->>D: ok, or the reasons it's blocked
     D->>T: device.connect(To, leadId, phone)
     T->>V: dialer-twiml (signed)
@@ -479,7 +481,7 @@ sequenceDiagram
   end
 ```
 
-The server allows a call only if the lead belongs to the user, the number is one of the lead's own numbers, the number isn't on the Do Not Call list, and it's within calling hours in the seller's time zone (worked out from the address; `DIALER_CALL_START_HOUR`–`DIALER_CALL_END_HOUR`, default 9–20). It checks twice: when the page asks, and again when Twilio requests the TwiML.
+The server allows a call only if the lead (or deal, or county record) belongs to the user, the number is one of the lead's own numbers, the number isn't on the Do Not Call list, and it's within calling hours in the seller's time zone (worked out from the address; `DIALER_CALL_START_HOUR`–`DIALER_CALL_END_HOUR`, default 9–20). It checks twice: when the page asks, and again when Twilio requests the TwiML.
 
 ```mermaid
 stateDiagram-v2
@@ -645,4 +647,5 @@ This file is the source of the About window and of the PDF download, which is bu
 
 | Date | Change |
 |---|---|
+| 2026-12-19 | Dashboard deals can be called through the power dialer (Call button in the phone cell), from the same Twilio number; the dialer's server checks deals (`properties`) too. |
 | 2026-12-18 | First version: architecture, data model, flows (auth, leads, webhook, power dialer, comps, scheduled jobs), API, security, build. About window and PDF download added. |

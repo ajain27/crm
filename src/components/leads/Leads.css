@@ -1504,6 +1504,18 @@
     color: var(--text);
   }
 
+  /* A deal's numbers with the power dialer's Call button beside them */
+  .leads-phone-dial {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .lead-dial-btn {
+    color: var(--blue);
+  }
+
   .lead-call-stepper {
     border-color: color-mix(in srgb, #16a34a 40%, transparent 60%);
     background: color-mix(in srgb, #16a34a 10%, var(--panel) 90%);

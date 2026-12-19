@@ -5,6 +5,7 @@ import {
   Copy,
   ExternalLink,
   MessageSquare,
+  Phone,
   PhoneCall,
   PhoneOff,
   ThumbsDown,
@@ -239,7 +240,9 @@ export function EmailCell({ email, className }) {
 // A second number (`phone2`, e.g. from an import) shows under the first;
 // `phones` lists any number of them instead. `lead` (the lead or deal the
 // numbers belong to) prefills the cash-offer text each number's Text button
-// opens; `textBody` sets a different message.
+// opens; `textBody` sets a different message. `onDial`, optional, adds a
+// Call button that calls them through the power dialer (the Twilio number)
+// rather than from this device.
 export function PhoneCell({
   phone,
   phone2,
@@ -247,18 +250,39 @@ export function PhoneCell({
   className,
   textBody,
   lead,
+  onDial,
 }) {
   const all = (phones || [phone, phone2]).filter(Boolean);
+  const links =
+    all.length > 1 ? (
+      <span className="leads-phone-stack">
+        {all.map((p, i) => (
+          <PhoneLink key={i} phone={p} textBody={textBody} lead={lead} />
+        ))}
+      </span>
+    ) : (
+      <PhoneLink phone={all[0]} textBody={textBody} lead={lead} />
+    );
   return (
     <ActionCell className={className} data-label="Phone">
-      {all.length > 1 ? (
-        <span className="leads-phone-stack">
-          {all.map((p, i) => (
-            <PhoneLink key={i} phone={p} textBody={textBody} lead={lead} />
-          ))}
+      {onDial && all.length ? (
+        <span className="leads-phone-dial">
+          {links}
+          <button
+            type="button"
+            className="lead-call-btn lead-dial-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDial();
+            }}
+            title="Call through the power dialer, from the business number"
+          >
+            <Phone size={13} />
+            Call
+          </button>
         </span>
       ) : (
-        <PhoneLink phone={all[0]} textBody={textBody} lead={lead} />
+        links
       )}
     </ActionCell>
   );
