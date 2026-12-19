@@ -1,0 +1,119 @@
+import { useEffect, useRef, useState } from "react";
+import { Download } from "lucide-react";
+import Modal from "../modal/Modal";
+import "./About.css";
+
+export const TECH_DOC_TITLE = "You Win Estates CRM — Technical Documentation";
+
+// The About window: the technical documentation (docs/TECHNICAL_DOCUMENTATION.md,
+// with its diagrams), and a button that downloads it as a PDF. Both come
+// from the document in this build, so they're always the current version.
+export default function AboutModal({ isOpen, onClose }) {
+  const contentRef = useRef(null);
+  const [status, setStatus] = useState("loading");
+  const [error, setError] = useState("");
+  const [lastUpdated, setLastUpdated] = useState("");
+  const [progress, setProgress] = useState(null);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    let cancelled = false;
+    setStatus("loading");
+    setError("");
+    import("./renderTechDoc")
+      .then(async ({ renderTechDoc, lastUpdatedOf }) => {
+        if (cancelled || !contentRef.current) return;
+        setLastUpdated(lastUpdatedOf());
+        await renderTechDoc(contentRef.current);
+        if (!cancelled) setStatus("ready");
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err?.message || String(err));
+        setStatus("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
+
+  // In-page links (#section) scroll the window instead of changing the
+  // address.
+  function handleContentClick(event) {
+    const link = event.target.closest?.('a[href^="#"]');
+    if (!link) return;
+    event.preventDefault();
+    const target = contentRef.current?.querySelector(
+      `#${CSS.escape(link.getAttribute("href").slice(1))}`,
+    );
+    target?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function handleDownload() {
+    if (!contentRef.current || progress) return;
+    setProgress({ done: 0, total: 0 });
+    setError("");
+    try {
+      const { downloadTechDocPdf } = await import("./techDocPdf");
+      await downloadTechDocPdf(contentRef.current, {
+        title: TECH_DOC_TITLE,
+        lastUpdated,
+        onProgress: (done, total) => setProgress({ done, total }),
+      });
+    } catch (err) {
+      setError(`The PDF couldn't be made: ${err?.message || err}`);
+    } finally {
+      setProgress(null);
+    }
+  }
+
+  const downloadLabel = progress
+    ? progress.total
+      ? `Making PDF… ${progress.done}/${progress.total}`
+      : "Making PDF…"
+    : "Download PDF";
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="About — Technical Documentation"
+      className="about-modal"
+      style={{ width: "min(1040px, 96vw)", maxWidth: "min(1040px, 96vw)" }}
+      headerActions={
+        <button
+          type="button"
+          className="primary-btn about-download-btn"
+          onClick={handleDownload}
+          disabled={status !== "ready" || Boolean(progress)}
+        >
+          <Download size={16} />
+          <span>{downloadLabel}</span>
+        </button>
+      }
+    >
+      <div className="about-body">
+        {lastUpdated && (
+          <p className="about-meta">
+            Version of {lastUpdated}. Updated with every new or changed feature;
+            the PDF is made from what's shown here.
+          </p>
+        )}
+        {status === "loading" && (
+          <p className="about-status">Loading the documentation…</p>
+        )}
+        {error && (
+          <p className="about-status is-error" role="alert">
+            {error}
+          </p>
+        )}
+        <article
+          ref={contentRef}
+          className="tech-doc"
+          onClick={handleContentClick}
+          aria-busy={status === "loading"}
+        />
+      </div>
+    </Modal>
+  );
+}

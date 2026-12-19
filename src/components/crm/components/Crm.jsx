@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { RefreshCw } from "lucide-react";
 import "../../../styles/styles.css";
@@ -81,6 +81,8 @@ import StatsGrid from "../../stats/StatsGrid";
 import LoadingScreen from "../../loader/LoadingScreen";
 import AuthGate from "../../auth/AuthGate";
 import ProfileModal from "./ProfileModal";
+// The About window (technical documentation): loaded only when opened.
+const AboutModal = lazy(() => import("../../about/AboutModal"));
 import CrmHeader from "./CrmHeader";
 import useIdleLogout from "../../../hooks/useIdleLogout";
 import useScrollReveal from "../../../hooks/useScrollReveal";
@@ -215,6 +217,8 @@ function Wholesale() {
     setFilters,
   });
 
+  // The About window (technical documentation).
+  const [aboutOpen, setAboutOpen] = useState(false);
   // The dashboard's Add a lead window; it closes once the deal is saved.
   const [addDealOpen, setAddDealOpen] = useState(false);
   async function handleAddDeal(event) {
@@ -408,6 +412,7 @@ function Wholesale() {
     setFilters(createDefaultFilters());
     setActiveView("dashboard");
     setIsProfileModalOpen(false);
+    setAboutOpen(false);
     setIsProfileMenuOpen(false);
   }
 
@@ -449,7 +454,13 @@ function Wholesale() {
         isSidebarOpen={sidebarOpen}
         onToggleSidebar={setSidebarOpen}
         ppcOnly={ppcOnly}
+        onOpenAbout={() => setAboutOpen(true)}
       />
+      {aboutOpen && !ppcOnly && (
+        <Suspense fallback={null}>
+          <AboutModal isOpen onClose={() => setAboutOpen(false)} />
+        </Suspense>
+      )}
       <main className="main">
         {/* Brand header — always visible; resizes with .main as the sidebar
             opens/closes since .main is the flex-1 sibling of .app-sidebar */}

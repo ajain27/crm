@@ -8,9 +8,9 @@ Built with React 19 + Vite, Tailwind CSS 4 and Firebase (Firestore). Hosted on V
 
 | Page | What it does |
 |---|---|
-| **Dashboard** | Every deal from offer to close: revenue, pipeline and what needs attention next. Deal photos and contracts are stored with the deal. |
-| **Leads** | Tabs for Residential, Commercial, PPC, PPL, Cold Calling, Bad Leads and County Records. Import and export CSV, find duplicates, run comps, see price and property history, send follow-up emails and move good leads into the CRM. |
-| **Power dialer** | Calls leads one after another from the browser through Twilio. Works on every lead list, saves notes and outcomes, can add a lead to the CRM, and respects the Do Not Call list and calling hours. See [POWER_DIALER_SETUP.md](POWER_DIALER_SETUP.md). |
+| **Dashboard** | Every deal from offer to close: revenue, pipeline and what needs attention next. Search deals by address or by the seller's name, phone or email. Deal photos and contracts are stored with the deal. |
+| **Leads** | Tabs for Residential, Commercial, PPC, PPL, Cold Calling, Bad Leads and County Records. One search finds a lead on any tab, or a deal already in the CRM, however the name, address or phone is typed. Filter each list by rating (good, bad, not rated), state and whether it's been called. Import and export CSV, find duplicates, run comps, see price and property history, send follow-up emails and move good leads into the CRM. |
+| **Power dialer** | Calls leads one after another from the browser through Twilio. Works on every lead list (filter it to Good leads to call just those), saves notes and outcomes, can add a lead to the CRM, and respects the Do Not Call list and calling hours. See [POWER_DIALER_SETUP.md](POWER_DIALER_SETUP.md). |
 | **Deal Analyzer** | Comps and ARV, wholesale MAO, rentals, flips, Sub-To, seller finance and other ways to buy, side by side. |
 | **On Market Deals** | Zillow and Redfin listings whose descriptions read like investor deals ("as is", "TLC", "motivated seller"…). |
 | **PML Deals** | Private money loans: borrower details, terms, and late interest that adds up daily after the due date. |
@@ -19,9 +19,11 @@ Built with React 19 + Vite, Tailwind CSS 4 and Firebase (Firestore). Hosted on V
 | **Buyers** | The buyers list, with emails to buyers. |
 | **Mortgage Calculator** | Monthly payments, carrying costs and financing. |
 | **Invoice Generator** | Builds invoices, emails them, and sends scheduled invoices automatically every day. |
-| **Follow-up calendar** | Syncs with Google Calendar. See [GOOGLE_CALENDAR_SETUP.md](GOOGLE_CALENDAR_SETUP.md). |
+| **About** | The technical documentation ([docs/TECHNICAL_DOCUMENTATION.md](docs/TECHNICAL_DOCUMENTATION.md)) with its UML diagrams, in a window, with a Download PDF button. |
 
 Each page has its own address (`/leads/ppl`, `/buyers`…), so refreshing the browser keeps you on the same page.
+
+**Follow-up calendar (not in the app right now).** The Google Calendar sync was taken off the Dashboard in July 2026. Its code is still here: the component in [src/components/calendar/](src/components/calendar/README.md), the functions `api/exchange-code.js`, `api/fetch-events.js` and `api/refresh-token.js`, and the local server in `server/`. See [GOOGLE_CALENDAR_SETUP.md](GOOGLE_CALENDAR_SETUP.md) to bring it back.
 
 ## Requirements
 
@@ -57,7 +59,7 @@ Other commands:
 Some features can't be tried locally:
 
 - **The power dialer:** Twilio can't reach `localhost`. Test it on the deployed site.
-- **Google Calendar:** in local mode the app calls a separate server on port 5000 (`server/`). See [GOOGLE_CALENDAR_SETUP.md](GOOGLE_CALENDAR_SETUP.md).
+- **Google Calendar** (not in the app right now): in local mode it calls a separate server on port 5000 (`server/`). See [GOOGLE_CALENDAR_SETUP.md](GOOGLE_CALENDAR_SETUP.md).
 - **Scheduled jobs:** Vercel Cron doesn't run locally. `node scripts/watch-lead-automation.mjs` calls the email job every few seconds instead, and `node scripts/seed-test-lead.mjs` adds a test lead to try it on.
 
 ## Environment variables
@@ -78,7 +80,7 @@ Variables starting with `VITE_` are built into the app and visible in the browse
 | `VITE_FIREBASE_APP_ID` | 〃 |
 | `VITE_FIREBASE_MEASUREMENT_ID` | 〃 (optional) |
 | `VITE_FIREBASE_DATABASE_URL` | 〃 (optional) |
-| `VITE_GOOGLE_CLIENT_ID` | Google sign-in for the calendar sync |
+| `VITE_GOOGLE_CLIENT_ID` | Google sign-in for the calendar sync (only needed if the calendar is brought back) |
 | `VITE_GOOGLE_PLACES_API_KEY` | Address autocomplete |
 
 ### Firebase Admin (server)
@@ -121,6 +123,8 @@ The WordPress side is the plugin in [wordpress/](wordpress/). Install `ywe-leads
 
 ### Google Calendar
 
+Only needed if the follow-up calendar is brought back.
+
 | Variable | Used for |
 |---|---|
 | `GOOGLE_CLIENT_ID` | OAuth client, from Google Cloud console → APIs & Services → Credentials |
@@ -158,7 +162,7 @@ Pushing to `main` on GitHub deploys to Vercel automatically. [vercel.json](verce
 - longer time limits for the slow functions (comps, listings, invoices);
 - two daily cron jobs: scheduled invoices (13:00 UTC) and seller follow-up emails (14:00 UTC).
 
-**Function limit:** Vercel's Hobby plan allows at most **12** functions, and `api/` has 12 now. Don't add a new file to `api/`: add an `action` to an existing function instead (as `api/voice.js` and `api/wp-leads.js` do). Shared server code goes in `api/_lib/`, because Vercel doesn't treat folders starting with `_` as functions.
+**Function limit:** Vercel's Hobby plan allows at most **12** functions, and `api/` has 12 now. Don't add a new file to `api/`: add an `action` to an existing function instead (as `api/voice.js` and `api/wp-leads.js` do). Three of the 12 (`exchange-code`, `fetch-events`, `refresh-token`) serve only the follow-up calendar, which isn't in the app right now. Shared server code goes in `api/_lib/`, because Vercel doesn't treat folders starting with `_` as functions.
 
 ## Project layout
 
@@ -173,7 +177,7 @@ src/
   constants/      Fixed lists and settings
   styles/         Global CSS
 dev-api.mjs       Local stand-in for the Vercel functions (port 3001)
-server/           Local Google Calendar server (port 5000)
+server/           Local Google Calendar server (port 5000; the calendar isn't in the app right now)
 scripts/          Local test helpers
 wordpress/        The WordPress plugin that sends website leads to the CRM
 ```
@@ -184,6 +188,7 @@ wordpress/        The WordPress plugin that sends website leads to the CRM
 - **No Firebase Storage.** The project is on the free Spark plan. Contracts and deal photos are saved in Firestore as base64. Files over about 700 KB are split across several documents, up to 15 MB per file.
 - **Login is checked in the browser only.** Server functions can't rely on it, so each one checks what it needs itself (the power dialer, for example, checks the lead, the number, the Do Not Call list and the hour on every call).
 - **Text fields are trimmed** when you leave them (`trimFieldOnBlur`), so stray spaces don't end up in saved data.
+- **Update the technical documentation** ([docs/TECHNICAL_DOCUMENTATION.md](docs/TECHNICAL_DOCUMENTATION.md)) in the same change as any new or changed feature, with its **Last updated** date and a history line. It's what the About window shows and what its PDF is made from, and a test fails if a new `api/` function, page, Leads tab or Firestore collection isn't in it.
 - **Before each commit**, a Husky hook formats the changed files in `src/` with Prettier and runs the whole test suite. The commit stops if a test fails.
 
 ## Tests

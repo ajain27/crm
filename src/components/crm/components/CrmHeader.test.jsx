@@ -41,6 +41,20 @@ describe("CrmHeader", () => {
     expect(setActiveView).toHaveBeenCalledWith("leads");
   });
 
+  it("opens the About window from the sidebar", () => {
+    const onOpenAbout = vi.fn();
+    render(<CrmHeader {...baseProps({ onOpenAbout })} />);
+    fireEvent.click(screen.getByRole("button", { name: /^About$/ }));
+    expect(onOpenAbout).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't show About to PPC users", () => {
+    render(
+      <CrmHeader {...baseProps({ onOpenAbout: vi.fn(), ppcOnly: true })} />,
+    );
+    expect(screen.queryByRole("button", { name: /^About$/ })).toBeNull();
+  });
+
   it("renders initial 'J' avatar fallback when no image", () => {
     render(<CrmHeader {...baseProps()} />);
     expect(screen.getByText("J")).toBeInTheDocument();

@@ -1,0 +1,648 @@
+# You Win Estates CRM — Technical Documentation
+
+**Last updated:** 2026-12-18 · **For:** engineers who build, run or take over this app
+
+This document explains how the CRM works: what it's built from, how its parts talk to each other, where data lives and how each main feature runs, end to end. Diagrams use UML notation (component, deployment, class, sequence and state diagrams), drawn with Mermaid.
+
+The app shows this document under **About** in the sidebar, where it can also be downloaded as a PDF. The PDF is built from this file, so it's always the version that's deployed. **When you add or change a feature, update this file in the same change** (see [Keeping this document current](#keeping-this-document-current)).
+
+## 1. Overview
+
+The CRM runs a wholesale real estate business: it tracks a property from the first lead to a closed deal, and also covers buyers, private money loans, rentals and invoices.
+
+| Layer | Technology |
+|---|---|
+| App (browser) | React 19, Vite 8, Tailwind CSS 4, lucide-react icons |
+| Data | Cloud Firestore (Firebase JS SDK in the browser, Firebase Admin on the server) |
+| Server | 12 Vercel serverless functions in `api/` (Node, ES modules) |
+| Calls | Twilio Programmable Voice (browser Voice SDK + TwiML app) |
+| Email | Gmail SMTP through nodemailer (most email); Resend (invoices) |
+| Comps and listings | Serper (Google search), Firecrawl / Crawl4AI / Jina (page scraping), Redfin sold data, US Census and OpenStreetMap geocoding, Overpass (highways) |
+| AI | Anthropic Claude: reviews comps, drafts contract clauses |
+| Hosting | Vercel (static app + functions + cron jobs) |
+| Tests | Vitest, Testing Library, jsdom |
+
+### Who uses it
+
+```mermaid
+flowchart LR
+  admin(["Admin user"])
+  ppc(["PPC user (self sign-up)"])
+  seller(["Seller"])
+  web(["Website visitor"])
+  cron(["Vercel Cron"])
+
+  subgraph CRM["You Win Estates CRM"]
+    uc1["Manage deals on the Dashboard"]
+    uc2["Analyze a deal"]
+    uc3["Work leads, import CSV, run comps"]
+    uc4["Power dial leads"]
+    uc5["Buyers, PML deals, rentals, title companies"]
+    uc6["Create and schedule invoices"]
+    uc7["Submit a lead form"]
+    uc8["Send follow-up emails and scheduled invoices"]
+  end
+
+  admin --> uc1 & uc2 & uc3 & uc4 & uc5 & uc6
+  ppc --> uc1 & uc2
+  web --> uc7
+  uc4 -.calls.-> seller
+  cron --> uc8
+  uc8 -.emails.-> seller
+```
+
+Accounts made through **Sign up** get the role `ppc` and only see the Dashboard and the Deal Analyzer. Accounts without that role (set by hand in Firestore) see everything.
+
+## 2. Deployment
+
+```mermaid
+flowchart TB
+  subgraph Client["User's browser"]
+    SPA["React app (dist/)"]
+    TSDK["Twilio Voice SDK"]
+  end
+
+  subgraph Vercel["Vercel"]
+    Static["Static hosting + rewrites"]
+    Fn["Serverless functions (api/*.js, max 12)"]
+    Cron["Cron: 13:00 and 14:00 UTC"]
+  end
+
+  subgraph Google["Google Cloud / Firebase"]
+    FS[("Cloud Firestore")]
+    Gmail["Gmail SMTP"]
+  end
+
+  WP["WordPress site (ywe-leads-api plugin)"]
+  Twilio["Twilio Voice"]
+  Resend["Resend"]
+  Scrape["Serper, Firecrawl, Crawl4AI, Jina"]
+  Data["Redfin, Zillow, Realtor.com, Census, OpenStreetMap"]
+  Claude["Anthropic Claude"]
+
+  SPA -- "HTTPS" --> Static
+  SPA -- "Firestore SDK" --> FS
+  SPA -- "/api/*" --> Fn
+  TSDK -- "WebRTC" --> Twilio
+  Twilio -- "TwiML webhook" --> Fn
+  Cron --> Fn
+  Fn -- "Firebase Admin" --> FS
+  Fn --> Gmail
+  Fn --> Resend
+  Fn --> Scrape
+  Fn --> Data
+  Fn --> Claude
+  Fn -- "leads API" --> WP
+  WP -- "lead webhook" --> Fn
+```
+
+- **Static app:** `npm run build` writes `dist/`. `vercel.json` rewrites every path that isn't `/api/...` to `index.html`, so addresses like `/leads/ppl` load the app.
+- **Functions:** each file in `api/` is one function. Vercel's Hobby plan allows **12**, and there are 12, so new server work goes into an existing function as an `action` (see section 6). Shared server code lives in `api/_lib/`; folders starting with `_` aren't served.
+- **Locally:** `npm run dev` runs Vite (port 5173) and `dev-api.mjs` (port 3001), an Express server that imports the same handlers. Vite forwards `/api/*` to it.
+
+## 3. Front-end architecture
+
+### 3.1 Entry point, routing and session
+
+There is no router library. `index.html` loads `src/components/crm/components/Crm.jsx`, whose `Wholesale` component is the whole app shell:
+
+- **Session:** `AuthGate` signs the user in; the user object is kept in `sessionStorage` (`crmCurrentUser`), so a refresh keeps the session but closing the tab ends it. `useIdleLogout` signs out after 30 minutes idle.
+- **Pages:** `activeView` holds the page. `viewRoute.js` maps it to and from the address bar (`/`, `/leads/ppl`, `/buyers`…), using `history.pushState` for page changes and `replaceState` for Leads tab changes; `popstate` handles Back and Forward.
+- **Shared data:** deals (`useDealsData`) and leads (a live `subscribeToLeads` Firestore listener) are loaded once in the shell and passed down, because the Dashboard, Leads and the dialer all use both.
+- **About:** the sidebar's About item (hidden from PPC users) opens `AboutModal` (`src/components/about/`). It loads this file with Vite's `?raw` import, renders it with `marked` and draws the diagrams with `mermaid` (`renderTechDoc.js`), both loaded only when About opens. **Download PDF** (`techDocPdf.js`) lays the document out on A4 pages with the You Win Estates header on page 1, breaks pages between blocks (keeping headings with what follows), draws each page with html2canvas and saves it with jsPDF.
+
+| View id | Address | Component |
+|---|---|---|
+| `dashboard` | `/` | Stats, filters and deals table (`crm/components/data`) |
+| `leads` | `/leads/<tab>` | `leads/PotentialLeads.jsx` |
+| `deal-analyzer` | `/deal-analyzer` | `dealAnalyzer/components/DealAnalyzer.jsx` |
+| `on-market-deals` | `/on-market-deals` | `onMarketDeals/OnMarketDeals.jsx` |
+| `pm-deals` | `/pm-deals` | `pmDeals/PMDealsTab.jsx` |
+| `title-companies` | `/title-companies` | `titleCompanies/TitleCompanies.jsx` |
+| `rental-management` | `/rental-management` | `rentalManagement/RentalManagement.jsx` |
+| `mortgage` | `/mortgage` | `mortgageCalculator/MortgageCalculator.jsx` |
+| `buyers` | `/buyers` | `buyers/components/Buyers.jsx` |
+| `invoice-generator` | `/invoice-generator` | `invoiceGenerator/InvoiceGenerator.jsx` |
+
+Leads tabs: `residential`, `commercial`, `ppc`, `ppl`, `coldcall`, `badleads`, `county`.
+
+### 3.2 Components
+
+```mermaid
+flowchart TB
+  Crm["Crm.jsx (app shell)"]
+  Auth["AuthGate"]
+  Header["CrmHeader (sidebar nav, profile, About)"]
+  About["AboutModal"]
+  Dash["Dashboard: StatsGrid, Crm_filters, Wholesale_data"]
+  Leads["PotentialLeads"]
+  Lists["Lead lists (Residential, Commercial, Campaign, County Records)"]
+  Detail["LeadDetailModal / CommercialLeadDetailModal"]
+  Dialer["PowerDialer"]
+  Comps["LeadCompsPanel"]
+  Others["DealAnalyzer, OnMarketDeals, PMDealsTab, TitleCompanies, RentalManagement, Buyers, MortgageCalculator, InvoiceGenerator"]
+
+  FSvc["firebase/firestoreService.js"]
+  DNC["firebase/doNotCallStore.js"]
+  Svc["services/*.js (comps, dialer, listings, history, clause)"]
+  Utils["utils/, constants/, hooks/"]
+  API[["/api/* functions"]]
+  FS[("Firestore")]
+
+  Crm --> Auth & Header & Dash & Leads & Others
+  Header --> About
+  Leads --> Lists & Detail & Dialer
+  Detail --> Comps
+  Dash & Leads & Others --> FSvc
+  Dialer --> Svc
+  Comps --> Svc
+  Leads --> DNC
+  Svc --> API
+  FSvc --> FS
+  DNC --> FS
+  Crm & Leads & Others --> Utils
+```
+
+| Folder | What's in it |
+|---|---|
+| `src/components/<area>/` | One folder per page or area; tests sit next to the code (`*.test.jsx`) |
+| `src/firebase/` | All Firestore reads and writes (`firestoreService.js`), and the Do Not Call list |
+| `src/services/` | Browser wrappers around `/api/*` calls |
+| `src/utils/`, `src/constants/` | Pure JavaScript shared logic. `api/` may import from here (never the other way round) |
+| `src/hooks/` | Shared React hooks (theme, idle logout, address autocomplete, prime rate…) |
+| `api/_lib/` | Server-only code: comps, listings, scraping, property history, dialer, WordPress leads, clause drafting |
+
+**Rule:** the app must never import from `api/`. In development Vite forwards `/api/...` URLs to the local API, so such an import 404s and the app goes blank. Put shared code in `src/utils/` or `src/constants/`.
+
+## 4. Data model
+
+All data is in Cloud Firestore. Every top-level record carries the `userId` of its owner, and the app queries by it. There's no Firebase Storage (the project is on the free Spark plan), so files are stored inside Firestore as base64 data URLs.
+
+```mermaid
+classDiagram
+  class User {
+    id
+    username
+    email
+    passwordHash  (SHA-256)
+    role  (ppc or admin)
+    active
+    profileImage
+  }
+  class Deal {
+    id
+    userId
+    address, city, state, zipCode
+    sellerFirstName, sellerLastName
+    sellerPhone, sellerPhones[]
+    sellerEmail, sellerEmails[]
+    arv, rehabCost, mao
+    offerStatus, sellerAccepted
+    contractPrice, assignedPrice
+    buyerName, jvDeal
+    closed, closedDate
+    contractVersions[]  (metadata only)
+    inactive
+  }
+  class Contract {
+    id
+    name, type
+    data  (base64, or chunkCount)
+  }
+  class Photo {
+    id
+    userId
+    data  (base64)
+    uploadedAt
+  }
+  class Lead {
+    id
+    userId
+    leadType  (residential or commercial)
+    source, ppcSource, pplSource
+    address, sellerName
+    phone, phone2, email
+    quality / ppcQuality
+    callCount, lastCalledAt, lastCallOutcome
+    doNotCall
+    notes
+    emailSequence
+    wpLeadId
+  }
+  class LeadFile {
+    id
+    name, type
+    data  (base64, or chunkCount)
+  }
+  class EmailSequence {
+    status  (running, stopped, completed)
+    currentStep
+    startedAt
+    nextSendAt
+    senderName
+  }
+  class Buyer
+  class PmDeal {
+    borrower, amountLent
+    rate, term, dueDate
+  }
+  class PmDealFile
+  class Rental {
+    address, purchaseDate
+    monthlyMortgage
+    tenants[]
+  }
+  class Tenant {
+    name, rent
+    leaseStart, leaseEnd
+    rentChanges[]
+  }
+  class TitleCompany
+  class Invoice
+  class ScheduledPayment {
+    toEmail, dueDate
+    status  (pending or sent)
+    htmlContent
+  }
+  class CountyRecordImport {
+    name, columns[]
+    rowCount, deletedRows[]
+  }
+  class Chunk {
+    index
+    rows  (JSON text)
+  }
+  class CountyComps
+  class DoNotCall {
+    phone  (E.164)
+    reason, addedBy
+  }
+  class UserStats {
+    ppcDeletedCount
+  }
+  class PasswordReset {
+    otp, expiresAt, used
+  }
+  class AccountActivation {
+    userId, expiresAt
+  }
+
+  User "1" --> "*" Deal
+  User "1" --> "*" Lead
+  User "1" --> "*" Buyer
+  User "1" --> "*" PmDeal
+  User "1" --> "*" Rental
+  User "1" --> "*" TitleCompany
+  User "1" --> "*" Invoice
+  User "1" --> "*" ScheduledPayment
+  User "1" --> "*" CountyRecordImport
+  User "1" --> "1" UserStats
+  Deal "1" *-- "*" Contract : contracts
+  Deal "1" *-- "*" Photo : photos
+  Lead "1" *-- "*" LeadFile : files
+  Lead "1" *-- "*" Photo : photos
+  Lead "1" *-- "0..1" EmailSequence
+  PmDeal "1" *-- "*" PmDealFile : files
+  Rental "1" *-- "*" Tenant
+  CountyRecordImport "1" *-- "*" Chunk : chunks
+  CountyRecordImport "1" *-- "*" CountyComps : comps
+```
+
+| Collection | Holds | Subcollections |
+|---|---|---|
+| `users` | Accounts (username, email, SHA-256 password hash, role, active) | — |
+| `accountActivations` | One-time sign-up activation tokens | — |
+| `passwordResets` | 6-digit reset codes, keyed by email, valid 15 minutes | — |
+| `properties` | CRM deals (the Dashboard) | `contracts`, `photos` |
+| `leads` | Every lead on every Leads tab except County Records | `files`, `photos` |
+| `buyers` | The buyers list | — |
+| `pmDeals` | Private money loans | `files` |
+| `rentals` | Rental properties, with tenants as an array | — |
+| `titleCompanies` | Title and closing contacts | — |
+| `invoices`, `scheduledPayments` | Invoices, and payments the cron job emails on their due date | — |
+| `countyRecordImports` | Imported county CSV lists | `chunks` (the rows), `comps` |
+| `doNotCall` | Numbers never to dial, keyed by digits of the E.164 number | — |
+| `userStats` | Per-user counters (deleted PPC leads) | — |
+
+### 4.1 Large files
+
+A Firestore document is capped at 1 MB. `saveFileDoc` in `firestoreService.js` splits any file over 700 KB into sibling documents `<id>~0`, `<id>~1`… and writes the main document last with `chunkCount`, so a file only shows as saved once every part is. Files are capped at 15 MB. Photos are compressed in the browser first (`utils/compressImage.js`; HEIC is converted with `heic-to`).
+
+```mermaid
+sequenceDiagram
+  participant UI as Deal window
+  participant S as firestoreService
+  participant F as Firestore
+  UI->>S: saveContractVersion(file as data URL)
+  alt data is 700 KB or less
+    S->>F: set contracts/{id} with data
+  else larger
+    loop each 700 KB part
+      S->>F: set contracts/{id}~n (part n)
+    end
+    S->>F: set contracts/{id} with chunkCount (written last)
+  end
+  UI->>S: fetchContractVersion(id)
+  S->>F: get contracts/{id}
+  opt chunkCount is set
+    S->>F: get every {id}~n
+    S-->>UI: parts joined in order
+  end
+```
+
+## 5. Main flows
+
+### 5.1 Sign-up, sign-in and password reset
+
+Authentication is custom; Firebase Authentication isn't used. Passwords are hashed with SHA-256 in the browser, and the session is kept in `sessionStorage`. Because the login is checked only in the browser, **server functions never trust it**: each function checks what it needs itself (the dialer, for example, looks up the user and lead in Firestore with Firebase Admin on every request).
+
+```mermaid
+sequenceDiagram
+  actor U as User
+  participant A as AuthGate
+  participant S as firestoreService
+  participant F as Firestore
+  participant E as /api/send-email
+  U->>A: Sign up
+  A->>S: createUserAccount()
+  S->>F: users/{id} with role ppc, active false
+  S->>F: accountActivations/{token}
+  S->>E: activation link
+  E-->>U: email from the business Gmail
+  U->>A: opens link with ?activate=token
+  A->>S: activateUserAccount(token)
+  S->>F: set users/{id}.active = true, delete token
+  U->>A: Sign in (username or email + password)
+  A->>S: signInUser()
+  S->>F: read users, compare SHA-256 hash
+  S-->>A: user (without the hash)
+  A->>A: sessionStorage crmCurrentUser
+```
+
+Password reset writes a 6-digit code to `passwordResets/{email}`, emails it through `/api/send-email`, and `confirmPasswordReset` checks the code and expiry before saving the new hash.
+
+### 5.2 Lead lifecycle
+
+Leads come from the website (webhook and WordPress sync), CSV imports, county record lists and manual entry. Which Leads tab a lead appears on is worked out from its fields (`leadTabOf` in `leads/leadUtils.js`), not stored:
+
+- **PPC:** `ppcSource` is set, or the source reads as PPC.
+- **PPL:** `pplSource` is set, or the source mentions PPL, "pay per lead" or Leadzolo (commercial leads stay on Commercial).
+- **Cold Calling:** a residential lead whose source is "Cold Call" (PPC and PPL come first); a thumbs down (`quality = bad`) moves it to **Bad Leads**.
+- **Residential / Commercial:** by `leadType`.
+- **County Records:** a separate store (`countyRecordImports`); a record becomes a deal through **Add to CRM**.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Lead : webhook, WordPress sync, CSV import, manual
+  state Lead {
+    [*] --> Unrated
+    Unrated --> Good : thumbs up
+    Unrated --> Bad : thumbs down, dialer Bad lead, or email sequence ends unanswered
+    Good --> Bad
+    Bad --> Good
+  }
+  Lead --> DoNotCall : dialer Do not call
+  Lead --> Deal : Add to CRM (every property of the seller)
+  Deal --> Lead : Move to Leads
+  state Deal {
+    [*] --> NotSent
+    NotSent --> OfferSent
+    OfferSent --> Accepted : seller accepted
+    OfferSent --> Inactive : rejected
+    NotSent --> Withdrawn
+    Accepted --> Assigned : assigned to a buyer
+    Assigned --> Closed
+    Accepted --> Closed
+  }
+  Deal --> Rental : Convert to rental
+  Lead --> [*] : deleted
+  Closed --> [*]
+```
+
+A seller with several properties is one "seller group": leads on the same tab that share a phone, an email or a full name (`groupLeadsBySeller`; MLS leads are never grouped, since their contacts are the agent's). Ratings, Do Not Call and Add to CRM apply to the whole group. Before a deal is saved, `findAddressConflict` stops a second deal at the same address.
+
+### 5.3 Leads from the website
+
+```mermaid
+sequenceDiagram
+  participant W as WordPress form
+  participant H as /api/lead-webhook
+  participant F as Firestore
+  participant M as Gmail SMTP
+  participant B as Browser (Leads page)
+  participant L as /api/wp-leads
+  W->>H: POST lead (x-webhook-secret)
+  H->>H: check WEBHOOK_SECRET, map field names
+  H->>F: leads/{id} for WEBHOOK_USER_ID
+  H->>M: new-lead notification
+  Note over B,L: Backup path: the page also pulls from WordPress
+  B->>L: GET (on load and on demand)
+  L->>W: WordPress leads API (with WEBHOOK_SECRET)
+  W-->>L: leads
+  L-->>B: leads
+  B->>F: saveLead() for any the CRM doesn't have yet
+  B->>L: POST delete, once a PPC lead moves to the CRM
+```
+
+The webhook accepts many field-name spellings (WordPress, Zapier) and needs at least an address, name, email or phone. `useWordPressLeadSync` dedupes by `wpLeadId` and by identity keys (phone, email, address).
+
+### 5.4 Power dialer
+
+The power dialer calls a queue of leads from the browser. The person talks through the computer; Twilio bridges the call to the seller. `buildDialQueue` (`leads/dialer/dialerQueue.js`) keeps one lead per phone number and leaves out leads with no valid number or marked Do Not Call. The rating filter on each list lets you dial only the good leads.
+
+```mermaid
+sequenceDiagram
+  actor U as User
+  participant D as PowerDialer (browser)
+  participant V as /api/voice
+  participant F as Firestore
+  participant T as Twilio
+  actor S as Seller
+  D->>V: dialer-token (userId)
+  V->>F: user active and not ppc?
+  V-->>D: 1-hour access token (identity crm-userId)
+  loop each lead in the queue
+    D->>V: dialer-check (leadId, phone)
+    V->>F: lead, owner, numbers, doNotCall
+    V-->>D: ok, or the reasons it's blocked
+    D->>T: device.connect(To, leadId, phone)
+    T->>V: dialer-twiml (signed)
+    V->>V: verify X-Twilio-Signature
+    V->>F: same checks again
+    V-->>T: Dial callerId, answerOnBridge, 25 s
+    T->>S: rings
+    S-->>T: answers or not
+    T-->>D: accept or disconnect
+    D->>F: callCount +1 (as soon as answered or rang out)
+    U->>D: outcome + notes
+    D->>F: lastCallOutcome, notes line, rating, DNC
+  end
+```
+
+The server allows a call only if the lead belongs to the user, the number is one of the lead's own numbers, the number isn't on the Do Not Call list, and it's within calling hours in the seller's time zone (worked out from the address; `DIALER_CALL_START_HOUR`–`DIALER_CALL_END_HOUR`, default 9–20). It checks twice: when the page asks, and again when Twilio requests the TwiML.
+
+```mermaid
+stateDiagram-v2
+  [*] --> connecting : dialer opens, gets token
+  connecting --> checking : device ready
+  connecting --> error : token or device failed
+  error --> connecting : Call again
+  checking --> blocked : server says no
+  blocked --> checking : next lead (after 4 s) or Skip
+  checking --> ringing : connect()
+  ringing --> connected : answered
+  ringing --> ended : rang out, rejected or failed
+  connected --> ended : hang up
+  ended --> checking : outcome logged, next lead
+  ended --> ready : paused
+  ready --> checking : Call
+  ended --> done : last lead
+  done --> [*]
+```
+
+| Outcome | What's saved |
+|---|---|
+| No answer (logged on its own after 4 s) | Outcome and a "Call n (date): No answer" notes line |
+| Left voicemail, Wrong number | Outcome and notes line |
+| Talked, Call back | Waits for notes, then outcome and notes line |
+| Bad lead | PPC: `ppcQuality = bad`; others: the seller group rated bad (Cold Calling moves to Bad Leads) |
+| Do not call | `doNotCall` on every property of the seller, and their numbers added to `doNotCall` |
+| Add to CRM | A deal per property of the seller, with the call on it; a message on the next lead says whether it was added |
+
+County records are dialed through the same path: their id is `county:<importId>:<rowIndex>`, and the server reads the row from the import's chunks.
+
+### 5.5 Comps and ARV
+
+`/api/run-comps` (`api/_lib/comps/runComps.js`) finds comparable sales and an after-repair value for an address.
+
+```mermaid
+sequenceDiagram
+  participant UI as Comps panel
+  participant R as /api/run-comps
+  participant Se as Serper
+  participant Sc as Scraper (Firecrawl, Crawl4AI, Jina)
+  participant G as Census / OSM geocoder
+  participant RF as Redfin sold data
+  participant O as Overpass (highways)
+  participant C as Claude
+  UI->>R: POST address
+  R->>Se: find Zillow, Redfin, Realtor.com pages
+  R->>Sc: read subject facts, history, photo, estimates
+  R->>G: coordinates
+  R->>RF: sold homes nearby, last 90 days
+  R->>O: major highways around the subject
+  R->>R: drop sales across highways and distressed sales, rank by rules
+  opt ANTHROPIC_API_KEY set
+    R->>C: review top candidates (renovated, as-is, irrelevant)
+  end
+  R->>R: ARV from comps (upper-quartile price per sq ft), blended with Zestimate and Redfin Estimate
+  R-->>UI: subject, comps, ARV, history, photo
+```
+
+A comp is a sale within 0.5 miles in the last 90 days with the same beds and baths, built within 5 years, of the same type. When none qualify, the search widens to 12 months and 2, 5, then 10 miles. The same function also returns a property's Redfin link (`redfinLink: true`) and drafts contract clauses with Claude (`draftClause`), because of the 12-function limit.
+
+### 5.6 On Market Deals and property history
+
+`/api/market-listings` reads Zillow searches for a city one keyword at a time ("as is", "TLC", "motivated seller"…) from the page's `__NEXT_DATA__`, and merges in Redfin's for-sale data (year built, HOA, MLS#). With `{ detailsUrl }` it returns one listing's details; with `{ historyAddress }` it returns a property's sale, listing and tax history (`api/_lib/propertyHistory.js`). `api/_lib/scraper.js` picks the scraper: Firecrawl first, then Crawl4AI, then Jina, skipping one that's out of credits for a while.
+
+### 5.7 Scheduled jobs
+
+```mermaid
+sequenceDiagram
+  participant C as Vercel Cron
+  participant E as /api/send-scheduled-lead-emails
+  participant I as /api/send-scheduled-invoices
+  participant F as Firestore
+  participant G as Gmail SMTP
+  participant R as Resend
+  C->>E: 14:00 UTC daily (Bearer CRON_SECRET)
+  E->>F: leads where emailSequence running and nextSendAt has passed
+  loop each lead due
+    E->>G: step n of the sequence
+    E->>F: currentStep +1, next nextSendAt
+    opt last step sent
+      E->>F: status completed, ppcQuality bad
+    end
+  end
+  C->>I: 13:00 UTC daily (Bearer CRON_SECRET)
+  I->>F: scheduledPayments pending and due today or earlier
+  loop each payment due
+    I->>R: invoice email
+    I->>F: status sent, sentAt
+  end
+```
+
+The seller follow-up sequence (`src/constants/emailSequence.js`) is 6 emails on days 0, 1, 3, 7, 14 and 30 after **Run Automation** is clicked on a lead. Locally, `LOCAL_TEST_INTERVAL_SECONDS` shortens the gaps and `scripts/watch-lead-automation.mjs` calls the job every few seconds.
+
+### 5.8 Other pages
+
+| Page | How it works |
+|---|---|
+| Deal Analyzer | Runs entirely in the browser: wholesale MAO, rentals (DSCR), fix and flip, multi-family, Sub-To, seller finance, novation. Reports export to PDF (`utils/pdfExport.js`, jsPDF + html2canvas). |
+| Buyers | `buyers` collection; mail merge sends through `/api/send-email`. |
+| PML Deals | `pmDeals` with files; late interest grows daily after the due date (`computeDeal` in `PMDealsTable.jsx`). |
+| Rental Management | `rentals` with tenants as an array; rent changes are logged per month (`rentChanges`); expired leases show red. |
+| Title Companies | `titleCompanies`, grouped by state. |
+| Mortgage Calculator | Browser only; the prime rate comes from FRED (`usePrimeRate`, `VITE_FRED_API_KEY`) with a fallback. |
+| Invoice Generator | Builds invoices as HTML and PDF, sends them through `/api/send-invoice` (Resend), and saves installments to `scheduledPayments` for the cron job. |
+| On Market Deals → LOI | Writes a letter of intent and emails it through `/api/send-email`. |
+
+## 6. Server API
+
+| Function | Method and body | Does |
+|---|---|---|
+| `api/voice.js` | `GET ?action=status`; `POST ?action=dialer-token`, `dialer-check`, `dialer-twiml` | Power dialer: setup status, Twilio token, call checks, TwiML for Twilio |
+| `api/run-comps.js` | `POST { address }`, `{ address, redfinLink }`, `{ draftClause, agreement, sectionNumber }` | Comps and ARV, Redfin link, contract clause drafting |
+| `api/market-listings.js` | `POST { city, state, keyword }`, `{ redfin }`, `{ detailsUrl }`, `{ historyAddress }` | On Market Deals and property history |
+| `api/lead-webhook.js` | `POST` lead fields, header `x-webhook-secret` | Saves a website lead and emails a notification |
+| `api/wp-leads.js` | `GET` list, `POST` delete | WordPress leads (also at `/api/fetch-wp-leads` and `/api/delete-wp-lead`) |
+| `api/send-email.js` | `POST { toEmail, subject, textContent }` | Buyer emails, LOIs, activation and password reset, through Gmail |
+| `api/send-invoice.js` | `POST { toEmail, subject, htmlContent, pdfBase64, invoiceNum }` | One invoice through Resend |
+| `api/send-scheduled-invoices.js` | `GET` (cron) | Sends due scheduled payments |
+| `api/send-scheduled-lead-emails.js` | `GET` (cron) | Sends due follow-up emails |
+| `api/exchange-code.js` | `POST { code, redirectUri }` | Google OAuth code exchange (follow-up calendar, not in the app right now) |
+| `api/fetch-events.js` | `POST { accessToken, timeMin, timeMax }` | Google Calendar events (not in the app right now) |
+| `api/refresh-token.js` | `POST { refreshToken }` | Google token refresh (not in the app right now) |
+
+Server functions that write to Firestore on their own use Firebase Admin with a service account (`FIREBASE_SERVICE_ACCOUNT_BASE64`, `FIREBASE_SERVICE_ACCOUNT`, or the three `FIREBASE_*` fields). Every environment variable is listed in the README.
+
+## 7. Security model
+
+| Concern | How it's handled |
+|---|---|
+| Login | Custom: SHA-256 hash compared in the browser; session in `sessionStorage`; 30-minute idle logout |
+| Roles | `ppc` users see only the Dashboard and Deal Analyzer (enforced in the UI); the dialer's server refuses `ppc` and inactive users |
+| Server trust | Functions don't rely on the browser's login. Each checks what it needs: the dialer re-reads user, lead and Do Not Call; the webhook checks `WEBHOOK_SECRET`; cron jobs check `CRON_SECRET`; Twilio requests are signature-checked |
+| Calls | Only a lead's own numbers, never Do Not Call numbers, only within calling hours, US only (Twilio geo permissions); tokens last 1 hour and can only place calls |
+| Secrets | Server secrets have no `VITE_` prefix; `VITE_` values are built into the app and visible to anyone |
+| Firestore rules | Not kept in this repo. The browser reads and writes Firestore directly, so access control depends on the rules set in the Firebase console |
+
+## 8. Build, test and release
+
+```mermaid
+flowchart LR
+  dev["Change code"] --> hook["git commit: Husky pre-commit"]
+  hook --> fmt["lint-staged: Prettier on src/"]
+  fmt --> test["npm test (Vitest, whole suite)"]
+  test -- "fails" --> dev
+  test -- "passes" --> push["git push to main"]
+  push --> build["Vercel: npm run build"]
+  build --> live["Live site + functions + crons"]
+```
+
+- Tests sit next to their code and run in jsdom. `src/components/about/technicalDocs.test.js` checks that this document names every function in `api/`, every page and Leads tab, and every Firestore collection, so a new endpoint or page can't ship undocumented.
+- Pushing to `main` deploys to Vercel. Environment variables are set in Vercel → Settings → Environment Variables, and need a redeploy after a change.
+
+## Keeping this document current
+
+This file is the source of the About window and of the PDF download, which is built in the browser from the copy in each deploy. So:
+
+1. **Update this file in the same change** as any new feature, page, endpoint, collection, field that matters, cron job or environment variable. Update the diagrams too, and the **Last updated** date at the top.
+2. Add a line to the history below.
+3. Run `npm test`: the docs test fails if a new `api/` function, page, Leads tab or Firestore collection isn't mentioned here, or if the **Last updated** date has no history entry.
+
+### Document history
+
+| Date | Change |
+|---|---|
+| 2026-12-18 | First version: architecture, data model, flows (auth, leads, webhook, power dialer, comps, scheduled jobs), API, security, build. About window and PDF download added. |

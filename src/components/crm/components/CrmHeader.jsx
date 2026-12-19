@@ -13,6 +13,7 @@ import {
   Receipt,
   Menu,
   Store,
+  Info,
 } from "lucide-react";
 import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -90,6 +91,8 @@ function CrmHeader({
   isSidebarOpen = false,
   onToggleSidebar = () => {},
   ppcOnly = false,
+  // Opens the About window (the technical documentation); not for PPC users.
+  onOpenAbout,
 }) {
   const displayName = buildDisplayName(currentUser);
   const profileInitial = buildProfileInitial(currentUser);
@@ -195,6 +198,22 @@ function CrmHeader({
               <span>{label}</span>
             </button>
           ))}
+          {!ppcOnly && onOpenAbout && (
+            <button
+              type="button"
+              className="sb-nav-item"
+              onClick={() => {
+                onOpenAbout();
+                if (typeof window !== "undefined" && window.innerWidth <= 900) {
+                  onToggleSidebar(false);
+                }
+              }}
+              title="About"
+            >
+              <Info size={17} />
+              <span>About</span>
+            </button>
+          )}
         </nav>
 
         {/* Spacer */}

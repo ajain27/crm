@@ -1,11 +1,14 @@
 # Follow-Up Calendar Component
 
-A comprehensive calendar component for tracking and managing follow-ups from deals, leads, and Google Calendar events.
+> **Not in the app right now.** Nothing renders this component since it was taken off the Dashboard in July 2026 (commit `3382dc6`). The code and its tests are kept so it can be brought back; see [GOOGLE_CALENDAR_SETUP.md](../../../GOOGLE_CALENDAR_SETUP.md).
+
+A calendar component for tracking follow-ups from deals, leads and Google Calendar events.
 
 ## Structure
 
 ### Main Component
 - **FollowUpCalendar.jsx** - Main component that orchestrates the calendar functionality
+- **GoogleCalendarAuth.jsx** - The Google sign-in button and the OAuth code exchange (with `public/callback.html`)
 
 ### Components (in `/components`)
 - **CalendarControls.jsx** - Month navigation buttons and month display
@@ -21,7 +24,8 @@ A comprehensive calendar component for tracking and managing follow-ups from dea
 - **useFollowUpsByDate.js** - Organizes follow-ups by date for the selected month
 
 ### Styles
-- **FollowUpCalendar.css** - All styling for the calendar component
+- **FollowUpCalendar.css** - Styling for the calendar
+- **GoogleCalendarAuth.css** - Styling for the sign-in button
 
 ## Features
 
@@ -55,7 +59,8 @@ A comprehensive calendar component for tracking and managing follow-ups from dea
 ## Usage
 
 ```jsx
-import FollowUpCalendar from '@/components/calendar/FollowUpCalendar';
+// from src/components/crm/components/, where it used to be rendered
+import FollowUpCalendar from '../../calendar/FollowUpCalendar';
 
 <FollowUpCalendar
   isOpen={isCalendarOpen}
@@ -96,11 +101,10 @@ import FollowUpCalendar from '@/components/calendar/FollowUpCalendar';
 
 ## Testing
 
-All components and hooks have comprehensive test coverage:
+Tests are in `__tests__/`:
 
-- **Hook Tests** - `useFeedbackData.test.js`, `useFollowUpsByDate.test.js`
-- **Component Tests** - Individual test files for each component
-- **Test Coverage** - Unit tests for functionality, edge cases, and user interactions
+- **Hooks** - `useFeedbackData.test.js`, `useFollowUpsByDate.test.js`
+- **Components** - `CalendarControls`, `CalendarDay`, `CalendarGrid`, `DayEventsModal`, `EventDetailsModal` (no tests yet for `CalendarSidebar`, `AddAccountModal` or `GoogleCalendarAuth`)
 
 Run tests with:
 ```bash
@@ -122,13 +126,13 @@ All styles are scoped to `.calendar-modal` and related classes.
 ## Performance
 
 - Uses `useMemo` for expensive calculations (organizing events by date)
-- Event fetching is debounced per account
+- Events are fetched per account for the month on screen
 - Local storage for persisting Google Calendar accounts
 - Prevents background scroll when modals are open
 
 ## Integration Points
 
-- **Google Calendar API** - Via Vercel Functions at `/api/fetch-events`
+- **Google Calendar API** - Via the Vercel functions `/api/exchange-code` and `/api/fetch-events` on the live site, and the local server in `server/` (port 5000) in development
 - **Firestore** - Deals and leads come from Firestore (via parent component)
 - **localStorage** - Persists connected Google Calendar accounts
 - **Browser APIs** - localStorage, Date, toLocaleString for formatting
