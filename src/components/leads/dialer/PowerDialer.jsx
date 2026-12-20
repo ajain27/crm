@@ -381,17 +381,11 @@ export default function PowerDialer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setupAttempt]);
 
-  // Calls this lead again on the same number, or another of its numbers. A
-  // call that failed (or a dialer that couldn't start) reconnects to Twilio
-  // first. Notes typed so far are kept. During a call (a bad line, or it
-  // dropped without the dialer noticing) it hangs up first, without logging.
+  // Calls this lead again on the same number, or another of its numbers,
+  // once the call has ended (it's disabled during one). A call that failed
+  // (or a dialer that couldn't start) reconnects to Twilio first. Notes
+  // typed so far are kept.
   function callAgain(numIndex = numberIndex) {
-    if (callRef.current) {
-      const call = callRef.current;
-      // Cleared first so its disconnect isn't taken as an unanswered call.
-      callRef.current = null;
-      call.disconnect();
-    }
     if (phase === "error" || failed) {
       resumeRef.current = { leadIndex: index, numIndex };
       setError("");
@@ -557,11 +551,13 @@ export default function PowerDialer({
                   onClick={toggleMute}
                   aria-pressed={muted}
                 />
+                {/* Not while the call is live, so a stray click can't drop
+                    it: hang up first. */}
                 <ActionButton
                   icon={RotateCcw}
                   label="Call again"
-                  onClick={() => callAgain()}
-                  title={`Hang up and call ${formatPhone(phone)} again`}
+                  disabled
+                  title="Hang up first to call again"
                 />
               </>
             ) : (

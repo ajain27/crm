@@ -45,7 +45,7 @@ Redeploy after adding them. Twilio can't reach `localhost`, so test on the deplo
 On any list under **Leads** (Residential, Commercial, PPC, PPL, Cold Calling or County Records), click **Power dial (N)**. N is the leads in the list, as filtered, that haven't been called yet. Tick leads first to dial just those instead. To call only the good leads, set the list's rating filter to **Good leads** first. The browser asks for the microphone the first time.
 
 - The window shows the seller, their address and earlier notes, and the call's status.
-- While the call is live: **Hang up**, **Mute** and **Call again** (hangs up and redials the same number, for a bad line or a dropped call).
+- While the call is live: **Hang up** and **Mute**. **Call again** is greyed out during a call, so a stray click can't drop it; hang up first.
 - After a call ends, **Call again** redials the same lead, keeping your notes. If the call failed, it reconnects to Twilio first.
 - The lead shows as called (**Called 1×**) as soon as the call is answered, or rings out unanswered. A call that didn't go through isn't counted, and calling the same lead again in one go counts once.
 - Pick an outcome: **No answer**, **Left voicemail**, **Talked**, **Call back**, **Wrong number**, **Bad lead** (moves it to Bad Leads), or **Do not call** (marks every property of that seller). The call is counted, and "Call 2 (12/16/2026): …" is added to the lead's notes with whatever you typed.

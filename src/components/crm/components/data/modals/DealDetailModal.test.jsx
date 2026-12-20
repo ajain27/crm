@@ -230,6 +230,26 @@ describe("DealDetailModal", () => {
     expect(zipInput).toHaveValue("78664");
   });
 
+  it("splits a full address typed into Address into city, state and ZIP", () => {
+    render(
+      <DealDetailModal
+        isOpen={true}
+        onClose={vi.fn()}
+        deal={{ ...deal, address: "", city: "", state: "", zipCode: "" }}
+        updateDealPatch={vi.fn()}
+      />,
+    );
+    const address = screen.getByPlaceholderText("Street address");
+    fireEvent.change(address, {
+      target: { value: "544 N 3rd St, Griffin, GA 30223" },
+    });
+    fireEvent.blur(address);
+    expect(address).toHaveValue("544 N 3rd St");
+    expect(screen.getByPlaceholderText("City")).toHaveValue("Griffin");
+    expect(screen.getByDisplayValue("Georgia (GA)")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Zip code")).toHaveValue("30223");
+  });
+
   it("Cancel button calls onClose", () => {
     const onClose = vi.fn();
     render(

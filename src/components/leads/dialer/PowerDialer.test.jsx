@@ -152,6 +152,8 @@ describe("PowerDialer", () => {
     expect(onCalled).toHaveBeenCalledTimes(1);
     expect(onCalled).toHaveBeenCalledWith(leads[0]);
     // Calling the same lead again isn't another call on it.
+    fireEvent.click(screen.getByRole("button", { name: "Hang up" }));
+    act(() => calls[0].emit("disconnect"));
     fireEvent.click(screen.getByRole("button", { name: "Call again" }));
     await waitFor(() => expect(calls).toHaveLength(2));
     act(() => calls[1].emit("accept"));
@@ -343,33 +345,16 @@ describe("PowerDialer", () => {
     }
   });
 
-  it("hangs up and calls again during a call, without logging it", async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    try {
-      const { onLog } = renderDialer();
-      await waitFor(() => expect(calls).toHaveLength(1));
-      act(() => calls[0].emit("accept"));
-      fireEvent.change(screen.getByLabelText("Notes for this call"), {
-        target: { value: "Line was breaking up" },
-      });
-      fireEvent.click(screen.getByRole("button", { name: "Call again" }));
-      expect(calls[0].disconnect).toHaveBeenCalled();
-      await waitFor(() => expect(calls).toHaveLength(2));
-      expect(calls[1].params.leadId).toBe("a");
-      expect(calls[1].params.To).toBe("+12065550123");
-      expect(await screen.findByText(/Ringing/)).toBeInTheDocument();
-      expect(screen.getByLabelText("Notes for this call")).toHaveValue(
-        "Line was breaking up",
-      );
-      for (let i = 0; i < 6; i += 1) {
-        await act(async () => {
-          await vi.advanceTimersByTimeAsync(1000);
-        });
-      }
-      expect(onLog).not.toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
+  it("won't call again while the call is live: hang up first", async () => {
+    renderDialer();
+    await waitFor(() => expect(calls).toHaveLength(1));
+    act(() => calls[0].emit("accept"));
+    const again = screen.getByRole("button", { name: "Call again" });
+    expect(again).toBeDisabled();
+    fireEvent.click(again);
+    expect(calls[0].disconnect).not.toHaveBeenCalled();
+    expect(calls).toHaveLength(1);
+    expect(screen.getByText(/On the call with/)).toBeInTheDocument();
   });
 
   it("reconnects to Twilio to call again after a failed call", async () => {

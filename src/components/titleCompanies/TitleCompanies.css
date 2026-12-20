@@ -189,16 +189,46 @@
     font: inherit;
   }
 
+  /* Search and the state filter on one line, bottoms lined up (the
+     filter's label sits above it); they wrap only on narrow screens. */
   .tc-filters {
     display: flex;
-    flex-wrap: wrap;
+    flex: 0 1 640px;
+    flex-wrap: nowrap;
     align-items: flex-end;
     gap: 0.75rem;
+    min-width: 0;
   }
 
-  /* Search (SearchBox) beside the state filter. */
   .tc-search {
-    flex: 1 1 240px;
+    flex: 1 1 auto;
+    max-width: none;
+  }
+
+  .tc-filters .field {
+    flex: 0 0 160px;
+    margin: 0;
+  }
+
+  .tc-filters .field select {
+    height: 40px;
+  }
+
+  .tc-filters > .secondary-btn {
+    flex-shrink: 0;
+    height: 40px;
+  }
+
+  @media (max-width: 720px) {
+    .tc-filters {
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+    }
+  }
+
+  /* The delete button's column: just wide enough for the icon. */
+  .tc-col-action {
+    width: 56px;
   }
 
   .tc-phone {

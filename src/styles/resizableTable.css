@@ -48,6 +48,12 @@
     transition: background 0.12s;
   }
 
+  /* The last column's edge is the table's edge: no divider drawn there
+     (it can still be dragged). */
+  .is-col-resizable > thead > tr > th:last-child > .col-resize-handle::after {
+    display: none;
+  }
+
   .col-resize-handle:hover::after,
   .is-col-resizing .col-resize-handle:active::after {
     top: 0;

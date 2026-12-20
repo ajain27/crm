@@ -17,11 +17,13 @@ import {
 import Modal from "../../../../modal/Modal";
 import { Badge } from "../../../../elements/elements";
 import { STATE_OPTIONS } from "../../../../../constants/stateOptions";
+import AddressAutocompleteInput from "../../../../elements/AddressAutocompleteInput";
 import {
   dealLeadTab,
   joinName,
   LEAD_TAB_IDS,
   leadTabLabel,
+  parseAddress,
   splitName,
 } from "../../../../leads/leadUtils";
 import MenuButton from "../../../../elements/MenuButton";
@@ -550,6 +552,28 @@ function DealDetailModal({
     if (await moveDealToLeads(deal, tab)) onClose();
   }
 
+  // A Google suggestion: its street goes in Address, and its city, state
+  // and ZIP in their own fields.
+  function fillAddress({ street, city, state, zipCode, formatted }) {
+    setDraft((prev) => ({
+      ...prev,
+      address: street || formatted || prev.address,
+      ...(city ? { city } : {}),
+      ...(state ? { state } : {}),
+      ...(zipCode ? { zipCode } : {}),
+    }));
+  }
+
+  // A full address typed or pasted in ("544 N 3rd St, Griffin, GA 30223")
+  // is split the same way when the field is left.
+  function splitTypedAddress(e) {
+    const typed = String(e.target.value || "").trim();
+    if (!typed.includes(",")) return;
+    const { address, city, state, zipCode } = parseAddress(typed);
+    if (!city && !state && !zipCode) return;
+    fillAddress({ street: address, city, state, zipCode });
+  }
+
   function set(field, value) {
     if (CURRENCY_FIELDS.includes(field)) {
       setDraft((prev) => ({ ...prev, [field]: fmtCurrency(value) }));
@@ -904,10 +928,12 @@ function DealDetailModal({
                     </select>
                   </Field>
                   <Field label="Address" span2>
-                    <input
+                    <AddressAutocompleteInput
                       disabled={locked}
                       value={draft.address || ""}
-                      onChange={(e) => set("address", e.target.value)}
+                      onChange={(address) => set("address", address)}
+                      onSelect={fillAddress}
+                      onBlur={splitTypedAddress}
                       placeholder="Street address"
                     />
                   </Field>

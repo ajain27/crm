@@ -581,7 +581,7 @@ export default function TitleCompanies({
                 <th>Phone</th>
                 <th>Emails</th>
                 <th>Notes</th>
-                <th></th>
+                <th className="tc-col-action" aria-label="Actions"></th>
               </tr>
             </thead>
             <tbody>
