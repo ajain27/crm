@@ -691,25 +691,15 @@ export default function PotentialLeads({
     );
   }
 
-  // The power dialer reached this lead (answered, or it rang out): counted
-  // right away, so the list shows it called even before it's logged.
-  async function handleDialerCalled(lead) {
-    const latest = leads.find((l) => l.id === lead.id) || lead;
-    await patchLead(latest, {
-      callCount: (Number(latest.callCount) || 0) + 1,
-      lastCalledAt: new Date().toISOString(),
-    });
-  }
-
   // A power-dialer call: counted, noted with how it went, and for a bad
-  // lead or Do Not Call, marked on all the seller's properties.
-  async function handleDialerLog(lead, { outcome, notes, counted }) {
+  // lead or Do Not Call, marked on all the seller's properties. Leads count
+  // the call only here, once an outcome is picked (or on Skip / closing the
+  // dialer), not when it's answered: counting it mid-call took it out of a
+  // "Not called" list while the seller was still on the line.
+  async function handleDialerLog(lead, { outcome, notes }) {
     const latest = leads.find((l) => l.id === lead.id) || lead;
     const now = new Date();
-    // Counted when it was made (handleDialerCalled), or counted now.
-    const count = counted
-      ? Math.max(Number(latest.callCount) || 0, 1)
-      : (Number(latest.callCount) || 0) + 1;
+    const count = (Number(latest.callCount) || 0) + 1;
     const patch = (loggedAs) => ({
       callCount: count,
       lastCalledAt: now.toISOString(),
@@ -1037,7 +1027,6 @@ export default function PotentialLeads({
           currentUser={currentUser}
           getLead={(id) => leads.find((l) => l.id === id)}
           onLog={handleDialerLog}
-          onCalled={handleDialerCalled}
           onClose={() => setDialerQueue(null)}
         />
       )}

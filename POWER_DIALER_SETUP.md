@@ -47,7 +47,7 @@ On any list under **Leads** (Residential, Commercial, PPC, PPL, Cold Calling or 
 - The window shows the seller, their address and earlier notes, and the call's status.
 - While the call is live: **Hang up** and **Mute**. **Call again** is greyed out during a call, so a stray click can't drop it; hang up first.
 - After a call ends, **Call again** redials the same lead, keeping your notes. If the call failed, it reconnects to Twilio first.
-- The lead shows as called (**Called 1×**) as soon as the call is answered, or rings out unanswered. A call that didn't go through isn't counted, and calling the same lead again in one go counts once.
+- The lead stays where it is in the list during the call, even under a **Not called** filter. It's counted (**Called 1×**) when you pick an outcome, or when you Skip or close the dialer after a call. A call that didn't go through isn't counted, and calling the same lead again in one go counts once.
 - Pick an outcome: **No answer**, **Left voicemail**, **Talked**, **Call back**, **Wrong number**, **Bad lead** (moves it to Bad Leads), or **Do not call** (marks every property of that seller). The call is counted, and "Call 2 (12/16/2026): …" is added to the lead's notes with whatever you typed.
 - **Talked**, **Call back** and **Add to CRM** wait for your notes if you haven't typed any yet; the call stays up until you save.
 - **Add to CRM** moves a good lead, with all of that seller's properties, to the CRM with the call's notes on it, then dials the next lead. The next lead's window says whether it was added (it's on the Dashboard now) or not (the call was saved as Talked instead).

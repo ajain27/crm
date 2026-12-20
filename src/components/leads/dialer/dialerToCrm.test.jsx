@@ -122,21 +122,19 @@ describe("power dialer on the Cold Calling tab", () => {
     );
   });
 
-  it("shows the lead called as soon as the call is answered, counted once", async () => {
+  it("counts the call only when an outcome is picked, not when it's answered", async () => {
     placed.length = 0;
     const { updateLeadPatch } = renderLeads();
     await dialAndType("No asking price yet");
-    expect(updateLeadPatch).not.toHaveBeenCalled();
     act(() => placed[0].accept());
-    await waitFor(() =>
-      expect(updateLeadPatch).toHaveBeenCalledWith(
-        "a",
-        expect.objectContaining({ callCount: 1 }),
-      ),
-    );
+    // Mid-call nothing is saved, so the lead stays where it is in the list
+    // (e.g. a "Not called" filter) until the call is logged.
+    await act(async () => {});
+    expect(updateLeadPatch).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Talked" }));
-    await waitFor(() => expect(updateLeadPatch).toHaveBeenCalledTimes(2));
-    const [, patch] = updateLeadPatch.mock.calls[1];
+    await waitFor(() => expect(updateLeadPatch).toHaveBeenCalledTimes(1));
+    const [id, patch] = updateLeadPatch.mock.calls[0];
+    expect(id).toBe("a");
     expect(patch.callCount).toBe(1);
     expect(patch.notes).toMatch(/Call 1 \([^)]+\): No asking price yet$/);
   });
@@ -147,8 +145,8 @@ describe("power dialer on the Cold Calling tab", () => {
     await dialAndType("No asking price yet");
     act(() => placed[0].accept());
     fireEvent.click(document.querySelector(".modal-close"));
-    await waitFor(() => expect(updateLeadPatch).toHaveBeenCalledTimes(2));
-    const [id, patch] = updateLeadPatch.mock.calls[1];
+    await waitFor(() => expect(updateLeadPatch).toHaveBeenCalledTimes(1));
+    const [id, patch] = updateLeadPatch.mock.calls[0];
     expect(id).toBe("a");
     expect(patch).toMatchObject({ callCount: 1, lastCallOutcome: "talked" });
     expect(patch.notes).toMatch(
