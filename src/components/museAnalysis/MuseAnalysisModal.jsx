@@ -6,6 +6,8 @@ import {
   requestMuseAnalysis,
   subscribeLatestMuseAnalysis,
 } from "../../firebase/museAnalysisStore";
+import { analysisIsCurrent } from "./museFingerprint";
+import MuseAnalysisText from "./MuseAnalysisText";
 import "./MuseAnalysisModal.css";
 
 const STATUS_TEXT = {
@@ -31,6 +33,7 @@ export default function MuseAnalysisModal({
   userId,
 }) {
   const [analysis, setAnalysis] = useState(undefined);
+  const [lastDone, setLastDone] = useState(null);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState("");
 
@@ -38,11 +41,16 @@ export default function MuseAnalysisModal({
     if (!isOpen || !record?.id) return undefined;
     setAnalysis(undefined);
     setError("");
-    return subscribeLatestMuseAnalysis(record.id, setAnalysis);
+    return subscribeLatestMuseAnalysis(record.id, (latest, done) => {
+      setAnalysis(latest);
+      setLastDone(done);
+    });
   }, [isOpen, record?.id]);
 
   const waiting =
     analysis?.status === "pending" || analysis?.status === "in-progress";
+  // Muse already analyzed the record as it is now.
+  const current = analysisIsCurrent(lastDone, record);
 
   async function ask() {
     setAsking(true);
@@ -75,7 +83,14 @@ export default function MuseAnalysisModal({
                 busy={asking}
                 label={analysis?.status === "done" ? "Ask again" : "Ask Muse"}
                 onClick={ask}
-                disabled={asking || waiting || analysis === undefined}
+                disabled={
+                  asking || waiting || current || analysis === undefined
+                }
+                title={
+                  current
+                    ? `Nothing has changed since Muse analyzed this ${kind}. Change it to ask again.`
+                    : undefined
+                }
               />
             </>
           }
@@ -107,7 +122,7 @@ export default function MuseAnalysisModal({
             {analysis.summary && (
               <p className="muse-analysis-summary">{analysis.summary}</p>
             )}
-            <div className="muse-analysis-result">{analysis.result}</div>
+            <MuseAnalysisText text={analysis.result} />
           </>
         )}
         {error && (

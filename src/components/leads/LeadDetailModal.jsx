@@ -34,8 +34,10 @@ import SellerDetailsFields, {
 import CurrencyInput from "../elements/CurrencyInput";
 import ModalActions, { ActionButton } from "../elements/ModalActions";
 import DealAnalysisModal from "../dealAnalyzer/components/quickAnalysis/DealAnalysisModal";
-import { Calculator, ChartColumn, HousePlus, Sparkles } from "lucide-react";
+import { Calculator, ChartColumn, HousePlus } from "lucide-react";
 import MuseAnalysisModal from "../museAnalysis/MuseAnalysisModal";
+import MuseAnalysisSection from "../museAnalysis/MuseAnalysisSection";
+import AnalyzeWithAiButton from "../museAnalysis/AnalyzeWithAiButton";
 import DoNotCallSection from "./components/DoNotCallSection";
 
 function Field({ label, action, children }) {
@@ -263,12 +265,11 @@ export default function LeadDetailModal({
                   title="Wholesale and novation numbers from the ARV"
                 />
                 {lead?.id && !isNewProperty && (
-                  <ActionButton
-                    icon={Sparkles}
-                    label="Analyze with AI"
+                  <AnalyzeWithAiButton
+                    record={lead}
+                    kind="lead"
                     onClick={() => setMuseOpen(true)}
                     disabled={saving}
-                    title="Muse (Meta's AI agent) analyzes the lead: comps, spread, buyer fit, next step"
                   />
                 )}
                 {canRunComps && (
@@ -695,6 +696,8 @@ export default function LeadDetailModal({
                   />
                 )}
               </div>
+
+              {!isNewProperty && <MuseAnalysisSection recordId={lead?.id} />}
             </>
           )}
         </div>

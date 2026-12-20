@@ -29,3 +29,83 @@
     color: var(--text);
   }
 }
+
+@layer components {
+  /* The AI Analysis section on a lead's or deal's Details tab. */
+  .muse-analysis-section .muse-analysis {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--blue) 5%, var(--panel) 95%);
+  }
+
+  .muse-analysis-when {
+    font-size: 0.78rem;
+  }
+}
+
+@layer components {
+  /* Muse's write-up, laid out: headed sections, lists, bold labels. */
+  .muse-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    line-height: 1.55;
+    color: var(--text);
+    font-size: 0.9rem;
+  }
+
+  .muse-text-heading {
+    margin: 0.85rem 0 0;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--line);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--blue);
+  }
+
+  .muse-text-heading:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .muse-text-p {
+    margin: 0;
+  }
+
+  .muse-text-list {
+    margin: 0;
+    padding-left: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  ul.muse-text-list {
+    list-style: disc;
+  }
+
+  ol.muse-text-list {
+    list-style: decimal;
+  }
+
+  .muse-text-list li::marker {
+    color: var(--muted);
+  }
+
+  .muse-text strong {
+    font-weight: 600;
+  }
+
+  /* The verdict, set apart at the top. */
+  .muse-analysis-summary {
+    padding: 0.65rem 0.85rem;
+    border-left: 3px solid var(--blue);
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--blue) 8%, var(--panel) 92%);
+    line-height: 1.45;
+  }
+}

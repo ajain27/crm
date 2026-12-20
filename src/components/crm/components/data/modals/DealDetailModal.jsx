@@ -10,7 +10,6 @@ import {
   Loader2,
   Plus,
   RotateCcw,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -45,6 +44,8 @@ import AssignmentOptionsModal from "./AssignmentOptionsModal";
 import MutualReleasePdfTemplate from "./MutualReleasePdfTemplate";
 import CancelDealOptionsModal from "./CancelDealOptionsModal";
 import MuseAnalysisModal from "../../../../museAnalysis/MuseAnalysisModal";
+import MuseAnalysisSection from "../../../../museAnalysis/MuseAnalysisSection";
+import AnalyzeWithAiButton from "../../../../museAnalysis/AnalyzeWithAiButton";
 import RunCompsModal from "../comps/RunCompsModal";
 import DealAnalysisModal from "../../../../dealAnalyzer/components/quickAnalysis/DealAnalysisModal";
 import ModalActions, { ActionButton } from "../../../../elements/ModalActions";
@@ -781,12 +782,11 @@ function DealDetailModal({
                   title="Wholesale and novation numbers from the ARV"
                 />
                 {!isRental && deal?.id && (
-                  <ActionButton
-                    icon={Sparkles}
-                    label="Analyze with AI"
+                  <AnalyzeWithAiButton
+                    record={deal}
+                    kind="deal"
                     onClick={() => setMuseOpen(true)}
                     disabled={saving}
-                    title="Muse (Meta's AI agent) analyzes the deal: comps, spread, buyer fit, next step"
                   />
                 )}
                 {!isRental && (
@@ -1749,6 +1749,14 @@ function DealDetailModal({
                   />
                 )}
               </div>
+
+              {!isRental && (
+                <MuseAnalysisSection
+                  recordId={deal?.id}
+                  sectionClass="ddm-section"
+                  labelClass="ddm-section-label"
+                />
+              )}
             </>
           )}
         </div>

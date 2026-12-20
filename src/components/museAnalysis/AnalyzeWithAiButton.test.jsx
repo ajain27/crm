@@ -1,0 +1,62 @@
+import { act, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import AnalyzeWithAiButton from "./AnalyzeWithAiButton";
+import { museFingerprint } from "./museFingerprint";
+
+const store = vi.hoisted(() => ({ listener: null }));
+vi.mock("../../firebase/museAnalysisStore", () => ({
+  subscribeLatestMuseAnalysis: (id, onData) => {
+    store.listener = onData;
+    return () => {};
+  },
+}));
+
+const lead = { id: "l1", address: "1 Oak St", notes: "Wants $150K" };
+const doneFor = (record) => ({
+  status: "done",
+  fingerprint: museFingerprint(record),
+});
+
+function renderButton(record) {
+  const view = render(
+    <AnalyzeWithAiButton record={record} kind="lead" onClick={vi.fn()} />,
+  );
+  return {
+    view,
+    button: () => screen.getByRole("button", { name: "Analyze with AI" }),
+  };
+}
+
+describe("Analyze with AI button", () => {
+  it("is on until Muse has analyzed the lead", () => {
+    const { button } = renderButton(lead);
+    act(() => store.listener(null, null));
+    expect(button()).toBeEnabled();
+  });
+
+  it("is off once the lead as it is now was analyzed", () => {
+    const { button } = renderButton(lead);
+    act(() => store.listener(doneFor(lead), doneFor(lead)));
+    expect(button()).toBeDisabled();
+    expect(button().title).toMatch(/change the lead/);
+  });
+
+  it("comes back on when anything in the lead changes", () => {
+    const { view, button } = renderButton(lead);
+    act(() => store.listener(doneFor(lead), doneFor(lead)));
+    const edited = { ...lead, notes: "Wants $140K now" };
+    view.rerender(
+      <AnalyzeWithAiButton record={edited} kind="lead" onClick={vi.fn()} />,
+    );
+    expect(button()).toBeEnabled();
+  });
+});
+
+describe("museFingerprint", () => {
+  it("ignores field order, empty fields and the email automation", () => {
+    expect(museFingerprint({ a: 1, b: "x" })).toBe(
+      museFingerprint({ b: "x", a: 1, c: "", emailSequence: { step: 2 } }),
+    );
+    expect(museFingerprint({ a: 1 })).not.toBe(museFingerprint({ a: 2 }));
+  });
+});

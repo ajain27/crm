@@ -21,8 +21,10 @@ import {
 import "./Leads.css";
 import ModalActions, { ActionButton } from "../elements/ModalActions";
 import DealAnalysisModal from "../dealAnalyzer/components/quickAnalysis/DealAnalysisModal";
-import { Trash2, Calculator, Sparkles } from "lucide-react";
+import { Trash2, Calculator } from "lucide-react";
 import MuseAnalysisModal from "../museAnalysis/MuseAnalysisModal";
+import MuseAnalysisSection from "../museAnalysis/MuseAnalysisSection";
+import AnalyzeWithAiButton from "../museAnalysis/AnalyzeWithAiButton";
 
 function Field({ label, action, children }) {
   return (
@@ -137,12 +139,11 @@ export default function CommercialLeadDetailModal({
                   title="Wholesale and novation numbers from the ARV"
                 />
                 {lead?.id && (
-                  <ActionButton
-                    icon={Sparkles}
-                    label="Analyze with AI"
+                  <AnalyzeWithAiButton
+                    record={lead}
+                    kind="lead"
                     onClick={() => setMuseOpen(true)}
                     disabled={saving}
-                    title="Muse (Meta's AI agent) analyzes the lead: comps, spread, buyer fit, next step"
                   />
                 )}
               </>
@@ -346,6 +347,8 @@ export default function CommercialLeadDetailModal({
                   rows={5}
                 />
               </div>
+
+              <MuseAnalysisSection recordId={lead?.id} />
             </div>
 
             <div className="cldm-map">

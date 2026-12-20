@@ -6,6 +6,7 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "./firestoreService";
+import { museFingerprint } from "../components/museAnalysis/museFingerprint";
 
 // "Analyze with AI": a request per click, in analysisRequests. Muse
 // (Meta's AI agent) picks pending requests up from the server
@@ -23,12 +24,15 @@ export function requestMuseAnalysis(record, kind, userId) {
       .filter(Boolean)
       .join(", "),
     requestedBy: userId || null,
+    // The record as it was asked about: see museFingerprint.
+    fingerprint: museFingerprint(record),
     status: "pending",
     requestedAt: new Date().toISOString(),
   });
 }
 
-// The record's latest request (null when Muse was never asked), live.
+// The record's latest request (null when Muse was never asked), live;
+// the second argument is its latest finished analysis (or null).
 export function subscribeLatestMuseAnalysis(recordId, onData) {
   if (!recordId) {
     onData(null);
@@ -40,12 +44,15 @@ export function subscribeLatestMuseAnalysis(recordId, onData) {
       where("recordId", "==", recordId),
     ),
     (snap) => {
-      const latest = snap.docs
+      const requests = snap.docs
         .map((d) => ({ id: d.id, ...d.data() }))
         .sort((a, b) =>
           String(b.requestedAt).localeCompare(String(a.requestedAt)),
-        )[0];
-      onData(latest || null);
+        );
+      onData(
+        requests[0] || null,
+        requests.find((r) => r.status === "done") || null,
+      );
     },
     (err) => {
       console.error("Couldn't load the Muse analysis", err);

@@ -63,6 +63,15 @@ If Muse can't analyze one:
 
 The window shows that message, and the user can ask again.
 
+### How to format `result`
+
+Plain text. The CRM lays it out:
+
+- A line in capitals on its own (`NUMBERS`, `RISKS / UNVERIFIED`, `BUYER FIT`, `NEXT STEP`) becomes a section heading.
+- Lines starting with `- ` become bullet points, and lines starting with `1. ` become a numbered list.
+- In a list item, a short label before a colon (`Asking:`, `ARV:`) is shown in bold. `**text**` is bold anywhere.
+- A blank line starts a new paragraph.
+
 ### What to analyze
 
 Cover the comps and ARV, the spread against the asking price, buyer fit, and the recommended next step.
