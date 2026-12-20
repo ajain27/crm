@@ -5,9 +5,11 @@ import MuseAnalysisModal from "./MuseAnalysisModal";
 const store = vi.hoisted(() => ({
   listener: null,
   requestMuseAnalysis: vi.fn().mockResolvedValue({ id: "r1" }),
+  cancelMuseAnalysis: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock("../../firebase/museAnalysisStore", () => ({
   requestMuseAnalysis: store.requestMuseAnalysis,
+  cancelMuseAnalysis: store.cancelMuseAnalysis,
   subscribeLatestMuseAnalysis: (id, onData) => {
     store.listener = onData;
     return () => {};
@@ -26,7 +28,8 @@ function renderModal() {
       userId="u1"
     />,
   );
-  return (analysis) => act(() => store.listener(analysis));
+  return (analysis, lastDone = null) =>
+    act(() => store.listener(analysis, lastDone));
 }
 
 describe("Analyze with AI", () => {
@@ -44,23 +47,41 @@ describe("Analyze with AI", () => {
     expect(store.requestMuseAnalysis).toHaveBeenCalledWith(lead, "lead", "u1");
   });
 
-  it("waits while Muse works, without asking twice", () => {
+  it("waits while Muse works, and can cancel to start over", async () => {
     const push = renderModal();
-    push({ status: "pending" });
-    expect(screen.getByRole("status")).toHaveTextContent(/Waiting for Muse/);
-    expect(screen.getByRole("button", { name: "Ask Muse" })).toBeDisabled();
-    push({ status: "in-progress" });
+    push({
+      id: "r1",
+      status: "pending",
+      requestedAt: new Date().toISOString(),
+    });
+    expect(screen.getByRole("status")).toHaveTextContent(
+      /Waiting for Muse.*Asked just now/,
+    );
+    expect(screen.queryByRole("button", { name: "Ask Muse" })).toBeNull();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Cancel request" }));
+    });
+    expect(store.cancelMuseAnalysis).toHaveBeenCalledWith("r1");
+
+    push({ id: "r1", status: "cancelled" });
+    expect(screen.getByRole("status")).toHaveTextContent(/Request cancelled/);
+    expect(screen.getByRole("button", { name: "Ask Muse" })).toBeEnabled();
+    push({ id: "r1", status: "in-progress" });
     expect(screen.getByRole("status")).toHaveTextContent(/Muse is analyzing/);
+    expect(
+      screen.getByRole("button", { name: "Cancel request" }),
+    ).toBeInTheDocument();
   });
 
   it("shows Muse's analysis when it lands", () => {
     const push = renderModal();
-    push({
+    const done = {
       status: "done",
       summary: "Good spread",
       result: "ARV $250k\nOffer $150k",
       completedAt: "2026-12-20T10:00:00.000Z",
-    });
+    };
+    push(done, done);
     expect(screen.getByText("Good spread")).toBeInTheDocument();
     expect(screen.getByText(/Offer \$150k/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ask again" })).toBeEnabled();

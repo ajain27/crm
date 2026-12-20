@@ -84,9 +84,10 @@ Cover the comps and ARV, the spread against the asking price, buyer fit, and the
 | 400 | Missing `id`, or `result` is empty or too long |
 | 401 | The secret is wrong or missing, or `MUSE_ANALYSIS_SECRET` isn't set in Vercel |
 | 404 | No request with that `id` |
+| 409 | The user cancelled that request in the CRM; drop it |
 
 ## Notes
 
-- Requests are kept in the `analysisRequests` collection in Firestore. Each one holds `kind`, `recordId`, `status` (`pending`, `in-progress`, `done` or `failed`), `summary`, `result` and `error`.
+- Requests are kept in the `analysisRequests` collection in Firestore. Each one holds `kind`, `recordId`, `status` (`pending`, `in-progress`, `done`, `failed` or `cancelled`), `summary`, `result` and `error`.
 - The browser writes requests straight to Firestore, like the rest of the app. If your Firestore rules only allow certain collections, allow `analysisRequests` as well.
 - If the secret leaks, change it in both Vercel and Muse.

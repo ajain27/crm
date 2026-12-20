@@ -32,6 +32,8 @@ export default function MuseAnalysisSection({
         : latest.status === "failed"
           ? latest.error || "Muse couldn't analyze this."
           : "";
+  // Cancelled with nothing analyzed yet: nothing to show.
+  if (!status && !analysis) return null;
 
   return (
     <div className={`${sectionClass} muse-analysis-section`}>

@@ -1,8 +1,10 @@
 import {
   addDoc,
   collection,
+  doc,
   onSnapshot,
   query,
+  updateDoc,
   where,
 } from "firebase/firestore";
 import { db } from "./firestoreService";
@@ -14,6 +16,8 @@ import { museFingerprint } from "../components/museAnalysis/museFingerprint";
 // result back onto the same document. `kind` is "lead" (leads) or "deal"
 // (properties); `recordId` is the lead's or deal's id.
 //   status: pending → in-progress → done (summary, result) | failed (error)
+//   A waiting request can be cancelled (status cancelled): Muse is no
+//   longer offered it, and a result it sends for it anyway is refused.
 
 // Asks Muse to analyze `record`, a lead or a deal (`kind`).
 export function requestMuseAnalysis(record, kind, userId) {
@@ -28,6 +32,14 @@ export function requestMuseAnalysis(record, kind, userId) {
     fingerprint: museFingerprint(record),
     status: "pending",
     requestedAt: new Date().toISOString(),
+  });
+}
+
+// Cancels a request Muse hasn't answered, so it can be asked again.
+export function cancelMuseAnalysis(requestId) {
+  return updateDoc(doc(db, "analysisRequests", requestId), {
+    status: "cancelled",
+    cancelledAt: new Date().toISOString(),
   });
 }
 

@@ -93,6 +93,9 @@ async function result(db, body, res) {
   const ref = db.collection(MUSE_COLLECTION).doc(id);
   const snap = await ref.get();
   if (!snap.exists) return res.status(404).json({ error: "No such request" });
+  if (snap.data().status === "cancelled") {
+    return res.status(409).json({ error: "The request was cancelled in the CRM" });
+  }
 
   const now = new Date().toISOString();
   if (body.error !== undefined) {

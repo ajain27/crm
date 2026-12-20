@@ -187,6 +187,26 @@ describe("Muse analysis endpoint", () => {
     });
   });
 
+  it("refuses a result for a request cancelled in the CRM", async () => {
+    const db = fakeDb({
+      ...base,
+      analysisRequests: {
+        ...base.analysisRequests,
+        r1: { ...base.analysisRequests.r1, status: "cancelled" },
+      },
+    });
+    const res = await call(db, {
+      method: "POST",
+      muse: "result",
+      body: { id: "r1", result: "Late analysis" },
+    });
+    expect(res.code).toBe(409);
+    expect(db.store.analysisRequests.r1.status).toBe("cancelled");
+    // And it isn't offered to Muse.
+    const pending = await call(db, { muse: "pending" });
+    expect(pending.body.requests.map((r) => r.id)).toEqual(["r2"]);
+  });
+
   it("refuses a missing, empty or oversized result", async () => {
     const db = fakeDb(base);
     const post = (body) => call(db, { method: "POST", muse: "result", body });
