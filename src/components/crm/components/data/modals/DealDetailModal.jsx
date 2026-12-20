@@ -502,6 +502,9 @@ function DealDetailModal({
   const hasSide = hasMainPhoto || hasArv;
   const offerSent = (draft.offerStatus || "Not Sent") === "Offer Sent";
   const locked = offerSent && (draft.sellerAccepted || "No") === "No";
+  // A cancellation only makes sense once there's a contract: the offer went
+  // out and the seller accepted it.
+  const canCancel = offerSent && draft.sellerAccepted === "Yes";
   // Notes with a comps note or a Question / Answer table in them show laid
   // out until "Edit notes"
   // (always laid out while the deal is locked).
@@ -801,8 +804,12 @@ function DealDetailModal({
                       exportingRelease ? "Generating…" : "Send Cancellation"
                     }
                     onClick={() => setCancelOptionsOpen(true)}
-                    disabled={saving || exportingRelease}
-                    title="Generate the Mutual Release & Cancellation Agreement for the seller to sign"
+                    disabled={saving || exportingRelease || !canCancel}
+                    title={
+                      canCancel
+                        ? "Generate the Mutual Release & Cancellation Agreement for the seller to sign"
+                        : "Available once the offer is sent and the seller has accepted"
+                    }
                   />
                 )}
                 {onMakeInactive && (

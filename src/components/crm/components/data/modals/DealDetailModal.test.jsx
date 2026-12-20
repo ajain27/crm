@@ -1154,6 +1154,41 @@ describe("DealDetailModal", () => {
     expect(screen.getByText("Create assignment")).toBeInTheDocument();
   });
 
+  it.each([
+    ["Not Sent", "No"],
+    ["Offer Sent", "Waiting"],
+    ["Offer Sent", "No"],
+  ])(
+    "Send Cancellation is disabled when the offer is %s and accepted is %s",
+    (offerStatus, sellerAccepted) => {
+      render(
+        <DealDetailModal
+          isOpen={true}
+          onClose={vi.fn()}
+          deal={{ ...deal, offerStatus, sellerAccepted }}
+          updateDealPatch={vi.fn()}
+        />,
+      );
+      expect(
+        screen.getByText("Send Cancellation").closest("button"),
+      ).toBeDisabled();
+    },
+  );
+
+  it("Send Cancellation is enabled once the offer is sent and accepted", () => {
+    render(
+      <DealDetailModal
+        isOpen={true}
+        onClose={vi.fn()}
+        deal={{ ...deal, offerStatus: "Offer Sent", sellerAccepted: "Yes" }}
+        updateDealPatch={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText("Send Cancellation").closest("button"),
+    ).not.toBeDisabled();
+  });
+
   it("cancels a deal with a mutual release filled in from the deal", async () => {
     renderElementToPdfAssets.mockClear();
     render(
@@ -1162,6 +1197,8 @@ describe("DealDetailModal", () => {
         onClose={vi.fn()}
         deal={{
           ...deal,
+          offerStatus: "Offer Sent",
+          sellerAccepted: "Yes",
           offerDate: "2026-09-05",
           sellerFirstName: "Jane",
           sellerLastName: "Doe",
