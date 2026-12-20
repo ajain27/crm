@@ -383,6 +383,15 @@
     border-bottom: 1px solid var(--line);
   }
 
+  /* Placed straight in a modal (the commercial lead window), the tab bar
+     keeps its own height: the modal gives its other children flex: 1,
+     which split the window's height between the tabs and the form and
+     left a tall empty band above the form. */
+  .modal > .ldm-tabs:not(.modal-header):not(.modal-actions) {
+    flex: none;
+    overflow: visible;
+  }
+
   .ldm-tab {
     display: inline-flex;
     align-items: center;
