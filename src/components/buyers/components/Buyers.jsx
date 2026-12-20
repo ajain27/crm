@@ -236,22 +236,10 @@ function Buyers({ currentUser = { id: "" } }) {
     });
   }
 
-  function handleSelectAllFiltered(selectAll) {
-    if (selectAll) {
-      setSelectedIds(new Set(filteredBuyers.map((b) => b.id)));
-    } else {
-      setSelectedIds(new Set());
-    }
-  }
-
-  function handleSelectAll(pageBuyers, allSelected) {
-    setSelectedIds((prev) => {
-      const next = new Set(prev);
-      pageBuyers.forEach((b) =>
-        allSelected ? next.delete(b.id) : next.add(b.id),
-      );
-      return next;
-    });
+  function handleSelectAll(selectAll) {
+    setSelectedIds(
+      selectAll ? new Set(filteredBuyers.map((b) => b.id)) : new Set(),
+    );
   }
 
   const selectedBuyers = useMemo(
@@ -383,7 +371,6 @@ function Buyers({ currentUser = { id: "" } }) {
         selectedIds={selectedIds}
         onToggleSelect={handleToggleSelect}
         onSelectAll={handleSelectAll}
-        onSelectAllFiltered={handleSelectAllFiltered}
         onOpenBuyer={setOpenBuyerId}
         propertyTypes={PROPERTY_TYPES}
       />

@@ -16,7 +16,6 @@ function BuyerData({
   selectedIds = EMPTY_SET,
   onToggleSelect = () => {},
   onSelectAll = () => {},
-  onSelectAllFiltered = () => {},
   onOpenBuyer = () => {},
   propertyTypes = [],
 }) {
@@ -33,11 +32,14 @@ function BuyerData({
   const endIndex = Math.min(startIndex + itemsPerPage, filteredBuyers.length);
   const paginatedBuyers = filteredBuyers.slice(startIndex, endIndex);
 
-  const allPageSelected =
-    paginatedBuyers.length > 0 &&
-    paginatedBuyers.every((b) => selectedIds.has(b.id));
-  const somePageSelected =
-    !allPageSelected && paginatedBuyers.some((b) => selectedIds.has(b.id));
+  // The header checkbox selects every buyer in the list (all pages, after
+  // filters), not just the page on screen.
+  const selectedInList = filteredBuyers.filter((b) =>
+    selectedIds.has(b.id),
+  ).length;
+  const allSelected =
+    filteredBuyers.length > 0 && selectedInList === filteredBuyers.length;
+  const someSelected = !allSelected && selectedInList > 0;
 
   function startEditingField(buyer, field) {
     setEditingBuyerId(buyer.id);
@@ -67,12 +69,17 @@ function BuyerData({
               <input
                 type="checkbox"
                 className="buyer-checkbox"
-                checked={allPageSelected}
+                checked={allSelected}
                 ref={(el) => {
-                  if (el) el.indeterminate = somePageSelected;
+                  if (el) el.indeterminate = someSelected;
                 }}
-                onChange={() => onSelectAll(paginatedBuyers, allPageSelected)}
-                title="Select all on this page"
+                onChange={() => onSelectAll(!allSelected)}
+                title={
+                  allSelected
+                    ? "Clear selection"
+                    : `Select all ${filteredBuyers.length} buyers`
+                }
+                aria-label="Select all buyers"
               />
             </th>
             <th>Name</th>
@@ -84,37 +91,6 @@ function BuyerData({
             <th>Notes</th>
           </tr>
         </thead>
-        {allPageSelected && filteredBuyers.length > paginatedBuyers.length && (
-          <thead>
-            <tr>
-              <td colSpan={8} className="buyer-select-all-banner">
-                {selectedIds.size === filteredBuyers.length ? (
-                  <>
-                    All <strong>{filteredBuyers.length}</strong> buyers are
-                    selected.{" "}
-                    <button
-                      className="buyer-select-all-link"
-                      onClick={() => onSelectAllFiltered(false)}
-                    >
-                      Clear selection
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    All <strong>{paginatedBuyers.length}</strong> buyers on this
-                    page are selected.{" "}
-                    <button
-                      className="buyer-select-all-link"
-                      onClick={() => onSelectAllFiltered(true)}
-                    >
-                      Select all {filteredBuyers.length} buyers
-                    </button>
-                  </>
-                )}
-              </td>
-            </tr>
-          </thead>
-        )}
         <tbody>
           {paginatedBuyers.length === 0 && (
             <tr>

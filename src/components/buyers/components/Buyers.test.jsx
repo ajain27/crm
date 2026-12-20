@@ -142,6 +142,29 @@ describe("Buyers component", () => {
       ).toBeInTheDocument();
     });
 
+    it("the header checkbox selects every buyer, across pages", async () => {
+      fetchBuyers.mockResolvedValue(
+        Array.from({ length: 25 }, (_, i) => ({
+          id: `b${i}`,
+          fullName: `Buyer ${String(i).padStart(2, "0")}`,
+          email: `b${i}@example.com`,
+          state: "GA",
+        })),
+      );
+      render(<Buyers theme="light" setTheme={vi.fn()} />);
+      await screen.findByText("Buyer 00");
+
+      fireEvent.click(screen.getByLabelText("Select all buyers"));
+      expect(
+        screen.getByRole("button", { name: /Compose Email \(25\)/i }),
+      ).toBeInTheDocument();
+
+      fireEvent.click(screen.getByLabelText("Select all buyers"));
+      expect(
+        screen.queryByRole("button", { name: /Compose Email/i }),
+      ).not.toBeInTheDocument();
+    });
+
     it("opens the mail merge modal when Compose Email is clicked", async () => {
       fetchBuyers.mockResolvedValue([
         {

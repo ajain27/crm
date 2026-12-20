@@ -66,7 +66,7 @@ describe("BuyerData", () => {
       );
       const [headerCheckbox] = screen.getAllByRole("checkbox");
       fireEvent.click(headerCheckbox);
-      expect(onSelectAll).toHaveBeenCalledWith(buyers, false);
+      expect(onSelectAll).toHaveBeenCalledWith(true);
     });
 
     it("marks header checkbox as checked when all rows are selected", () => {
@@ -83,6 +83,44 @@ describe("BuyerData", () => {
       );
       const [headerCheckbox] = screen.getAllByRole("checkbox");
       expect(headerCheckbox.checked).toBe(true);
+    });
+
+    it("header checkbox covers every buyer in the list, not just the page", () => {
+      const many = Array.from({ length: 30 }, (_, i) => ({
+        ...buyers[0],
+        id: `m${i}`,
+        name: `Buyer ${i}`,
+      }));
+      const pageOnly = new Set(many.slice(0, 10).map((b) => b.id));
+      const onSelectAll = vi.fn();
+      const { rerender } = render(
+        <BuyerData
+          filteredBuyers={many}
+          buyers={many}
+          updateBuyer={vi.fn()}
+          selectedIds={pageOnly}
+          onSelectAll={onSelectAll}
+        />,
+      );
+      let [headerCheckbox] = screen.getAllByRole("checkbox");
+      expect(headerCheckbox.checked).toBe(false);
+      expect(headerCheckbox.indeterminate).toBe(true);
+      fireEvent.click(headerCheckbox);
+      expect(onSelectAll).toHaveBeenCalledWith(true);
+
+      rerender(
+        <BuyerData
+          filteredBuyers={many}
+          buyers={many}
+          updateBuyer={vi.fn()}
+          selectedIds={new Set(many.map((b) => b.id))}
+          onSelectAll={onSelectAll}
+        />,
+      );
+      [headerCheckbox] = screen.getAllByRole("checkbox");
+      expect(headerCheckbox.checked).toBe(true);
+      fireEvent.click(headerCheckbox);
+      expect(onSelectAll).toHaveBeenLastCalledWith(false);
     });
 
     it("applies selected row class when buyer is selected", () => {

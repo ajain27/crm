@@ -647,5 +647,5 @@ This file is the source of the About window and of the PDF download, which is bu
 
 | Date | Change |
 |---|---|
-| 2026-12-19 | Dashboard deals can be called through the power dialer (Call button in the phone cell), from the same Twilio number; the dialer's server checks deals (`properties`) too. The deal window's Address field has Google Places suggestions, which fill City, State and Zip; a full address typed in is split the same way. The power dialer's Call again is disabled while a call is live. |
+| 2026-12-19 | Dashboard deals can be called through the power dialer (Call button in the phone cell), from the same Twilio number; the dialer's server checks deals (`properties`) too. The deal window's Address field has Google Places suggestions, which fill City, State and Zip; a full address typed in is split the same way. The power dialer's Call again is disabled while a call is live. Buyers List: the header checkbox selects every buyer in the list (all pages, after filters), or clears the selection. |
 | 2026-12-18 | First version: architecture, data model, flows (auth, leads, webhook, power dialer, comps, scheduled jobs), API, security, build. About window and PDF download added. |

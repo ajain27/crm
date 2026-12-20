@@ -477,30 +477,6 @@
     padding-right: 18px;
   }
 
-  .buyer-select-all-banner {
-    text-align: center;
-    padding: 0.5rem 1rem;
-    font-size: 0.82rem;
-    color: var(--muted);
-    background: color-mix(in srgb, var(--blue) 6%, var(--panel) 94%);
-    border-bottom: 1px solid var(--line);
-  }
-
-  .buyer-select-all-link {
-    background: none;
-    border: none;
-    padding: 0;
-    color: var(--blue);
-    font-size: inherit;
-    cursor: pointer;
-    font-weight: 600;
-    text-decoration: underline;
-  }
-
-  .buyer-select-all-link:hover {
-    opacity: 0.8;
-  }
-
   .buyer-compose-btn {
     display: flex;
     align-items: center;
