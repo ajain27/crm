@@ -504,9 +504,9 @@ stateDiagram-v2
 | Outcome | What's saved |
 |---|---|
 | No answer (logged on its own after 4 s) | Outcome and a "Call n (date): No answer" notes line |
-| Left voicemail, Wrong number | Outcome and notes line |
+| Left voicemail | Outcome and notes line |
 | Talked, Call back | Waits for notes, then outcome and notes line |
-| Bad lead | PPC: `ppcQuality = bad`; others: the seller group rated bad (Cold Calling moves to Bad Leads) |
+| Bad lead, Wrong number | Outcome and notes line; PPC: `ppcQuality = bad`; others: the seller group rated bad (Cold Calling moves to Bad Leads) |
 | Do not call | `doNotCall` on every property of the seller, and their numbers added to `doNotCall` |
 | Add to CRM | A deal per property of the seller, with the call on it; a message on the next lead says whether it was added |
 
@@ -646,6 +646,6 @@ This file is the source of the About window and of the PDF download, which is bu
 
 | Date | Change |
 |---|---|
-| 2026-12-20 | Power dialer on Leads: a call is counted when an outcome is picked (or on Skip / closing the dialer), not when it's answered, so a lead no longer drops out of a "Not called" list mid-call. Dashboard deals still count on answer. The commercial lead window no longer leaves a tall empty band between its title and the form (the tab bar keeps its own height). |
+| 2026-12-20 | Power dialer on Leads: a call is counted when an outcome is picked (or on Skip / closing the dialer), not when it's answered, so a lead no longer drops out of a "Not called" list mid-call. Dashboard deals still count on answer. The commercial lead window no longer leaves a tall empty band between its title and the form (the tab bar keeps its own height). Power dialer: Wrong number rates the lead thumbs down (bad) like Bad lead, so it moves to Bad Leads. |
 | 2026-12-19 | Dashboard deals can be called through the power dialer (Call button in the phone cell), from the same Twilio number; the dialer's server checks deals (`properties`) too. The deal window's Address field has Google Places suggestions, which fill City, State and Zip; a full address typed in is split the same way. The power dialer's Call again is disabled while a call is live. Buyers List: the header checkbox selects every buyer in the list (all pages, after filters), or clears the selection. The deal window's Send Cancellation is enabled only when the offer is sent and the seller accepted. PML Deals: a borrower's group row (several deals) opens and closes its deals again on the desktop table. |
 | 2026-12-18 | First version: architecture, data model, flows (auth, leads, webhook, power dialer, comps, scheduled jobs), API, security, build. About window and PDF download added. |

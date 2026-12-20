@@ -728,12 +728,17 @@ export default function PotentialLeads({
       return "talked";
     }
     await saveCall(outcome);
-    // PPC leads keep their own rating; the rest rate the whole seller.
-    if (outcome === "bad") {
+    // Bad lead and Wrong number both rate the lead thumbs down (bad), which
+    // moves a cold-call seller to Bad Leads. PPC leads keep their own
+    // rating; the rest rate the whole seller.
+    if (outcome === "bad" || outcome === "wrong_number") {
       if (isPpcLead(latest))
         await patchLead(latest, {
           ppcQuality: "bad",
-          ppcBadReason: "Marked in the power dialer",
+          ppcBadReason:
+            outcome === "wrong_number"
+              ? "Wrong number (power dialer)"
+              : "Marked in the power dialer",
         });
       else await handleSetSellerQuality(latest, "bad");
     }

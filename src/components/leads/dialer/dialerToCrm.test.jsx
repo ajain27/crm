@@ -110,6 +110,19 @@ describe("power dialer on the Cold Calling tab", () => {
     vi.restoreAllMocks();
   });
 
+  it.each(["Bad lead", "Wrong number"])(
+    "%s rates the lead thumbs down (bad), so it moves to Bad Leads",
+    async (button) => {
+      const { updateLeadPatch } = renderLeads();
+      fireEvent.click(screen.getByRole("button", { name: "Power dial (2)" }));
+      await screen.findByText(/Ringing \(206\) 555-0123/);
+      fireEvent.click(screen.getByRole("button", { name: button }));
+      await waitFor(() =>
+        expect(updateLeadPatch).toHaveBeenCalledWith("a", { quality: "bad" }),
+      );
+    },
+  );
+
   it("saves what was typed in the lead's notes", async () => {
     const { updateLeadPatch } = renderLeads();
     await dialAndType("Wants 3M");
