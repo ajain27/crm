@@ -166,6 +166,21 @@ describe("PMDealsTable", () => {
       expect(onRowClick).toHaveBeenCalledWith(dealTwo);
     });
 
+    it("clicking the borrower's group row opens and closes its deals in table view", () => {
+      const onRowClick = vi.fn();
+      render(<PMDealsTable {...groupedProps} onRowClick={onRowClick} />);
+      const header = screen.getByText(/Jane · 2 deals/);
+      const toggle = header
+        .closest("tr")
+        .querySelector(".acc-accordion-toggle");
+      expect(toggle.checked).toBe(false);
+      fireEvent.click(header);
+      expect(toggle.checked).toBe(true);
+      fireEvent.click(header);
+      expect(toggle.checked).toBe(false);
+      expect(onRowClick).not.toHaveBeenCalled();
+    });
+
     it("shows the combined Amount Lent total for the group in the header row", () => {
       render(<PMDealsTable {...groupedProps} />);
       // Each deal lends $25,000, so the grouped header should show $50,000.00.

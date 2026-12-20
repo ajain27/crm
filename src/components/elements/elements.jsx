@@ -206,9 +206,12 @@ function AccordionHeaderCell({
         // In card view the heading opens and closes the card. In table
         // view it's an ordinary cell: let the click reach the row (and
         // don't toggle the hidden checkbox).
+        // A borrower's group row (several deals under one name) is a
+        // banner in table view too: it always opens and closes its rows.
         const head = e.currentTarget.closest("table")?.tHead;
         const cardView = head && getComputedStyle(head).display === "none";
-        if (cardView) e.stopPropagation();
+        const groupHeader = e.currentTarget.closest(".acc-group-header-row");
+        if (cardView || groupHeader) e.stopPropagation();
         else if (e.target.closest("label, .acc-accordion-toggle")) {
           e.preventDefault();
         }
