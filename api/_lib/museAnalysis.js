@@ -1,0 +1,129 @@
+import { timingSafeEqual } from "crypto";
+
+// "Analyze with AI": Muse (Meta's AI agent) analyzes leads and deals for
+// the CRM.
+//
+// The CRM writes a request to Firestore (analysisRequests, from the
+// browser: see src/firebase/museAnalysisStore.js). Muse polls this
+// endpoint for requests, analyzes each lead or deal, and posts its result
+// back; the lead or deal window shows it as soon as it lands. Served from
+// api/lead-webhook.js (Vercel's plan allows only 12 functions):
+//
+//   GET  /api/lead-webhook?muse=pending   → { requests: [{ id, kind,
+//        recordId, requestedAt, record }] }: kind "lead" or "deal", record
+//        the lead or deal itself. At most 10, each claimed ("in-progress")
+//   POST /api/lead-webhook?muse=result    { id, summary, result } → done,
+//        or { id, error } → failed
+//
+// Both need the header x-muse-secret: MUSE_ANALYSIS_SECRET.
+
+export const MUSE_COLLECTION = "analysisRequests";
+// Where each kind of record lives.
+export const MUSE_SOURCES = { lead: "leads", deal: "properties" };
+const BATCH = 10;
+// A request Muse claimed but never answered is offered again after this.
+export const CLAIM_TIMEOUT_MS = 30 * 60 * 1000;
+export const MAX_SUMMARY = 500;
+export const MAX_RESULT = 20000;
+
+export function museAuthorized(header, secret = process.env.MUSE_ANALYSIS_SECRET) {
+  if (!secret || typeof header !== "string") return false;
+  const a = Buffer.from(header);
+  const b = Buffer.from(secret);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+// Which requests Muse should get now: pending ones, and ones it claimed
+// over CLAIM_TIMEOUT_MS ago without answering. Oldest first.
+export function requestsToOffer(requests, now = Date.now()) {
+  return requests
+    .filter(
+      (r) =>
+        r.status === "pending" ||
+        (r.status === "in-progress" &&
+          now - Date.parse(r.claimedAt || 0) > CLAIM_TIMEOUT_MS),
+    )
+    .sort((a, b) => String(a.requestedAt).localeCompare(String(b.requestedAt)))
+    .slice(0, BATCH);
+}
+
+async function pending(db, res) {
+  const snap = await db
+    .collection(MUSE_COLLECTION)
+    .where("status", "in", ["pending", "in-progress"])
+    .limit(200)
+    .get();
+  const offered = requestsToOffer(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+  const requests = [];
+  for (const request of offered) {
+    const ref = db.collection(MUSE_COLLECTION).doc(request.id);
+    const source = MUSE_SOURCES[request.kind];
+    const recordSnap = source
+      ? await db.collection(source).doc(String(request.recordId)).get()
+      : null;
+    if (!recordSnap?.exists) {
+      await ref.update({
+        status: "failed",
+        error: source
+          ? `The ${request.kind} was deleted.`
+          : "Unknown kind of record.",
+        completedAt: new Date().toISOString(),
+      });
+      continue;
+    }
+    await ref.update({
+      status: "in-progress",
+      claimedAt: new Date().toISOString(),
+      attempts: (Number(request.attempts) || 0) + 1,
+    });
+    requests.push({
+      id: request.id,
+      kind: request.kind,
+      recordId: request.recordId,
+      requestedAt: request.requestedAt,
+      record: { id: recordSnap.id, ...recordSnap.data() },
+    });
+  }
+  return res.status(200).json({ requests });
+}
+
+async function result(db, body, res) {
+  const id = String(body?.id || "");
+  if (!id) return res.status(400).json({ error: "id is required" });
+  const ref = db.collection(MUSE_COLLECTION).doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) return res.status(404).json({ error: "No such request" });
+
+  const now = new Date().toISOString();
+  if (body.error !== undefined) {
+    await ref.update({
+      status: "failed",
+      error: String(body.error || "Muse couldn't analyze this.").slice(0, MAX_SUMMARY),
+      completedAt: now,
+    });
+    return res.status(200).json({ id, status: "failed" });
+  }
+  const text = typeof body.result === "string" ? body.result.trim() : "";
+  if (!text) return res.status(400).json({ error: "result (text) is required" });
+  if (text.length > MAX_RESULT) {
+    return res.status(400).json({ error: `result is over ${MAX_RESULT} characters` });
+  }
+  await ref.update({
+    status: "done",
+    summary: typeof body.summary === "string" ? body.summary.trim().slice(0, MAX_SUMMARY) : "",
+    result: text,
+    error: null,
+    completedAt: now,
+  });
+  return res.status(200).json({ id, status: "done" });
+}
+
+export async function handleMuse(db, req, res) {
+  if (!museAuthorized(req.headers["x-muse-secret"])) {
+    return res.status(401).json({ error: "Unauthorized" });
+  }
+  const route = String(req.query?.muse || "");
+  if (route === "pending" && req.method === "GET") return pending(db, res);
+  if (route === "result" && req.method === "POST") return result(db, req.body, res);
+  return res.status(404).json({ error: "Use GET ?muse=pending or POST ?muse=result" });
+}

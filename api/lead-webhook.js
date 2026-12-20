@@ -3,6 +3,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { randomUUID } from "crypto";
 import nodemailer from "nodemailer";
 import { AUTOMATION_SENDER_EMAIL } from "../src/constants/emailSequence.js";
+import { handleMuse } from "./_lib/museAnalysis.js";
 
 function initAdmin() {
   if (getApps().length) return;
@@ -207,6 +208,19 @@ function mapToLead(body, userId) {
 }
 
 export default async function handler(req, res) {
+  // "Analyze with Muse": Muse polls for deals to analyze and posts results
+  // here (?muse=pending | result; see api/_lib/museAnalysis.js). Kept in
+  // this function because Vercel's plan allows only 12.
+  if (req.query?.muse) {
+    try {
+      initAdmin();
+      return await handleMuse(getFirestore(), req, res);
+    } catch (err) {
+      console.error("lead-webhook muse failed:", err);
+      return res.status(500).json({ error: "Internal error" });
+    }
+  }
+
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader(

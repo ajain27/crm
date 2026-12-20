@@ -49,7 +49,7 @@ app.get("/api/send-scheduled-lead-emails", async (req, res) => {
   await handler(req, res);
 });
 
-app.post("/api/lead-webhook", async (req, res) => {
+app.all("/api/lead-webhook", async (req, res) => {
   const { default: handler } = await import("./api/lead-webhook.js");
   await handler(req, res);
 });

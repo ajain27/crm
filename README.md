@@ -107,6 +107,7 @@ The server functions that write to Firestore on their own (the lead webhook, sch
 | Variable | Used for |
 |---|---|
 | `WEBHOOK_SECRET` | Shared secret between the website and the CRM: checked on `/api/lead-webhook`, and sent to the WordPress leads API |
+| `MUSE_ANALYSIS_SECRET` | Shared secret between Muse and the CRM for **Analyze with AI**: Muse sends it as `x-muse-secret` to `/api/lead-webhook?muse=…` (see MUSE_SETUP.md). Without it, Muse is refused and requests stay waiting |
 | `WEBHOOK_USER_ID` | The CRM user that new webhook leads belong to |
 | `WORDPRESS_SITE_URL` | The WordPress site the PPC leads come from |
 | `WORDPRESS_LEADS_PATH`, `WORDPRESS_LEADS_PER_PAGE`, `WORDPRESS_LEADS_MAX_PAGES` | Optional tuning for the WordPress sync |

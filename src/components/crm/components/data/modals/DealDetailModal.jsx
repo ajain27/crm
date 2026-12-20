@@ -10,6 +10,7 @@ import {
   Loader2,
   Plus,
   RotateCcw,
+  Sparkles,
   Trash2,
   Upload,
   X,
@@ -43,6 +44,7 @@ import AssignmentPdfTemplate from "./AssignmentPdfTemplate";
 import AssignmentOptionsModal from "./AssignmentOptionsModal";
 import MutualReleasePdfTemplate from "./MutualReleasePdfTemplate";
 import CancelDealOptionsModal from "./CancelDealOptionsModal";
+import MuseAnalysisModal from "../../../../museAnalysis/MuseAnalysisModal";
 import RunCompsModal from "../comps/RunCompsModal";
 import DealAnalysisModal from "../../../../dealAnalyzer/components/quickAnalysis/DealAnalysisModal";
 import ModalActions, { ActionButton } from "../../../../elements/ModalActions";
@@ -263,6 +265,7 @@ function DealDetailModal({
   const [draft, setDraft] = useState({});
   // The Deal Analyzer window, with the deal's numbers filled in.
   const [analyzeOpen, setAnalyzeOpen] = useState(false);
+  const [museOpen, setMuseOpen] = useState(false);
   // The form as the deal was opened (or last saved), for Save Changes.
   const [savedDraft, setSavedDraft] = useState({});
   const [saving, setSaving] = useState(false);
@@ -777,6 +780,15 @@ function DealDetailModal({
                   disabled={saving}
                   title="Wholesale and novation numbers from the ARV"
                 />
+                {!isRental && deal?.id && (
+                  <ActionButton
+                    icon={Sparkles}
+                    label="Analyze with AI"
+                    onClick={() => setMuseOpen(true)}
+                    disabled={saving}
+                    title="Muse (Meta's AI agent) analyzes the deal: comps, spread, buyer fit, next step"
+                  />
+                )}
                 {!isRental && (
                   <ActionButton
                     icon={ChartColumn}
@@ -1806,6 +1818,13 @@ function DealDetailModal({
         initialOptions={offerOptions}
         isCommercial={deal?.fromLead?.leadType === "commercial"}
         sellerName={joinName(draft.sellerFirstName, draft.sellerLastName)}
+      />
+      <MuseAnalysisModal
+        isOpen={museOpen}
+        onClose={() => setMuseOpen(false)}
+        record={deal}
+        kind="deal"
+        userId={currentUserId}
       />
       {analyzeOpen && (
         <DealAnalysisModal

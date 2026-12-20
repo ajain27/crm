@@ -1,0 +1,121 @@
+import { useEffect, useState } from "react";
+import { Sparkles } from "lucide-react";
+import Modal from "../modal/Modal";
+import ModalActions, { ActionButton } from "../elements/ModalActions";
+import {
+  requestMuseAnalysis,
+  subscribeLatestMuseAnalysis,
+} from "../../firebase/museAnalysisStore";
+import "./MuseAnalysisModal.css";
+
+const STATUS_TEXT = {
+  pending:
+    "Waiting for Muse to pick this up. Muse checks every few minutes; you can close this window and come back.",
+  "in-progress": "Muse is analyzing it…",
+};
+
+function when(iso) {
+  const d = iso ? new Date(iso) : null;
+  return d && !isNaN(d) ? d.toLocaleString("en-US") : "";
+}
+
+// "Analyze with AI": asks Muse (Meta's AI agent) to analyze a lead or a
+// deal (`kind`: "lead" | "deal") and shows its latest analysis, live, as
+// soon as it lands. See src/firebase/museAnalysisStore.js and
+// api/_lib/museAnalysis.js.
+export default function MuseAnalysisModal({
+  isOpen,
+  onClose,
+  record,
+  kind,
+  userId,
+}) {
+  const [analysis, setAnalysis] = useState(undefined);
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!isOpen || !record?.id) return undefined;
+    setAnalysis(undefined);
+    setError("");
+    return subscribeLatestMuseAnalysis(record.id, setAnalysis);
+  }, [isOpen, record?.id]);
+
+  const waiting =
+    analysis?.status === "pending" || analysis?.status === "in-progress";
+
+  async function ask() {
+    setAsking(true);
+    setError("");
+    try {
+      await requestMuseAnalysis(record, kind, userId);
+    } catch (err) {
+      console.error("Couldn't ask Muse", err);
+      setError("Couldn't send the request to Muse. Try again.");
+    } finally {
+      setAsking(false);
+    }
+  }
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Analyze with AI"
+      className="muse-analysis-modal"
+      style={{ width: "min(720px, 96vw)", height: "auto" }}
+      actions={
+        <ModalActions
+          end={
+            <>
+              <ActionButton label="Close" onClick={onClose} />
+              <ActionButton
+                icon={Sparkles}
+                tone="primary"
+                busy={asking}
+                label={analysis?.status === "done" ? "Ask again" : "Ask Muse"}
+                onClick={ask}
+                disabled={asking || waiting || analysis === undefined}
+              />
+            </>
+          }
+        />
+      }
+    >
+      <div className="muse-analysis">
+        {analysis === undefined ? (
+          <p className="muse-analysis-muted">Loading…</p>
+        ) : analysis === null ? (
+          <p className="muse-analysis-muted">
+            Muse hasn't analyzed this {kind} yet. Ask Muse to look at the comps,
+            the spread, buyer fit and the next step.
+          </p>
+        ) : waiting ? (
+          <p className="muse-analysis-muted" role="status">
+            {STATUS_TEXT[analysis.status]}
+          </p>
+        ) : analysis.status === "failed" ? (
+          <p className="muse-analysis-error" role="alert">
+            {analysis.error || `Muse couldn't analyze this ${kind}.`} Ask again
+            to retry.
+          </p>
+        ) : (
+          <>
+            <p className="muse-analysis-muted">
+              Analyzed {when(analysis.completedAt)}
+            </p>
+            {analysis.summary && (
+              <p className="muse-analysis-summary">{analysis.summary}</p>
+            )}
+            <div className="muse-analysis-result">{analysis.result}</div>
+          </>
+        )}
+        {error && (
+          <p className="muse-analysis-error" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+    </Modal>
+  );
+}

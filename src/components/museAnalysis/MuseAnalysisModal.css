@@ -1,0 +1,31 @@
+@layer components {
+  .muse-analysis {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  .muse-analysis-muted {
+    margin: 0;
+    color: var(--muted);
+  }
+
+  .muse-analysis-error {
+    margin: 0;
+    color: var(--red, #dc2626);
+  }
+
+  .muse-analysis-summary {
+    margin: 0;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  /* Muse's write-up, as it wrote it (line breaks kept). */
+  .muse-analysis-result {
+    white-space: pre-wrap;
+    line-height: 1.55;
+    color: var(--text);
+  }
+}

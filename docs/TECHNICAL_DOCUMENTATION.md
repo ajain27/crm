@@ -322,6 +322,7 @@ classDiagram
 | `invoices`, `scheduledPayments` | Invoices, and payments the cron job emails on their due date | — |
 | `countyRecordImports` | Imported county CSV lists | `chunks` (the rows), `comps` |
 | `doNotCall` | Numbers never to dial, keyed by digits of the E.164 number | — |
+| `analysisRequests` | **Analyze with AI** requests for Muse: `kind` (lead or deal), `recordId`, `status` (pending, in-progress, done, failed), Muse's `summary` and `result` | — |
 | `userStats` | Per-user counters (deleted PPC leads) | — |
 
 ### 4.1 Large files
@@ -588,6 +589,30 @@ The seller follow-up sequence (`src/constants/emailSequence.js`) is 6 emails on 
 | Invoice Generator | Builds invoices as HTML and PDF, sends them through `/api/send-invoice` (Resend), and saves installments to `scheduledPayments` for the cron job. |
 | On Market Deals → LOI | Writes a letter of intent and emails it through `/api/send-email`. |
 
+### 5.9 Analyze with AI (Muse)
+
+Every lead window (all Leads tabs but County Records) and every deal window has **Analyze with AI**. It asks Muse, Meta's AI agent, to analyze the lead or deal (comps, spread, buyer fit, next step). Muse can't be called directly; it works on its own schedule, so the CRM leaves it requests and Muse polls for them. The browser writes the request straight to `analysisRequests` (`firebase/museAnalysisStore.js`) and watches it, so the window shows the result the moment Muse writes it back. Muse reaches the CRM through `api/lead-webhook.js` (`?muse=`, kept there for the 12-function limit; logic in `api/_lib/museAnalysis.js`), with the shared secret `MUSE_ANALYSIS_SECRET` in `x-muse-secret`. Setup for Muse is in `MUSE_SETUP.md`.
+
+```mermaid
+sequenceDiagram
+  actor U as User
+  participant W as Lead or deal window
+  participant F as Firestore
+  participant H as /api/lead-webhook?muse=
+  participant M as Muse
+  U->>W: Analyze with AI → Ask Muse
+  W->>F: analysisRequests: kind, recordId, status pending
+  loop every few minutes
+    M->>H: GET ?muse=pending (x-muse-secret)
+    H->>F: pending requests, and claims over 30 min old
+    H->>F: status in-progress, claimedAt
+    H-->>M: requests with the lead or deal
+  end
+  M->>H: POST ?muse=result { id, summary, result } or { id, error }
+  H->>F: status done (or failed), completedAt
+  F-->>W: live update: Muse's analysis
+```
+
 ## 6. Server API
 
 | Function | Method and body | Does |
@@ -595,7 +620,7 @@ The seller follow-up sequence (`src/constants/emailSequence.js`) is 6 emails on 
 | `api/voice.js` | `GET ?action=status`; `POST ?action=dialer-token`, `dialer-check`, `dialer-twiml` | Power dialer: setup status, Twilio token, call checks, TwiML for Twilio |
 | `api/run-comps.js` | `POST { address }`, `{ address, redfinLink }`, `{ draftClause, agreement, sectionNumber }` | Comps and ARV, Redfin link, contract clause drafting |
 | `api/market-listings.js` | `POST { city, state, keyword }`, `{ redfin }`, `{ detailsUrl }`, `{ historyAddress }` | On Market Deals and property history |
-| `api/lead-webhook.js` | `POST` lead fields, header `x-webhook-secret` | Saves a website lead and emails a notification |
+| `api/lead-webhook.js` | `POST` lead fields, header `x-webhook-secret`; `GET ?muse=pending`, `POST ?muse=result`, header `x-muse-secret` | Saves a website lead and emails a notification; Muse's poll and write-back for **Analyze with AI** (§5.9) |
 | `api/wp-leads.js` | `GET` list, `POST` delete | WordPress leads (also at `/api/fetch-wp-leads` and `/api/delete-wp-lead`) |
 | `api/send-email.js` | `POST { toEmail, subject, textContent }` | Buyer emails, LOIs, activation and password reset, through Gmail |
 | `api/send-invoice.js` | `POST { toEmail, subject, htmlContent, pdfBase64, invoiceNum }` | One invoice through Resend |
@@ -613,7 +638,7 @@ Server functions that write to Firestore on their own use Firebase Admin with a 
 |---|---|
 | Login | Custom: SHA-256 hash compared in the browser; session in `sessionStorage`; 30-minute idle logout |
 | Roles | `ppc` users see only the Dashboard and Deal Analyzer (enforced in the UI); the dialer's server refuses `ppc` and inactive users |
-| Server trust | Functions don't rely on the browser's login. Each checks what it needs: the dialer re-reads user, lead and Do Not Call; the webhook checks `WEBHOOK_SECRET`; cron jobs check `CRON_SECRET`; Twilio requests are signature-checked |
+| Server trust | Functions don't rely on the browser's login. Each checks what it needs: the dialer re-reads user, lead and Do Not Call; the webhook checks `WEBHOOK_SECRET`; Muse's endpoint checks `MUSE_ANALYSIS_SECRET`; cron jobs check `CRON_SECRET`; Twilio requests are signature-checked |
 | Calls | Only a lead's own numbers, never Do Not Call numbers, only within calling hours, US only (Twilio geo permissions); tokens last 1 hour and can only place calls |
 | Secrets | Server secrets have no `VITE_` prefix; `VITE_` values are built into the app and visible to anyone |
 | Firestore rules | Not kept in this repo. The browser reads and writes Firestore directly, so access control depends on the rules set in the Firebase console |
@@ -646,6 +671,6 @@ This file is the source of the About window and of the PDF download, which is bu
 
 | Date | Change |
 |---|---|
-| 2026-12-20 | Power dialer on Leads: a call is counted when an outcome is picked (or on Skip / closing the dialer), not when it's answered, so a lead no longer drops out of a "Not called" list mid-call. Dashboard deals still count on answer. The commercial lead window no longer leaves a tall empty band between its title and the form (the tab bar keeps its own height). Power dialer: Wrong number rates the lead thumbs down (bad) like Bad lead, so it moves to Bad Leads. |
+| 2026-12-20 | Analyze with AI (Muse) on every lead and deal window: requests in `analysisRequests`, Muse's poll and write-back through `api/lead-webhook.js?muse=` with `MUSE_ANALYSIS_SECRET` (§5.9, `MUSE_SETUP.md`). Power dialer on Leads: a call is counted when an outcome is picked (or on Skip / closing the dialer), not when it's answered, so a lead no longer drops out of a "Not called" list mid-call. Dashboard deals still count on answer. The commercial lead window no longer leaves a tall empty band between its title and the form (the tab bar keeps its own height). Power dialer: Wrong number rates the lead thumbs down (bad) like Bad lead, so it moves to Bad Leads. |
 | 2026-12-19 | Dashboard deals can be called through the power dialer (Call button in the phone cell), from the same Twilio number; the dialer's server checks deals (`properties`) too. The deal window's Address field has Google Places suggestions, which fill City, State and Zip; a full address typed in is split the same way. The power dialer's Call again is disabled while a call is live. Buyers List: the header checkbox selects every buyer in the list (all pages, after filters), or clears the selection. The deal window's Send Cancellation is enabled only when the offer is sent and the seller accepted. PML Deals: a borrower's group row (several deals) opens and closes its deals again on the desktop table. |
 | 2026-12-18 | First version: architecture, data model, flows (auth, leads, webhook, power dialer, comps, scheduled jobs), API, security, build. About window and PDF download added. |

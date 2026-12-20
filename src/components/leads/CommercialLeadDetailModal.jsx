@@ -21,7 +21,8 @@ import {
 import "./Leads.css";
 import ModalActions, { ActionButton } from "../elements/ModalActions";
 import DealAnalysisModal from "../dealAnalyzer/components/quickAnalysis/DealAnalysisModal";
-import { Trash2, Calculator } from "lucide-react";
+import { Trash2, Calculator, Sparkles } from "lucide-react";
+import MuseAnalysisModal from "../museAnalysis/MuseAnalysisModal";
 
 function Field({ label, action, children }) {
   return (
@@ -59,6 +60,7 @@ export default function CommercialLeadDetailModal({
   const [tab, setTab] = useState("details");
   // The Analyze window: wholesale and novation numbers from the ARV.
   const [analyzeOpen, setAnalyzeOpen] = useState(false);
+  const [museOpen, setMuseOpen] = useState(false);
   const historyState = useLeadHistory({
     lead,
     draft,
@@ -134,6 +136,15 @@ export default function CommercialLeadDetailModal({
                   disabled={saving}
                   title="Wholesale and novation numbers from the ARV"
                 />
+                {lead?.id && (
+                  <ActionButton
+                    icon={Sparkles}
+                    label="Analyze with AI"
+                    onClick={() => setMuseOpen(true)}
+                    disabled={saving}
+                    title="Muse (Meta's AI agent) analyzes the lead: comps, spread, buyer fit, next step"
+                  />
+                )}
               </>
             }
             end={
@@ -374,6 +385,13 @@ export default function CommercialLeadDetailModal({
           </div>
         )}
       </Modal>
+      <MuseAnalysisModal
+        isOpen={museOpen}
+        onClose={() => setMuseOpen(false)}
+        record={lead}
+        kind="lead"
+        userId={currentUserId}
+      />
       {analyzeOpen && (
         <DealAnalysisModal
           isOpen

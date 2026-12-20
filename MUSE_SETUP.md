@@ -1,0 +1,83 @@
+# Analyze with AI (Muse): setup
+
+Every lead window and every deal window in the CRM has an **Analyze with AI** button. Clicking **Ask Muse** leaves a request for Muse. Muse checks for requests every few minutes, analyzes the lead or deal, and writes its analysis back. The window shows the analysis as soon as it arrives, even if it was closed and opened again.
+
+Muse never gets the Firebase service account. It reaches the CRM only through one endpoint, protected by a shared secret.
+
+## 1. Set the secret in Vercel
+
+1. Make up a long random string, for example with `openssl rand -hex 32`.
+2. In Vercel, go to **Project → Settings → Environment Variables** and add `MUSE_ANALYSIS_SECRET` with that value.
+3. Redeploy.
+
+## 2. Give Muse the secret and these instructions
+
+Enter the secret through Muse's secure API-key entry. Don't paste it into a chat. Muse sends it in the `x-muse-secret` header on every request.
+
+The base URL is your CRM's address, for example `https://www.youwinestates.com`.
+
+### Get the requests to work on
+
+```
+GET /api/lead-webhook?muse=pending
+x-muse-secret: <secret>
+```
+
+```json
+{
+  "requests": [
+    {
+      "id": "abc123",
+      "kind": "deal",
+      "recordId": "d1",
+      "requestedAt": "2026-12-20T10:00:00.000Z",
+      "record": { "id": "d1", "address": "…", "arv": "…", "notes": "…" }
+    }
+  ]
+}
+```
+
+- `kind` is `lead` or `deal`, and `record` is the lead or deal itself, with every field the CRM stores.
+- The endpoint returns at most 10 requests, oldest first.
+- Every request returned is marked as being worked on. If Muse doesn't answer one within 30 minutes, it's offered again.
+- Muse should poll every few minutes. An empty list means there's nothing to do.
+
+### Write the analysis back
+
+```
+POST /api/lead-webhook?muse=result
+x-muse-secret: <secret>
+Content-Type: application/json
+
+{ "id": "abc123", "summary": "One-line verdict", "result": "The full analysis, plain text with line breaks" }
+```
+
+- `result` is required and can be up to 20,000 characters.
+- `summary` is optional and can be up to 500 characters. The window shows it in bold above the analysis.
+
+If Muse can't analyze one:
+
+```json
+{ "id": "abc123", "error": "No comps found for this address" }
+```
+
+The window shows that message, and the user can ask again.
+
+### What to analyze
+
+Cover the comps and ARV, the spread against the asking price, buyer fit, and the recommended next step.
+
+## Responses
+
+| Code | Meaning |
+|---|---|
+| 200 | Done |
+| 400 | Missing `id`, or `result` is empty or too long |
+| 401 | The secret is wrong or missing, or `MUSE_ANALYSIS_SECRET` isn't set in Vercel |
+| 404 | No request with that `id` |
+
+## Notes
+
+- Requests are kept in the `analysisRequests` collection in Firestore. Each one holds `kind`, `recordId`, `status` (`pending`, `in-progress`, `done` or `failed`), `summary`, `result` and `error`.
+- The browser writes requests straight to Firestore, like the rest of the app. If your Firestore rules only allow certain collections, allow `analysisRequests` as well.
+- If the secret leaks, change it in both Vercel and Muse.

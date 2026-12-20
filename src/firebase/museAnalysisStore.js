@@ -1,0 +1,55 @@
+import {
+  addDoc,
+  collection,
+  onSnapshot,
+  query,
+  where,
+} from "firebase/firestore";
+import { db } from "./firestoreService";
+
+// "Analyze with AI": a request per click, in analysisRequests. Muse
+// (Meta's AI agent) picks pending requests up from the server
+// (api/_lib/museAnalysis.js), analyzes the lead or deal and writes the
+// result back onto the same document. `kind` is "lead" (leads) or "deal"
+// (properties); `recordId` is the lead's or deal's id.
+//   status: pending → in-progress → done (summary, result) | failed (error)
+
+// Asks Muse to analyze `record`, a lead or a deal (`kind`).
+export function requestMuseAnalysis(record, kind, userId) {
+  return addDoc(collection(db, "analysisRequests"), {
+    kind,
+    recordId: record.id,
+    address: [record.address, record.city, record.state]
+      .filter(Boolean)
+      .join(", "),
+    requestedBy: userId || null,
+    status: "pending",
+    requestedAt: new Date().toISOString(),
+  });
+}
+
+// The record's latest request (null when Muse was never asked), live.
+export function subscribeLatestMuseAnalysis(recordId, onData) {
+  if (!recordId) {
+    onData(null);
+    return () => {};
+  }
+  return onSnapshot(
+    query(
+      collection(db, "analysisRequests"),
+      where("recordId", "==", recordId),
+    ),
+    (snap) => {
+      const latest = snap.docs
+        .map((d) => ({ id: d.id, ...d.data() }))
+        .sort((a, b) =>
+          String(b.requestedAt).localeCompare(String(a.requestedAt)),
+        )[0];
+      onData(latest || null);
+    },
+    (err) => {
+      console.error("Couldn't load the Muse analysis", err);
+      onData(null);
+    },
+  );
+}

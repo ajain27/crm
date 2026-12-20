@@ -34,7 +34,8 @@ import SellerDetailsFields, {
 import CurrencyInput from "../elements/CurrencyInput";
 import ModalActions, { ActionButton } from "../elements/ModalActions";
 import DealAnalysisModal from "../dealAnalyzer/components/quickAnalysis/DealAnalysisModal";
-import { Calculator, ChartColumn, HousePlus } from "lucide-react";
+import { Calculator, ChartColumn, HousePlus, Sparkles } from "lucide-react";
+import MuseAnalysisModal from "../museAnalysis/MuseAnalysisModal";
 import DoNotCallSection from "./components/DoNotCallSection";
 
 function Field({ label, action, children }) {
@@ -70,6 +71,7 @@ export default function LeadDetailModal({
   const [draft, setDraft] = useState({});
   // The Analyze window: wholesale and novation numbers from the ARV.
   const [analyzeOpen, setAnalyzeOpen] = useState(false);
+  const [museOpen, setMuseOpen] = useState(false);
   const photosState = useLeadPhotos({
     lead,
     draft,
@@ -260,6 +262,15 @@ export default function LeadDetailModal({
                   disabled={saving}
                   title="Wholesale and novation numbers from the ARV"
                 />
+                {lead?.id && !isNewProperty && (
+                  <ActionButton
+                    icon={Sparkles}
+                    label="Analyze with AI"
+                    onClick={() => setMuseOpen(true)}
+                    disabled={saving}
+                    title="Muse (Meta's AI agent) analyzes the lead: comps, spread, buyer fit, next step"
+                  />
+                )}
                 {canRunComps && (
                   <ActionButton
                     icon={ChartColumn}
@@ -694,6 +705,13 @@ export default function LeadDetailModal({
         lotSize={draft.lotSize}
         // PPC leads have no ARV field to fill.
         onApplyArv={isPpc ? undefined : handleApplyArv}
+      />
+      <MuseAnalysisModal
+        isOpen={museOpen}
+        onClose={() => setMuseOpen(false)}
+        record={lead}
+        kind="lead"
+        userId={currentUserId}
       />
       {analyzeOpen && (
         <DealAnalysisModal
