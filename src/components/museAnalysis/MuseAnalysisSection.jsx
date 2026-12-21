@@ -1,11 +1,17 @@
 import { useEffect, useState } from "react";
 import { useMuseAnalysis } from "./useMuseAnalysis";
 import MuseAnalysisText from "./MuseAnalysisText";
+import SpeakButton from "../elements/SpeakButton";
 import "./MuseAnalysisModal.css";
 
 function when(iso) {
   const d = iso ? new Date(iso) : null;
   return d && !isNaN(d) ? d.toLocaleString("en-US") : "";
+}
+
+// The analysis as read aloud: the summary, then the full write-up.
+export function readable(analysis) {
+  return [analysis?.summary, analysis?.result].filter(Boolean).join("\n\n");
 }
 
 // The lead's or deal's latest Muse analysis, on its Details tab, live:
@@ -39,15 +45,23 @@ export default function MuseAnalysisSection({
     <div className={`${sectionClass} muse-analysis-section`}>
       <div className={`${labelClass} ldm-notes-label`}>
         AI Analysis
-        {analysis?.summary && (
-          <button
-            type="button"
-            className="ldm-notes-toggle"
-            onClick={() => setExpanded((v) => !v)}
-          >
-            {expanded ? "Show less" : "Show full analysis"}
-          </button>
-        )}
+        <span className="section-label-tools">
+          {analysis && (
+            <SpeakButton
+              text={readable(analysis)}
+              label="Read the analysis aloud"
+            />
+          )}
+          {analysis?.summary && (
+            <button
+              type="button"
+              className="ldm-notes-toggle"
+              onClick={() => setExpanded((v) => !v)}
+            >
+              {expanded ? "Show less" : "Show full analysis"}
+            </button>
+          )}
+        </span>
       </div>
       <div className="muse-analysis">
         {status && (

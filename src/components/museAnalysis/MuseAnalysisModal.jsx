@@ -9,6 +9,8 @@ import {
   subscribeLatestMuseAnalysis,
 } from "../../firebase/museAnalysisStore";
 import MuseAnalysisText from "./MuseAnalysisText";
+import SpeakButton from "../elements/SpeakButton";
+import { readable } from "./MuseAnalysisSection";
 import "./MuseAnalysisModal.css";
 
 const STATUS_TEXT = {
@@ -164,9 +166,15 @@ export default function MuseAnalysisModal({
         ) : null}
         {analysis !== undefined && lastDone && (
           <>
-            <p className="muse-analysis-muted">
-              Analyzed {when(lastDone.completedAt)}
-            </p>
+            <div className="muse-analysis-when-row">
+              <p className="muse-analysis-muted">
+                Analyzed {when(lastDone.completedAt)}
+              </p>
+              <SpeakButton
+                text={readable(lastDone)}
+                label="Read the analysis aloud"
+              />
+            </div>
             {lastDone.summary && (
               <p className="muse-analysis-summary">{lastDone.summary}</p>
             )}

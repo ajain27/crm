@@ -24,6 +24,7 @@ import DealAnalysisModal from "../dealAnalyzer/components/quickAnalysis/DealAnal
 import { Trash2, Calculator } from "lucide-react";
 import MuseAnalysisModal from "../museAnalysis/MuseAnalysisModal";
 import MuseAnalysisSection from "../museAnalysis/MuseAnalysisSection";
+import SpeakButton from "../elements/SpeakButton";
 import AnalyzeWithAiButton from "../museAnalysis/AnalyzeWithAiButton";
 
 function Field({ label, action, children }) {
@@ -338,7 +339,13 @@ export default function CommercialLeadDetailModal({
               <LeadPhotosSection photosState={photosState} />
 
               <div className="ldm-section">
-                <div className="ldm-section-label">Notes</div>
+                <div className="ldm-section-label ldm-notes-label">
+                  Notes
+                  <SpeakButton
+                    text={draft.notes}
+                    label="Read the notes aloud"
+                  />
+                </div>
                 <textarea
                   className="ldm-notes"
                   value={draft.notes || ""}

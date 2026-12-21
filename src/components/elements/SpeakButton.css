@@ -1,0 +1,132 @@
+@layer components {
+  .speak-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: none;
+    color: var(--blue);
+    cursor: pointer;
+    flex: none;
+  }
+
+  .speak-btn:hover {
+    background: color-mix(in srgb, var(--blue) 12%, transparent);
+  }
+
+  .speak-btn:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+
+  .speak-btn.is-speaking {
+    border-color: var(--blue);
+    background: color-mix(in srgb, var(--blue) 16%, transparent);
+    animation: speak-pulse 1.4s ease-in-out infinite;
+  }
+
+  @keyframes speak-pulse {
+    50% {
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 18%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .speak-btn.is-speaking {
+      animation: none;
+    }
+  }
+
+  /* The buttons on the right of a section label (speaker, Edit notes…). */
+  .section-label-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+}
+
+@layer components {
+  /* The player at the bottom of the screen while something is read aloud;
+     above windows (their overlay is z 9999). */
+  .speech-player {
+    position: fixed;
+    left: 50%;
+    bottom: 1.25rem;
+    z-index: 10001;
+    transform: translateX(-50%);
+    width: min(560px, calc(100vw - 2rem));
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel, var(--bg));
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+    color: var(--text);
+  }
+
+  .speech-player-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: none;
+    color: var(--blue);
+    cursor: pointer;
+  }
+
+  .speech-player-btn:hover {
+    background: color-mix(in srgb, var(--blue) 12%, transparent);
+  }
+
+  .speech-player-track {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .speech-player-track input[type="range"] {
+    width: 100%;
+    accent-color: var(--blue);
+    cursor: pointer;
+  }
+
+  .speech-player-text {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .speech-player-pos {
+    flex: none;
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .speech-player-speed {
+    flex: none;
+    padding: 0.25rem 0.4rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+}

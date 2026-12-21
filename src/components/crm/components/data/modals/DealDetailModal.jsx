@@ -45,6 +45,7 @@ import MutualReleasePdfTemplate from "./MutualReleasePdfTemplate";
 import CancelDealOptionsModal from "./CancelDealOptionsModal";
 import MuseAnalysisModal from "../../../../museAnalysis/MuseAnalysisModal";
 import MuseAnalysisSection from "../../../../museAnalysis/MuseAnalysisSection";
+import SpeakButton from "../../../../elements/SpeakButton";
 import AnalyzeWithAiButton from "../../../../museAnalysis/AnalyzeWithAiButton";
 import RunCompsModal from "../comps/RunCompsModal";
 import DealAnalysisModal from "../../../../dealAnalyzer/components/quickAnalysis/DealAnalysisModal";
@@ -1723,15 +1724,21 @@ function DealDetailModal({
               <div className="ddm-section">
                 <div className="ddm-section-label ldm-notes-label">
                   Notes
-                  {hasFormatted && !locked && (
-                    <button
-                      type="button"
-                      className="ldm-notes-toggle"
-                      onClick={() => setEditingNotes((v) => !v)}
-                    >
-                      {editingNotes ? "Show formatted" : "Edit notes"}
-                    </button>
-                  )}
+                  <span className="section-label-tools">
+                    <SpeakButton
+                      text={draft.notes}
+                      label="Read the notes aloud"
+                    />
+                    {hasFormatted && !locked && (
+                      <button
+                        type="button"
+                        className="ldm-notes-toggle"
+                        onClick={() => setEditingNotes((v) => !v)}
+                      >
+                        {editingNotes ? "Show formatted" : "Edit notes"}
+                      </button>
+                    )}
+                  </span>
                 </div>
                 {showNotesView ? (
                   <CompsNoteView

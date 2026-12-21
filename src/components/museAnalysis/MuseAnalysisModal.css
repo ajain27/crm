@@ -18,6 +18,13 @@
     gap: 12px;
   }
 
+  .muse-analysis-when-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
   .muse-analysis-error {
     margin: 0;
     color: var(--red, #dc2626);

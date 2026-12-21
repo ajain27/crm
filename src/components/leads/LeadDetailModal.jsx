@@ -37,6 +37,7 @@ import DealAnalysisModal from "../dealAnalyzer/components/quickAnalysis/DealAnal
 import { Calculator, ChartColumn, HousePlus } from "lucide-react";
 import MuseAnalysisModal from "../museAnalysis/MuseAnalysisModal";
 import MuseAnalysisSection from "../museAnalysis/MuseAnalysisSection";
+import SpeakButton from "../elements/SpeakButton";
 import AnalyzeWithAiButton from "../museAnalysis/AnalyzeWithAiButton";
 import DoNotCallSection from "./components/DoNotCallSection";
 
@@ -671,15 +672,21 @@ export default function LeadDetailModal({
               <div className="ldm-section">
                 <div className="ldm-section-label ldm-notes-label">
                   Notes
-                  {hasFormatted && (
-                    <button
-                      type="button"
-                      className="ldm-notes-toggle"
-                      onClick={() => setEditingNotes((v) => !v)}
-                    >
-                      {editingNotes ? "Show formatted" : "Edit notes"}
-                    </button>
-                  )}
+                  <span className="section-label-tools">
+                    <SpeakButton
+                      text={draft.notes}
+                      label="Read the notes aloud"
+                    />
+                    {hasFormatted && (
+                      <button
+                        type="button"
+                        className="ldm-notes-toggle"
+                        onClick={() => setEditingNotes((v) => !v)}
+                      >
+                        {editingNotes ? "Show formatted" : "Edit notes"}
+                      </button>
+                    )}
+                  </span>
                 </div>
                 {showNotesView ? (
                   <CompsNoteView
