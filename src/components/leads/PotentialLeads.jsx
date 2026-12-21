@@ -1000,6 +1000,7 @@ export default function PotentialLeads({
         <CampaignLeadList
           title="Cold Calling"
           leads={coldCallLeads}
+          badLeads={badLeads}
           listState={coldCallList}
           noLeadsSubtitle="No cold calling leads yet."
           noLeadsMessage="Import a CSV of your call list, or add a lead."

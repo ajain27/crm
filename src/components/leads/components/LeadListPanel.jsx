@@ -33,21 +33,17 @@ export function LeadCallFilter({ listState }) {
 }
 
 // Rating filter (good / bad / not rated), stored as `filters.quality`.
-// "Bad leads" is offered only when the list has some (Cold Calling's go to
-// the Bad Leads tab). `field`: where the rating is ("ppcQuality" on PPC).
-export function LeadQualityFilter({ listState, leads, field = "quality" }) {
-  const value = listState.filters.quality || "";
-  const hasBad = leads.some((l) => l[field] === "bad");
+export function LeadQualityFilter({ listState }) {
   return (
     <select
-      value={value}
+      value={listState.filters.quality || ""}
       onChange={(e) => listState.setFilter("quality", e.target.value)}
       className="leads-filter-select"
       aria-label="Filter by rating"
     >
       <option value="">Any rating</option>
       <option value="good">Good leads</option>
-      {(hasBad || value === "bad") && <option value="bad">Bad leads</option>}
+      <option value="bad">Bad leads</option>
       <option value="none">Not rated</option>
     </select>
   );

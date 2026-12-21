@@ -67,7 +67,7 @@ export default function CommercialLeadList({
       />
       <LeadStateFilter listState={listState} leads={leads} />
       <LeadCallFilter listState={listState} />
-      <LeadQualityFilter listState={listState} leads={leads} />
+      <LeadQualityFilter listState={listState} />
       <LeadClearFilters listState={listState} />
     </>
   );

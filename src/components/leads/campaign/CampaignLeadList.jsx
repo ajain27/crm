@@ -55,9 +55,12 @@ function rowClassName(lead, clickable, isPpc, readOnly) {
 // stops rows from opening the detail modal. On the PPC tab
 // (`onSetQuality`), leads are rated with a reason when bad, and bad ones
 // don't open; on the others the thumbs (`onSetLeadQuality`) just mark them.
+// `badLeads`: this list's bad leads when they're kept on another tab (Cold
+// Calling's Bad Leads); the "Bad leads" rating filter shows them here.
 export default function CampaignLeadList({
   title,
   leads,
+  badLeads = [],
   listState,
   readOnly = false,
   statusMessage,
@@ -84,7 +87,10 @@ export default function CampaignLeadList({
   const showCalls = !readOnly && Boolean(onSetCalls);
   const qualityField = isPpc ? "ppcQuality" : "quality";
 
-  const filtered = leads.filter(
+  const showingBad = showQuality && listState.filters.quality === "bad";
+  const rows = showingBad ? [...leads, ...badLeads] : leads;
+
+  const filtered = rows.filter(
     (l) =>
       leadMatchesSearch(l, listState.search) &&
       matchesStateFilter(l, listState.filters.state) &&
@@ -93,7 +99,7 @@ export default function CampaignLeadList({
         matchesQualityFilter(l, listState.filters.quality, qualityField)),
   );
 
-  const selectedLeads = leads.filter((l) => selectedIds.has(l.id));
+  const selectedLeads = rows.filter((l) => selectedIds.has(l.id));
   // A seller's properties share one row (the first listed), opening to a
   // tab for each.
   const sellerGroups = groupLeadsBySeller(filtered);
@@ -112,15 +118,9 @@ export default function CampaignLeadList({
         onChange={listState.setSearch}
         placeholder="Search anything: name, address, city, zip, phone, notes…"
       />
-      <LeadStateFilter listState={listState} leads={leads} />
+      <LeadStateFilter listState={listState} leads={rows} />
       {showCalls && <LeadCallFilter listState={listState} />}
-      {showQuality && (
-        <LeadQualityFilter
-          listState={listState}
-          leads={leads}
-          field={qualityField}
-        />
-      )}
+      {showQuality && <LeadQualityFilter listState={listState} />}
       <LeadClearFilters listState={listState} />
     </>
   );
@@ -137,7 +137,7 @@ export default function CampaignLeadList({
 
   const selectionActions = (
     <>
-      {onStartDialer && (
+      {onStartDialer && !showingBad && (
         <PowerDialButton
           selectedLeads={selectedLeads}
           uncalledLeads={sellerGroups
@@ -166,7 +166,7 @@ export default function CampaignLeadList({
     <>
       <LeadListPanel
         title={title}
-        totalCount={leads.length}
+        totalCount={rows.length}
         filteredLeads={sellerGroups.map((g) => g[0])}
         matchCount={filtered.length}
         listState={listState}

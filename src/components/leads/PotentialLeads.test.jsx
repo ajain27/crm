@@ -300,15 +300,28 @@ describe("PotentialLeads", () => {
         phone: "206-555-0102",
         address: "5014 Little Creek Trl, Spicewood, TX 78669",
       },
+      {
+        id: "c3",
+        source: "Cold Call",
+        firstName: "Angela",
+        phone: "206-555-0103",
+        address: "9 Cedar St, Austin, TX 78701",
+        quality: "bad",
+      },
     ];
     render(
       <PotentialLeads {...baseProps({ leads, initialTab: "coldcall" })} />,
     );
     const filter = screen.getByRole("combobox", { name: "Filter by rating" });
-    // Bad cold calling leads are on the Bad Leads tab.
     expect(
       [...filter.querySelectorAll("option")].map((o) => o.textContent),
-    ).toEqual(["Any rating", "Good leads", "Not rated"]);
+    ).toEqual(["Any rating", "Good leads", "Bad leads", "Not rated"]);
+    // Bad ones are kept on the Bad Leads tab, and shown here when asked for.
+    expect(screen.queryByText("Angela")).toBeNull();
+    fireEvent.change(filter, { target: { value: "bad" } });
+    expect(screen.getByText("Angela")).toBeInTheDocument();
+    expect(screen.queryByText("Dwight")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Power dial/ })).toBeNull();
     fireEvent.change(filter, { target: { value: "good" } });
     expect(screen.getByText("Dwight")).toBeInTheDocument();
     expect(screen.queryByText("Mary")).toBeNull();
