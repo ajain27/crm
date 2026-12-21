@@ -11,6 +11,13 @@
     color: var(--muted);
   }
 
+  /* Spinner beside what Muse is doing. */
+  .muse-analysis-working {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
   .muse-analysis-error {
     margin: 0;
     color: var(--red, #dc2626);

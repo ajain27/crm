@@ -44,7 +44,8 @@ export function cancelMuseAnalysis(requestId) {
 }
 
 // The record's latest request (null when Muse was never asked), live;
-// the second argument is its latest finished analysis (or null).
+// the second argument is its latest finished analysis (or null), the third
+// the error when they couldn't be loaded.
 export function subscribeLatestMuseAnalysis(recordId, onData) {
   if (!recordId) {
     onData(null);
@@ -68,7 +69,7 @@ export function subscribeLatestMuseAnalysis(recordId, onData) {
     },
     (err) => {
       console.error("Couldn't load the Muse analysis", err);
-      onData(null);
+      onData(null, null, err);
     },
   );
 }

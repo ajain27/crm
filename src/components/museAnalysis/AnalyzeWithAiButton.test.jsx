@@ -41,6 +41,14 @@ describe("Analyze with AI button", () => {
     expect(button().title).toMatch(/change the lead/);
   });
 
+  it("spins while Muse has a request, and still opens", () => {
+    renderButton(lead);
+    act(() => store.listener({ status: "pending" }, null));
+    const button = screen.getByRole("button", { name: "Analyzing…" });
+    expect(button).toBeEnabled();
+    expect(button).toHaveAttribute("aria-busy", "true");
+  });
+
   it("comes back on when anything in the lead changes", () => {
     const { view, button } = renderButton(lead);
     act(() => store.listener(doneFor(lead), doneFor(lead)));

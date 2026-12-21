@@ -1,6 +1,6 @@
 # Analyze with AI (Muse): setup
 
-Every lead window and every deal window in the CRM has an **Analyze with AI** button. Clicking **Ask Muse** leaves a request for Muse. Muse checks for requests every few minutes, analyzes the lead or deal, and writes its analysis back. The window shows the analysis as soon as it arrives, even if it was closed and opened again.
+Every lead window and every deal window in the CRM has an **Analyze with AI** button. Clicking it leaves a request for Muse right away. Muse checks for requests every few minutes, analyzes the lead or deal, and writes its analysis back. The window shows the analysis as soon as it arrives, even if it was closed and opened again.
 
 Muse never gets the Firebase service account. It reaches the CRM only through one endpoint, protected by a shared secret.
 

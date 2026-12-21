@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Sparkles, X } from "lucide-react";
 import Modal from "../modal/Modal";
 import ModalActions, { ActionButton } from "../elements/ModalActions";
+import Spinner from "../elements/Spinner";
 import {
   cancelMuseAnalysis,
   requestMuseAnalysis,
@@ -17,6 +18,9 @@ const STATUS_TEXT = {
   "in-progress": "Muse is analyzing it…",
 };
 
+const isWaiting = (request) =>
+  request?.status === "pending" || request?.status === "in-progress";
+
 // "just now", "12 minutes ago", "3 hours ago".
 function ago(iso, now = Date.now()) {
   const minutes = Math.floor((now - Date.parse(iso || "")) / 60000);
@@ -31,9 +35,10 @@ function when(iso) {
   return d && !isNaN(d) ? d.toLocaleString("en-US") : "";
 }
 
-// "Analyze with AI": asks Muse (Meta's AI agent) to analyze a lead or a
-// deal (`kind`: "lead" | "deal") and shows its latest analysis, live, as
-// soon as it lands. See src/firebase/museAnalysisStore.js and
+// "Analyze with AI": opening it asks Muse (Meta's AI agent) to analyze a
+// lead or a deal (`kind`: "lead" | "deal"), unless a request is already
+// waiting or nothing changed since the last analysis. Muse's analysis shows,
+// live, as soon as it lands. See src/firebase/museAnalysisStore.js and
 // api/_lib/museAnalysis.js.
 export default function MuseAnalysisModal({
   isOpen,
@@ -50,16 +55,30 @@ export default function MuseAnalysisModal({
 
   useEffect(() => {
     if (!isOpen || !record?.id) return undefined;
+    // Asks by itself on the first answer only, so cancelling or a failure
+    // doesn't send another request.
+    let first = true;
     setAnalysis(undefined);
     setError("");
-    return subscribeLatestMuseAnalysis(record.id, (latest, done) => {
+    return subscribeLatestMuseAnalysis(record.id, (latest, done, err) => {
       setAnalysis(latest);
-      setLastDone(done);
+      setLastDone(done || null);
+      const opening = first;
+      first = false;
+      if (err) {
+        // Can't tell whether Muse was already asked, so don't ask again.
+        setError("Couldn't load this analysis. Try again.");
+      } else if (
+        opening &&
+        !isWaiting(latest) &&
+        !analysisIsCurrent(done, record)
+      ) {
+        ask();
+      }
     });
   }, [isOpen, record?.id]);
 
-  const waiting =
-    analysis?.status === "pending" || analysis?.status === "in-progress";
+  const waiting = isWaiting(analysis);
   // Muse already analyzed the record as it is now.
   const current = analysisIsCurrent(lastDone, record);
 
@@ -110,19 +129,19 @@ export default function MuseAnalysisModal({
                   label="Cancel request"
                   onClick={cancel}
                   disabled={cancelling}
-                  title="Stop waiting for Muse, so you can ask again"
+                  title="Stop waiting for Muse, so you can start over"
                 />
               ) : (
                 <ActionButton
                   icon={Sparkles}
                   tone="primary"
                   busy={asking}
-                  label={lastDone ? "Ask again" : "Ask Muse"}
+                  label={lastDone ? "Analyze again" : "Try again"}
                   onClick={ask}
                   disabled={asking || current || analysis === undefined}
                   title={
                     current
-                      ? `Nothing has changed since Muse analyzed this ${kind}. Change it to ask again.`
+                      ? `Nothing has changed since Muse analyzed this ${kind}. Change it to analyze it again.`
                       : undefined
                   }
                 />
@@ -133,42 +152,38 @@ export default function MuseAnalysisModal({
       }
     >
       <div className="muse-analysis">
-        {analysis === undefined ? (
-          <p className="muse-analysis-muted">Loading…</p>
-        ) : waiting ? (
-          <p className="muse-analysis-muted" role="status">
-            {STATUS_TEXT[analysis.status]} Asked {ago(analysis.requestedAt)}.
-          </p>
+        {waiting ? (
+          <div className="muse-analysis-working" role="status">
+            <Spinner decorative />
+            <p className="muse-analysis-muted">
+              {STATUS_TEXT[analysis.status]} Asked {ago(analysis.requestedAt)}.
+            </p>
+          </div>
+        ) : asking || (analysis === undefined && !error) ? (
+          <div className="muse-analysis-working" role="status">
+            <Spinner decorative />
+            <p className="muse-analysis-muted">Sending this {kind} to Muse…</p>
+          </div>
         ) : analysis?.status === "failed" ? (
           <p className="muse-analysis-error" role="alert">
-            {analysis.error || `Muse couldn't analyze this ${kind}.`} Ask again
-            to retry.
+            {analysis.error || `Muse couldn't analyze this ${kind}.`}
           </p>
         ) : analysis?.status === "cancelled" ? (
           <p className="muse-analysis-muted" role="status">
-            Request cancelled. Ask Muse to start over.
+            Request cancelled.
           </p>
         ) : null}
-        {analysis !== undefined &&
-          (lastDone ? (
-            <>
-              <p className="muse-analysis-muted">
-                Analyzed {when(lastDone.completedAt)}
-              </p>
-              {lastDone.summary && (
-                <p className="muse-analysis-summary">{lastDone.summary}</p>
-              )}
-              <MuseAnalysisText text={lastDone.result} />
-            </>
-          ) : (
-            !waiting &&
-            analysis?.status !== "failed" && (
-              <p className="muse-analysis-muted">
-                Muse hasn't analyzed this {kind} yet. Ask Muse to look at the
-                comps, the spread, buyer fit and the next step.
-              </p>
-            )
-          ))}
+        {analysis !== undefined && lastDone && (
+          <>
+            <p className="muse-analysis-muted">
+              Analyzed {when(lastDone.completedAt)}
+            </p>
+            {lastDone.summary && (
+              <p className="muse-analysis-summary">{lastDone.summary}</p>
+            )}
+            <MuseAnalysisText text={lastDone.result} />
+          </>
+        )}
         {error && (
           <p className="muse-analysis-error" role="alert">
             {error}
