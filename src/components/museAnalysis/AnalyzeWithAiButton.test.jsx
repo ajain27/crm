@@ -34,11 +34,11 @@ describe("Analyze with AI button", () => {
     expect(button()).toBeEnabled();
   });
 
-  it("is off once the lead as it is now was analyzed", () => {
+  it("stays on once the lead as it is now was analyzed, to ask again", () => {
     const { button } = renderButton(lead);
     act(() => store.listener(doneFor(lead), doneFor(lead)));
-    expect(button()).toBeDisabled();
-    expect(button().title).toMatch(/change the lead/);
+    expect(button()).toBeEnabled();
+    expect(button().title).toMatch(/analyze it again/);
   });
 
   it("spins while Muse has a request, and still opens", () => {

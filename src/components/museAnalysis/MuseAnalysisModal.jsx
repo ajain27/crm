@@ -8,7 +8,6 @@ import {
   requestMuseAnalysis,
   subscribeLatestMuseAnalysis,
 } from "../../firebase/museAnalysisStore";
-import { analysisIsCurrent } from "./museFingerprint";
 import MuseAnalysisText from "./MuseAnalysisText";
 import "./MuseAnalysisModal.css";
 
@@ -37,7 +36,7 @@ function when(iso) {
 
 // "Analyze with AI": opening it asks Muse (Meta's AI agent) to analyze a
 // lead or a deal (`kind`: "lead" | "deal"), unless a request is already
-// waiting or nothing changed since the last analysis. Muse's analysis shows,
+// waiting. Muse's analysis shows,
 // live, as soon as it lands. See src/firebase/museAnalysisStore.js and
 // api/_lib/museAnalysis.js.
 export default function MuseAnalysisModal({
@@ -68,11 +67,7 @@ export default function MuseAnalysisModal({
       if (err) {
         // Can't tell whether Muse was already asked, so don't ask again.
         setError("Couldn't load this analysis. Try again.");
-      } else if (
-        opening &&
-        !isWaiting(latest) &&
-        !analysisIsCurrent(done, record)
-      ) {
+      } else if (opening && !isWaiting(latest)) {
         ask();
       }
     });
@@ -80,7 +75,6 @@ export default function MuseAnalysisModal({
 
   const waiting = isWaiting(analysis);
   // Muse already analyzed the record as it is now.
-  const current = analysisIsCurrent(lastDone, record);
 
   // Gives up on a request Muse hasn't answered, so it can be asked again.
   async function cancel() {
@@ -138,12 +132,7 @@ export default function MuseAnalysisModal({
                   busy={asking}
                   label={lastDone ? "Analyze again" : "Try again"}
                   onClick={ask}
-                  disabled={asking || current || analysis === undefined}
-                  title={
-                    current
-                      ? `Nothing has changed since Muse analyzed this ${kind}. Change it to analyze it again.`
-                      : undefined
-                  }
+                  disabled={asking || analysis === undefined}
                 />
               )}
             </>

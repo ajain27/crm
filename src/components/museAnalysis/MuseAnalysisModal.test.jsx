@@ -70,11 +70,11 @@ describe("Analyze with AI", () => {
     expect(store.requestMuseAnalysis).toHaveBeenCalledTimes(1);
   });
 
-  it("doesn't ask when nothing changed since the last analysis", async () => {
+  it("asks again even when nothing changed since the last analysis", async () => {
     const push = renderModal();
     const done = { status: "done", fingerprint: museFingerprint(lead) };
     await push(done, done);
-    expect(store.requestMuseAnalysis).not.toHaveBeenCalled();
+    expect(store.requestMuseAnalysis).toHaveBeenCalledTimes(1);
   });
 
   it("doesn't ask when it can't tell if Muse was already asked", async () => {

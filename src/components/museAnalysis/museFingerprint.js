@@ -1,6 +1,6 @@
 // A short fingerprint of a lead or deal as Muse would see it, saved with
 // each Analyze with AI request: when the latest analysis has the record's
-// current fingerprint, nothing changed since and asking again is off.
+// current fingerprint, nothing changed since (the button's tooltip says so).
 //
 // Fields that change without anyone editing the record don't count:
 // the follow-up email automation's progress, and the id.
