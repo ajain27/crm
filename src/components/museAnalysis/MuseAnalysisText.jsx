@@ -2,7 +2,11 @@
 // "RISKS / UNVERIFIED"), "- " bullets, "1. " numbered points and
 // paragraphs. Laid out here as headed sections with real lists; the
 // label before a colon ("Asking:", "ARV:") is bold. Markdown-style
-// "## Heading" and "**bold**" work too. Built from React elements, never
+// "## Heading" and "**bold**" work too. Muse also writes whole sections
+// as one long paragraph; those are broken up: a leading "SELLER PITCH
+// (note)" becomes a heading, inline "A) … B) … C) …" options a list, one
+// per line, and a sentence opening with a label ("Opening:",
+// "Objections:") a paragraph of its own, label in bold. Built from React elements, never
 // as HTML, so nothing Muse writes can run in the page.
 
 const BULLET = /^\s*[-•*]\s+/;
@@ -29,8 +33,67 @@ function headingText(line) {
     .replace(/:$/, "");
 }
 
-// Splits the text into blocks: { type: "heading" | "ul" | "ol" | "p" }.
+// A paragraph opening with a heading in capitals: "SELLER PITCH (Hawa +
+// stepdaughter) Angle: …". Two or more words, then an optional
+// "(note)", then a capitalized word.
+const LEAD_HEADING =
+  /^((?:[A-Z][A-Z0-9&/'-]*\s+)+[A-Z][A-Z0-9&/'-]+)\s*(\([^)]*\))?\s+(?=[A-Z"'])/;
+
+// "A) …" options run together in one paragraph: where each starts, when
+// they go A, B, C… in order (two at least).
+function letteredStarts(text) {
+  const starts = [];
+  const re = /(^|\s)([A-Z])\)\s/g;
+  let m;
+  while ((m = re.exec(text))) {
+    const expected = String.fromCharCode(65 + starts.length);
+    if (m[2] === expected) starts.push(m.index + m[1].length);
+  }
+  return starts.length >= 2 ? starts : [];
+}
+
+function cut(text, starts) {
+  return starts.map((s, i) => text.slice(s, starts[i + 1]).trim());
+}
+
+// A paragraph split where a sentence opens with a short label and a
+// colon: ". Objections: …", ". Send to: …".
+const LABELLED_SENTENCE =
+  /(?<=[.!?"”])\s+(?=[A-Z][A-Za-z'-]*(?: [a-z][A-Za-z'-]*){0,2}: )/;
+
+// Breaks up one paragraph block (see the comment at the top).
+function expandParagraph(text) {
+  const out = [];
+  let rest = text;
+  const head = rest.match(LEAD_HEADING);
+  if (head && /[a-z]/.test(rest.slice(head[0].length))) {
+    out.push({
+      type: "heading",
+      text: head[1],
+      note: head[2] ? head[2].slice(1, -1) : "",
+    });
+    rest = rest.slice(head[0].length);
+  }
+  const starts = letteredStarts(rest);
+  const intro = starts.length ? rest.slice(0, starts[0]).trim() : rest;
+  for (const part of intro ? intro.split(LABELLED_SENTENCE) : []) {
+    out.push({ type: "p", text: part.trim(), labels: true });
+  }
+  if (starts.length) {
+    out.push({ type: "letters", items: cut(rest, starts) });
+  }
+  return out;
+}
+
+// Splits the text into blocks: { type: "heading" | "ul" | "ol" |
+// "letters" | "p" }.
 export function parseMuseText(text) {
+  return splitLines(text).flatMap((block) =>
+    block.type === "p" ? expandParagraph(block.text) : [block],
+  );
+}
+
+function splitLines(text) {
   const blocks = [];
   let list = null;
   let para = null;
@@ -75,7 +138,7 @@ export function parseMuseText(text) {
   return blocks;
 }
 
-// **bold** spans, and (in list items) a short leading "Label:" in bold.
+// **bold** spans, and (`labels`) a short leading "Label:" in bold.
 function Inline({ text, labels = false }) {
   const label = labels ? text.match(/^([A-Za-z][^:]{0,40}):\s+(.*)$/s) : null;
   const body = label ? label[2] : text;
@@ -103,17 +166,24 @@ export default function MuseAnalysisText({ text }) {
           return (
             <h4 key={i} className="muse-text-heading">
               {block.text}
+              {block.note && (
+                <span className="muse-text-heading-note"> {block.note}</span>
+              )}
             </h4>
           );
         if (block.type === "p")
           return (
             <p key={i} className="muse-text-p">
-              <Inline text={block.text} />
+              <Inline text={block.text} labels={block.labels} />
             </p>
           );
         const List = block.type === "ol" ? "ol" : "ul";
+        const letters = block.type === "letters";
         return (
-          <List key={i} className="muse-text-list">
+          <List
+            key={i}
+            className={`muse-text-list${letters ? " muse-text-list--options" : ""}`}
+          >
             {block.items.map((item, j) => (
               <li key={j}>
                 <Inline text={item} labels />

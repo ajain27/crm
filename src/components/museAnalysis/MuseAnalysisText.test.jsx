@@ -48,6 +48,42 @@ describe("Muse analysis layout", () => {
     expect(screen.getByText("$140K").tagName).toBe("STRONG");
   });
 
+  it("breaks up a section written as one long paragraph", () => {
+    const text = `EXIT MATH
+
+A) CASH ASSIGNMENT (best): Contract $240K, i.e. at ARV. B) SUBJECT-TO: Does not fit. C) SELLER FINANCE (fallback): $335K price.
+
+SELLER PITCH (Hawa + stepdaughter together) Angle: grief, not price. Opening: "Hawa, I'm sorry." Objections: "It's worth $429K" → show the comps.`;
+    const blocks = parseMuseText(text);
+    expect(blocks.map((b) => b.type)).toEqual([
+      "heading",
+      "letters",
+      "heading",
+      "p",
+      "p",
+      "p",
+    ]);
+    expect(blocks[1].items).toEqual([
+      "A) CASH ASSIGNMENT (best): Contract $240K, i.e. at ARV.",
+      "B) SUBJECT-TO: Does not fit.",
+      "C) SELLER FINANCE (fallback): $335K price.",
+    ]);
+    expect(blocks[2]).toMatchObject({
+      text: "SELLER PITCH",
+      note: "Hawa + stepdaughter together",
+    });
+    render(<MuseAnalysisText text={text} />);
+    expect(screen.getByText("A) CASH ASSIGNMENT (best):").tagName).toBe(
+      "STRONG",
+    );
+    expect(screen.getByText("Objections:").tagName).toBe("STRONG");
+  });
+
+  it("leaves ordinary paragraphs alone", () => {
+    const text = "ARV MAO is about $257K. Plan B) is to list it: see below.";
+    expect(parseMuseText(text)).toEqual([{ type: "p", text, labels: true }]);
+  });
+
   it("never renders Muse's text as HTML", () => {
     const { container } = render(
       <MuseAnalysisText text={'<img src=x onerror="alert(1)">'} />,

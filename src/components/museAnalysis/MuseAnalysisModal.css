@@ -79,6 +79,14 @@
     border-top: 0;
   }
 
+  /* "(Hawa + stepdaughter together)" after a heading: as written. */
+  .muse-text-heading-note {
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--muted);
+  }
+
   .muse-text-p {
     margin: 0;
   }
@@ -93,6 +101,13 @@
 
   ul.muse-text-list {
     list-style: disc;
+  }
+
+  /* "A) …", "B) …" options: the letter is in the text, so no bullet. */
+  ul.muse-text-list--options {
+    list-style: none;
+    padding-left: 0;
+    gap: 0.6rem;
   }
 
   ol.muse-text-list {

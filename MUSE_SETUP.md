@@ -71,6 +71,7 @@ Plain text. The CRM lays it out:
 - Lines starting with `- ` become bullet points, and lines starting with `1. ` become a numbered list.
 - In a list item, a short label before a colon (`Asking:`, `ARV:`) is shown in bold. `**text**` is bold anywhere.
 - A blank line starts a new paragraph.
+- Put each option or point on its own line (`- A) Cash assignment: …`), not run together in one paragraph. Long run-together paragraphs are broken up as well as the CRM can, but separate lines read best.
 
 ### What to analyze
 
