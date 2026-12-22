@@ -1,7 +1,9 @@
-// Step 4 (optional): Claude reviews the top candidates, drops bad or
-// irrelevant comps and picks the 5 closest, preferring sales that look
-// renovated (ARV is the value after repair), and says each picked sale's
-// condition. It never estimates value.
+// Step 4 (optional): Claude reviews the top candidates: drops bad or
+// irrelevant comps and says each kept sale's condition. It doesn't pick
+// the final 5 or estimate value: Claude can't be made to answer the same
+// way twice (Claude Opus 5.5 takes no temperature), so the pick is made in
+// code from its judgments (pickReviewed), and the same judgments always
+// give the same comps.
 
 import Anthropic from "@anthropic-ai/sdk";
 
@@ -52,8 +54,38 @@ The comps set the subject's ARV (after-repair value), so judge each sale's condi
 - "as-is": the notes say fixer, TLC, needs work, investor special, cash only, as-is, estate sale, foreclosure or auction; or its price per sq ft is well below the others'.
 - "unknown": nothing points either way. Don't guess from age alone.
 "listingNotes" are search results about that address; they can mix in an older sale or a neighbor's home, so only trust what clearly describes this sale.
-Then select the 5 closest matches to the subject (fewer only if there aren't 5 reasonable ones). Prefer renovated sales, then unknown ones; pick as-is sales only when there aren't enough others. Among those, prefer sales that meet every rule, then those missing the fewest and smallest rules.
+List EVERY candidate in exactly one of "selected" (kept, with its condition) or "removed". Don't trim the kept list to the best few: the 5 comps are picked from it afterwards, renovated sales first, then unknown, then as-is, in the ranking's order. So the conditions you give decide which sales are preferred: judge each sale on its own evidence, the same way every time.
 Do NOT estimate the subject's value. Only use ids from the list. Give a short reason for each selected and removed id; for a selected sale, say what its condition is based on.`;
+
+const CONDITION_ORDER = { renovated: 0, unknown: 1, "as-is": 2 };
+
+// The comps from Claude's review, picked in code so the same judgments
+// always give the same comps: removed sales out; the rest (a candidate
+// Claude didn't mention counts as kept, condition unknown) renovated
+// first, then unknown, then as-is, each in the ranking's order (rules met,
+// closest, most recent). `max` at most.
+export function pickReviewed(candidates, review, max) {
+  const removed = new Set(review.removed.map((x) => x.id));
+  const kept = new Map(review.selected.map((x) => [x.id, x]));
+  return candidates
+    .map((c, i) => {
+      const id = String(i);
+      if (removed.has(id) && !kept.has(id)) return null;
+      const judged = kept.get(id);
+      return {
+        index: i,
+        condition: judged?.condition || "unknown",
+        reason: judged?.reason || null,
+      };
+    })
+    .filter(Boolean)
+    .sort(
+      (a, b) =>
+        CONDITION_ORDER[a.condition] - CONDITION_ORDER[b.condition] ||
+        a.index - b.index,
+    )
+    .slice(0, max);
+}
 
 // `listingNotes[i]` is what the web says about candidate i (see
 // fetchListingNotes); each candidate's price per sq ft is sent too, as a

@@ -1,6 +1,6 @@
 # You Win Estates CRM — Technical Documentation
 
-**Last updated:** 2026-12-20 · **For:** engineers who build, run or take over this app
+**Last updated:** 2026-12-21 · **For:** engineers who build, run or take over this app
 
 This document explains how the CRM works: what it's built from, how its parts talk to each other, where data lives and how each main feature runs, end to end. Diagrams use UML notation (component, deployment, class, sequence and state diagrams), drawn with Mermaid.
 
@@ -536,12 +536,13 @@ sequenceDiagram
   R->>R: drop sales across highways and distressed sales, rank by rules
   opt ANTHROPIC_API_KEY set
     R->>C: review top candidates (renovated, as-is, irrelevant)
+    R->>R: pick the 5 in code: renovated, unknown, then as-is, in ranking order
   end
   R->>R: ARV from comps (upper-quartile price per sq ft), blended with Zestimate and Redfin Estimate
   R-->>UI: subject, comps, ARV, history, photo
 ```
 
-A comp is a sale within 0.5 miles in the last 90 days with the same beds and baths, built within 5 years, of the same type. When none qualify, the search widens to 12 months and 2, 5, then 10 miles. The same function also returns a property's Redfin link (`redfinLink: true`) and drafts contract clauses with Claude (`draftClause`), because of the 12-function limit.
+A comp is a sale within 0.5 miles in the last 90 days with the same beds and baths, built within 5 years, of the same type. When none qualify, the search widens to 12 months and 2, 5, then 10 miles. Claude only judges the candidates (removes bad ones, labels each kept sale renovated, as-is or unknown); the 5 comps are picked in code (`pickReviewed` in `api/_lib/comps/review.js`): renovated first, then unknown, then as-is, each in the ranking's order (rules met, closest, most recent). Claude Opus 5.5 takes no `temperature`, so its answers vary from run to run; picking in code means the same judgments always give the same comps and ARV, and a re-run only changes where Claude judges a sale differently or the sales data changed. The same function also returns a property's Redfin link (`redfinLink: true`) and drafts contract clauses with Claude (`draftClause`), because of the 12-function limit.
 
 ### 5.6 On Market Deals and property history
 
@@ -673,6 +674,7 @@ This file is the source of the About window and of the PDF download, which is bu
 
 | Date | Change |
 |---|---|
+| 2026-12-21 | Run comps: Claude no longer picks the final 5 comps; it judges each candidate (remove, or keep as renovated, as-is or unknown) and the code picks them, so re-running comps on the same sales gives the same comps and ARV far more often. |
 | 2026-12-20 | Analyze with AI (Muse) on every lead and deal window: requests in `analysisRequests`, Muse's poll and write-back through `api/lead-webhook.js?muse=` with `MUSE_ANALYSIS_SECRET` (§5.9, `MUSE_SETUP.md`); the latest analysis shows on the Details tab, laid out with headings and lists; Analyze with AI stays on after an analysis, to ask again any time; a speaker icon reads the notes or the AI analysis aloud (browser speech), with a player to pause, drag to any sentence, change the speed and pick the voice and accent; run-together analysis paragraphs are broken into headings, A/B/C options on their own lines and labelled paragraphs; one click sends the request, with a spinner until Muse answers; a waiting request can be cancelled and asked again. Power dialer on Leads: a call is counted when an outcome is picked (or on Skip / closing the dialer), not when it's answered, so a lead no longer drops out of a "Not called" list mid-call. Dashboard deals still count on answer. The commercial lead window no longer leaves a tall empty band between its title and the form (the tab bar keeps its own height). Power dialer: Wrong number rates the lead thumbs down (bad) like Bad lead, so it moves to Bad Leads. The rating filter always offers "Bad leads"; on Cold Calling it shows the ones on the Bad Leads tab. |
 | 2026-12-19 | Dashboard deals can be called through the power dialer (Call button in the phone cell), from the same Twilio number; the dialer's server checks deals (`properties`) too. The deal window's Address field has Google Places suggestions, which fill City, State and Zip; a full address typed in is split the same way. The power dialer's Call again is disabled while a call is live. Buyers List: the header checkbox selects every buyer in the list (all pages, after filters), or clears the selection. The deal window's Send Cancellation is enabled only when the offer is sent and the seller accepted. PML Deals: a borrower's group row (several deals) opens and closes its deals again on the desktop table. |
 | 2026-12-18 | First version: architecture, data model, flows (auth, leads, webhook, power dialer, comps, scheduled jobs), API, security, build. About window and PDF download added. |

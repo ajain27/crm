@@ -17,10 +17,13 @@ const CLAUDE_REVIEW = {
       type: "text",
       text: JSON.stringify({
         selected: [
-          { id: "1", reason: "Recent, same layout" },
-          { id: "0", reason: "Closest" },
+          { id: "1", reason: "Recent, same layout", condition: "renovated" },
+          { id: "0", reason: "Closest", condition: "unknown" },
         ],
-        removed: [{ id: "2", reason: "Price outlier" }],
+        removed: [
+          { id: "2", reason: "Price outlier" },
+          ...["3", "4", "5", "6"].map((id) => ({ id, reason: "Less alike" })),
+        ],
       }),
     },
   ],
@@ -554,12 +557,10 @@ describe("run-comps", () => {
       "794 Margie Dr",
     ]);
     expect(out.topComps[0].reason).toBe("Recent, same layout");
-    expect(out.stats.removedByAi).toEqual([
-      {
-        address: "608 Northaven Dr, Memphis, TN 38127",
-        reason: "Price outlier",
-      },
-    ]);
+    expect(out.stats.removedByAi).toContainEqual({
+      address: "608 Northaven Dr, Memphis, TN 38127",
+      reason: "Price outlier",
+    });
     // The other sales looked at are kept too, with why they weren't used.
     expect(out.otherSales).toHaveLength(5);
     expect(
@@ -587,6 +588,48 @@ describe("run-comps", () => {
     expect(sent.candidates[3].misses).toEqual(["+1 bath"]);
     // Upper quartile of the 2 picked, in code.
     expect(out.arvEstimate).toBe(107100);
+  });
+
+  it("picks the comps in code, so the same judgments give the same comps", async () => {
+    mockFetch();
+    const reply = (selected, removed) => ({
+      stop_reason: "end_turn",
+      content: [{ type: "text", text: JSON.stringify({ selected, removed }) }],
+    });
+    // The same judgments, listed in another order, with one sale left out.
+    claudeCreate
+      .mockResolvedValueOnce(
+        reply(
+          [
+            { id: "3", reason: "Fixer", condition: "as-is" },
+            { id: "1", reason: "Updated", condition: "renovated" },
+            { id: "0", reason: "No notes", condition: "unknown" },
+          ],
+          [{ id: "2", reason: "Price outlier" }],
+        ),
+      )
+      .mockResolvedValueOnce(
+        reply(
+          [
+            { id: "0", reason: "No notes", condition: "unknown" },
+            { id: "1", reason: "Updated", condition: "renovated" },
+            { id: "3", reason: "Fixer", condition: "as-is" },
+          ],
+          [{ id: "2", reason: "Price outlier" }],
+        ),
+      );
+    const env = { ...ENV, ANTHROPIC_API_KEY: "k" };
+    const first = await runComps(ADDRESS, env, NOW);
+    const second = await runComps(ADDRESS, env, NOW);
+    const picks = (out) => out.topComps.map((c) => c.address);
+    expect(picks(second)).toEqual(picks(first));
+    expect(second.arvEstimate).toBe(first.arvEstimate);
+    // Renovated first, then unknown (ones not mentioned count as unknown),
+    // each in the ranking's order; the as-is sale only when there aren't 5
+    // others, and the price outlier never.
+    const sent = JSON.parse(claudeCreate.mock.calls[0][0].messages[0].content);
+    const at = (i) => sent.candidates[i].address;
+    expect(picks(first)).toEqual([1, 0, 4, 5, 6].map(at));
   });
 
   it("tells Claude what the web says about each sale, and prices the ARV off the renovated comps", async () => {
@@ -627,7 +670,10 @@ describe("run-comps", () => {
               },
               { id: "2", reason: "Sold as a fixer", condition: "as-is" },
             ],
-            removed: [],
+            removed: Array.from({ length: 12 }, (_, i) => ({
+              id: String(i + 3),
+              reason: "Less alike",
+            })),
           }),
         },
       ],
@@ -648,7 +694,7 @@ describe("run-comps", () => {
       ),
     ).toBe(true);
     expect(claudeCreate.mock.calls[0][0].system).toMatch(
-      /Prefer renovated sales/,
+      /renovated sales first/,
     );
 
     expect(out.topComps.map((c) => c.condition)).toEqual([
@@ -748,7 +794,10 @@ describe("run-comps", () => {
           type: "text",
           text: JSON.stringify({
             selected: [],
-            removed: [{ id: "0", reason: "Poor comp" }],
+            removed: Array.from({ length: 15 }, (_, i) => ({
+              id: String(i),
+              reason: "Poor comp",
+            })),
           }),
         },
       ],

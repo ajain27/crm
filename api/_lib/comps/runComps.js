@@ -19,10 +19,12 @@
 //      (no sales, or Claude finds none fit), the search widens over 12
 //      months to 2 miles, then 5, then 10.
 //   4. Claude (optional) reviews the top candidates — with what web
-//      search results say about each sale — drops bad or irrelevant comps,
-//      labels each picked sale renovated, as-is or unknown, and picks the 5
-//      closest, renovated ones first. It never estimates value. Without
-//      Claude, or if it fails, the ranking's top 5 are used.
+//      search results say about each sale — drops bad or irrelevant comps
+//      and labels each kept sale renovated, as-is or unknown. The code then
+//      picks the 5 (renovated first, then unknown, then as-is, each in the
+//      ranking's order), so the same judgments always give the same comps.
+//      It never estimates value. Without Claude, or if it fails, the
+//      ranking's top 5 are used.
 //   5. The property's own history (sales, listings, taxes) comes from the
 //      same pages, read in the same scrape.
 //   6. The listing's main photo (from the same pages; Street View for a
@@ -64,7 +66,7 @@ import { geocodeAddress, geocodeWithOpenStreetMap } from "./geocode.js";
 import { fetchRedfinSold } from "./sales.js";
 import { fetchMajorHighways } from "./highways.js";
 import { rankComps } from "./rank.js";
-import { claudeReview } from "./review.js";
+import { claudeReview, pickReviewed } from "./review.js";
 import { fetchListingNotes } from "./condition.js";
 import {
   NON_DISCLOSURE_STATES,
@@ -350,13 +352,13 @@ export async function runComps(
           throw new Error("Claude's review took too long");
         },
       );
-      out.picked = review.selected
-        .slice(0, COMP_RULES.maxComps)
-        .map(({ id, reason, condition }) => ({
-          ...candidates[Number(id)],
-          reason,
+      out.picked = pickReviewed(candidates, review, COMP_RULES.maxComps).map(
+        ({ index, reason, condition }) => ({
+          ...candidates[index],
+          reason: reason || ruleReason(candidates[index]),
           condition,
-        }));
+        }),
+      );
       out.removedByAi = review.removed.map(({ id, reason }) => ({
         address: candidates[Number(id)].address,
         reason,
