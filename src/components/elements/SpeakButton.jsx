@@ -7,7 +7,7 @@ import "./SpeakButton.css";
 // nothing leaves the browser. One reading at a time across the app;
 // starting another stops the first. While reading, a small player sits at
 // the bottom of the screen: pause / play, a slider to drag to any
-// sentence, and the speed.
+// sentence, the speed, and the voice (accent), both remembered.
 
 const synth = () =>
   typeof window !== "undefined" && "speechSynthesis" in window
@@ -26,9 +26,72 @@ function savedRate() {
   }
 }
 
+const VOICE_KEY = "speakVoice";
+
+function saved(key) {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function save(key, value) {
+  try {
+    if (value) window.localStorage.setItem(key, value);
+    else window.localStorage.removeItem(key);
+  } catch {
+    // Private mode: the choice just isn't remembered.
+  }
+}
+
+// "en-GB" → "British English", "en-IN" → "English (India)".
+function accentOf(lang) {
+  try {
+    return new Intl.DisplayNames(["en"], { type: "language" }).of(lang) || lang;
+  } catch {
+    return lang;
+  }
+}
+
+// The browser's voices to pick from: the English ones (all of them when it
+// has none), grouped by accent. The list fills in after the page loads, so
+// this follows the browser's voiceschanged.
+export function useVoiceGroups() {
+  const [voices, setVoices] = useState(() => synth()?.getVoices?.() || []);
+  useEffect(() => {
+    const s = synth();
+    if (!s?.addEventListener) return undefined;
+    const load = () => setVoices(s.getVoices());
+    load();
+    s.addEventListener("voiceschanged", load);
+    return () => s.removeEventListener("voiceschanged", load);
+  }, []);
+  const english = voices.filter((v) => /^en\b/i.test(v.lang));
+  const groups = new Map();
+  for (const v of english.length ? english : voices) {
+    const accent = accentOf(v.lang.replace("_", "-"));
+    if (!groups.has(accent)) groups.set(accent, []);
+    groups.get(accent).push(v);
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([accent, list]) => ({
+      accent,
+      voices: list.sort((a, b) => a.name.localeCompare(b.name)),
+    }));
+}
+
 // The one reading: who started it (`id`), its pieces, where it is,
 // whether it's playing, and the speed.
-let state = { id: null, chunks: [], index: 0, playing: false, rate: 1 };
+let state = {
+  id: null,
+  chunks: [],
+  index: 0,
+  playing: false,
+  rate: 1,
+  voiceURI: "",
+};
 let rateLoaded = false;
 const listeners = new Set();
 function update(patch) {
@@ -97,7 +160,11 @@ function playFrom(index) {
   }
   update({ index, playing: true });
   const u = new window.SpeechSynthesisUtterance(state.chunks[index]);
-  u.lang = "en-US";
+  const voice = state.voiceURI
+    ? s.getVoices?.().find((v) => v.voiceURI === state.voiceURI)
+    : null;
+  if (voice) u.voice = voice;
+  u.lang = voice?.lang || "en-US";
   u.rate = state.rate;
   u.onend = () => gen === generation && playFrom(index + 1);
   u.onerror = (e) => {
@@ -124,7 +191,7 @@ function start(id, text) {
   if (!chunks.length) return;
   if (!rateLoaded) {
     rateLoaded = true;
-    update({ rate: savedRate() });
+    update({ rate: savedRate(), voiceURI: saved(VOICE_KEY) || "" });
   }
   update({ id, chunks, index: 0 });
   playFrom(0);
@@ -137,6 +204,12 @@ function setRate(rate) {
   } catch {
     // Private mode: the speed just isn't remembered.
   }
+  if (state.playing) playFrom(state.index);
+}
+
+function setVoice(voiceURI) {
+  update({ voiceURI });
+  save(VOICE_KEY, voiceURI);
   if (state.playing) playFrom(state.index);
 }
 
@@ -156,7 +229,8 @@ function useSeek() {
 }
 
 function SpeechPlayer({ label }) {
-  const { chunks, index, playing, rate } = useSyncExternalStore(
+  const voiceGroups = useVoiceGroups();
+  const { chunks, index, playing, rate, voiceURI } = useSyncExternalStore(
     subscribe,
     getState,
   );
@@ -211,13 +285,33 @@ function SpeechPlayer({ label }) {
       </select>
       <button
         type="button"
-        className="speech-player-btn"
+        className="speech-player-btn speech-player-close"
         onClick={stopSpeaking}
         aria-label="Stop reading"
         title="Stop reading"
       >
         <X size={16} aria-hidden="true" />
       </button>
+      {voiceGroups.length > 0 && (
+        <select
+          className="speech-player-voice"
+          value={voiceURI}
+          onChange={(e) => setVoice(e.target.value)}
+          aria-label="Voice and accent"
+          title="Voice and accent"
+        >
+          <option value="">Default voice</option>
+          {voiceGroups.map((g) => (
+            <optgroup key={g.accent} label={g.accent}>
+              {g.voices.map((v) => (
+                <option key={v.voiceURI} value={v.voiceURI}>
+                  {v.name}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+      )}
     </div>
   );
   return typeof document === "undefined"

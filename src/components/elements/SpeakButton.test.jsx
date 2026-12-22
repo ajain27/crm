@@ -12,6 +12,13 @@ class Utterance {
   }
 }
 
+const VOICES = [
+  { name: "Samantha", lang: "en-US", voiceURI: "us-1" },
+  { name: "Daniel", lang: "en-GB", voiceURI: "gb-1" },
+  { name: "Rishi", lang: "en-IN", voiceURI: "in-1" },
+  { name: "Amélie", lang: "fr-CA", voiceURI: "fr-1" },
+];
+
 let spoken;
 beforeEach(() => {
   spoken = [];
@@ -19,11 +26,15 @@ beforeEach(() => {
   window.speechSynthesis = {
     speak: vi.fn((u) => spoken.push(u)),
     cancel: vi.fn(),
+    getVoices: () => VOICES,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
   };
 });
 afterEach(() => {
   act(() => stopSpeaking());
   window.localStorage.removeItem("speakRate");
+  window.localStorage.removeItem("speakVoice");
   delete window.speechSynthesis;
   delete window.SpeechSynthesisUtterance;
 });
@@ -91,6 +102,24 @@ describe("SpeakButton", () => {
     });
     expect(spoken.at(-1)).toMatchObject({ text: "One.", rate: 1.5 });
     expect(window.localStorage.getItem("speakRate")).toBe("1.5");
+  });
+
+  it("picks a voice by accent, English ones only, and remembers it", () => {
+    render(<SpeakButton text={text} label="Read" />);
+    fireEvent.click(screen.getByRole("button", { name: "Read" }));
+    const picker = screen.getByRole("combobox", { name: "Voice and accent" });
+    const groups = [...picker.querySelectorAll("optgroup")].map((g) =>
+      g.getAttribute("label"),
+    );
+    expect(groups).toHaveLength(3);
+    expect(picker.textContent).not.toMatch(/Amélie/);
+    fireEvent.change(picker, { target: { value: "gb-1" } });
+    expect(spoken.at(-1)).toMatchObject({
+      text: "One.",
+      voice: VOICES[1],
+      lang: "en-GB",
+    });
+    expect(window.localStorage.getItem("speakVoice")).toBe("gb-1");
   });
 
   it("reads one thing at a time", () => {

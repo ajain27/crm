@@ -60,6 +60,7 @@
     transform: translateX(-50%);
     width: min(560px, calc(100vw - 2rem));
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.6rem;
     padding: 0.55rem 0.75rem;
@@ -117,6 +118,19 @@
     font-size: 0.75rem;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* The voice list goes on its own line under the controls. */
+  .speech-player-voice {
+    flex: 1 0 100%;
+    order: 1;
+    padding: 0.3rem 0.45rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.8rem;
+    cursor: pointer;
   }
 
   .speech-player-speed {
