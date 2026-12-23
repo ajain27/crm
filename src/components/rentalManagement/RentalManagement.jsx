@@ -1,3 +1,4 @@
+import TableRow from "../elements/TableRow";
 import { useState, useEffect, useMemo } from "react";
 import { KeyRound } from "lucide-react";
 import { Select, AccordionHeaderCell } from "../elements/elements";
@@ -534,8 +535,10 @@ export default function RentalManagement({
             wrapClassName="rm-table-container"
           >
             <thead>
-              <tr>
-                <th className="rm-name rm-col-sticky">Address</th>
+              <TableRow>
+                <th className="rm-name rm-col-sticky" data-column="fixed">
+                  Address
+                </th>
                 <th>City, State</th>
                 <th className="rm-col-extra">Phone</th>
                 <th className="rm-col-extra">Email</th>
@@ -547,7 +550,7 @@ export default function RentalManagement({
                 <th className="rm-col-extra">Management Details</th>
                 <th className="rm-col-extra">Appliance Insured</th>
                 <th className="acc-col-hide-mobile">Details</th>
-              </tr>
+              </TableRow>
             </thead>
             <tbody>
               {rentalPages.pageItems.map((rental) => {
@@ -563,7 +566,7 @@ export default function RentalManagement({
                   0,
                 );
                 return (
-                  <tr
+                  <TableRow
                     key={rental.id}
                     className="rm-row"
                     onClick={() => openEdit(rental)}
@@ -682,7 +685,7 @@ export default function RentalManagement({
                         Details
                       </button>
                     </td>
-                  </tr>
+                  </TableRow>
                 );
               })}
             </tbody>

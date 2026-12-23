@@ -1,3 +1,4 @@
+import TableRow, { TableSummaryRow } from "../elements/TableRow";
 import { useMemo } from "react";
 import { fmt, formatDate, parseCurrency } from "../../utils/utils";
 import ClearFiltersButton from "../elements/ClearFiltersButton";
@@ -51,11 +52,6 @@ function groupDealsByBorrower(deals, dealNumbers) {
   });
   return groups;
 }
-
-// Desktop-visible columns only: Borrower Name, Company, Amount Lent, Term,
-// Details. Every other column still exists in the DOM (so the mobile
-// accordion can expand into it) but is hidden at desktop widths.
-const PM_VISIBLE_COLUMN_COUNT = 5;
 
 function addMonths(dateStr, months) {
   if (!dateStr || months <= 0) return "";
@@ -117,7 +113,7 @@ export default function PMDealsTable({
       : deal.borrowerName;
 
     return (
-      <tr
+      <TableRow
         key={deal.id}
         className={isGroupMember ? "acc-group-deal-row" : undefined}
         onClick={() => onRowClick(deal)}
@@ -199,7 +195,7 @@ export default function PMDealsTable({
             Details
           </button>
         </td>
-      </tr>
+      </TableRow>
     );
   }
 
@@ -292,8 +288,8 @@ export default function PMDealsTable({
           className="compact-table pm-deals-table"
         >
           <thead>
-            <tr>
-              <th>Borrower Name</th>
+            <TableRow>
+              <th data-column="fixed">Borrower Name</th>
               <th>Company</th>
               <th className="pm-col-extra">Property Address</th>
               <th>Amount Lent</th>
@@ -306,28 +302,30 @@ export default function PMDealsTable({
               <th className="pm-col-extra">Late Fee</th>
               <th className="pm-col-extra">Total Payout</th>
               <th className="acc-col-hide-mobile">Details</th>
-            </tr>
+            </TableRow>
           </thead>
           {groupedDeals.map((group) =>
             group.deals.length > 1 ? (
               <tbody className="acc-group" key={group.key}>
-                <tr className="acc-group-header-row">
-                  <AccordionHeaderCell
-                    id={`group-${group.key}`}
-                    label="Borrower Name"
-                    value={`${group.borrowerName} · ${group.deals.length} deals`}
-                    colSpan={2}
-                  />
-                  <td data-label="Amount Lent">
-                    {fmt(
+                <TableSummaryRow
+                  className="acc-group-header-row"
+                  skipClass="pm-col-extra"
+                  label={
+                    <AccordionHeaderCell
+                      id={`group-${group.key}`}
+                      label="Borrower Name"
+                      value={`${group.borrowerName} · ${group.deals.length} deals`}
+                    />
+                  }
+                  values={{
+                    "Amount Lent": fmt(
                       group.deals.reduce(
                         (sum, d) => sum + parseCurrency(d.amountLent),
                         0,
                       ),
-                    )}
-                  </td>
-                  <td colSpan={PM_VISIBLE_COLUMN_COUNT - 3} />
-                </tr>
+                    ),
+                  }}
+                />
                 {group.deals.map((deal) =>
                   renderDealRow(deal, { isGroupMember: true }),
                 )}
@@ -337,25 +335,27 @@ export default function PMDealsTable({
             ),
           )}
           <tfoot>
-            <tr style={{ fontWeight: 700, borderTop: "2px solid var(--line)" }}>
-              <td
-                colSpan={2}
-                style={{
-                  color: "var(--muted)",
-                  fontSize: "0.8rem",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.05em",
-                }}
-              >
-                Totals ({filteredDeals.length})
-                <div className="pm-totals-breakdown">
-                  Interest {fmt(totals.interest)} · Late Fee{" "}
-                  {fmt(totals.lateFee)} · Payout {fmt(totals.totalPayout)}
-                </div>
-              </td>
-              <td>{fmt(totals.principal)}</td>
-              <td colSpan={2} />
-            </tr>
+            <TableSummaryRow
+              style={{ fontWeight: 700, borderTop: "2px solid var(--line)" }}
+              skipClass="pm-col-extra"
+              label={
+                <td
+                  style={{
+                    color: "var(--muted)",
+                    fontSize: "0.8rem",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.05em",
+                  }}
+                >
+                  Totals ({filteredDeals.length})
+                  <div className="pm-totals-breakdown">
+                    Interest {fmt(totals.interest)} · Late Fee{" "}
+                    {fmt(totals.lateFee)} · Payout {fmt(totals.totalPayout)}
+                  </div>
+                </td>
+              }
+              values={{ "Amount Lent": fmt(totals.principal) }}
+            />
           </tfoot>
         </AccordionTable>
       )}

@@ -2,6 +2,9 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import FindCompsTab, { toFindCompsResult } from "./FindCompsTab";
 
+// A form field, not the table header of the same name.
+const FIELD = "input, textarea, select";
+
 // ─── Fixtures ─────────────────────────────────────────────────────────────────
 
 const tab = {
@@ -297,7 +300,9 @@ describe("successful fetch", () => {
       expect(screen.getByText("Subject Property")).toBeInTheDocument(),
     );
     expect(screen.getByLabelText("Year Built")).toHaveValue(1973);
-    expect(screen.getByLabelText("Sq Ft")).toHaveValue(1878);
+    expect(screen.getByLabelText("Sq Ft", { selector: FIELD })).toHaveValue(
+      1878,
+    );
     expect(screen.getByLabelText("Property type")).toHaveValue("Single Family");
     expect(screen.getByText("$3,200")).toBeInTheDocument();
     // The property's own pages join the View property row; Redfin wasn't found.
@@ -776,10 +781,14 @@ describe("adjusting the subject property", () => {
 
   it("shows what each site said and flags where they disagree", async () => {
     await search();
-    const baths = screen.getByLabelText("Baths").closest("label");
+    const baths = screen
+      .getByLabelText("Baths", { selector: FIELD })
+      .closest("label");
     expect(baths).toHaveTextContent("Zillow 2.5 · Realtor.com 2");
     expect(baths).toHaveClass("find-comps-adjust-field--conflict");
-    const beds = screen.getByLabelText("Beds").closest("label");
+    const beds = screen
+      .getByLabelText("Beds", { selector: FIELD })
+      .closest("label");
     expect(beds).not.toHaveClass("find-comps-adjust-field--conflict");
     expect(screen.getByText(/don't agree on everything/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Re-run comps/ })).toBeDisabled();
@@ -800,7 +809,7 @@ describe("adjusting the subject property", () => {
       }),
     });
 
-    fireEvent.change(screen.getByLabelText("Baths"), {
+    fireEvent.change(screen.getByLabelText("Baths", { selector: FIELD }), {
       target: { value: "2.5" },
     });
     // Click only once the change has enabled the button; a click on the
@@ -828,14 +837,16 @@ describe("adjusting the subject property", () => {
     await waitFor(() =>
       expect(screen.getByText(/Comparable Sales \(1\)/)).toBeInTheDocument(),
     );
-    expect(screen.getByLabelText("Baths")).toHaveValue(2.5);
+    expect(screen.getByLabelText("Baths", { selector: FIELD })).toHaveValue(
+      2.5,
+    );
     // The sites' pages and their values carry over from the search.
     expect(
       screen.getByRole("link", { name: "Open this property in Zillow" }),
     ).toHaveAttribute("href", mockApiResponse.listingUrls.zillow);
-    expect(screen.getByLabelText("Baths").closest("label")).toHaveTextContent(
-      "Zillow 2.5 · Realtor.com 2",
-    );
+    expect(
+      screen.getByLabelText("Baths", { selector: FIELD }).closest("label"),
+    ).toHaveTextContent("Zillow 2.5 · Realtor.com 2");
   });
 
   it("shows the error if the re-run fails, keeping the results", async () => {
@@ -847,7 +858,9 @@ describe("adjusting the subject property", () => {
         error: "Couldn't load recent sales from Redfin (403).",
       }),
     });
-    fireEvent.change(screen.getByLabelText("Beds"), { target: { value: "4" } });
+    fireEvent.change(screen.getByLabelText("Beds", { selector: FIELD }), {
+      target: { value: "4" },
+    });
     fireEvent.click(screen.getByRole("button", { name: /Re-run comps/ }));
     // A full test run can be slow: give the re-run longer than 1s.
     expect(

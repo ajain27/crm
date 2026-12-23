@@ -1,3 +1,4 @@
+import TableRow from "../../elements/TableRow";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileSpreadsheet, Pencil, Trash2, Upload, X } from "lucide-react";
 import Pagination from "../../pagination/Pagination";
@@ -808,10 +809,11 @@ export default function CountyRecords({
             <div className="table-wrap county-records-table-wrap">
               <ResizableTable
                 resizeKey="county-records"
+                columnsKey={`county-records:${selectedId}`}
                 className="compact-table county-records-table"
               >
                 <thead>
-                  <tr>
+                  <TableRow>
                     <th className="county-row-select">
                       <input
                         type="checkbox"
@@ -868,13 +870,22 @@ export default function CountyRecords({
                         </th>
                       );
                     })}
-                  </tr>
+                  </TableRow>
                 </thead>
                 <tbody>
                   {pageRows.map(({ row, index }) => (
-                    <tr
+                    <TableRow
                       key={index}
                       className="clickable-row"
+                      // Records already in the CRM are tagged in their
+                      // first cell.
+                      tag={
+                        isInCrm(row) && (
+                          <span className="county-in-crm county-in-crm--inline">
+                            In CRM
+                          </span>
+                        )
+                      }
                       onClick={() => setOpenRowIndex(index)}
                     >
                       <td
@@ -903,19 +914,12 @@ export default function CountyRecords({
                           <Trash2 size={14} />
                         </button>
                       </td>
-                      {columnOrder.map((i, position) => (
+                      {columnOrder.map((i) => (
                         <td key={selected.columns[i]} title={row[i]}>
                           {row[i] ? renderCell(row[i], i, row) : "—"}
-                          {/* Records already in the CRM are tagged in
-                              their first cell. */}
-                          {position === 0 && isInCrm(row) && (
-                            <span className="county-in-crm county-in-crm--inline">
-                              In CRM
-                            </span>
-                          )}
                         </td>
                       ))}
-                    </tr>
+                    </TableRow>
                   ))}
                 </tbody>
               </ResizableTable>

@@ -1,3 +1,4 @@
+import TableRow from "../../elements/TableRow";
 import { AccordionHeaderCell } from "../../elements/elements";
 import LeadListPanel, {
   LeadCallFilter,
@@ -175,10 +176,10 @@ export default function ResidentialLeadList({
       {(pageLeads) => (
         <>
           <thead>
-            <tr>
+            <TableRow>
               <SelectAllHeader {...selectAll} listState={listState} />
               <th></th>
-              <th>Address</th>
+              <th data-column="keep">Address</th>
               <th>Seller</th>
               <th>Email</th>
               <th>Phone</th>
@@ -187,7 +188,7 @@ export default function ResidentialLeadList({
               <th>Quality</th>
               <th></th>
               <th></th>
-            </tr>
+            </TableRow>
           </thead>
           <tbody>
             {pageLeads.map((lead) => {
@@ -198,7 +199,7 @@ export default function ResidentialLeadList({
               const toggle = () =>
                 listState.setManySelected(groupIds, !selected);
               return (
-                <tr
+                <TableRow
                   key={lead.id}
                   className={`clickable-row${qualityRowClass(lead.quality)}`}
                   onClick={() => onOpen(lead)}
@@ -262,7 +263,7 @@ export default function ResidentialLeadList({
                     onRun={() => onRunAutomation(lead)}
                     onStop={() => onStopAutomation(lead)}
                   />
-                </tr>
+                </TableRow>
               );
             })}
           </tbody>

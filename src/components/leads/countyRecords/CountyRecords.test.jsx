@@ -19,6 +19,9 @@ import {
 } from "../../../firebase/firestoreService";
 import { requestComps } from "../../crm/components/data/comps/compsNote";
 
+// A form field, not the table header of the same name.
+const FIELD = "input, textarea, select";
+
 vi.mock(
   "../../crm/components/data/comps/compsNote",
   async (importOriginal) => ({
@@ -264,8 +267,12 @@ describe("CountyRecords", () => {
         name: "164 Auburn St, Russellville, 35654",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Acres")).toHaveValue("0.5");
-    expect(screen.getByLabelText("Owner Name")).toHaveValue("Jane Doe");
+    expect(screen.getByLabelText("Acres", { selector: FIELD })).toHaveValue(
+      "0.5",
+    );
+    expect(
+      screen.getByLabelText("Owner Name", { selector: FIELD }),
+    ).toHaveValue("Jane Doe");
 
     fireEvent.click(screen.getByText("Add to CRM"));
     await waitFor(() => expect(saveDeal).toHaveBeenCalled());
@@ -309,7 +316,7 @@ describe("CountyRecords", () => {
     const save = screen.getByRole("button", { name: /Save changes/ });
     expect(save).toBeDisabled();
 
-    fireEvent.change(screen.getByLabelText("Phone"), {
+    fireEvent.change(screen.getByLabelText("Phone", { selector: FIELD }), {
       target: { value: " 206-555-0100 " },
     });
     fireEvent.click(save);
@@ -350,11 +357,15 @@ describe("CountyRecords", () => {
       />,
     );
     fireEvent.click(await findInTable("Ann Bell"));
-    expect(screen.getByLabelText("Reason").tagName).toBe("TEXTAREA");
-    expect(screen.getByLabelText("Reason")).toHaveValue(
+    expect(screen.getByLabelText("Reason", { selector: FIELD }).tagName).toBe(
+      "TEXTAREA",
+    );
+    expect(screen.getByLabelText("Reason", { selector: FIELD })).toHaveValue(
       "A neighboring unit has a roach infestation",
     );
-    expect(screen.getByLabelText("Owner Name").tagName).toBe("INPUT");
+    expect(
+      screen.getByLabelText("Owner Name", { selector: FIELD }).tagName,
+    ).toBe("INPUT");
   });
 
   it("adds another phone number as a new Phone 2 column", async () => {
@@ -383,7 +394,7 @@ describe("CountyRecords", () => {
 
     fireEvent.click(await findInTable("Ann Bell"));
     fireEvent.click(screen.getByRole("button", { name: /Add phone number/ }));
-    const phone2 = screen.getByLabelText("Phone 2");
+    const phone2 = screen.getByLabelText("Phone 2", { selector: FIELD });
     expect(phone2).toHaveFocus();
     fireEvent.change(phone2, { target: { value: "206-555-0101" } });
     fireEvent.click(screen.getByRole("button", { name: /Save changes/ }));
@@ -567,7 +578,9 @@ describe("CountyRecords", () => {
       "tel:2067959395",
     );
     fireEvent.click(card);
-    expect(screen.getByLabelText("Phone 1")).toHaveValue("206-795-9395");
+    expect(screen.getByLabelText("Phone 1", { selector: FIELD })).toHaveValue(
+      "206-795-9395",
+    );
   });
 
   it("shows every number in a record's phone field as call links", async () => {
@@ -587,9 +600,9 @@ describe("CountyRecords", () => {
     fireEvent.click(await findInTable("Charles Stan"));
 
     const modal = document.querySelector(".county-record-modal");
-    expect(within(modal).getByLabelText("Phone")).toHaveValue(
-      "(313) 274-5192; (727) 785-9729",
-    );
+    expect(
+      within(modal).getByLabelText("Phone", { selector: FIELD }),
+    ).toHaveValue("(313) 274-5192; (727) 785-9729");
     const links = modal.querySelectorAll(
       ".county-record-phone-links a.leads-contact-link",
     );

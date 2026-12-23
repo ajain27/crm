@@ -164,7 +164,7 @@ describe("PotentialLeads", () => {
         "LEAH HOLBEN",
       ),
     );
-    const phone = await screen.findByLabelText("Phone");
+    const phone = await screen.findByLabelText("Phone", { selector: "input" });
     expect(phone).toHaveValue("(313) 682-2695");
     expect(phone.closest(".county-record-modal")).toHaveTextContent(
       "19026 PHILOMENE, ALLEN PARK",

@@ -4,6 +4,7 @@ import {
   PHONE_NUMBER,
   PROPERTY_PREFIX,
   STATE_FIELD,
+  columnWords,
   countyRecordPhones,
   findColumn,
   phoneNumbers,
@@ -30,6 +31,7 @@ const FIELDS = {
   city: {
     patterns: [
       new RegExp(`^${PROPERTY_PREFIX}\\b.*\\bcity\\b`, "i"),
+      /^city$/i,
       /\bcity\b/i,
     ],
   },
@@ -37,6 +39,7 @@ const FIELDS = {
   zip: {
     patterns: [
       new RegExp(`^${PROPERTY_PREFIX}\\b.*\\b(zip|postal)`, "i"),
+      /^(zip|postal)(\s*code)?$/i,
       /\b(zip|postal)/i,
     ],
   },
@@ -55,6 +58,7 @@ const FIELDS = {
   county: {
     patterns: [
       new RegExp(`^${PROPERTY_PREFIX}\\b.*\\bcounty\\b`, "i"),
+      /^county$/i,
       /\bcounty\b/i,
     ],
   },
@@ -66,7 +70,7 @@ const AMOUNT_DUE_COLUMN =
   /\b(amount|amt|total|balance|bal|tax(es)?)\s*(due|owed|owing)\b|\bdue\s*(amount|amt)\b|\bdelinquen\w*\s*(amount|amt|balance|total|tax(es)?)\b/i;
 
 export function isAmountDueColumn(column) {
-  return AMOUNT_DUE_COLUMN.test(column);
+  return AMOUNT_DUE_COLUMN.test(columnWords(column));
 }
 
 // Index of the column holding `field` (e.g. "city", "county"), or -1.

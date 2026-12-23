@@ -25,6 +25,7 @@ import {
 import "./InvoiceGenerator.css";
 import CurrencyInput from "../elements/CurrencyInput";
 import ResizableTable from "../elements/ResizableTable";
+import TableRow from "../elements/TableRow";
 import PageHero from "../elements/PageHero";
 import { PAGE_HEROES } from "../crm/components/pageHeroes";
 import Pagination from "../pagination/Pagination";
@@ -1166,18 +1167,18 @@ export default function InvoiceGenerator({ currentUser }) {
                           className="ig-history-table"
                         >
                           <thead>
-                            <tr>
+                            <TableRow>
                               <th>Invoice #</th>
                               <th>Payment</th>
                               <th>Due Date</th>
                               <th>Amount</th>
                               <th>Status</th>
                               <th></th>
-                            </tr>
+                            </TableRow>
                           </thead>
                           <tbody>
                             {payments.map((p) => (
-                              <tr key={p.id}>
+                              <TableRow key={p.id}>
                                 <td className="ig-history-num">
                                   {p.invoiceNum}
                                 </td>
@@ -1209,7 +1210,7 @@ export default function InvoiceGenerator({ currentUser }) {
                                     <X size={14} />
                                   </button>
                                 </td>
-                              </tr>
+                              </TableRow>
                             ))}
                           </tbody>
                         </ResizableTable>
@@ -1239,7 +1240,7 @@ export default function InvoiceGenerator({ currentUser }) {
               className="ig-history-table"
             >
               <thead>
-                <tr>
+                <TableRow>
                   <th>Invoice #</th>
                   <th>Client</th>
                   <th>Sent To</th>
@@ -1247,11 +1248,11 @@ export default function InvoiceGenerator({ currentUser }) {
                   <th>Total</th>
                   <th>Sent At</th>
                   <th></th>
-                </tr>
+                </TableRow>
               </thead>
               <tbody>
                 {sentPages.pageItems.map((inv) => (
-                  <tr key={inv.id}>
+                  <TableRow key={inv.id}>
                     <td className="ig-history-num">{inv.invoiceNum}</td>
                     <td>{inv.clientName}</td>
                     <td className="ig-history-email">{inv.toEmail}</td>
@@ -1280,7 +1281,7 @@ export default function InvoiceGenerator({ currentUser }) {
                         <X size={14} />
                       </button>
                     </td>
-                  </tr>
+                  </TableRow>
                 ))}
               </tbody>
             </ResizableTable>

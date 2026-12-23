@@ -1,3 +1,4 @@
+import TableRow from "../../../elements/TableRow";
 import { useState } from "react";
 import Pagination from "../../../pagination/Pagination";
 import { Select } from "../../../elements/elements";
@@ -432,8 +433,8 @@ function Wholesale_data({
         wrapClassName="dt-table-container"
       >
         <thead>
-          <tr>
-            <th>Address</th>
+          <TableRow>
+            <th data-column="keep">Address</th>
             {renderSortableHeader("ARV", "arv")}
             {renderSortableHeader("MAO", "mao")}
             {renderSortableHeader("Rehab", "rehabCost")}
@@ -441,7 +442,7 @@ function Wholesale_data({
             <th>Seller</th>
             <th>Phone</th>
             <th>Called</th>
-          </tr>
+          </TableRow>
         </thead>
         <tbody>
           {currentDeals.map((deal, index) => (

@@ -59,6 +59,44 @@ describe("countyRecordDeal", () => {
     });
   });
 
+  it("reads headers written with underscores", () => {
+    const list = [
+      "OWNER_CITY",
+      "FIRST_NAME",
+      "LAST_NAME",
+      "ADDRESS",
+      "CITY",
+      "STATE",
+      "ZIP",
+      "PHONE",
+    ];
+    const record = [
+      "Troy",
+      "James",
+      "Barrett",
+      "1824 Roslyn Rd",
+      "Grosse Pointe",
+      "MI",
+      "48236",
+      "313-555-0100",
+    ];
+    expect(countyRecordFields(list, record)).toMatchObject({
+      address: "1824 Roslyn Rd, Grosse Pointe, MI 48236",
+      ownerName: "James Barrett",
+      firstName: "James",
+      lastName: "Barrett",
+    });
+    expect(
+      buildDealFromCountyRecord({
+        columns: list,
+        row: record,
+        fileName: "probate.csv",
+        userId: "u1",
+      }),
+    ).toMatchObject({ sellerFirstName: "James", sellerLastName: "Barrett" });
+    expect(isAmountDueColumn("AMOUNT_DUE")).toBe(true);
+  });
+
   it("builds a CRM deal with the whole record in its notes", () => {
     const deal = buildDealFromCountyRecord({
       columns,

@@ -1,6 +1,6 @@
 # You Win Estates CRM — Technical Documentation
 
-**Last updated:** 2026-12-21 · **For:** engineers who build, run or take over this app
+**Last updated:** 2026-12-23 · **For:** engineers who build, run or take over this app
 
 This document explains how the CRM works: what it's built from, how its parts talk to each other, where data lives and how each main feature runs, end to end. Diagrams use UML notation (component, deployment, class, sequence and state diagrams), drawn with Mermaid.
 
@@ -173,6 +173,28 @@ flowchart TB
 | `api/_lib/` | Server-only code: comps, listings, scraping, property history, dialer, WordPress leads, clause drafting |
 
 **Rule:** the app must never import from `api/`. In development Vite forwards `/api/...` URLs to the local API, so such an import 404s and the app goes blank. Put shared code in `src/utils/` or `src/constants/`.
+
+#### Tables
+
+Every data table is a `ResizableTable` (`src/components/elements/ResizableTable.jsx`), or an `AccordionTable`, which wraps it and turns into cards on narrow screens. The user can:
+
+- **Resize** a column by dragging the right edge of its header (double-click resets the widths).
+- **Move** a column by dragging its header sideways, or with Alt + ← → on a focused header button.
+- **Remove** a column with the × on its header. No data is deleted: removed columns are listed above the table to add back, with **Reset columns** to undo everything.
+
+```mermaid
+flowchart LR
+  Head["Header row (names the columns)"] --> RT["ResizableTable"]
+  RT --> Prefs["useTableColumns: order, removed"]
+  RT --> Drag["useColumnDrag"]
+  RT --> Size["useColumnResize: widths"]
+  Drag --> Prefs
+  Prefs --> LS[("localStorage")]
+  Size --> LS
+  RT -- "context" --> Row["TableRow / TableSummaryRow: places the cells"]
+```
+
+To build a table, write `<TableRow>` instead of `<tr>`, with one cell per header in the default order. Columns are known by their header text; one without text (checkbox, row buttons) stays in place. On a header, `data-column="keep"` means it can't be removed (the column that heads the card on phones) and `data-column="fixed"` that it can't be moved either. Use `TableSummaryRow` for totals or group rows. Choices are kept in this browser only: `columnPrefs:<key>` and `columnWidths:<key>:<count>`; each county list has its own order and removed columns.
 
 ## 4. Data model
 
@@ -674,6 +696,7 @@ This file is the source of the About window and of the PDF download, which is bu
 
 | Date | Change |
 |---|---|
+| 2026-12-23 | Table columns can be moved (drag the header) and removed (× on the header, with a list above the table to add them back) in every data table, through the shared `ResizableTable` and `TableRow` (§3.2). County record headers written with underscores (`FIRST_NAME`) are recognized, so the power dialer and CRM deals show the owner's name. |
 | 2026-12-21 | Run comps: Claude no longer picks the final 5 comps; it judges each candidate (remove, or keep as renovated, as-is or unknown) and the code picks them, so re-running comps on the same sales gives the same comps and ARV far more often. |
 | 2026-12-20 | Analyze with AI (Muse) on every lead and deal window: requests in `analysisRequests`, Muse's poll and write-back through `api/lead-webhook.js?muse=` with `MUSE_ANALYSIS_SECRET` (§5.9, `MUSE_SETUP.md`); the latest analysis shows on the Details tab, laid out with headings and lists; Analyze with AI stays on after an analysis, to ask again any time; a speaker icon reads the notes or the AI analysis aloud (browser speech), with a player to pause, drag to any sentence, change the speed and pick the voice and accent; run-together analysis paragraphs are broken into headings, A/B/C options on their own lines and labelled paragraphs; one click sends the request, with a spinner until Muse answers; a waiting request can be cancelled and asked again. Power dialer on Leads: a call is counted when an outcome is picked (or on Skip / closing the dialer), not when it's answered, so a lead no longer drops out of a "Not called" list mid-call. Dashboard deals still count on answer. The commercial lead window no longer leaves a tall empty band between its title and the form (the tab bar keeps its own height). Power dialer: Wrong number rates the lead thumbs down (bad) like Bad lead, so it moves to Bad Leads. The rating filter always offers "Bad leads"; on Cold Calling it shows the ones on the Bad Leads tab. |
 | 2026-12-19 | Dashboard deals can be called through the power dialer (Call button in the phone cell), from the same Twilio number; the dialer's server checks deals (`properties`) too. The deal window's Address field has Google Places suggestions, which fill City, State and Zip; a full address typed in is split the same way. The power dialer's Call again is disabled while a call is live. Buyers List: the header checkbox selects every buyer in the list (all pages, after filters), or clears the selection. The deal window's Send Cancellation is enabled only when the offer is sent and the seller accepted. PML Deals: a borrower's group row (several deals) opens and closes its deals again on the desktop table. |

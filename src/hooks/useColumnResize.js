@@ -1,10 +1,14 @@
 import { useLayoutEffect, useRef } from "react";
 
 const MIN_WIDTH = 40;
+// For a column added back after the others were resized without it.
+const DEFAULT_WIDTH = 140;
 const HANDLE_CLASS = "col-resize-handle";
 
-// Widths are kept per table and per column count (a table can show more
-// or fewer columns, e.g. the read-only PPC view), in this browser only.
+// Widths are kept per table and per column count (a table can have more
+// or fewer columns, e.g. the read-only PPC view), in this browser only. They're
+// saved in the columns' default order, removed ones included, so each column
+// keeps its width when it's moved, or removed and added back.
 const storageId = (key, count) => `columnWidths:${key}:${count}`;
 
 function readWidths(key, count) {
@@ -67,8 +71,12 @@ function resetWidths(table) {
 // double-click the edge to go back to automatic widths. Attach the
 // returned ref to the <table>. Handles are added to the header cells
 // directly, so the table's own markup doesn't change.
-export function useColumnResize(storageKey) {
+//
+// `shown` lists the default position of each column in the order shown, and
+// `total` counts them all; without them, columns are taken as they stand.
+export function useColumnResize(storageKey, { shown, total } = {}) {
   const tableRef = useRef(null);
+  const layoutRef = useRef(null);
   // Whether a column is being dragged right now.
   const draggingRef = useRef(false);
 
@@ -82,6 +90,10 @@ export function useColumnResize(storageKey) {
     // on the whole table.
     if (!draggingRef.current) table.classList.remove("is-col-resizing");
     const cells = headerCells(table);
+    layoutRef.current =
+      shown?.length === cells.length
+        ? { shown, total }
+        : { shown: cells.map((_, i) => i), total: cells.length };
 
     cells.forEach((th) => {
       if (th.querySelector(`:scope > .${HANDLE_CLASS}`)) return;
@@ -93,15 +105,17 @@ export function useColumnResize(storageKey) {
       handle.addEventListener("click", (e) => e.stopPropagation());
       handle.addEventListener("dblclick", (e) => {
         e.stopPropagation();
-        clearWidths(storageKey, headerCells(table).length);
+        clearWidths(storageKey, layoutRef.current.total);
         resetWidths(table);
       });
       handle.addEventListener("pointerdown", (e) => {
         e.preventDefault();
         e.stopPropagation();
-        const all = headerCells(table);
-        const index = all.indexOf(th);
-        const widths = all.map((cell) => cell.getBoundingClientRect().width);
+        const headers = headerCells(table);
+        const index = headers.indexOf(th);
+        const widths = headers.map(
+          (cell) => cell.getBoundingClientRect().width,
+        );
         const startX = e.clientX;
         const startWidth = widths[index];
         handle.setPointerCapture?.(e.pointerId);
@@ -127,7 +141,14 @@ export function useColumnResize(storageKey) {
           window.removeEventListener("pointerup", onUp);
           window.removeEventListener("blur", onUp);
           table.classList.remove("is-col-resizing");
-          writeWidths(storageKey, widths.map(Math.round));
+          const layout = layoutRef.current;
+          const all =
+            readWidths(storageKey, layout.total) ||
+            Array(layout.total).fill(null);
+          layout.shown.forEach((column, i) => {
+            all[column] = Math.round(widths[i]);
+          });
+          writeWidths(storageKey, all);
         };
         handle.addEventListener("pointermove", onMove);
         handle.addEventListener("pointerup", onUp);
@@ -139,8 +160,14 @@ export function useColumnResize(storageKey) {
       th.appendChild(handle);
     });
 
-    const saved = readWidths(storageKey, cells.length);
-    if (saved) applyWidths(table, saved);
+    const layout = layoutRef.current;
+    const saved = readWidths(storageKey, layout.total);
+    if (saved) {
+      applyWidths(
+        table,
+        layout.shown.map((column) => saved[column] ?? DEFAULT_WIDTH),
+      );
+    }
     // No widths saved for this set of columns: drop any left from another.
     else if (!table.classList.contains("is-col-resizing")) resetWidths(table);
   });

@@ -44,11 +44,18 @@ export const STATE_FIELD = {
   ],
 };
 
+// A header as the patterns expect it: "FIRST_NAME" → "FIRST NAME".
+export const columnWords = (column) =>
+  String(column || "")
+    .replace(/[_\s]+/g, " ")
+    .trim();
+
 // The first column matching one of `patterns`, in order, and not excluded;
 // -1 when none does.
 export function findColumn(columns, { patterns, exclude = /mail/i }) {
+  const names = columns.map(columnWords);
   for (const pattern of patterns) {
-    const index = columns.findIndex((c) => pattern.test(c) && !exclude.test(c));
+    const index = names.findIndex((c) => pattern.test(c) && !exclude.test(c));
     if (index !== -1) return index;
   }
   return -1;

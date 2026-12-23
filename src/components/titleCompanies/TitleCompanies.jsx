@@ -1,3 +1,4 @@
+import TableRow from "../elements/TableRow";
 import { useState, useEffect } from "react";
 import { Trash2, Plus, X, Building2, Download } from "lucide-react";
 import Modal from "../modal/Modal";
@@ -574,19 +575,19 @@ export default function TitleCompanies({
             }
           >
             <thead>
-              <tr>
-                <th>Company Name</th>
+              <TableRow>
+                <th data-column="keep">Company Name</th>
                 <th>State</th>
                 <th>Point of Contact</th>
                 <th>Phone</th>
                 <th>Emails</th>
                 <th>Notes</th>
                 <th className="tc-col-action" aria-label="Actions"></th>
-              </tr>
+              </TableRow>
             </thead>
             <tbody>
               {pageCompanies.map((company) => (
-                <tr
+                <TableRow
                   key={company.id}
                   className="tc-row"
                   onClick={() => openEdit(company)}
@@ -654,7 +655,7 @@ export default function TitleCompanies({
                       <span className="acc-delete-label">Delete</span>
                     </button>
                   </td>
-                </tr>
+                </TableRow>
               ))}
             </tbody>
           </AccordionTable>

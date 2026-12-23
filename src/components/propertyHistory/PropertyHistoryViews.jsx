@@ -1,3 +1,4 @@
+import TableRow from "../elements/TableRow";
 import ResizableTable from "../elements/ResizableTable";
 import "./PropertyHistory.css";
 
@@ -50,16 +51,16 @@ export function PriceHistory({ history }) {
       <div className="table-wrap">
         <ResizableTable resizeKey="price-history" className="compact-table">
           <thead>
-            <tr>
+            <TableRow>
               <th>Date</th>
               <th>Event</th>
               <th>Price</th>
               <th>Source</th>
-            </tr>
+            </TableRow>
           </thead>
           <tbody>
             {timeline.map((e) => (
-              <tr key={`${e.date}-${e.kind}`}>
+              <TableRow key={`${e.date}-${e.kind}`}>
                 <td>{longDate(e.date)}</td>
                 <td>
                   <span
@@ -71,7 +72,7 @@ export function PriceHistory({ history }) {
                 </td>
                 <td>{money(e.price)}</td>
                 <td className="ph-muted">{e.sources.join(", ")}</td>
-              </tr>
+              </TableRow>
             ))}
           </tbody>
         </ResizableTable>
@@ -104,16 +105,16 @@ export function PropertyHistory({ history }) {
               className="compact-table"
             >
               <thead>
-                <tr>
+                <TableRow>
                   <th>Sold</th>
                   <th>Price</th>
                   <th>Change From Prior Sale</th>
                   <th>Years Since Prior Sale</th>
-                </tr>
+                </TableRow>
               </thead>
               <tbody>
                 {sales.map((s) => (
-                  <tr key={s.date}>
+                  <TableRow key={s.date}>
                     <td>{longDate(s.date)}</td>
                     <td>
                       <strong>{money(s.price)}</strong>
@@ -130,7 +131,7 @@ export function PropertyHistory({ history }) {
                       {change(s.change)}
                     </td>
                     <td>{s.heldYears ?? "—"}</td>
-                  </tr>
+                  </TableRow>
                 ))}
               </tbody>
             </ResizableTable>
@@ -148,19 +149,19 @@ export function PropertyHistory({ history }) {
               className="compact-table"
             >
               <thead>
-                <tr>
+                <TableRow>
                   <th>Year</th>
                   <th>Property Tax</th>
                   <th>Assessed Value</th>
-                </tr>
+                </TableRow>
               </thead>
               <tbody>
                 {taxes.map((t) => (
-                  <tr key={t.year}>
+                  <TableRow key={t.year}>
                     <td>{t.year}</td>
                     <td>{money(t.tax)}</td>
                     <td>{money(t.assessedValue)}</td>
-                  </tr>
+                  </TableRow>
                 ))}
               </tbody>
             </ResizableTable>

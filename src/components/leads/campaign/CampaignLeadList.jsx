@@ -1,3 +1,4 @@
+import TableRow from "../../elements/TableRow";
 import { useState } from "react";
 import { AccordionHeaderCell } from "../../elements/elements";
 import { formatDate } from "../../../utils/utils";
@@ -182,14 +183,14 @@ export default function CampaignLeadList({
         {(pageLeads) => (
           <>
             <thead>
-              <tr>
+              <TableRow>
                 {!readOnly && (
                   <>
                     <SelectAllHeader {...selectAll} listState={listState} />
                     <th></th>
                   </>
                 )}
-                <th>Seller Name</th>
+                <th data-column="keep">Seller Name</th>
                 <th>Email</th>
                 <th>Phone</th>
                 <th>Address</th>
@@ -203,7 +204,7 @@ export default function CampaignLeadList({
                     <th></th>
                   </>
                 )}
-              </tr>
+              </TableRow>
             </thead>
             <tbody>
               {pageLeads.map((lead) => {
@@ -221,7 +222,7 @@ export default function CampaignLeadList({
                   </>
                 );
                 return (
-                  <tr
+                  <TableRow
                     key={lead.id}
                     onClick={clickable ? () => onOpen(lead) : undefined}
                     className={rowClassName(lead, clickable, isPpc, readOnly)}
@@ -303,7 +304,7 @@ export default function CampaignLeadList({
                         />
                       </>
                     )}
-                  </tr>
+                  </TableRow>
                 );
               })}
             </tbody>

@@ -193,6 +193,8 @@
        though desktop-only column classes (e.g. an address column capped
        to a fixed max-width with an ellipsis) are still attached to it. */
     .acc-card-container .acc-card .acc-col-header {
+      /* Heads the card wherever its column was moved to. */
+      order: -1;
       cursor: pointer;
       width: 100%;
       max-width: none;
@@ -491,6 +493,8 @@
     }
 
     .acc-card-container .acc-card .acc-col-header {
+      /* Heads the card wherever its column was moved to. */
+      order: -1;
       cursor: pointer;
       width: 100%;
       max-width: none;

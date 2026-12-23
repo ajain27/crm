@@ -1,3 +1,4 @@
+import TableRow from "../../elements/TableRow";
 import { useState } from "react";
 import { AccordionHeaderCell, ReadOnlyCell } from "../../elements/elements";
 import { formatPhone } from "../../../utils/utils";
@@ -64,7 +65,7 @@ function BuyerData({
     <div data-reveal="zoom" style={{ "--reveal-delay": "240ms" }}>
       <AccordionTable resizeKey="buyers" className="compact-table">
         <thead>
-          <tr>
+          <TableRow>
             <th className="buyer-checkbox-cell">
               <input
                 type="checkbox"
@@ -82,14 +83,14 @@ function BuyerData({
                 aria-label="Select all buyers"
               />
             </th>
-            <th>Name</th>
+            <th data-column="keep">Name</th>
             <th>Email</th>
             <th>State</th>
             <th>City</th>
             <th>Buys</th>
             <th>Phone Number</th>
             <th>Notes</th>
-          </tr>
+          </TableRow>
         </thead>
         <tbody>
           {paginatedBuyers.length === 0 && (
@@ -107,7 +108,7 @@ function BuyerData({
             </tr>
           )}
           {paginatedBuyers.map((buyer, index) => (
-            <tr
+            <TableRow
               key={buyer.id}
               className="clickable-row"
               onClick={(e) => {
@@ -333,7 +334,7 @@ function BuyerData({
                   </div>
                 )}
               </td>
-            </tr>
+            </TableRow>
           ))}
         </tbody>
       </AccordionTable>

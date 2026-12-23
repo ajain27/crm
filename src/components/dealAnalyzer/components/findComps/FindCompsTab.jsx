@@ -1,3 +1,4 @@
+import TableRow from "../../../elements/TableRow";
 import { useRef, useState } from "react";
 import { ExternalLink, Search, MapPin, Trash2 } from "lucide-react";
 import Pagination from "../../../pagination/Pagination";
@@ -692,7 +693,7 @@ function FindCompsTab({ tab }) {
                     className="compact-table find-comps-table"
                   >
                     <thead>
-                      <tr>
+                      <TableRow>
                         <th>Address</th>
                         <th>Status</th>
                         <th>Price</th>
@@ -702,11 +703,11 @@ function FindCompsTab({ tab }) {
                         <th>Lot</th>
                         <th>Built</th>
                         <th>Distance</th>
-                      </tr>
+                      </TableRow>
                     </thead>
                     <tbody>
                       {pagedComps.map((c) => (
-                        <tr key={c.id}>
+                        <TableRow key={c.id}>
                           <td className="find-comps-address-cell">
                             {c.url ? (
                               <a
@@ -765,7 +766,7 @@ function FindCompsTab({ tab }) {
                               ? `${c.distance} mi`
                               : "—"}
                           </td>
-                        </tr>
+                        </TableRow>
                       ))}
                     </tbody>
                   </ResizableTable>

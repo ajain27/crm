@@ -1,3 +1,4 @@
+import TableRow from "../../elements/TableRow";
 import { Globe } from "lucide-react";
 import { AccordionHeaderCell } from "../../elements/elements";
 import LeadListPanel, {
@@ -124,10 +125,10 @@ export default function CommercialLeadList({
       {(pageLeads) => (
         <>
           <thead>
-            <tr>
+            <TableRow>
               <SelectAllHeader {...selectAll} listState={listState} />
               <th></th>
-              <th>Name</th>
+              <th data-column="keep">Name</th>
               <th>Seller Name</th>
               <th>Address</th>
               <th>State</th>
@@ -137,11 +138,11 @@ export default function CommercialLeadList({
               <th>Phone</th>
               <th>Called</th>
               <th>Quality</th>
-            </tr>
+            </TableRow>
           </thead>
           <tbody>
             {pageLeads.map((lead) => (
-              <tr
+              <TableRow
                 key={lead.id}
                 className={qualityRowClass(lead.quality).trim() || undefined}
                 onClick={() => onOpen(lead)}
@@ -207,7 +208,7 @@ export default function CommercialLeadList({
                   onMarkBad={() => onSetLeadQuality(lead, "bad")}
                   onClear={() => onSetLeadQuality(lead, "")}
                 />
-              </tr>
+              </TableRow>
             ))}
           </tbody>
         </>

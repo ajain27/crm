@@ -66,4 +66,124 @@
     cursor: col-resize !important;
     user-select: none;
   }
+
+  /* Moving columns: headers drag sideways (useColumnDrag). A vertical swipe
+     still scrolls the page. */
+  .is-col-resizable > thead > tr > th[data-column-id] {
+    cursor: grab;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .is-col-moving,
+  .is-col-moving * {
+    cursor: grabbing !important;
+    user-select: none;
+  }
+
+  .is-col-moving > thead > tr > th[data-dragging] {
+    opacity: 0.45;
+  }
+
+  /* Where the dragged column will land. */
+  .is-col-moving > thead > tr > th[data-drop="before"] {
+    box-shadow: inset 3px 0 0 var(--blue);
+  }
+
+  .is-col-moving > thead > tr > th[data-drop="after"] {
+    box-shadow: inset -3px 0 0 var(--blue);
+  }
+
+  /* The × that removes a column: shown on hover or focus, and always on
+     touch screens. */
+  .col-remove-btn {
+    position: absolute;
+    top: 50%;
+    right: 9px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: var(--th-bg);
+    color: var(--muted);
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(-50%);
+    transition: opacity 0.12s;
+  }
+
+  th:hover > .col-remove-btn,
+  .col-remove-btn:focus-visible {
+    opacity: 1;
+  }
+
+  .col-remove-btn:hover {
+    color: var(--red);
+  }
+
+  .is-col-moving .col-remove-btn,
+  .is-col-resizing .col-remove-btn {
+    opacity: 0;
+  }
+
+  @media (hover: none) {
+    .col-remove-btn {
+      opacity: 1;
+    }
+
+    .is-col-resizable > thead > tr > th[data-column-id] {
+      padding-right: 1.875rem;
+    }
+  }
+
+  /* Removed columns, listed above the table to add back. */
+  .removed-columns {
+    caption-side: top;
+    padding: 0 0 0.625rem;
+    text-align: left;
+  }
+
+  .removed-columns-bar {
+    position: sticky;
+    left: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    width: fit-content;
+    max-width: min(100%, 95cqw);
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
+  .removed-columns-btn,
+  .removed-columns-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text);
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+
+  .removed-columns-btn:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  .removed-columns-reset {
+    border-color: transparent;
+    color: var(--muted);
+    text-decoration: underline;
+  }
 }

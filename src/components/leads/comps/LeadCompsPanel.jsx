@@ -1,3 +1,4 @@
+import TableRow from "../../elements/TableRow";
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, ExternalLink, Home } from "lucide-react";
 import { StreetViewButton } from "../../elements/StreetView";
@@ -181,7 +182,7 @@ export default function LeadCompsPanel({ comps, lead }) {
         <div className="lcp-table-wrap">
           <ResizableTable resizeKey="lead-comps" className="lcp-table">
             <thead>
-              <tr>
+              <TableRow>
                 <th>Property</th>
                 <th>Dist.</th>
                 <th>Bd</th>
@@ -191,7 +192,7 @@ export default function LeadCompsPanel({ comps, lead }) {
                 <th>Built</th>
                 <th>$/sq ft</th>
                 <th className="lcp-right">Last sale</th>
-              </tr>
+              </TableRow>
             </thead>
             <tbody>
               {[subject, ...rows].map((home) => {
@@ -201,7 +202,7 @@ export default function LeadCompsPanel({ comps, lead }) {
                     ? home.price / home.sqft
                     : null;
                 return (
-                  <tr
+                  <TableRow
                     key={home.key}
                     ref={(el) => {
                       if (el) rowRefs.current.set(home.key, el);
@@ -250,7 +251,7 @@ export default function LeadCompsPanel({ comps, lead }) {
                         </span>
                       )}
                     </td>
-                  </tr>
+                  </TableRow>
                 );
               })}
             </tbody>
