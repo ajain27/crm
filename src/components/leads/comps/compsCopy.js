@@ -20,95 +20,157 @@ export function shortDate(date) {
   return m ? `${Number(m[2])}/${Number(m[3])}/${m[1].slice(2)}` : date || "";
 }
 
-const CONDITION_LABELS = { renovated: "Renovated", "as-is": "As-is" };
+const CONDITION_LABELS = { renovated: "Renovated", "as-is": "As-Is" };
 
 const cleanAddress = (address) =>
   String(address || "").replace(/, USA$/, "") || "Unknown address";
 
 const has = (n) => typeof n === "number" && Number.isFinite(n);
 
-const perSqft = (home) =>
-  home.price > 0 && home.sqft > 0 ? home.price / home.sqft : null;
+// "2026-09-30" → "09/30/2026"
+function fullDate(date) {
+  const m = String(date || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[2]}/${m[3]}/${m[1]}` : date || "";
+}
 
-// "3 bd / 2 ba · 1,500 sq ft · lot 6,899 sq ft · built 1990", leaving out
-// whatever the home doesn't have.
-function factsLine(home) {
-  const bedBath = [
-    has(home.beds) ? `${num(home.beds)} bd` : "",
-    has(home.baths) ? `${num(home.baths)} ba` : "",
+// "12/23/2026" → "December 23, 2026"
+function longDate(date) {
+  const m = String(date || "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  return m
+    ? new Date(m[3], m[1] - 1, m[2]).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      })
+    : date || "";
+}
+
+// "- Label: value" lines, leaving out the ones with no value.
+const bullets = (pairs) =>
+  pairs
+    .filter(([, value]) => value)
+    .map(([label, value]) => `- ${label}: ${value}`);
+
+const bedBath = (home) =>
+  [
+    has(home.beds) ? `${num(home.beds)} BD` : "",
+    has(home.baths) ? `${num(home.baths)} BA` : "",
   ]
     .filter(Boolean)
     .join(" / ");
-  return [
-    bedBath,
-    has(home.sqft) ? `${num(home.sqft)} sq ft` : "",
-    has(home.lotSqft) ? `lot ${num(home.lotSqft)} sq ft` : "",
-    home.yearBuilt ? `built ${home.yearBuilt}` : "",
+
+const homeFacts = (home) => [
+  ["Bedrooms/Bathrooms", bedBath(home)],
+  ["Living Area", has(home.sqft) && `${num(home.sqft)} sq ft`],
+  ["Lot Size", has(home.lotSqft) && `${num(home.lotSqft)} sq ft`],
+  ["Year Built", home.yearBuilt],
+];
+
+const positiveMoney = (n) => n > 0 && money(n);
+
+// The comp rules' short labels (ruleMisses in api/_lib/comps/rank.js) in
+// words; any other label is kept as it is.
+const NOTE_WORDS = [
+  [/^([\d.]+) mi away$/, "$1 miles away"],
+  [/^sold ([\d–-]+ months? ago)$/, "sold approximately $1"],
+  [/^built (\d{4})$/, "built in $1"],
+  [/^(\d+% (?:smaller|larger))$/, "living area is $1"],
+  [/^lot (\d+% (?:smaller|larger))$/, "lot is $1"],
+];
+
+function noteWords(label) {
+  const count = label.match(/^([+−-])([\d.]+) (bed|bath)$/);
+  if (count) {
+    const [, sign, n, room] = count;
+    return `${n} ${sign === "+" ? "more" : "fewer"} ${room}room${n === "1" ? "" : "s"}`;
+  }
+  const rule = NOTE_WORDS.find(([pattern]) => pattern.test(label));
+  return rule ? label.replace(...rule) : label;
+}
+
+// "0.64 mi away · lot 56% smaller" → "Outside comp criteria — 0.64 miles
+// away and lot is 56% smaller."
+function compNotes(differs) {
+  const notes = String(differs || "")
+    .split(" · ")
+    .map((label) => label.trim())
+    .filter(Boolean)
+    .map(noteWords);
+  if (!notes.length) return "";
+  const last = notes.pop();
+  const list = notes.length
+    ? `${notes.join(", ")}${notes.length > 1 ? "," : ""} and ${last}`
+    : last;
+  return `Outside comp criteria — ${list}.`;
+}
+
+function linkLabel(url) {
+  const site = [
+    ["redfin.com", "Redfin"],
+    ["zillow.com", "Zillow"],
+    ["realtor.com", "Realtor.com"],
+  ].find(([host]) => url.includes(host));
+  return site ? site[1] : "Listing";
+}
+
+function compBlock(home, i) {
+  const place = [
+    has(home.distance) ? `Distance: ${home.distance} miles` : "",
+    CONDITION_LABELS[home.condition] || "",
   ]
     .filter(Boolean)
-    .join(" · ");
-}
-
-function saleLine(home) {
-  const ppsf = perSqft(home);
+    .join(" | ");
+  const ppsf = home.price > 0 && home.sqft > 0 ? home.price / home.sqft : null;
+  const title = `**${i + 1}. ${cleanAddress(home.address)}**`;
   return [
-    home.price > 0
-      ? `Sold ${money(home.price)}${home.soldDate ? ` on ${shortDate(home.soldDate)}` : ""}`
-      : "",
-    ppsf ? `${money(ppsf)}/sq ft` : "",
-  ]
-    .filter(Boolean)
-    .join(" · ");
+    "",
+    // Two spaces at the end keep the next line on its own in Markdown.
+    ...(place ? [`${title}  `, place] : [title]),
+    "",
+    ...bullets([
+      ["Sold Price", positiveMoney(home.price)],
+      ["Sold Date", fullDate(home.soldDate)],
+      ["Price per Sq Ft", positiveMoney(ppsf)],
+      ...homeFacts(home),
+      ["Comp Notes", compNotes(home.differs)],
+    ]),
+    ...(home.url ? ["", `${linkLabel(home.url)}: ${home.url}`] : []),
+  ];
 }
 
-function headline(comps, lead) {
-  const arv = parseMoney(lead?.arv) ?? comps.arv;
-  const estimates =
-    comps.estimates?.average != null
-      ? ` (Zestimate ${money(comps.estimates.zestimate)} · Redfin ${money(comps.estimates.redfinEstimate)})`
-      : "";
-  return [
-    arv > 0 ? `ARV: ${money(arv)}${estimates}` : "",
-    medianPricePerSqft(comps.comps)
-      ? `Median price/sq ft: ${money(medianPricePerSqft(comps.comps))}`
-      : "",
-    comps.rent > 0 ? `Rent estimate: ${money(comps.rent)}/mo` : "",
-  ].filter(Boolean);
-}
-
-// The comps as plain text that reads well pasted into a text, email or
-// note: the subject and headline figures, then one numbered block per comp.
+// The comps as a report in Markdown that also reads well as plain text:
+// the subject and headline figures, then one numbered block per comp.
+// Anything a home doesn't have is left out.
 export function compsToText(comps, lead) {
   const subject = comps.subject || {};
-  const lines = [`Comps for ${cleanAddress(subject.address)}`];
-  const subjectFacts = factsLine(subject);
-  if (subjectFacts) lines.push(`Subject: ${subjectFacts}`);
-  lines.push(...headline(comps, lead));
-
-  (comps.comps || []).forEach((home, i) => {
-    lines.push("");
-    const distance = home.distance != null ? ` — ${home.distance} mi` : "";
-    const condition = CONDITION_LABELS[home.condition]
-      ? ` [${CONDITION_LABELS[home.condition]}]`
-      : "";
-    lines.push(
-      `${i + 1}. ${cleanAddress(home.address)}${distance}${condition}`,
-    );
-    const sale = saleLine(home);
-    if (sale) lines.push(`   ${sale}`);
-    const facts = factsLine(home);
-    if (facts) lines.push(`   ${facts}`);
-    if (home.differs) lines.push(`   Outside the comp rules: ${home.differs}`);
-    if (home.url) lines.push(`   ${home.url}`);
-  });
-
-  if (!comps.comps?.length) lines.push("", "No homes sold nearby.");
-  if (comps.date) lines.push("", `Comps run ${comps.date}`);
-  return lines.join("\n");
+  const homes = comps.comps || [];
+  return [
+    `# Comparable Sales (Comps) – ${cleanAddress(subject.address)}`,
+    "",
+    "**Subject Property**",
+    ...bullets([
+      ...homeFacts(subject),
+      ["Estimated ARV", positiveMoney(parseMoney(lead?.arv) ?? comps.arv)],
+      ["Zestimate", positiveMoney(comps.estimates?.zestimate)],
+      ["Redfin Estimate", positiveMoney(comps.estimates?.redfinEstimate)],
+      ["Median Price per Sq Ft", positiveMoney(medianPricePerSqft(homes))],
+      ["Rent Estimate", comps.rent > 0 && `${money(comps.rent)}/mo`],
+    ]),
+    "",
+    "---",
+    "",
+    "## Comparable Properties",
+    ...(homes.length
+      ? homes.flatMap(compBlock)
+      : ["", "No homes sold nearby."]),
+    ...(comps.date
+      ? ["", "---", "", `**Comps Report Date:** ${longDate(comps.date)}`]
+      : []),
+  ].join("\n");
 }
 
-// Copies the plain-text comps, so they paste the same everywhere (text,
-// email, notes, Docs) instead of as a table in apps that take rich text.
+// Copies the report as plain text, so it pastes the same everywhere (text,
+// email, notes, AI chats) instead of as a table in apps that take rich text.
 export async function copyComps(comps, lead) {
   await navigator.clipboard.writeText(compsToText(comps, lead));
 }

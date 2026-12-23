@@ -40,31 +40,84 @@ const comps = {
 };
 
 describe("compsToText", () => {
-  it("lists the subject, headline figures and a numbered block per comp", () => {
+  it("writes a report: the subject, then a numbered block per comp", () => {
     expect(compsToText(comps, {})).toBe(
-      [
-        "Comps for 1181 Windsor St SW, Atlanta, GA 30310",
-        "Subject: 2 bd / 1 ba · 1,047 sq ft · lot 6,899 sq ft · built 1930",
-        "ARV: $220,958 (Zestimate $187,900 · Redfin $122,798)",
-        "Median price/sq ft: $190",
-        "Rent estimate: $1,500/mo",
-        "",
-        "1. 481 Erin Ave SW, Atlanta, GA 30310 — 0.34 mi",
-        "   Sold $230,000 on 9/30/26 · $190/sq ft",
-        "   2 bd / 1 ba · 1,209 sq ft · lot 8,820 sq ft · built 1940",
-        "   https://example.com/481",
-        "",
-        "2. 413 Hillside Dr SW, Atlanta, GA 30310 — 0.39 mi [Renovated]",
-        "   Sold $150,000",
-        "   3 bd / 1 ba · built 1940",
-        "",
-        "Comps run 11/19/2026",
-      ].join("\n"),
+      `# Comparable Sales (Comps) – 1181 Windsor St SW, Atlanta, GA 30310
+
+**Subject Property**
+- Bedrooms/Bathrooms: 2 BD / 1 BA
+- Living Area: 1,047 sq ft
+- Lot Size: 6,899 sq ft
+- Year Built: 1930
+- Estimated ARV: $220,958
+- Zestimate: $187,900
+- Redfin Estimate: $122,798
+- Median Price per Sq Ft: $190
+- Rent Estimate: $1,500/mo
+
+---
+
+## Comparable Properties
+
+**1. 481 Erin Ave SW, Atlanta, GA 30310**${"  "}
+Distance: 0.34 miles
+
+- Sold Price: $230,000
+- Sold Date: 09/30/2026
+- Price per Sq Ft: $190
+- Bedrooms/Bathrooms: 2 BD / 1 BA
+- Living Area: 1,209 sq ft
+- Lot Size: 8,820 sq ft
+- Year Built: 1940
+
+Listing: https://example.com/481
+
+**2. 413 Hillside Dr SW, Atlanta, GA 30310**${"  "}
+Distance: 0.39 miles | Renovated
+
+- Sold Price: $150,000
+- Bedrooms/Bathrooms: 3 BD / 1 BA
+- Year Built: 1940
+
+---
+
+**Comps Report Date:** November 19, 2026`,
     );
   });
 
+  it("writes how a comp differs in words, and names the listing site", () => {
+    const text = (differs) =>
+      compsToText(
+        {
+          comps: [
+            {
+              address: "1 A St",
+              differs,
+              url: "https://www.redfin.com/TX/home/1",
+            },
+          ],
+        },
+        {},
+      );
+    expect(
+      text("0.64 mi away · sold 4 months ago · built 2016 · lot 56% smaller"),
+    ).toContain(
+      "- Comp Notes: Outside comp criteria — 0.64 miles away, sold approximately 4 months ago, built in 2016, and lot is 56% smaller.",
+    );
+    expect(text("40% smaller · lot 84% smaller")).toContain(
+      "— living area is 40% smaller and lot is 84% smaller.",
+    );
+    expect(text("+1 bed · −0.5 bath · year built unknown")).toContain(
+      "— 1 more bedroom, 0.5 fewer bathrooms, and year built unknown.",
+    );
+    expect(text(null)).not.toContain("Comp Notes");
+    expect(text(null)).toContain("Redfin: https://www.redfin.com/TX/home/1");
+  });
+
   it("uses the lead's own ARV when one is set", () => {
-    expect(compsToText(comps, { arv: "$250,000" })).toContain("ARV: $250,000");
+    expect(compsToText(comps, { arv: "$250,000" })).toContain(
+      "Estimated ARV: $250,000",
+    );
   });
 
   it("says so when there are no comps", () => {
