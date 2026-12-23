@@ -184,7 +184,7 @@ function Wholesale_data({
     setCurrentPage,
     totalPages,
     renderSortableHeader,
-  } = useDealsSort(tabFilteredDeals);
+  } = useDealsSort(tabFilteredDeals, filters);
 
   const { updateDeal, updateDealPatch } = useDealUpdater({
     deals,

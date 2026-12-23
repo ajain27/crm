@@ -13,7 +13,10 @@ vi.mock("react-dom/client", () => ({
 }));
 
 vi.mock("../../../firebase/firestoreService", () => ({
-  fetchDeals: vi.fn().mockResolvedValue([]),
+  subscribeToDeals: vi.fn().mockImplementation((_userId, onData) => {
+    onData([]);
+    return () => {};
+  }),
   fetchBuyers: vi.fn().mockResolvedValue([]),
   fetchLeads: vi.fn().mockResolvedValue([]),
   subscribeToLeads: vi.fn().mockImplementation((_userId, onData) => {
@@ -94,7 +97,7 @@ vi.mock("../../auth/AuthGate", () => ({
   ),
 }));
 
-const { fetchDeals } = await import("../../../firebase/firestoreService");
+const { subscribeToDeals } = await import("../../../firebase/firestoreService");
 
 function signIn() {
   fireEvent.click(screen.getByRole("button", { name: "Mock Sign In" }));
@@ -120,7 +123,11 @@ describe("Crm", () => {
     render(<Wholesale />);
 
     await waitFor(() => {
-      expect(fetchDeals).toHaveBeenCalledWith("u1");
+      expect(subscribeToDeals).toHaveBeenCalledWith(
+        "u1",
+        expect.any(Function),
+        expect.any(Function),
+      );
     });
     expect(screen.queryByText("Sign in to your CRM")).not.toBeInTheDocument();
   });
@@ -134,14 +141,18 @@ describe("Crm", () => {
     render(<Wholesale />);
 
     expect(screen.getByText("Sign in to your CRM")).toBeInTheDocument();
-    expect(fetchDeals).not.toHaveBeenCalled();
+    expect(subscribeToDeals).not.toHaveBeenCalled();
   });
 
   it("opens the add-deal form from the dashboard's Add a lead button", async () => {
     render(<Wholesale />);
     signIn();
     await waitFor(() => {
-      expect(fetchDeals).toHaveBeenCalledWith("u1");
+      expect(subscribeToDeals).toHaveBeenCalledWith(
+        "u1",
+        expect.any(Function),
+        expect.any(Function),
+      );
     });
 
     // The form is no longer on the page; it opens in a window.
@@ -156,7 +167,11 @@ describe("Crm", () => {
     signIn();
 
     await waitFor(() => {
-      expect(fetchDeals).toHaveBeenCalledWith("u1");
+      expect(subscribeToDeals).toHaveBeenCalledWith(
+        "u1",
+        expect.any(Function),
+        expect.any(Function),
+      );
     });
 
     fireEvent.click(screen.getByRole("button", { name: /Open profile menu/i }));
@@ -182,7 +197,11 @@ describe("Crm", () => {
     await act(async () => {
       await Promise.resolve();
     });
-    expect(fetchDeals).toHaveBeenCalledWith("u1");
+    expect(subscribeToDeals).toHaveBeenCalledWith(
+      "u1",
+      expect.any(Function),
+      expect.any(Function),
+    );
 
     act(() => {
       vi.advanceTimersByTime(30 * 60 * 1000);

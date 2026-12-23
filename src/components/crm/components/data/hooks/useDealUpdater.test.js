@@ -43,6 +43,19 @@ describe("useDealUpdater", () => {
       expect(props.persist).toHaveBeenCalled();
     });
 
+    it("keeps a deal added while the change was saving", async () => {
+      const props = makeProps();
+      const { result } = renderHook(() => useDealUpdater(props));
+      await act(async () => {
+        await result.current.updateDealPatch("d1", { city: "Dallas" });
+      });
+      const update = props.persist.mock.calls[0][0];
+      expect(update([{ id: "new" }, baseDeal])).toEqual([
+        { id: "new" },
+        { ...baseDeal, city: "Dallas" },
+      ]);
+    });
+
     it("alerts on save failure", async () => {
       const props = makeProps({
         saveDeal: vi.fn().mockRejectedValue(new Error("net")),

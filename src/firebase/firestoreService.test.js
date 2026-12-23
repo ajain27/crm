@@ -26,12 +26,13 @@ vi.mock("firebase/firestore", () => {
     getFirestore: mockGetFirestore,
     query: mockQuery,
     where: mockWhere,
+    onSnapshot: vi.fn(),
     limit: mockLimit,
   };
 });
 
 const {
-  fetchDeals,
+  subscribeToDeals,
   fetchBuyers,
   saveDeal,
   saveBuyer,
@@ -40,7 +41,8 @@ const {
   updateUserProfile,
   createUserAccount,
 } = await import("./firestoreService");
-const { getDocs, setDoc, deleteDoc, doc } = await import("firebase/firestore");
+const { onSnapshot, getDocs, setDoc, deleteDoc, doc } =
+  await import("firebase/firestore");
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -54,17 +56,20 @@ beforeEach(() => {
 });
 
 describe("firestoreService", () => {
-  it("fetches deals from the properties collection", async () => {
+  it("follows the deals in the properties collection, live", async () => {
     const mockSnapshot = {
       docs: [{ id: "1", data: () => ({ address: "123 Main" }) }],
     };
 
-    getDocs.mockResolvedValue(mockSnapshot);
+    const stop = vi.fn();
+    onSnapshot.mockImplementation((_query, onNext) => {
+      onNext(mockSnapshot);
+      return stop;
+    });
+    const onData = vi.fn();
 
-    const deals = await fetchDeals();
-
-    expect(getDocs).toHaveBeenCalledTimes(1);
-    expect(deals).toEqual([{ id: "1", address: "123 Main" }]);
+    expect(subscribeToDeals("u1", onData)).toBe(stop);
+    expect(onData).toHaveBeenCalledWith([{ id: "1", address: "123 Main" }]);
   });
 
   it("saves a property document", async () => {

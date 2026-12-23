@@ -430,11 +430,14 @@ export async function updateUserProfile({
   };
 }
 
-export async function fetchDeals(userId) {
-  const snapshot = userId
-    ? await getDocs(query(propertiesCollection, where("userId", "==", userId)))
-    : await getDocs(propertiesCollection);
-  return mapSnapshot(snapshot);
+// The user's deals, live: `onData` gets the whole list now and again on every
+// change, wherever it was made (another page, tab or device).
+export function subscribeToDeals(userId, onData, onError) {
+  return onSnapshot(
+    query(propertiesCollection, where("userId", "==", userId)),
+    (snap) => onData(mapSnapshot(snap)),
+    onError ?? (() => {}),
+  );
 }
 
 export async function saveDeal(property) {

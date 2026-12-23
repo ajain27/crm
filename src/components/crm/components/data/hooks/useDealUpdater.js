@@ -1,3 +1,10 @@
+// Puts a saved deal in the list as it is now, so deals added or changed
+// while it was saving stay.
+const withDeal = (saved) => (deals) =>
+  deals.some((d) => d.id === saved.id)
+    ? deals.map((d) => (d.id === saved.id ? saved : d))
+    : [...deals, saved];
+
 export function useDealUpdater({
   deals,
   persist,
@@ -19,10 +26,7 @@ export function useDealUpdater({
 
     return saveDeal(updatedDeal)
       .then((savedDeal) => {
-        const persistedDeals = nextDeals.map((dealItem) =>
-          dealItem.id === id ? savedDeal || updatedDeal : dealItem,
-        );
-        persist(persistedDeals);
+        persist(withDeal(savedDeal || updatedDeal));
       })
       .catch((error) => {
         console.error("Failed to update property", error);
@@ -88,10 +92,7 @@ export function useDealUpdater({
     const updatedDeal = nextDeals.find((deal) => deal.id === id);
     try {
       const savedDeal = (await saveDeal(updatedDeal)) || updatedDeal;
-      const persistedDeals = nextDeals.map((dealItem) =>
-        dealItem.id === id ? savedDeal : dealItem,
-      );
-      persist(persistedDeals);
+      persist(withDeal(savedDeal));
 
       if (
         field === "offerDate" ||

@@ -62,6 +62,8 @@ function getRenderedDealIds(container) {
   );
 }
 
+const FILTERS = {};
+
 describe("Wholesale_data", () => {
   it("offers to remove deals that share an address", async () => {
     const onRemoveDuplicates = vi.fn().mockResolvedValue(undefined);
@@ -95,6 +97,36 @@ describe("Wholesale_data", () => {
       screen.getByRole("button", { name: "Remove duplicates (1)" }),
     );
     await waitFor(() => expect(onRemoveDuplicates).toHaveBeenCalled());
+  });
+
+  it("stays on the page picked when the list updates", () => {
+    const many = Array.from({ length: 45 }, (_, i) => ({
+      ...deal,
+      id: `m${i}`,
+      address: `${i} Oak St`,
+      sellerFirstName: `First${i}`,
+      sellerLastName: `Last${i}`,
+      sellerPhone: "",
+      sellerEmail: "",
+    }));
+    const table = (deals) => (
+      <Wholesale_data
+        filteredDeals={deals}
+        deals={deals}
+        filters={FILTERS}
+        deleteDeal={vi.fn()}
+        persist={vi.fn()}
+        saveDeal={vi.fn()}
+      />
+    );
+    const { rerender } = render(table(many));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
+    rerender(table([{ ...many[0], id: "new", address: "9 New St" }, ...many]));
+    expect(screen.getByText("Page 2 of 3")).toBeInTheDocument();
+    // Fewer pages than the one shown: the last there is.
+    rerender(table(many.slice(0, 5)));
+    expect(screen.getByText(/Showing 5 of 5/)).toBeInTheDocument();
   });
 
   it("renders only the simplified columns", () => {
@@ -413,7 +445,7 @@ describe("Wholesale_data", () => {
       userId: "u1",
     });
     expect(saved.isNewProperty).toBeUndefined();
-    expect(persist.mock.calls.at(-1)[0]).toHaveLength(2);
+    expect(persist.mock.calls.at(-1)[0]([seller])).toHaveLength(2);
   });
 
   it("deletes a deal from the details modal", () => {

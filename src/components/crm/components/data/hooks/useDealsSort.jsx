@@ -1,8 +1,11 @@
 import { useState, useEffect, useMemo } from "react";
 import { PAGE_SIZE } from "../../../../pagination/usePagination";
 
-export function useDealsSort(filteredDeals) {
-  const [currentPage, setCurrentPage] = useState(1);
+// `resetKey` changes when the list is for something else (the filters); the
+// table then goes back to its first page. A deal changing, or a live update,
+// leaves the page alone.
+export function useDealsSort(filteredDeals, resetKey) {
+  const [page, setCurrentPage] = useState(1);
   const [sortConfig, setSortConfig] = useState({
     key: "closedDate",
     direction: "desc",
@@ -11,7 +14,7 @@ export function useDealsSort(filteredDeals) {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [filteredDeals, sortConfig]);
+  }, [resetKey, sortConfig]);
 
   const sortedDeals = useMemo(() => {
     const getSortValue = (deal) => {
@@ -46,6 +49,7 @@ export function useDealsSort(filteredDeals) {
   }, [filteredDeals, sortConfig]);
 
   const totalPages = Math.ceil(sortedDeals.length / itemsPerPage) || 1;
+  const currentPage = Math.min(page, totalPages);
   const currentDeals = sortedDeals.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage,
