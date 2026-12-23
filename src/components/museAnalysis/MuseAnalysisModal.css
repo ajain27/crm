@@ -138,3 +138,60 @@
     line-height: 1.45;
   }
 }
+
+@layer components {
+  /* Best number, best exit strategy and walk-away number, side by side
+     (stacked when narrow). */
+  .muse-verdict {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0.625rem;
+    margin: 0;
+  }
+
+  .muse-verdict-item {
+    --tone: var(--green);
+    padding: 0.7rem 0.85rem;
+    border: 1px solid color-mix(in srgb, var(--tone) 45%, var(--line) 55%);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--tone) 12%, var(--panel) 88%);
+  }
+
+  .muse-verdict-item--bestExit {
+    --tone: var(--blue);
+  }
+
+  .muse-verdict-item--walkAway {
+    --tone: var(--red);
+  }
+
+  .muse-verdict dt {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--tone);
+  }
+
+  .muse-verdict dd {
+    margin: 0.2rem 0 0;
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.35;
+    color: var(--text);
+    overflow-wrap: anywhere;
+  }
+
+  .muse-verdict .muse-verdict-missing {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  /* The option Muse marked "(best)" in a list of exits. */
+  .muse-text-best {
+    padding: 0.5rem 0.65rem;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--blue) 12%, var(--panel) 88%);
+  }
+}

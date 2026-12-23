@@ -79,6 +79,21 @@ SELLER PITCH (Hawa + stepdaughter together) Angle: grief, not price. Opening: "H
     expect(screen.getByText("Objections:").tagName).toBe("STRONG");
   });
 
+  it("reads a capitals line with a note as one heading", () => {
+    const text =
+      "WHAT IT IS (public check 12/23/2026)\n- Vacant lot\nLOT VALUE — ACTIVE COMPETITION (asks, Dec 2026)\n- $55,000";
+    expect(parseMuseText(text)).toEqual([
+      { type: "heading", text: "WHAT IT IS", note: "public check 12/23/2026" },
+      { type: "ul", items: ["Vacant lot"] },
+      {
+        type: "heading",
+        text: "LOT VALUE — ACTIVE COMPETITION",
+        note: "asks, Dec 2026",
+      },
+      { type: "ul", items: ["$55,000"] },
+    ]);
+  });
+
   it("leaves ordinary paragraphs alone", () => {
     const text = "ARV MAO is about $257K. Plan B) is to list it: see below.";
     expect(parseMuseText(text)).toEqual([{ type: "p", text, labels: true }]);

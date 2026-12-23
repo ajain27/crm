@@ -25,6 +25,7 @@ x-muse-secret: <secret>
 
 ```json
 {
+  "respondWith": { "id": "…", "verdict": { "bestNumber": "…", "bestExit": "…", "walkAway": "…" }, "summary": "…", "result": "…" },
   "requests": [
     {
       "id": "abc123",
@@ -37,6 +38,7 @@ x-muse-secret: <secret>
 }
 ```
 
+- `respondWith` describes the answer to send back for each request (see below).
 - `kind` is `lead` or `deal`, and `record` is the lead or deal itself, with every field the CRM stores.
 - The endpoint returns at most 10 requests, oldest first.
 - Every request returned is marked as being worked on. If Muse doesn't answer one within 30 minutes, it's offered again.
@@ -49,8 +51,22 @@ POST /api/lead-webhook?muse=result
 x-muse-secret: <secret>
 Content-Type: application/json
 
-{ "id": "abc123", "summary": "One-line verdict", "result": "The full analysis, plain text with line breaks" }
+{
+  "id": "abc123",
+  "verdict": {
+    "bestNumber": "$18K-$22K",
+    "bestExit": "Cash assignment",
+    "walkAway": "$22K"
+  },
+  "summary": "One-line verdict",
+  "result": "The full analysis, plain text with line breaks"
+}
 ```
+
+- **Always send `verdict`.** The window highlights its three answers at the top. Each is short text, up to 160 characters:
+  - `bestNumber`: the price to put the property under contract at.
+  - `bestExit`: the one best exit strategy, in a few words.
+  - `walkAway`: the most to pay the seller. One number; above it, walk away.
 
 - `result` is required and can be up to 20,000 characters.
 - `summary` is optional and can be up to 500 characters. The window shows it in bold above the analysis.
@@ -75,7 +91,7 @@ Plain text. The CRM lays it out:
 
 ### What to analyze
 
-Cover the comps and ARV, the spread against the asking price, buyer fit, and the recommended next step.
+Cover the comps and ARV, the spread against the asking price, buyer fit, the best exit strategy, the best number to contract at, the walk-away number, and the recommended next step.
 
 ## Responses
 
@@ -89,6 +105,6 @@ Cover the comps and ARV, the spread against the asking price, buyer fit, and the
 
 ## Notes
 
-- Requests are kept in the `analysisRequests` collection in Firestore. Each one holds `kind`, `recordId`, `status` (`pending`, `in-progress`, `done`, `failed` or `cancelled`), `summary`, `result` and `error`.
+- Requests are kept in the `analysisRequests` collection in Firestore. Each one holds `kind`, `recordId`, `status` (`pending`, `in-progress`, `done`, `failed` or `cancelled`), `verdict`, `summary`, `result` and `error`.
 - The browser writes requests straight to Firestore, like the rest of the app. If your Firestore rules only allow certain collections, allow `analysisRequests` as well.
 - If the secret leaks, change it in both Vercel and Muse.

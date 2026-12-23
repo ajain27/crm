@@ -9,6 +9,10 @@
 // "Objections:") a paragraph of its own, label in bold. Built from React elements, never
 // as HTML, so nothing Muse writes can run in the page.
 
+// "CASH ASSIGNMENT (best): Contract $18K-$22K, …", numbered or lettered.
+export const BEST_OPTION =
+  /^(?:[A-Z]\)\s*)?([^:(]{3,60}?)\s*\(best\)\s*:\s*(.*)$/is;
+
 const BULLET = /^\s*[-•*]\s+/;
 const NUMBERED = /^\s*(\d+)[.)]\s+/;
 
@@ -25,6 +29,10 @@ function isHeading(line) {
     !NUMBERED.test(text)
   );
 }
+
+// A line that is only a heading in capitals and a "(note)": "WHAT IT IS
+// (public check 12/23/2026)".
+const NOTED_HEADING = /^([A-Z][^a-z()]{2,59}?)\s*\(([^()]+)\):?$/;
 
 function headingText(line) {
   return line
@@ -112,6 +120,12 @@ function splitLines(text) {
       blocks.push({ type: "heading", text: headingText(line) });
       continue;
     }
+    const noted = line.trim().match(NOTED_HEADING);
+    if (noted) {
+      close();
+      blocks.push({ type: "heading", text: noted[1], note: noted[2] });
+      continue;
+    }
     const bullet = BULLET.test(line);
     const numbered = NUMBERED.test(line);
     if (bullet || numbered) {
@@ -185,7 +199,12 @@ export default function MuseAnalysisText({ text }) {
             className={`muse-text-list${letters ? " muse-text-list--options" : ""}`}
           >
             {block.items.map((item, j) => (
-              <li key={j}>
+              <li
+                key={j}
+                className={
+                  BEST_OPTION.test(item) ? "muse-text-best" : undefined
+                }
+              >
                 <Inline text={item} labels />
               </li>
             ))}

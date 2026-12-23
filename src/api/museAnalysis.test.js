@@ -187,6 +187,29 @@ describe("Muse analysis endpoint", () => {
     });
   });
 
+  it("asks Muse for a verdict and saves it, known fields only", async () => {
+    const db = fakeDb(base);
+    const pending = await call(db, { muse: "pending" });
+    expect(Object.keys(pending.body.respondWith.verdict)).toEqual([
+      "bestNumber",
+      "bestExit",
+      "walkAway",
+    ]);
+    await call(db, {
+      method: "POST",
+      muse: "result",
+      body: {
+        id: "r1",
+        result: "x",
+        verdict: { bestNumber: " $18K-$22K ", walkAway: 22000, other: "no" },
+      },
+    });
+    expect(db.store.analysisRequests.r1.verdict).toEqual({
+      bestNumber: "$18K-$22K",
+      walkAway: "$22,000",
+    });
+  });
+
   it("refuses a result for a request cancelled in the CRM", async () => {
     const db = fakeDb({
       ...base,

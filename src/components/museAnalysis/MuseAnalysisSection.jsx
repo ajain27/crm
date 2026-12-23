@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useMuseAnalysis } from "./useMuseAnalysis";
 import MuseAnalysisText from "./MuseAnalysisText";
+import MuseVerdict from "./MuseVerdict";
+import { readable } from "./verdictAnswers";
 import SpeakButton from "../elements/SpeakButton";
 import "./MuseAnalysisModal.css";
 
@@ -9,13 +11,8 @@ function when(iso) {
   return d && !isNaN(d) ? d.toLocaleString("en-US") : "";
 }
 
-// The analysis as read aloud: the summary, then the full write-up.
-export function readable(analysis) {
-  return [analysis?.summary, analysis?.result].filter(Boolean).join("\n\n");
-}
-
 // The lead's or deal's latest Muse analysis, on its Details tab, live:
-// the summary, and the full write-up behind "Show full analysis". Nothing
+// the best number, best exit and walk-away number, the summary, and the full write-up behind "Show full analysis". Nothing
 // when Muse was never asked. `sectionClass` / `labelClass` match the
 // window's own sections (ldm-… on leads, ddm-… on deals).
 export default function MuseAnalysisSection({
@@ -78,6 +75,7 @@ export default function MuseAnalysisSection({
         )}
         {analysis && (
           <>
+            <MuseVerdict analysis={analysis} />
             {analysis.summary && (
               <p className="muse-analysis-summary">{analysis.summary}</p>
             )}

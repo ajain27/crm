@@ -9,10 +9,10 @@ import { timingSafeEqual } from "crypto";
 // back; the lead or deal window shows it as soon as it lands. Served from
 // api/lead-webhook.js (Vercel's plan allows only 12 functions):
 //
-//   GET  /api/lead-webhook?muse=pending   → { requests: [{ id, kind,
+//   GET  /api/lead-webhook?muse=pending   → { respondWith, requests: [{ id, kind,
 //        recordId, requestedAt, record }] }: kind "lead" or "deal", record
 //        the lead or deal itself. At most 10, each claimed ("in-progress")
-//   POST /api/lead-webhook?muse=result    { id, summary, result } → done,
+//   POST /api/lead-webhook?muse=result    { id, verdict, summary, result } → done,
 //        or { id, error } → failed
 //
 // Both need the header x-muse-secret: MUSE_ANALYSIS_SECRET.
@@ -24,6 +24,16 @@ const BATCH = 10;
 // A request Muse claimed but never answered is offered again after this.
 export const CLAIM_TIMEOUT_MS = 30 * 60 * 1000;
 export const MAX_SUMMARY = 500;
+export const MAX_VERDICT = 160;
+// The answers highlighted above the analysis, and what Muse is told about
+// each with every batch of requests.
+export const VERDICT_GUIDE = {
+  bestNumber:
+    "The price to put the property under contract at, e.g. \"$18K-$22K\"",
+  bestExit: "The one best exit strategy, in a few words, e.g. \"Cash assignment\"",
+  walkAway:
+    "The most to pay the seller: one number to walk away above, e.g. \"$22K\"",
+};
 export const MAX_RESULT = 20000;
 
 export function museAuthorized(header, secret = process.env.MUSE_ANALYSIS_SECRET) {
@@ -45,6 +55,22 @@ export function requestsToOffer(requests, now = Date.now()) {
     )
     .sort((a, b) => String(a.requestedAt).localeCompare(String(b.requestedAt)))
     .slice(0, BATCH);
+}
+
+// Muse's verdict, cleaned: known fields only, as short text.
+function cleanVerdict(verdict) {
+  const out = {};
+  for (const key of Object.keys(VERDICT_GUIDE)) {
+    const value = verdict?.[key];
+    const text =
+      typeof value === "number" && Number.isFinite(value)
+        ? `$${value.toLocaleString("en-US")}`
+        : typeof value === "string"
+          ? value.trim().slice(0, MAX_VERDICT)
+          : "";
+    if (text) out[key] = text;
+  }
+  return out;
 }
 
 async function pending(db, res) {
@@ -84,7 +110,15 @@ async function pending(db, res) {
       record: { id: recordSnap.id, ...recordSnap.data() },
     });
   }
-  return res.status(200).json({ requests });
+  return res.status(200).json({
+    respondWith: {
+      id: "The request's id",
+      verdict: VERDICT_GUIDE,
+      summary: "One-line verdict",
+      result: "The full analysis, plain text with line breaks",
+    },
+    requests,
+  });
 }
 
 async function result(db, body, res) {
@@ -114,6 +148,7 @@ async function result(db, body, res) {
   await ref.update({
     status: "done",
     summary: typeof body.summary === "string" ? body.summary.trim().slice(0, MAX_SUMMARY) : "",
+    verdict: cleanVerdict(body.verdict),
     result: text,
     error: null,
     completedAt: now,

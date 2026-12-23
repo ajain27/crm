@@ -10,7 +10,8 @@ import {
 } from "../../firebase/museAnalysisStore";
 import MuseAnalysisText from "./MuseAnalysisText";
 import SpeakButton from "../elements/SpeakButton";
-import { readable } from "./MuseAnalysisSection";
+import MuseVerdict from "./MuseVerdict";
+import { readable } from "./verdictAnswers";
 import "./MuseAnalysisModal.css";
 
 const STATUS_TEXT = {
@@ -175,6 +176,7 @@ export default function MuseAnalysisModal({
                 label="Read the analysis aloud"
               />
             </div>
+            <MuseVerdict analysis={lastDone} />
             {lastDone.summary && (
               <p className="muse-analysis-summary">{lastDone.summary}</p>
             )}
