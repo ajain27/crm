@@ -84,6 +84,7 @@ import ProfileModal from "./ProfileModal";
 // The About window (technical documentation): loaded only when opened.
 const AboutModal = lazy(() => import("../../about/AboutModal"));
 import CrmHeader from "./CrmHeader";
+import useAutocorrect from "../../../hooks/useAutocorrect";
 import useIdleLogout from "../../../hooks/useIdleLogout";
 import useScrollReveal from "../../../hooks/useScrollReveal";
 import useTheme from "../../../hooks/useTheme";
@@ -119,6 +120,7 @@ const LEAD_PHOTO_STORE = {
 
 function Wholesale() {
   const { theme, toggleTheme } = useTheme();
+  useAutocorrect();
   // Use sessionStorage (not localStorage) so a page refresh keeps the user
   // logged in, but the session doesn't survive the tab/app actually closing
   // — e.g. a mobile browser/PWA killed by the OS and reopened later.
