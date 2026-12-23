@@ -84,7 +84,7 @@ A request with `"kind": "comps"` asks for comparable sales, not an analysis. `re
   "comps": {
     "arv": 385000,
     "rent": 2400,
-    "summary": "Same complex only. Texas doesn't publish sold prices, so actives and pendings are the ceiling.",
+    "summary": "Based on sales in the same complex in the last 24 months.",
     "property": { "propertyType": "Townhouse", "beds": 3, "baths": 2, "sqft": 1272, "yearBuilt": 2008, "zestimate": 385400,
       "photoUrl": "https://photos.zillowstatic.com/fp/...jpg",
       "priceHistory": [{ "date": "2020-03-01", "event": "Sold", "price": 300000 }],
@@ -93,13 +93,13 @@ A request with `"kind": "comps"` asks for comparable sales, not an analysis. `re
     "comps": [
       {
         "address": "100 Main St Unit 303, Port Aransas, TX 78373",
-        "status": "active",
+        "status": "sold",
         "price": 368000,
-        "date": "2026-12-02",
+        "date": "2026-09-10",
         "beds": 3, "baths": 3, "sqft": 1263, "yearBuilt": 2008,
         "distanceMiles": 0,
         "condition": "unknown",
-        "reason": "Same complex, price cut $11K",
+        "reason": "Same complex, same size",
         "url": "https://www.zillow.com/homedetails/..."
       }
     ]
@@ -109,8 +109,12 @@ A request with `"kind": "comps"` asks for comparable sales, not an analysis. `re
 
 - `arv` is required, and is one number, not a range.
 - Send 1 to 15 comps, best first. Each needs `address`, `price` and `status` (`sold`, `pending` or `active`). `price` is the sold price, or the list price for a pending or active listing. `date` is `YYYY-MM-DD`: when it sold, went pending or was listed.
-- For a condo, townhome or any unit, use only the same building or complex. Go outside it only when it has fewer than 3 comps, to the same kind of home, and say so in `summary`. Never use detached houses for a unit.
-- Use sold homes first. Where sold prices aren't public (Texas, for example), add pending and active listings and treat them as the ceiling.
+- **Always send sold comps.** Send 3 to 5 homes that actually sold, and work the ARV out from them. An answer with no sold comp is refused with a 400. Each sold comp needs its sold `date` and a `url` to a page showing the sale.
+- For a condo, townhome or any unit, use sales in the same building or complex, going back up to 24 months. If there are fewer than 3, add sales of the same kind of home in similar complexes nearby, and say so in `summary`. Never use detached houses for a unit.
+- For a house, use the same type of home within 0.5 miles, sold in the last 6 months. If there are fewer than 3, go back 12 months, then look further out.
+- Where sold prices aren't public (Texas, for example), still use homes that sold. If only the sold date is shown, send the last list price before the sale and say so in `reason`.
+- Pending and active listings are optional extras, listed after the sold ones. They never replace sold comps.
+- If you can't find even one sale, send `{ "id", "error" }` saying where you looked. Never pass a listing off as sold or make up a sale.
 - In `property`, send the property's own `priceHistory`, `taxHistory` and `photoUrl` when you can find them. They fill the Price History and Property History tabs and the main photo. `photoUrl` must be a direct image link on `photos.zillowstatic.com`, `ssl.cdn-redfin.com` or `ap.rdcpix.com`.
 - Only send homes found on a real page, with the link. Leave out facts you don't know; never guess.
 - If something is missing, the endpoint answers 400 and says what to fix. Fix it and post again.

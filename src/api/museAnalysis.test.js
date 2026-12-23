@@ -299,7 +299,8 @@ describe("Muse analysis endpoint", () => {
           },
           comps: [
             comp,
-            { ...comp, status: "sold", url: "javascript:alert(1)" },
+            { ...comp, status: "sold" },
+            { ...comp, status: "pending", url: "javascript:alert(1)" },
           ],
         },
       });
@@ -322,7 +323,13 @@ describe("Muse analysis endpoint", () => {
           taxes: [{ year: 2025, tax: 5200 }],
         },
       });
-      expect(comps.topComps[0]).toMatchObject({
+      // Sold first.
+      expect(comps.topComps.map((c) => c.status)).toEqual([
+        "sold",
+        "active",
+        "pending",
+      ]);
+      expect(comps.topComps[1]).toMatchObject({
         status: "active",
         price: 368000,
         sqft: 1263,
@@ -332,11 +339,11 @@ describe("Muse analysis endpoint", () => {
         reason: "Same complex price cut",
         source: "Zillow",
       });
-      expect(comps.topComps[1]).toMatchObject({
+      expect(comps.topComps[0]).toMatchObject({
         soldDate: "2026-12-02",
         statusDate: null,
-        url: "",
       });
+      expect(comps.topComps[2].url).toBe("");
     });
 
     it("tell Muse what to fix, and stay open", async () => {
@@ -354,6 +361,17 @@ describe("Muse analysis endpoint", () => {
       expect(
         await errorFor({ comps: { arv: "$375K-$400K", comps: [comp] } }),
       ).toMatch(/arv/);
+      // Listings alone aren't comps, and a sale must be checkable.
+      const sold = { ...comp, status: "sold" };
+      expect(await errorFor({ comps: { arv: 1, comps: [comp] } })).toMatch(
+        /Send sold comps/,
+      );
+      expect(
+        await errorFor({ comps: { arv: 1, comps: [{ ...sold, date: "" }] } }),
+      ).toMatch(/date/);
+      expect(
+        await errorFor({ comps: { arv: 1, comps: [{ ...sold, url: "" }] } }),
+      ).toMatch(/url/);
       expect(store.store.analysisRequests.c1.status).toBe("pending");
     });
   });

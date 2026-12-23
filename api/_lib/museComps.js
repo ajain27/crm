@@ -13,9 +13,12 @@ const MAX_COMPS_SUMMARY = 2000;
 
 export const COMPS_TASK = [
   "Find comparable sales (comps) and the after-repair value (ARV) for record.address.",
-  "A condo, townhome or any unit in a building or complex: use only units in the same building or complex. Go outside it only when it has fewer than 3, to the same kind of home nearby, and say so in the summary. Never use detached houses for a unit.",
-  "A house: use the same type, close in beds, baths, size and age, within 0.5 miles and sold in the last 6 months where possible.",
-  "Use sold homes first. Where sold prices aren't public (Texas, for example) or there are too few sales, add pending and active listings with their list price and the right status, and treat them as the ceiling for the ARV.",
+  "Sold comps are required: always send homes that actually sold, 3 to 5 of them, and work the ARV out from those. An answer without a sold comp is refused.",
+  "A condo, townhome or any unit in a building or complex: use sales in the same building or complex, going back up to 24 months. When it has fewer than 3, add sales of the same kind of home in similar complexes nearby, and say so in the summary. Never use detached houses for a unit.",
+  "A house: use the same type, close in beds, baths, size and age, within 0.5 miles and sold in the last 6 months. When there are fewer than 3, look further back (12 months), then further out.",
+  "Where sold prices aren't public (Texas, for example), still use the homes that sold: Redfin, Realtor.com, Zillow and agents' pages often show the sale. If only the sold date is shown, send the last list price before the sale and say so in the reason.",
+  "Pending and active listings are optional extras, after the sold ones, with their list price and the right status. They never replace sold comps.",
+  "If you truly can't find one sale, answer with { id, error } saying where you looked. Never pass a listing off as sold or make up a sale.",
   "Also send the property's own price history, tax history and main listing photo, from its Zillow, Redfin or Realtor.com page or county records, when you can find them.",
   "Only send homes you found on a real page, with its link. Leave a fact out when you don't know it; never guess one.",
 ].join(" ");
@@ -50,8 +53,9 @@ export const COMPS_GUIDE = {
     comps: [
       {
         address: "Full address, with the unit, city, state and zip",
-        status: "sold, pending or active",
-        price: "Sold price, or the list price when pending or active",
+        status: "sold (at least one must be), pending or active",
+        price:
+          "Sold price (or the last list price when the sold price isn't public, saying so in reason); the list price when pending or active",
         date: "YYYY-MM-DD: when it sold, went pending or was listed",
         beds: 3,
         baths: 3,
@@ -158,7 +162,7 @@ export function cleanComps(answer, address) {
     };
   }
   const topComps = [];
-  for (const [i, c] of answer.comps.slice(0, MAX_COMPS).entries()) {
+  for (const [i, c] of answer.comps.entries()) {
     const at = `comps.comps[${i}]`;
     const place = text(c?.address);
     const price = number(c?.price);
@@ -171,6 +175,13 @@ export function cleanComps(answer, address) {
       return { error: `${at}.status must be sold, pending or active` };
     }
     const url = link(c.url);
+    // A sale has to be one that can be looked up.
+    if (status === "sold" && !date(c.date)) {
+      return { error: `${at}.date (when it sold, YYYY-MM-DD) is required` };
+    }
+    if (status === "sold" && !url) {
+      return { error: `${at}.url (the page showing the sale) is required` };
+    }
     const condition = String(c.condition || "")
       .trim()
       .toLowerCase();
@@ -201,6 +212,14 @@ export function cleanComps(answer, address) {
   const zestimate = number(p.zestimate);
   const redfinEstimate = number(p.redfinEstimate);
   const known = [zestimate, redfinEstimate].filter((n) => n !== null);
+  if (!topComps.some((c) => c.status === "sold")) {
+    return {
+      error:
+        "Send sold comps: none of these sold. Look further back (up to 24 months) or at similar complexes or homes nearby, or send { id, error } if you can't find one sale",
+    };
+  }
+  // Sold ones first, each group in Muse's order.
+  topComps.sort((a, b) => (b.status === "sold") - (a.status === "sold"));
   return {
     comps: {
       method: "muse",
@@ -228,7 +247,7 @@ export function cleanComps(answer, address) {
             ),
           }
         : null,
-      topComps,
+      topComps: topComps.slice(0, MAX_COMPS),
     },
   };
 }
