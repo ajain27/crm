@@ -65,6 +65,16 @@ export function subscribeMuseComps(address, onData) {
   return subscribeLatestMuseAnalysis(compsRecordId(address), onData);
 }
 
+// When Muse last checked for requests (an ISO time; null when it hasn't
+// been noted), live. The server notes it on every poll.
+export function subscribeMuseCheckIn(onData) {
+  return onSnapshot(
+    doc(db, "analysisRequests", "muse-status"),
+    (snap) => onData(snap.data()?.lastPollAt || null),
+    (err) => console.warn("Couldn't load Muse's last check-in", err),
+  );
+}
+
 // Cancels a request Muse hasn't answered, so it can be asked again.
 export function cancelMuseAnalysis(requestId) {
   return updateDoc(doc(db, "analysisRequests", requestId), {

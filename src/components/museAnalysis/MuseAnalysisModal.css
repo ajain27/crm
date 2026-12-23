@@ -30,6 +30,11 @@
     color: var(--red, #dc2626);
   }
 
+  .muse-check-in {
+    margin: 0;
+    font-size: 0.8125rem;
+  }
+
   .muse-analysis-summary {
     margin: 0;
     font-weight: 600;

@@ -8,6 +8,8 @@ import {
   requestMuseComps,
   subscribeMuseComps,
 } from "../../../../../firebase/museAnalysisStore";
+import MuseCheckIn from "../../../../museAnalysis/MuseCheckIn";
+import { ago } from "../../../../museAnalysis/ago";
 import ModalActions, { ActionButton } from "../../../../elements/ModalActions";
 
 const money = (n) =>
@@ -235,8 +237,16 @@ export default function RunCompsModal({
                 : waiting
                   ? "Waiting for Muse to pick this up. Muse checks every few minutes. You can close this window; click Run comps again later to see the comps."
                   : "Asking Muse for comps…"}
+              {waiting && ` Asked ${ago(request.requestedAt)}.`}
             </span>
           </div>
+        )}
+        {loading && request?.status === "pending" && <MuseCheckIn />}
+        {loading && waiting && request.refused?.error && (
+          <p className="run-comps-error">
+            Muse answered {ago(request.refused.at)}, but the answer was sent
+            back to fix: {request.refused.error}
+          </p>
         )}
 
         {error && <p className="run-comps-error">{error}</p>}

@@ -21,6 +21,9 @@ function fakeDb(data) {
       const value = store[col]?.[id];
       return { id, exists: Boolean(value), data: () => value };
     },
+    async set(value) {
+      store[col] = { ...store[col], [id]: value };
+    },
     async update(patch) {
       store[col][id] = { ...store[col][id], ...patch };
     },
@@ -123,6 +126,17 @@ describe("Muse analysis endpoint", () => {
       attempts: 1,
     });
     // Claimed, so the next poll doesn't hand them out again.
+    const again = await call(db, { muse: "pending" });
+    expect(again.body.requests).toEqual([]);
+  });
+
+  it("notes when Muse checked in, without offering the note as a request", async () => {
+    const db = fakeDb(base);
+    await call(db, { muse: "pending", secret: "nope" });
+    expect(db.store.analysisRequests["muse-status"]).toBeUndefined();
+    await call(db, { muse: "pending" });
+    const { lastPollAt } = db.store.analysisRequests["muse-status"];
+    expect(Date.now() - Date.parse(lastPollAt)).toBeLessThan(5000);
     const again = await call(db, { muse: "pending" });
     expect(again.body.requests).toEqual([]);
   });
@@ -428,6 +442,7 @@ describe("Muse analysis endpoint", () => {
         await errorFor({ comps: { arv: 1, comps: [{ ...sold, url: "" }] } }),
       ).toMatch(/url/);
       expect(store.store.analysisRequests.c1.status).toBe("pending");
+      expect(store.store.analysisRequests.c1.refused.error).toMatch(/url/);
     });
   });
 

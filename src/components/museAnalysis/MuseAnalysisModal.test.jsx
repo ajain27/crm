@@ -11,6 +11,7 @@ const store = vi.hoisted(() => ({
 vi.mock("../../firebase/museAnalysisStore", () => ({
   requestMuseAnalysis: store.requestMuseAnalysis,
   cancelMuseAnalysis: store.cancelMuseAnalysis,
+  subscribeMuseCheckIn: () => () => {},
   subscribeLatestMuseAnalysis: (id, onData) => {
     store.listener = onData;
     return () => {};

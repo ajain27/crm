@@ -16,12 +16,17 @@ import { compsToText } from "../../../../leads/comps/compsCopy";
 
 const store = vi.hoisted(() => ({
   listener: null,
+  checkIn: null,
   requestMuseComps: vi.fn(async () => {}),
   cancelMuseAnalysis: vi.fn(async () => {}),
 }));
 vi.mock("../../../../../firebase/museAnalysisStore", () => ({
   requestMuseComps: store.requestMuseComps,
   cancelMuseAnalysis: store.cancelMuseAnalysis,
+  subscribeMuseCheckIn: (onData) => {
+    onData(store.checkIn);
+    return () => {};
+  },
   subscribeMuseComps: (_address, onData) => {
     store.listener = onData;
     return () => {};
@@ -129,6 +134,38 @@ describe("RunCompsModal", () => {
     expect(second.onSaveNote).not.toHaveBeenCalled();
     await send(done("r2"));
     expect(second.onSaveNote).toHaveBeenCalledTimes(1);
+  });
+
+  it("says when Muse last checked in, and when it has gone quiet", async () => {
+    const minutesAgo = (n) => new Date(Date.now() - n * 60000).toISOString();
+    const waiting = { id: "r1", status: "pending", requestedAt: minutesAgo(3) };
+    store.checkIn = minutesAgo(4);
+    open();
+    await send(waiting);
+    expect(screen.getByText(/Asked 3 minutes ago/)).toBeInTheDocument();
+    expect(
+      screen.getByText("Muse last checked in 4 minutes ago."),
+    ).toBeInTheDocument();
+    cleanup();
+
+    store.checkIn = minutesAgo(125);
+    open();
+    await send(waiting);
+    expect(
+      screen.getByText(
+        /checked in 2 hours ago\. Its schedule may have stopped/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows why Muse's answer was sent back", async () => {
+    open();
+    await send({
+      id: "r1",
+      status: "in-progress",
+      refused: { error: "Send sold comps", at: new Date().toISOString() },
+    });
+    expect(screen.getByText(/to fix: Send sold comps/)).toBeInTheDocument();
   });
 
   it("shows a failure and can ask again", async () => {

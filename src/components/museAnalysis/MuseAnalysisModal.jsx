@@ -11,6 +11,8 @@ import {
 import MuseAnalysisText from "./MuseAnalysisText";
 import SpeakButton from "../elements/SpeakButton";
 import MuseVerdict from "./MuseVerdict";
+import MuseCheckIn from "./MuseCheckIn";
+import { ago } from "./ago";
 import { readable } from "./verdictAnswers";
 import "./MuseAnalysisModal.css";
 
@@ -22,15 +24,6 @@ const STATUS_TEXT = {
 
 const isWaiting = (request) =>
   request?.status === "pending" || request?.status === "in-progress";
-
-// "just now", "12 minutes ago", "3 hours ago".
-function ago(iso, now = Date.now()) {
-  const minutes = Math.floor((now - Date.parse(iso || "")) / 60000);
-  if (!Number.isFinite(minutes) || minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
-  const hours = Math.floor(minutes / 60);
-  return `${hours} hour${hours === 1 ? "" : "s"} ago`;
-}
 
 function when(iso) {
   const d = iso ? new Date(iso) : null;
@@ -145,12 +138,16 @@ export default function MuseAnalysisModal({
     >
       <div className="muse-analysis">
         {waiting ? (
-          <div className="muse-analysis-working" role="status">
-            <Spinner decorative />
-            <p className="muse-analysis-muted">
-              {STATUS_TEXT[analysis.status]} Asked {ago(analysis.requestedAt)}.
-            </p>
-          </div>
+          <>
+            <div className="muse-analysis-working" role="status">
+              <Spinner decorative />
+              <p className="muse-analysis-muted">
+                {STATUS_TEXT[analysis.status]} Asked {ago(analysis.requestedAt)}
+                .
+              </p>
+            </div>
+            {analysis.status === "pending" && <MuseCheckIn />}
+          </>
         ) : asking || (analysis === undefined && !error) ? (
           <div className="muse-analysis-working" role="status">
             <Spinner decorative />

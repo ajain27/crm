@@ -24,6 +24,7 @@ import { COMPS_GUIDE, cleanComps, compsTask } from "./museComps.js";
 // Both need the header x-muse-secret: MUSE_ANALYSIS_SECRET.
 
 export const MUSE_COLLECTION = "analysisRequests";
+export const MUSE_STATUS_ID = "muse-status";
 // Where each kind of record lives.
 export const MUSE_SOURCES = { lead: "leads", deal: "properties" };
 const BATCH = 10;
@@ -80,7 +81,22 @@ function cleanVerdict(verdict) {
   return out;
 }
 
+// Notes that Muse checked in, so the CRM can say whether it's still
+// polling. Kept beside the requests (its status keeps it out of theirs);
+// failing to note it doesn't hold up the poll.
+async function noteCheckIn(db) {
+  try {
+    await db
+      .collection(MUSE_COLLECTION)
+      .doc(MUSE_STATUS_ID)
+      .set({ status: "check-in", lastPollAt: new Date().toISOString() });
+  } catch (err) {
+    console.warn("Couldn't note Muse's check-in:", err.message);
+  }
+}
+
 async function pending(db, res) {
+  await noteCheckIn(db);
   const snap = await db
     .collection(MUSE_COLLECTION)
     .where("status", "in", ["pending", "in-progress"])
@@ -170,8 +186,18 @@ async function result(db, body, res) {
       request.address,
       request.property,
     );
-    if (error) return res.status(400).json({ error });
-    await ref.update({ status: "done", comps, error: null, completedAt: now });
+    if (error) {
+      // Shown in the comps window while Muse fixes it.
+      await ref.update({ refused: { error, at: now } });
+      return res.status(400).json({ error });
+    }
+    await ref.update({
+      status: "done",
+      comps,
+      error: null,
+      refused: null,
+      completedAt: now,
+    });
     return res.status(200).json({ id, status: "done" });
   }
   const text = typeof body.result === "string" ? body.result.trim() : "";
