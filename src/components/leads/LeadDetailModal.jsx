@@ -355,6 +355,7 @@ export default function LeadDetailModal({
                       arv={arvValue}
                       compsArv={compsState.comps?.arv}
                       compsDate={compsState.comps?.date}
+                      lot={compsState.comps?.lot}
                     />
                   ) : null
                 }

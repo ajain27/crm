@@ -24,8 +24,12 @@ const REUSE_MS = 24 * 60 * 60 * 1000;
 // Whether opening the window picks up `request` (the address's latest)
 // instead of sending a new one: Muse is still on it, or its answer landed
 // while the window was closed.
-function canResume(request, savedRequestId) {
+function canResume(request, savedRequestId, facts) {
   if (!request) return false;
+  // Asked before the property type was changed, e.g. to Land.
+  if ((request.property?.propertyType || "") !== (facts?.propertyType || "")) {
+    return false;
+  }
   if (["pending", "in-progress"].includes(request.status)) return true;
   return (
     request.status === "done" &&
@@ -130,7 +134,7 @@ export default function RunCompsModal({
   function resumeOrAsk() {
     settled.current = false;
     setError("");
-    if (canResume(latestRef.current, savedRequestId)) {
+    if (canResume(latestRef.current, savedRequestId, facts)) {
       follow(latestRef.current);
     } else {
       skipId.current = latestRef.current?.id ?? null;
@@ -197,7 +201,11 @@ export default function RunCompsModal({
               {onApply && result && (result.arvEstimate || p.sqft) && (
                 <ActionButton
                   label={
-                    applied ? "Filled in — Save Changes to keep" : applyLabel
+                    applied
+                      ? "Filled in — Save Changes to keep"
+                      : result.lot
+                        ? "Use lot value"
+                        : applyLabel
                   }
                   disabled={applied}
                   onClick={() => {
@@ -205,6 +213,7 @@ export default function RunCompsModal({
                       arv: result.arvEstimate,
                       squareFootage: p.sqft,
                       lotSqft: p.lotSqft,
+                      isLot: Boolean(result.lot),
                     });
                     setApplied(true);
                   }}
@@ -236,9 +245,21 @@ export default function RunCompsModal({
           <>
             <div className="run-comps-estimates">
               <div>
-                <span>ARV estimate</span>
+                <span>
+                  {result.lot
+                    ? `Lot value (${Math.round(result.lot.share * 100)}% of new builds)`
+                    : "ARV estimate"}
+                </span>
                 <strong>{money(result.arvEstimate)}</strong>
               </div>
+              {result.lot && (
+                <div>
+                  <span>
+                    New builds, average of {result.lot.newBuildCount} sold
+                  </span>
+                  <strong>{money(result.lot.newBuildAverage)}</strong>
+                </div>
+              )}
               {result.valueEstimates?.average != null && (
                 <div>
                   <span>Zestimate · Redfin Estimate</span>

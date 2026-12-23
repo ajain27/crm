@@ -100,6 +100,7 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
   const used = comps?.comps || [];
   const others = comps?.otherSales || [];
   const ppsf = comps ? medianPricePerSqft(used) : null;
+  const lot = comps?.lot || null;
   const arv = arvProp > 0 ? arvProp : comps?.arv;
 
   return (
@@ -130,7 +131,7 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
       </div>
 
       <div className="lr-tiles">
-        <Tile label="ARV" value={money(arv)} />
+        <Tile label={lot ? "Lot value" : "ARV"} value={money(arv)} />
         <Tile
           label="Median $ / sq ft"
           value={ppsf ? `$${Math.round(ppsf)}` : "—"}
@@ -142,7 +143,16 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
       <PdfSectionTitle>Value</PdfSectionTitle>
       <div className="lr-two-col">
         <div>
-          <PdfRow label="ARV from comps" value={money(comps?.arv)} />
+          <PdfRow
+            label={lot ? "Lot value from comps" : "ARV from comps"}
+            value={money(comps?.arv)}
+          />
+          {lot && (
+            <PdfRow
+              label="Average new-build sold price"
+              value={money(lot.newBuildAverage)}
+            />
+          )}
           <PdfRow label="Zestimate" value={money(estimates.zestimate)} />
           <PdfRow
             label="Redfin Estimate"
@@ -161,7 +171,8 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
       {comps?.summary && <p className="lr-note">{comps.summary}</p>}
 
       <PdfSectionTitle>
-        Comps used for the ARV{used.length ? ` (${used.length})` : ""}
+        {lot ? "New builds used for the lot value" : "Comps used for the ARV"}
+        {used.length ? ` (${used.length})` : ""}
       </PdfSectionTitle>
       {used.length ? (
         <>
@@ -176,7 +187,14 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
                     ? COLORS.asIs
                     : COLORS.unknown,
             }))}
-            marker={arv > 0 ? { value: arv, label: `ARV ${money(arv)}` } : null}
+            marker={
+              arv > 0
+                ? {
+                    value: arv,
+                    label: `${lot ? "Lot value" : "ARV"} ${money(arv)}`,
+                  }
+                : null
+            }
           />
           <p className="lr-bar-note">
             {[

@@ -1,3 +1,4 @@
+import { isVacantLot } from "../../../utils/vacantLot";
 import {
   getAutoRehabCost,
   getRehabMultiplier,
@@ -218,6 +219,13 @@ export function createProfileForm(user = null) {
 }
 
 export function getWholesaleRehabDetails(form) {
+  // Land has nothing to repair, unless a cost was entered.
+  const noRehab =
+    form?.rehabType === "no-rehab" ||
+    (isVacantLot(form) &&
+      !form.rehabType &&
+      !form.rehabCost?.trim() &&
+      !parseCurrency(form.additionalRehabCost));
   const sqft = parseInt(form?.squareFootage || "0", 10) || 0;
   const rehabMultiplier = getRehabMultiplier(form?.state);
   const autoRehabResult = getAutoRehabCost(form?.rehabType, sqft);
@@ -229,12 +237,9 @@ export function getWholesaleRehabDetails(form) {
   const additionalRehabCost = parseCurrency(form?.additionalRehabCost);
   const baseRehabCost =
     autoRehabCost !== null ? autoRehabCost : manualRehabCost;
-  const totalRehabCost =
-    form?.rehabType === "no-rehab" ? 0 : baseRehabCost + additionalRehabCost;
+  const totalRehabCost = noRehab ? 0 : baseRehabCost + additionalRehabCost;
   const rehabCostReady =
-    form?.rehabType === "no-rehab" ||
-    autoRehabCost !== null ||
-    Boolean(form?.rehabCost?.trim());
+    noRehab || autoRehabCost !== null || Boolean(form?.rehabCost?.trim());
 
   return {
     sqft,

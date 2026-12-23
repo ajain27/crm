@@ -370,7 +370,8 @@ function DealDetailModal({
     compsState.setTab("comps");
   }
 
-  function handleApplyComps({ arv, squareFootage, lotSqft }) {
+  function handleApplyComps({ arv, squareFootage, lotSqft, isLot }) {
+    if (isLot) set("propertyType", "Land");
     if (arv > 0) set("arv", String(Math.round(arv)));
     if (squareFootage > 0) set("squareFootage", String(squareFootage));
     if (lotSqft > 0 && !draft.lotSize) set("lotSize", String(lotSqft));
@@ -933,6 +934,7 @@ function DealDetailModal({
                       arv={parseCurrency(draft.arv)}
                       compsArv={dealComps?.arv}
                       compsDate={dealComps?.date}
+                      lot={dealComps?.lot}
                     />
                   </div>
                 )}

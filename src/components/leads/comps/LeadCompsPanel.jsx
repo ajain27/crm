@@ -165,10 +165,14 @@ export default function LeadCompsPanel({ comps, lead }) {
     <div className="lcp">
       <div className="lcp-stats">
         <Stat
-          label="After repair value"
-          value={money(parseMoney(lead.arv) ?? comps.arv)}
+          label={comps.lot ? "Lot value" : "After repair value"}
+          value={money(
+            comps.lot ? comps.arv : (parseMoney(lead.arv) ?? comps.arv),
+          )}
           note={
-            comps.estimates?.average != null ? (
+            comps.lot ? (
+              `${Math.round(comps.lot.share * 100)}% of the ${money(comps.lot.newBuildAverage)} new-build average`
+            ) : comps.estimates?.average != null ? (
               <>
                 <EstimateLink
                   url={comps.listingUrls?.zillow}

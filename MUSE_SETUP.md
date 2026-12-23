@@ -107,7 +107,7 @@ A request with `"kind": "comps"` asks for comparable sales, not an analysis. `re
 }
 ```
 
-- `arv` is required, and is one number, not a range.
+- `arv` is required (except for a vacant lot), and is one number, not a range.
 - Send 1 to 15 comps, best first. Each needs `address`, `price` and `status` (`sold`, `pending` or `active`). `price` is the sold price, or the list price for a pending or active listing. `date` is `YYYY-MM-DD`: when it sold, went pending or was listed.
 - **Always send sold comps.** Send 3 to 5 homes that actually sold, and work the ARV out from them. An answer with no sold comp is refused with a 400. Each sold comp needs its sold `date` and a `url` to a page showing the sale.
 - For a condo, townhome or any unit, use sales in the same building or complex, going back up to 24 months. If there are fewer than 3, add sales of the same kind of home in similar complexes nearby, and say so in `summary`. Never use detached houses for a unit.
@@ -115,6 +115,7 @@ A request with `"kind": "comps"` asks for comparable sales, not an analysis. `re
 - Where sold prices aren't public (Texas, for example), still use homes that sold. If only the sold date is shown, send the last list price before the sale and say so in `reason`.
 - Pending and active listings are optional extras, listed after the sold ones. They never replace sold comps.
 - If you can't find even one sale, send `{ "id", "error" }` saying where you looked. Never pass a listing off as sold or make up a sale.
+- **Vacant lots are different.** When the property is a vacant lot, send `"vacantLot": true` in `comps`, and as comps send only new-construction homes that sold in the area: built within 2 years of the sale, each with its `yearBuilt`. Look within 1 mile and the last 12 months; with fewer than 3, go out to 3 miles and back 24 months. Send every one you find, up to 15. Don't send lot sales or older homes. Leave `arv` out: the CRM averages the sold prices and values the lot at 10% of that.
 - In `property`, send the property's own `priceHistory`, `taxHistory` and `photoUrl` when you can find them. They fill the Price History and Property History tabs and the main photo. `photoUrl` must be a direct image link on `photos.zillowstatic.com`, `ssl.cdn-redfin.com` or `ap.rdcpix.com`.
 - Only send homes found on a real page, with the link. Leave out facts you don't know; never guess.
 - If something is missing, the endpoint answers 400 and says what to fix. Fix it and post again.
@@ -138,6 +139,8 @@ Plain text. The CRM lays it out:
 - Put each option or point on its own line (`- A) Cash assignment: …`), not run together in one paragraph. Long run-together paragraphs are broken up as well as the CRM can, but separate lines read best.
 
 ### What to analyze
+
+For a vacant lot, value the lot at 10% of the average sold price of new-construction homes in the area, and run every number from that lot value, with no repairs.
 
 Cover the comps and ARV, the spread against the asking price, buyer fit, the best exit strategy, the best number to contract at, the walk-away number, and the recommended next step.
 

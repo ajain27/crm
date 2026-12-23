@@ -1,4 +1,5 @@
 import { parseCurrency, parsePercent } from "../../../../utils/utils";
+import { isVacantLot } from "../../../../utils/vacantLot";
 import {
   getAutoRehabCost,
   getRehabMultiplier,
@@ -36,12 +37,21 @@ export function analysisDefaults(item = {}) {
   const rehab = getWholesaleRehabDetails(item);
   const fee = parseCurrency(item.desiredProfit);
   const buyersProfit = parsePercent(item.buyersProfit);
+  const isLot = isVacantLot(item);
+  const lot = item.compsResult?.lot || null;
+  const compsValue = Number(item.compsResult?.arvEstimate) || 0;
   return {
-    // The deal's ARV, else the one its comps came to.
-    arv: parseCurrency(item.arv) || Number(item.compsResult?.arvEstimate) || 0,
-    rehabType: item.rehabType || "",
+    // A vacant lot: `arv` is the lot's value, and there's nothing to repair.
+    isLot,
+    lot,
+    // The deal's ARV, else the one its comps came to. A lot's comps win: an
+    // ARV entered earlier is often a house's.
+    arv: (lot && compsValue) || parseCurrency(item.arv) || compsValue || 0,
+    rehabType: isLot ? "no-rehab" : item.rehabType || "",
     repairCost:
-      item.rehabType && rehab.rehabCostReady ? rehab.totalRehabCost : "",
+      !isLot && item.rehabType && rehab.rehabCostReady
+        ? rehab.totalRehabCost
+        : "",
     wholesaleFee: fee > 0 ? fee : DEFAULT_WHOLESALE_FEE,
     // Starts the same as the cash offer's fee; the window asks for each.
     novationFee: fee > 0 ? fee : DEFAULT_WHOLESALE_FEE,

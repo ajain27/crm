@@ -3,6 +3,7 @@
 // the Comps tab, the note and the copied report show either one.
 // Requests travel with the "Analyze with AI" ones: see museAnalysis.js.
 
+import { LOT_VALUE_SHARE, isLandType } from "../../src/utils/vacantLot.js";
 import { listingPhotoUrl } from "./comps/subject.js";
 import { mergeTaxes, mergeTimeline, salesSummary } from "./propertyHistory.js";
 
@@ -23,10 +24,21 @@ export const COMPS_TASK = [
   "Only send homes you found on a real page, with its link. Leave a fact out when you don't know it; never guess one.",
 ].join(" ");
 
+const LOT_TASK =
+  "A vacant lot is different: send comps.vacantLot true, and as comps only new-construction homes that sold in the area: built within 2 years of the sale, each with its yearBuilt, within 1 mile and the last 12 months, of the kind that could be built on this lot. Send every one you find, up to 15. With fewer than 3, look out to 3 miles and back 24 months. Don't send lot sales or older homes, and leave arv out: the CRM averages the sold prices and values the lot at 10% of that.";
+
+// What Muse is asked for a property: `property.propertyType` is the CRM's.
+export function compsTask(property) {
+  return isLandType(property?.propertyType)
+    ? `This property is a VACANT LOT. ${LOT_TASK} ${COMPS_TASK}`
+    : `${COMPS_TASK} ${LOT_TASK} Check whether the property is a vacant lot before you start.`;
+}
+
 export const COMPS_GUIDE = {
   id: "The request's id",
   comps: {
-    arv: "After-repair value in dollars, one number, e.g. 385000",
+    vacantLot: "true when the property is a vacant lot, else false",
+    arv: "After-repair value in dollars, one number, e.g. 385000 (leave out for a vacant lot)",
     rent: "Monthly rent estimate in dollars",
     summary:
       "How you got the ARV, and anything to be careful about, in a few sentences",
@@ -147,8 +159,34 @@ function history(property) {
     : null;
 }
 
+// Whether a sold comp was new when it sold.
+function newWhenSold(comp) {
+  const age = Number(comp.soldDate.slice(0, 4)) - comp.yearBuilt;
+  return comp.yearBuilt !== null && age >= -1 && age <= 2;
+}
+
+const dollars = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
+
+// A vacant lot's value from its sold new-construction comps: the average
+// sold price, times LOT_VALUE_SHARE. Worked out here, not by Muse.
+function lotValue(comps) {
+  const prices = comps.filter((c) => c.status === "sold").map((c) => c.price);
+  const average = Math.round(
+    prices.reduce((sum, price) => sum + price, 0) / prices.length,
+  );
+  return {
+    value: Math.round(average * LOT_VALUE_SHARE),
+    lot: {
+      newBuildAverage: average,
+      newBuildCount: prices.length,
+      share: LOT_VALUE_SHARE,
+    },
+  };
+}
+
 // Muse's `comps` as { comps } to save, or { error } saying what to fix.
-export function cleanComps(answer, address) {
+// `property` is what the CRM asked about ({ propertyType }).
+export function cleanComps(answer, address, property = {}) {
   if (!answer || typeof answer !== "object" || !Array.isArray(answer.comps)) {
     return {
       error:
@@ -161,6 +199,8 @@ export function cleanComps(answer, address) {
         "comps.comps is empty: send at least one, or { id, error } if there are none",
     };
   }
+  const vacantLot =
+    isLandType(property?.propertyType) || answer.vacantLot === true;
   const topComps = [];
   for (const [i, c] of answer.comps.entries()) {
     const at = `comps.comps[${i}]`;
@@ -205,9 +245,15 @@ export function cleanComps(answer, address) {
       source: siteName(url),
       differs: null,
     });
+    if (vacantLot && status === "sold" && !newWhenSold(topComps.at(-1))) {
+      return {
+        error: `${at} isn't new construction: this is a vacant lot, so send only homes built within 2 years of the sale, with yearBuilt`,
+      };
+    }
   }
-  const arvEstimate = number(answer.arv);
-  if (arvEstimate === null) return { error: "comps.arv must be one number" };
+  const arv = number(answer.arv);
+  if (arv === null && !vacantLot)
+    return { error: "comps.arv must be one number" };
   const p = answer.property || {};
   const zestimate = number(p.zestimate);
   const redfinEstimate = number(p.redfinEstimate);
@@ -220,14 +266,25 @@ export function cleanComps(answer, address) {
   }
   // Sold ones first, each group in Muse's order.
   topComps.sort((a, b) => (b.status === "sold") - (a.status === "sold"));
+  const shown = topComps.slice(0, MAX_COMPS);
+  const { value, lot } = vacantLot
+    ? lotValue(shown)
+    : { value: arv, lot: null };
+  const lotSummary = lot
+    ? `Vacant lot: ${lot.newBuildCount} new-construction ${lot.newBuildCount === 1 ? "home" : "homes"} sold nearby for ${lot.newBuildCount === 1 ? "" : "an average of "}${dollars(lot.newBuildAverage)}. The lot is valued at ${Math.round(LOT_VALUE_SHARE * 100)}% of that: ${dollars(value)}.`
+    : "";
   return {
     comps: {
       method: "muse",
       address,
       location: null,
-      arvEstimate,
+      // A vacant lot's is the lot's value (see `lot`).
+      arvEstimate: value,
+      lot,
       rentEstimate: number(answer.rent),
-      summary: text(answer.summary, MAX_COMPS_SUMMARY),
+      summary: [lotSummary, text(answer.summary, MAX_COMPS_SUMMARY)]
+        .filter(Boolean)
+        .join(" "),
       property: {
         propertyType: text(p.propertyType) || null,
         beds: number(p.beds, { zero: true }),
@@ -247,7 +304,7 @@ export function cleanComps(answer, address) {
             ),
           }
         : null,
-      topComps: topComps.slice(0, MAX_COMPS),
+      topComps: shown,
     },
   };
 }

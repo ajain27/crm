@@ -150,4 +150,28 @@ describe("RunCompsModal", () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(store.cancelMuseAnalysis).toHaveBeenCalledWith("r1");
   });
+
+  it("shows a vacant lot's value and what it comes from", async () => {
+    const onApply = vi.fn();
+    const { onSaveNote } = open({ onApply, facts: { propertyType: "Land" } });
+    // An answer from before the type was Land isn't reused.
+    await send(done("old"));
+    expect(store.requestMuseComps).toHaveBeenCalledTimes(1);
+    const lot = { newBuildAverage: 400000, newBuildCount: 3, share: 0.1 };
+    await send({ ...done(), comps: { ...comps, arvEstimate: 40000, lot } });
+    expect(
+      screen.getByText("Lot value (10% of new builds)"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("$400,000")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("Use lot value"));
+    expect(onApply).toHaveBeenCalledWith(
+      expect.objectContaining({ arv: 40000, isLot: true }),
+    );
+    const saved = compsResultToSave(onSaveNote.mock.calls[0][1]);
+    expect(
+      compsToText(leadComps({ compsResult: saved }), { arv: "$400,000" }),
+    ).toContain(
+      "- Average New-Build Sold Price: $400,000\n- Lot Value (10%): $40,000",
+    );
+  });
 });

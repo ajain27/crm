@@ -35,6 +35,8 @@ function fromResult(result, address) {
       ? new Date(result.runAt).toLocaleDateString("en-US")
       : "",
     arv: numberOrNull(result.arvEstimate),
+    // For a vacant lot: { newBuildAverage, newBuildCount, share }.
+    lot: result.lot || null,
     rent: numberOrNull(result.rentEstimate),
     estimates: result.valueEstimates || null,
     listingUrls: result.listingUrls || {},
@@ -157,7 +159,9 @@ export function compsResultToSave(result, runAt = new Date()) {
     location: result.location
       ? { lat: result.location.lat, lng: result.location.lng }
       : null,
+    // A vacant lot's is the lot's value, worked out from `lot`.
     arvEstimate: numberOrNull(result.arvEstimate),
+    lot: result.lot || null,
     rentEstimate: numberOrNull(result.rentEstimate),
     // The property's Zillow, Redfin and Realtor.com pages comps read.
     listingUrls: Object.fromEntries(

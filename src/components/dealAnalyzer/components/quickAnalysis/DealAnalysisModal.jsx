@@ -104,7 +104,7 @@ function ResultCard({
       <div className="qa-lines">{lines}</div>
       {offer < 0 && (
         <p className="qa-asking qa-asking--short">
-          The numbers don&apos;t work at this ARV.
+          The numbers don&apos;t work at this value.
         </p>
       )}
       {offer >= 0 && <AskingNote offer={offer} askingPrice={askingPrice} />}
@@ -129,6 +129,8 @@ export default function DealAnalysisModal({
   photos,
 }) {
   const [defaults] = useState(() => analysisDefaults(item));
+  // A vacant lot has no ARV, repairs or novation: only its own value.
+  const valueLabel = defaults.isLot ? "Lot value" : "ARV";
   const [arv, setArv] = useState(defaults.arv ? String(defaults.arv) : "");
   const [rehabType, setRehabType] = useState(defaults.rehabType);
   const [repairCost, setRepairCost] = useState(
@@ -246,57 +248,67 @@ export default function DealAnalysisModal({
       >
         <div className="qa-body">
           <div className="qa-questions">
-            <div className="qa-question">
-              <span className="qa-question-label">
-                How much work does the property need?
-              </span>
-              <div
-                className="qa-work"
-                role="radiogroup"
-                aria-label="Work needed"
-              >
-                {WORK_OPTIONS.map((option) => (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={rehabType === option.value}
-                    className={`qa-work-option${rehabType === option.value ? " is-active" : ""}`}
-                    onClick={() => setRehabType(option.value)}
+            {defaults.isLot ? (
+              <p className="qa-lot-note">
+                {defaults.lot
+                  ? `Vacant lot: new builds nearby sold for ${money(defaults.lot.newBuildAverage)} on average (${defaults.lot.newBuildCount} sold), and the lot is valued at ${Math.round(defaults.lot.share * 100)}% of that.`
+                  : "Vacant lot: click Run comps to value it at 10% of what new builds nearby sell for, or enter its value."}
+              </p>
+            ) : (
+              <>
+                <div className="qa-question">
+                  <span className="qa-question-label">
+                    How much work does the property need?
+                  </span>
+                  <div
+                    className="qa-work"
+                    role="radiogroup"
+                    aria-label="Work needed"
                   >
-                    <strong>{option.label}</strong>
-                    <span>{option.hint}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+                    {WORK_OPTIONS.map((option) => (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={rehabType === option.value}
+                        className={`qa-work-option${rehabType === option.value ? " is-active" : ""}`}
+                        onClick={() => setRehabType(option.value)}
+                      >
+                        <strong>{option.label}</strong>
+                        <span>{option.hint}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
 
-            <label className="qa-question">
-              <span className="qa-question-label">
-                What will the work cost?
-              </span>
-              <CurrencyInput
-                value={repairCost}
-                onValueChange={setRepairCost}
-                placeholder={estimate !== null ? money(estimate) : "$0"}
-                aria-label="Repair cost"
-              />
-              <span className="qa-hint">
-                {estimate !== null && rehabType !== "no-rehab"
-                  ? `Estimate ${money(estimate)}${defaults.sqft ? ` for ${defaults.sqft.toLocaleString("en-US")} sq ft` : ""}; used when this is empty.`
-                  : rehabType && rehabType !== "no-rehab"
-                    ? "No estimate for this property; enter the cost."
-                    : ""}
-              </span>
-            </label>
+                <label className="qa-question">
+                  <span className="qa-question-label">
+                    What will the work cost?
+                  </span>
+                  <CurrencyInput
+                    value={repairCost}
+                    onValueChange={setRepairCost}
+                    placeholder={estimate !== null ? money(estimate) : "$0"}
+                    aria-label="Repair cost"
+                  />
+                  <span className="qa-hint">
+                    {estimate !== null && rehabType !== "no-rehab"
+                      ? `Estimate ${money(estimate)}${defaults.sqft ? ` for ${defaults.sqft.toLocaleString("en-US")} sq ft` : ""}; used when this is empty.`
+                      : rehabType && rehabType !== "no-rehab"
+                        ? "No estimate for this property; enter the cost."
+                        : ""}
+                  </span>
+                </label>
+              </>
+            )}
 
             <div className="qa-assumptions">
               <label className="qa-field">
-                <span>ARV</span>
+                <span>{valueLabel}</span>
                 <CurrencyInput
                   value={arv}
                   onValueChange={setArv}
-                  aria-label="ARV"
+                  aria-label={valueLabel}
                 />
               </label>
               <label className="qa-field">
@@ -307,14 +319,16 @@ export default function DealAnalysisModal({
                   aria-label="Cash offer fee"
                 />
               </label>
-              <label className="qa-field">
-                <span>Novation fee</span>
-                <CurrencyInput
-                  value={novationFee}
-                  onValueChange={setNovationFee}
-                  aria-label="Novation fee"
-                />
-              </label>
+              {!defaults.isLot && (
+                <label className="qa-field">
+                  <span>Novation fee</span>
+                  <CurrencyInput
+                    value={novationFee}
+                    onValueChange={setNovationFee}
+                    aria-label="Novation fee"
+                  />
+                </label>
+              )}
               <label className="qa-field">
                 <span>Buyer&apos;s profit</span>
                 <span className="qa-pct">
@@ -342,14 +356,19 @@ export default function DealAnalysisModal({
             />
           )}
           {!(inputs.arv > 0) ? (
-            <p className="qa-empty">Enter the ARV to see the numbers.</p>
+            <p className="qa-empty">
+              Enter the {defaults.isLot ? "lot value" : "ARV"} to see the
+              numbers.
+            </p>
           ) : !answered ? (
             <p className="qa-empty">
               Pick the work needed (and its cost) to see the wholesale and
               novation numbers.
             </p>
           ) : (
-            <div className="qa-results">
+            <div
+              className={`qa-results${defaults.isLot ? " qa-results--single" : ""}`}
+            >
               <ResultCard
                 title="Wholesale"
                 offerLabel="Max offer to the seller (MAO)"
@@ -380,13 +399,19 @@ export default function DealAnalysisModal({
                 }
                 lines={
                   <>
-                    <Line label="ARV" value={wholesale.arv} />
+                    <Line label={valueLabel} value={wholesale.arv} />
                     <Line
                       sign="−"
                       label={`Buyer's profit (${inputs.buyersProfitPct}%)`}
                       value={wholesale.buyersProfit}
                     />
-                    <Line sign="−" label="Repairs" value={wholesale.repairs} />
+                    {!defaults.isLot && (
+                      <Line
+                        sign="−"
+                        label="Repairs"
+                        value={wholesale.repairs}
+                      />
+                    )}
                     <Line
                       sign="−"
                       label="Your wholesale fee"
@@ -402,80 +427,88 @@ export default function DealAnalysisModal({
                   </div>
                 }
               />
-              <ResultCard
-                title="Novation"
-                offerLabel="Offer to the seller"
-                offer={novation.offer}
-                askingPrice={defaults.askingPrice}
-                bar={
-                  <SplitBar
-                    arv={novation.arv}
-                    parts={[
-                      { label: "Seller", value: novation.offer, tone: "offer" },
-                      {
-                        label: "Repairs",
-                        value: novation.repairs,
-                        tone: "repairs",
-                      },
-                      {
-                        label: "Your fee",
-                        value: novation.wholesaleFee,
-                        tone: "fee",
-                      },
-                      {
-                        label: "Selling costs",
-                        value: novation.arv * 0.1,
-                        tone: "reserve",
-                      },
-                    ]}
-                  />
-                }
-                lines={
-                  <>
-                    <Line
-                      label="ARV (sold on the market)"
-                      value={novation.arv}
+              {!defaults.isLot && (
+                <ResultCard
+                  title="Novation"
+                  offerLabel="Offer to the seller"
+                  offer={novation.offer}
+                  askingPrice={defaults.askingPrice}
+                  bar={
+                    <SplitBar
+                      arv={novation.arv}
+                      parts={[
+                        {
+                          label: "Seller",
+                          value: novation.offer,
+                          tone: "offer",
+                        },
+                        {
+                          label: "Repairs",
+                          value: novation.repairs,
+                          tone: "repairs",
+                        },
+                        {
+                          label: "Your fee",
+                          value: novation.wholesaleFee,
+                          tone: "fee",
+                        },
+                        {
+                          label: "Selling costs",
+                          value: novation.arv * 0.1,
+                          tone: "reserve",
+                        },
+                      ]}
                     />
-                    {NOVATION_RESERVE.map(({ key, label, pct }) => (
+                  }
+                  lines={
+                    <>
                       <Line
-                        key={key}
-                        sign="−"
-                        label={`${label} (${pct}%)`}
-                        value={novation[key]}
+                        label="ARV (sold on the market)"
+                        value={novation.arv}
                       />
-                    ))}
-                    <Line sign="−" label="Repairs" value={novation.repairs} />
-                    <Line
-                      sign="−"
-                      label="Your fee"
-                      value={novation.wholesaleFee}
-                    />
-                    <Line
-                      total
-                      label="Offer to seller"
-                      value={novation.offer}
-                    />
-                  </>
-                }
-                footer={
-                  <div className="qa-footer">
-                    <span>Your profit at closing</span>
-                    <strong>{money(novation.wholesaleFee)}</strong>
-                  </div>
-                }
-              />
+                      {NOVATION_RESERVE.map(({ key, label, pct }) => (
+                        <Line
+                          key={key}
+                          sign="−"
+                          label={`${label} (${pct}%)`}
+                          value={novation[key]}
+                        />
+                      ))}
+                      <Line sign="−" label="Repairs" value={novation.repairs} />
+                      <Line
+                        sign="−"
+                        label="Your fee"
+                        value={novation.wholesaleFee}
+                      />
+                      <Line
+                        total
+                        label="Offer to seller"
+                        value={novation.offer}
+                      />
+                    </>
+                  }
+                  footer={
+                    <div className="qa-footer">
+                      <span>Your profit at closing</span>
+                      <strong>{money(novation.wholesaleFee)}</strong>
+                    </div>
+                  }
+                />
+              )}
               <div className="qa-legend" aria-hidden="true">
                 <span className="qa-legend-item qa-bar-part--offer">
                   Seller
                 </span>
-                <span className="qa-legend-item qa-bar-part--repairs">
-                  Repairs
-                </span>
+                {!defaults.isLot && (
+                  <span className="qa-legend-item qa-bar-part--repairs">
+                    Repairs
+                  </span>
+                )}
                 <span className="qa-legend-item qa-bar-part--fee">
                   Your fee
                 </span>
                 <span className="qa-legend-item qa-bar-part--reserve">
-                  Buyer&apos;s profit / selling costs
+                  Buyer&apos;s profit{!defaults.isLot && " / selling costs"}
                 </span>
               </div>
             </div>

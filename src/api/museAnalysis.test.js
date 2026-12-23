@@ -346,6 +346,60 @@ describe("Muse analysis endpoint", () => {
       expect(comps.topComps[2].url).toBe("");
     });
 
+    it("value a vacant lot at 10% of the average new build sold", async () => {
+      const store = db();
+      store.store.analysisRequests.c1.property = { propertyType: "Land" };
+      const pending = await call(store, { muse: "pending" });
+      expect(pending.body.requests[0].task).toMatch(
+        /^This property is a VACANT/,
+      );
+      const build = {
+        ...comp,
+        status: "sold",
+        date: "2026-10-01",
+        yearBuilt: 2025,
+      };
+      const old = await post(store, {
+        comps: { comps: [build, { ...build, yearBuilt: 1990 }] },
+      });
+      expect(old.code).toBe(400);
+      expect(old.body.error).toMatch(/comps\[1\] isn't new construction/);
+
+      // Muse's own ARV, and homes still for sale, don't count.
+      const res = await post(store, {
+        comps: {
+          arv: 999999,
+          comps: [
+            { ...build, price: 380000 },
+            { ...build, price: 420000 },
+            { ...build, status: "active", price: 900000 },
+          ],
+        },
+      });
+      expect(res.code).toBe(200);
+      const { comps } = store.store.analysisRequests.c1;
+      expect(comps.arvEstimate).toBe(40000);
+      expect(comps.lot).toEqual({
+        newBuildAverage: 400000,
+        newBuildCount: 2,
+        share: 0.1,
+      });
+      expect(comps.summary).toMatch(
+        /average of \$400,000.*10% of that: \$40,000/,
+      );
+    });
+
+    it("go by Muse when it finds the property is a vacant lot", async () => {
+      const store = db();
+      await post(store, {
+        comps: {
+          vacantLot: true,
+          comps: [{ ...comp, status: "sold", price: 300000, yearBuilt: 2026 }],
+        },
+      });
+      expect(store.store.analysisRequests.c1.comps.arvEstimate).toBe(30000);
+    });
+
     it("tell Muse what to fix, and stay open", async () => {
       const store = db();
       const errorFor = async (body) => {

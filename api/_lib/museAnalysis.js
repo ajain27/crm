@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "crypto";
-import { COMPS_GUIDE, COMPS_TASK, cleanComps } from "./museComps.js";
+import { COMPS_GUIDE, cleanComps, compsTask } from "./museComps.js";
 
 // "Analyze with AI": Muse (Meta's AI agent) analyzes leads and deals for
 // the CRM.
@@ -101,7 +101,7 @@ async function pending(db, res) {
         kind: "comps",
         recordId: request.recordId,
         requestedAt: request.requestedAt,
-        task: COMPS_TASK,
+        task: compsTask(request.property),
         respondWith: COMPS_GUIDE,
         record: { ...request.property, address: request.address },
       });
@@ -136,6 +136,8 @@ async function pending(db, res) {
       verdict: VERDICT_GUIDE,
       summary: "One-line verdict",
       result: "The full analysis, plain text with line breaks",
+      vacantLots:
+        "For a vacant lot, value the lot at 10% of the average sold price of new-construction homes in the area, and run every number from that lot value, with no repairs",
     },
     requests,
   });
@@ -162,7 +164,11 @@ async function result(db, body, res) {
   }
   const request = snap.data();
   if (request.kind === "comps") {
-    const { comps, error } = cleanComps(body.comps, request.address);
+    const { comps, error } = cleanComps(
+      body.comps,
+      request.address,
+      request.property,
+    );
     if (error) return res.status(400).json({ error });
     await ref.update({ status: "done", comps, error: null, completedAt: now });
     return res.status(200).json({ id, status: "done" });

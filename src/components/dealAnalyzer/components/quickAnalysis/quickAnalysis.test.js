@@ -52,6 +52,8 @@ describe("analysisDefaults", () => {
         compsResult: { property: { sqft: 1400 } },
       }),
     ).toEqual({
+      isLot: false,
+      lot: null,
       arv: 255363,
       rehabType: "",
       repairCost: "",

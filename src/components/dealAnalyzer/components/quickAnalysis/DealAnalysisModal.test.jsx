@@ -155,3 +155,33 @@ describe("leadReport", () => {
     expect(reportFilename("")).toBe("property-report");
   });
 });
+
+describe("DealAnalysisModal for a vacant lot", () => {
+  it("runs the numbers from the lot value, with no repairs or novation", () => {
+    render(
+      <DealAnalysisModal
+        isOpen
+        onClose={vi.fn()}
+        item={{
+          propertyType: "Land",
+          // A house's ARV entered before the lot's comps.
+          arv: "$400,000",
+          desiredProfit: "$5,000",
+          compsResult: {
+            arvEstimate: 40000,
+            lot: { newBuildAverage: 400000, newBuildCount: 3, share: 0.1 },
+          },
+        }}
+        address="1 Main St"
+      />,
+    );
+    expect(screen.getByLabelText("Lot value")).toHaveValue("$40,000");
+    expect(
+      screen.getByText(/sold for \$400,000 on average/),
+    ).toBeInTheDocument();
+    // $40,000 less the buyer's 30% ($12,000) and the $5,000 fee.
+    expect(screen.getByLabelText("Wholesale")).toHaveTextContent("$23,000");
+    expect(screen.queryByLabelText("Novation")).toBeNull();
+    expect(screen.queryByText(/How much work/)).toBeNull();
+  });
+});

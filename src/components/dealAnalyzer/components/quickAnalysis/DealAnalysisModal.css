@@ -149,6 +149,15 @@
     gap: 1rem;
   }
 
+  .qa-results--single {
+    grid-template-columns: 1fr;
+  }
+
+  .qa-lot-note {
+    margin: 0;
+    line-height: 1.5;
+  }
+
   @media (max-width: 640px) {
     .qa-results {
       grid-template-columns: 1fr;

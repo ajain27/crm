@@ -168,7 +168,23 @@ export function compsToText(comps, lead) {
     "**Subject Property**",
     ...bullets([
       ...homeFacts(subject),
-      ["Estimated ARV", positiveMoney(parseMoney(lead?.arv) ?? comps.arv)],
+      ...(comps.lot
+        ? [
+            [
+              "Average New-Build Sold Price",
+              positiveMoney(comps.lot.newBuildAverage),
+            ],
+            [
+              `Lot Value (${Math.round(comps.lot.share * 100)}%)`,
+              positiveMoney(comps.arv),
+            ],
+          ]
+        : [
+            [
+              "Estimated ARV",
+              positiveMoney(parseMoney(lead?.arv) ?? comps.arv),
+            ],
+          ]),
       ["Zestimate", positiveMoney(comps.estimates?.zestimate)],
       ["Redfin Estimate", positiveMoney(comps.estimates?.redfinEstimate)],
       ["Median Price per Sq Ft", positiveMoney(medianPricePerSqft(homes))],
