@@ -17,28 +17,30 @@ import {
   updateCountyRecordRow,
   saveCountyRecordComps,
 } from "../../../firebase/firestoreService";
-import { requestComps } from "../../crm/components/data/comps/compsNote";
 
 // A form field, not the table header of the same name.
 const FIELD = "input, textarea, select";
 
-vi.mock(
-  "../../crm/components/data/comps/compsNote",
-  async (importOriginal) => ({
+// Muse answers a comps request with whatever museComps resolves to (or
+// fails it with the error museComps rejects with).
+const museComps = vi.hoisted(() => vi.fn());
+vi.mock("../../../firebase/museAnalysisStore", async (importOriginal) => {
+  let send;
+  return {
     ...(await importOriginal()),
-    requestComps: vi.fn(),
-  }),
-);
-
-// Run comps asks Muse first; these tests take the quick comps instead.
-vi.mock("../../../firebase/museAnalysisStore", async (importOriginal) => ({
-  ...(await importOriginal()),
-  subscribeMuseComps: (_address, onData) => {
-    onData(null);
-    return () => {};
-  },
-  requestMuseComps: vi.fn(async () => {}),
-}));
+    subscribeMuseComps: (_address, onData) => {
+      send = onData;
+      onData(null);
+      return () => {};
+    },
+    requestMuseComps: async (...args) => {
+      museComps(...args).then(
+        (comps) => send({ id: "r1", status: "done", comps }),
+        (err) => send({ id: "r1", status: "failed", error: err.message }),
+      );
+    },
+  };
+});
 
 vi.mock("../../../firebase/doNotCallStore", () => ({
   addNumbersToDoNotCall: vi.fn().mockResolvedValue([]),
@@ -438,7 +440,7 @@ describe("CountyRecords", () => {
     fetchCountyRecordRows.mockResolvedValue([
       ["Ann Bell", "4725 15th Ave NE, Seattle, WA"],
     ]);
-    requestComps.mockResolvedValue({
+    museComps.mockResolvedValue({
       address: "4725 15th Ave NE, Seattle, WA",
       location: { lat: 47.66, lng: -122.31 },
       arvEstimate: 900000,
@@ -465,7 +467,6 @@ describe("CountyRecords", () => {
 
     fireEvent.click(await findInTable("Ann Bell"));
     fireEvent.click(screen.getByRole("button", { name: "Run comps" }));
-    fireEvent.click(screen.getByText("Run quick comps"));
     await waitFor(() =>
       expect(saveCountyRecordComps).toHaveBeenCalledWith(
         "i1",

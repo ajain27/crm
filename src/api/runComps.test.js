@@ -32,6 +32,7 @@ import { rankComps } from "../../api/_lib/comps/rank.js";
 import {
   cleanScraped,
   findRedfinUrl,
+  listingQueries,
   pickListingUrls,
 } from "../../api/_lib/comps/subject.js";
 import { distanceMiles } from "../../api/_lib/comps/rules.js";
@@ -1208,6 +1209,49 @@ describe("comp rules", () => {
     expect(streets("9 Z St")).toHaveLength(4);
     // Half of a duplex is still compared with everything.
     expect(streets("9 Z St Apt 2", { propertyType: "Duplex" })).toHaveLength(4);
+  });
+
+  it("uses only a unit's own complex when it has sales, however the road is written", () => {
+    const sale = (street) => ({
+      street,
+      propertyType: "Townhouse",
+      price: 400000,
+      soldDate: "2026-09-20",
+      lat: SUBJECT.lat,
+      lng: SUBJECT.lng,
+    });
+    const { ranked, sameComplex } = rankComps({
+      subject: {},
+      location: SUBJECT,
+      sales: [
+        sale("800 Sandcastle Dr #531"),
+        sale("2212 State Highway 361 #108"),
+        sale("2212 Hwy 361 Unit 303"),
+        // The property itself.
+        sale("2212 State Highway 361 #112"),
+      ],
+      subjectAddress: "2212 TX-361 unit 112, Port Aransas, TX 78373",
+      now: NOW,
+    });
+    expect(sameComplex).toBe(true);
+    expect(ranked.map((r) => r.street).sort()).toEqual([
+      "2212 Hwy 361 Unit 303",
+      "2212 State Highway 361 #108",
+    ]);
+  });
+
+  it("finds a unit's own page, never another unit's", () => {
+    const page = (unit) => ({
+      link: `https://www.zillow.com/homedetails/2212-State-Highway-361-UNIT-${unit}-Port-Aransas-TX-78373/${unit}5_zpid/`,
+    });
+    const address = "2212 TX-361 unit 112, Port Aransas, TX 78373";
+    expect(
+      pickListingUrls([[page(303), page(112)], [], []], address).zillow,
+    ).toBe(page(112).link);
+    expect(pickListingUrls([[page(303)], [], []], address).zillow).toBeNull();
+    expect(listingQueries(address)[0]).toBe(
+      "2212 State Highway 361 unit 112, Port Aransas, TX 78373 site:zillow.com",
+    );
   });
 
   it("labels comps far off the property's lot size", () => {

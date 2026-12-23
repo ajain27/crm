@@ -42,13 +42,14 @@
 // (optional — Claude's review of the candidates).
 
 import {
+  COMPLEX_SEARCH,
   COMP_RULES,
   SEARCH,
   SEARCHES,
   errorWithStatus,
   isNum,
-  isUnitAddress,
 } from "./rules.js";
+import { unitOf } from "./address.js";
 import {
   SITES,
   extractSubject,
@@ -318,6 +319,24 @@ export async function runComps(
     ({ sales, highways } = await loadArea(location, search));
     ranking = rank(search);
   };
+  // A unit with few sales in its own complex: look 12 months back for more
+  // before settling for other complexes.
+  if (
+    unitOf(address) !== null &&
+    !(
+      ranking.sameComplex && ranking.ranked.length >= COMP_RULES.minComplexComps
+    ) &&
+    timeLeft() > MIN_WIDEN_MS
+  ) {
+    const area = await loadArea(location, COMPLEX_SEARCH).catch(() => null);
+    const before = { sales, highways, ranking };
+    if (area) {
+      ({ sales, highways } = area);
+      ranking = rank(COMPLEX_SEARCH);
+      if (ranking.sameComplex) search = COMPLEX_SEARCH;
+      else ({ sales, highways, ranking } = before);
+    }
+  }
   // No sales at all nearby: widen until some turn up.
   while (ranking.ranked.length === 0 && canWiden()) await widen();
 
@@ -437,7 +456,7 @@ export async function runComps(
   // Without its size, a unit's comps say little: one complex can sell for
   // several times another down the street. No ARV beats a wrong one.
   const unsizedUnit =
-    topComps.length > 0 && isUnitAddress(address) && !isNum(property.sqft);
+    topComps.length > 0 && unitOf(address) !== null && !isNum(property.sqft);
   const { arvEstimate: compsArv, arvBasis: basis } = unsizedUnit
     ? {
         arvEstimate: null,
@@ -510,7 +529,9 @@ export async function runComps(
       baths: property.baths,
       searchRadiusMiles: search.miles,
       searchDays: search.days,
-      widened: search !== SEARCH,
+      widened: search !== SEARCH && search !== COMPLEX_SEARCH,
+      // Only sales in the unit's own building or complex were used.
+      sameComplex: ranking.sameComplex,
       yearBuiltFrom: isNum(property.yearBuilt)
         ? property.yearBuilt - COMP_RULES.yearBuiltTolerance
         : null,
@@ -552,13 +573,16 @@ export async function runComps(
     nonDisclosureState: NON_DISCLOSURE_STATES[state] ? state : null,
     rentEstimate: property.rentEstimate,
     summary: [
+      ranking.sameComplex && topComps.length > 0
+        ? "Only sales in the same building or complex were used."
+        : null,
       topComps.length === 0
         ? `No homes sold within ${search.miles} mi in the last ${Math.round(search.days / 30.4)} months.`
         : arvBasis,
       estimateNote,
       // A duplex valued against single-family homes (or the reverse) can
       // be far off, so say when the type wasn't settled.
-      !property.propertyType && topComps.length > 0
+      !property.propertyType && unitOf(address) === null && topComps.length > 0
         ? "The property's type (single family or multi-family) couldn't be confirmed, so comps weren't held to one — check it before relying on the ARV."
         : null,
       outsideRules > 0

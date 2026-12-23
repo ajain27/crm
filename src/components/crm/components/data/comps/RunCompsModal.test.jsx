@@ -8,7 +8,6 @@ import {
   waitFor,
 } from "@testing-library/react";
 import RunCompsModal from "./RunCompsModal";
-import { requestComps } from "./compsNote";
 import {
   compsResultToSave,
   leadComps,
@@ -27,10 +26,6 @@ vi.mock("../../../../../firebase/museAnalysisStore", () => ({
     store.listener = onData;
     return () => {};
   },
-}));
-vi.mock("./compsNote", async (importOriginal) => ({
-  ...(await importOriginal()),
-  requestComps: vi.fn(),
 }));
 
 const ADDRESS = "2212 TX-361 Unit 112, Port Aransas, TX 78373";
@@ -104,7 +99,6 @@ describe("RunCompsModal", () => {
     expect(onSaveNote).toHaveBeenCalledTimes(1);
     const [note, result] = onSaveNote.mock.calls[0];
     expect(note).toContain("Comps found by Muse.");
-    expect(requestComps).not.toHaveBeenCalled();
 
     // Saved, it reads as a listing everywhere, not as a sale.
     const saved = compsResultToSave(result);
@@ -155,18 +149,5 @@ describe("RunCompsModal", () => {
     fireEvent.click(screen.getByText("Cancel request"));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(store.cancelMuseAnalysis).toHaveBeenCalledWith("r1");
-  });
-
-  it("goes back to Muse's waiting request when quick comps fail", async () => {
-    requestComps.mockRejectedValue(new Error("No key"));
-    const { onSaveNote } = open();
-    await send({ id: "r1", status: "pending" });
-    fireEvent.click(screen.getByText("Run quick comps"));
-    expect(await screen.findByText("No key")).toBeInTheDocument();
-    // Muse answers meanwhile.
-    await send(done());
-    fireEvent.click(screen.getByText("Ask Muse again"));
-    await waitFor(() => expect(onSaveNote).toHaveBeenCalledTimes(1));
-    expect(store.requestMuseComps).not.toHaveBeenCalled();
   });
 });

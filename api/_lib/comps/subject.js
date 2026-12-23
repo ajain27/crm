@@ -5,6 +5,7 @@
 
 import { distanceMiles, isNum, typeBucket } from "./rules.js";
 import { extractJson, ogImageFromHtml, scrapeHtml } from "../scraper.js";
+import { spellStateHighway, unitOf } from "./address.js";
 
 export const SITES = [
   {
@@ -130,6 +131,10 @@ export function addressParts(address) {
     "east",
     "west",
   ]);
+  // A state highway goes by its number: the sites call it "State Highway
+  // 361", "Highway 361" or "TX-361".
+  const road = words.join(" ").match(/^\S+ state highway (\d+)\b/)?.[1];
+  if (number && road) return { number, street: road };
   const street =
     words.slice(number ? 1 : 0).find((w) => !DIRECTIONS.has(w)) || null;
   return { number, street };
@@ -149,13 +154,14 @@ function streetSpellings(street) {
   return STREET_ALIASES.find((names) => names.includes(street)) || [street];
 }
 
-function urlIsForAddress(url, { number, street }) {
+function urlIsForAddress(url, { number, street, unit }) {
   if (!number || !street) return false;
   const slug = decodeURIComponent(url)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ");
   return (
     slug.includes(` ${number} `) &&
+    (!unit || new RegExp(` (unit|apt|ste|suite)? ?${unit} `).test(slug)) &&
     streetSpellings(street).some((name) => slug.includes(` ${name} `))
   );
 }
@@ -164,7 +170,10 @@ function urlIsForAddress(url, { number, street }) {
 // street in its URL). Search results often include neighbors' pages —
 // those are never used; a site with no matching page is skipped.
 export function pickListingUrls(organicResultsBySite, address) {
-  const parts = addressParts(address);
+  const parts = {
+    ...addressParts(spellStateHighway(address)),
+    unit: unitOf(address)?.replace(/[^a-z0-9]+/g, " "),
+  };
   const urls = {};
   SITES.forEach((site, i) => {
     const links = (organicResultsBySite[i] || [])
@@ -181,7 +190,7 @@ export function pickListingUrls(organicResultsBySite, address) {
 // adds is left off — with it, Google sometimes misses the property's page.
 export function listingQueries(address) {
   const where = String(address || "").replace(/,?\s*USA$/i, "");
-  return SITES.map((s) => `${where} site:${s.domain}`);
+  return SITES.map((s) => `${spellStateHighway(where)} site:${s.domain}`);
 }
 
 // The property's own Redfin page (one Serper search), or null when

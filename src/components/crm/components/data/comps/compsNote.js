@@ -89,7 +89,9 @@ export function compsStatsText(result) {
     : "";
   return (
     widened +
-    `${s.nearbySales} home${s.nearbySales === 1 ? "" : "s"} sold${area}; ` +
+    (c.sameComplex
+      ? `${s.nearbySales} unit${s.nearbySales === 1 ? "" : "s"} sold in the same complex in the last ${Math.round(c.searchDays / 30)} months; `
+      : `${s.nearbySales} home${s.nearbySales === 1 ? "" : "s"} sold${area}; `) +
     `${s.matched} ${s.matched === 1 ? "meets" : "meet"} every rule` +
     (excluded.length ? ` (others: ${excluded.join(", ")})` : "") +
     `.${across}${distressed}${outside}${removed}`
@@ -278,5 +280,3 @@ export function withCompsNote(notes, note) {
   );
   return [...kept, note].join("\n\n");
 }
-
-export { requestComps } from "../../../../../services/compsService";

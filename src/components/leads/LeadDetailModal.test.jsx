@@ -1,7 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import LeadDetailModal from "./LeadDetailModal";
-import { requestComps } from "../crm/components/data/comps/compsNote";
 import { requestPropertyHistory } from "../../services/propertyHistoryService";
 
 vi.mock("../../services/propertyHistoryService", () => ({
@@ -29,20 +28,26 @@ const HISTORY = {
   taxes: [{ year: 2025, tax: 5273, assessedValue: 57610 }],
 };
 
-// Run comps asks Muse first; these tests take the quick comps instead.
-vi.mock("../../firebase/museAnalysisStore", async (importOriginal) => ({
-  ...(await importOriginal()),
-  subscribeMuseComps: (_address, onData) => {
-    onData(null);
-    return () => {};
-  },
-  requestMuseComps: vi.fn(async () => {}),
-}));
-
-vi.mock("../crm/components/data/comps/compsNote", async (importOriginal) => ({
-  ...(await importOriginal()),
-  requestComps: vi.fn(),
-}));
+// Muse answers a comps request with whatever museComps resolves to (or
+// fails it with the error museComps rejects with).
+const museComps = vi.hoisted(() => vi.fn());
+vi.mock("../../firebase/museAnalysisStore", async (importOriginal) => {
+  let send;
+  return {
+    ...(await importOriginal()),
+    subscribeMuseComps: (_address, onData) => {
+      send = onData;
+      onData(null);
+      return () => {};
+    },
+    requestMuseComps: async (...args) => {
+      museComps(...args).then(
+        (comps) => send({ id: "r1", status: "done", comps }),
+        (err) => send({ id: "r1", status: "failed", error: err.message }),
+      );
+    },
+  };
+});
 
 const lead = {
   id: "l1",
@@ -214,7 +219,7 @@ describe("LeadDetailModal", () => {
   });
 
   it("runs comps on a PPL lead and keeps the note and ARV on save", async () => {
-    requestComps.mockResolvedValue({
+    museComps.mockResolvedValue({
       property: { beds: 3, baths: 2, sqft: 1400 },
       arvEstimate: 160000,
       topComps: [
@@ -241,8 +246,7 @@ describe("LeadDetailModal", () => {
     );
 
     fireEvent.click(screen.getByText("Run comps"));
-    fireEvent.click(screen.getByText("Run quick comps"));
-    expect(requestComps).toHaveBeenCalledWith("1 Main St", null, null);
+    expect(museComps).toHaveBeenCalledWith("1 Main St", expect.anything());
     expect(
       await screen.findByText(/Added to the lead's notes/),
     ).toBeInTheDocument();
@@ -263,7 +267,7 @@ describe("LeadDetailModal", () => {
       data: "data:image/jpeg;base64,AQID",
     };
     const renderWithPhotos = (photos) => {
-      requestComps.mockResolvedValue({
+      museComps.mockResolvedValue({
         property: { beds: 3, baths: 2, sqft: 1400 },
         arvEstimate: 160000,
         topComps: [],
@@ -289,7 +293,6 @@ describe("LeadDetailModal", () => {
         />,
       );
       fireEvent.click(screen.getByText("Run comps"));
-      fireEvent.click(screen.getByText("Run quick comps"));
       return { photoStore, onPhotosChange };
     };
 
@@ -324,7 +327,7 @@ describe("LeadDetailModal", () => {
   });
 
   it("runs comps on a PPC lead without offering Use ARV", async () => {
-    requestComps.mockResolvedValue({
+    museComps.mockResolvedValue({
       property: { sqft: 1400 },
       arvEstimate: 160000,
       topComps: [],
@@ -343,7 +346,6 @@ describe("LeadDetailModal", () => {
     );
 
     fireEvent.click(screen.getByText("Run comps"));
-    fireEvent.click(screen.getByText("Run quick comps"));
     expect(
       await screen.findByText(/Added to the lead's notes/),
     ).toBeInTheDocument();
@@ -383,7 +385,7 @@ describe("LeadDetailModal", () => {
 
 describe("LeadDetailModal comps tab", () => {
   it("keeps the comps result on save and opens on the Comps tab", async () => {
-    requestComps.mockResolvedValue({
+    museComps.mockResolvedValue({
       address: "1 Main St",
       location: { lat: 30.1, lng: -97.7 },
       arvEstimate: 300000,
@@ -416,7 +418,6 @@ describe("LeadDetailModal comps tab", () => {
       "true",
     );
     fireEvent.click(screen.getByText("Run comps"));
-    fireEvent.click(screen.getByText("Run quick comps"));
     await screen.findByText(/Added to the lead's notes/);
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.getByRole("tab", { name: /Comps/ })).toHaveAttribute(

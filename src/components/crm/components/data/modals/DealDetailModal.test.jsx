@@ -8,26 +8,28 @@ import {
 } from "@testing-library/react";
 import DealDetailModal from "./DealDetailModal";
 import { renderElementToPdfAssets } from "../../../../../utils/pdfExport";
-import { requestComps } from "../comps/compsNote";
 import { requestClauseDraft } from "../../../../../services/clauseService";
 
-// Run comps asks Muse first; these tests take the quick comps instead.
-vi.mock(
-  "../../../../../firebase/museAnalysisStore",
-  async (importOriginal) => ({
+// Muse answers a comps request with whatever museComps resolves to (or
+// fails it with the error museComps rejects with).
+const museComps = vi.hoisted(() => vi.fn());
+vi.mock("../../../../../firebase/museAnalysisStore", async (importOriginal) => {
+  let send;
+  return {
     ...(await importOriginal()),
     subscribeMuseComps: (_address, onData) => {
+      send = onData;
       onData(null);
       return () => {};
     },
-    requestMuseComps: vi.fn(async () => {}),
-  }),
-);
-
-vi.mock("../comps/compsNote", async (importOriginal) => ({
-  ...(await importOriginal()),
-  requestComps: vi.fn(),
-}));
+    requestMuseComps: async (...args) => {
+      museComps(...args).then(
+        (comps) => send({ id: "r1", status: "done", comps }),
+        (err) => send({ id: "r1", status: "failed", error: err.message }),
+      );
+    },
+  };
+});
 
 vi.mock("../../../../../services/clauseService", () => ({
   requestClauseDraft: vi.fn(),
@@ -894,7 +896,7 @@ describe("DealDetailModal", () => {
   });
 
   it("runs comps, saves the note to the deal and keeps unsaved edits", async () => {
-    requestComps.mockResolvedValue({
+    museComps.mockResolvedValue({
       property: { beds: 3, baths: 2, sqft: 1400, yearBuilt: 1978 },
       arvEstimate: 160000,
       rentEstimate: 1250,
@@ -931,11 +933,9 @@ describe("DealDetailModal", () => {
     });
 
     fireEvent.click(screen.getByText("Run comps"));
-    fireEvent.click(screen.getByText("Run quick comps"));
-    expect(requestComps).toHaveBeenCalledWith(
+    expect(museComps).toHaveBeenCalledWith(
       "2 Main St, Austin, TX 78701",
-      null,
-      null,
+      expect.anything(),
     );
     // In the comps window, and in the deal's notes once saved.
     expect((await screen.findAllByText("9 Oak St")).length).toBeGreaterThan(0);
@@ -1022,7 +1022,7 @@ describe("DealDetailModal", () => {
   });
 
   it("shows the error when comps can't run", async () => {
-    requestComps.mockRejectedValue(
+    museComps.mockRejectedValue(
       new Error("Comps aren't set up yet: missing SERPER_API_KEY."),
     );
     render(
@@ -1034,7 +1034,6 @@ describe("DealDetailModal", () => {
       />,
     );
     fireEvent.click(screen.getByText("Run comps"));
-    fireEvent.click(screen.getByText("Run quick comps"));
     expect(
       await screen.findByText(/missing SERPER_API_KEY/),
     ).toBeInTheDocument();

@@ -5,9 +5,9 @@ import {
   SEARCH,
   distanceMiles,
   isNum,
-  isUnitAddress,
   typeBucket,
 } from "./rules.js";
+import { buildingKey, unitOf } from "./address.js";
 import { highwayBetween } from "./highways.js";
 
 const streetKey = (s) =>
@@ -169,7 +169,9 @@ function matchScore(sale, subject, distance, now) {
 // across a major highway from the subject are dropped entirely (counted
 // in `acrossHighway`), and so are distressed sales (`distressed`). A unit
 // is never compared with houses: unless it's known to be a house or
-// multi-family itself, only condo and townhouse sales count.
+// multi-family itself, only condo and townhouse sales count, and when any
+// of those are in its own building or complex, only they do
+// (`sameComplex`).
 export function rankComps({
   subject,
   location,
@@ -193,9 +195,11 @@ export function rankComps({
     lotSqft: 0,
     propertyType: 0,
   };
-  const nearby = [];
+  let nearby = [];
+  const subjectUnit = unitOf(subjectAddress);
+  const subjectBuilding = buildingKey(subjectAddress);
   const unitsOnly =
-    isUnitAddress(subjectAddress) &&
+    subjectUnit !== null &&
     !["single", "multi"].includes(typeBucket(subject.propertyType));
   let acrossHighway = 0;
   for (const sale of sales) {
@@ -206,14 +210,24 @@ export function rankComps({
     ) {
       continue;
     }
+    const saleAddress = sale.street || sale.address;
+    const inComplex =
+      unitsOnly &&
+      subjectBuilding !== null &&
+      buildingKey(saleAddress) === subjectBuilding;
+    // The property's own sale, written another way.
+    if (inComplex && unitOf(saleAddress) === subjectUnit) continue;
     const distance = distanceMiles(location, sale);
     if (distance > search.miles) continue;
     if (highwayBetween(location, sale, highways)) {
       acrossHighway += 1;
       continue;
     }
-    nearby.push({ sale, distance });
+    nearby.push({ sale, distance, inComplex });
   }
+  const complexSales = nearby.filter((n) => n.inComplex);
+  const sameComplex = complexSales.length > 0;
+  if (sameComplex) nearby = complexSales;
   const isDistressed = distressedTest(nearby.map(({ sale }) => sale));
   const ranked = [];
   let distressed = 0;
@@ -251,5 +265,6 @@ export function rankComps({
     acrossHighway,
     distressed,
     unknown,
+    sameComplex,
   };
 }

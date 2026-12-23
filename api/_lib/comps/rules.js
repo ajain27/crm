@@ -20,6 +20,8 @@ export const COMP_RULES = {
   // How many comps that look renovated it takes for the ARV to be worked
   // out from them alone.
   minRenovatedComps: 2,
+  // A unit with fewer same-complex sales than this looks 12 months back.
+  minComplexComps: 3,
   // Sales under this share of the area's typical price per sq ft (or price,
   // without a size) are taken as distressed and left out — ARV is the
   // value after repair, so as-is shells and auction sales don't count.
@@ -44,6 +46,11 @@ export const WIDE_SEARCHES = COMP_RULES.wideSearchRadiusMiles.map((miles) => ({
   miles,
   days: COMP_RULES.wideSearchDays,
 }));
+// For a unit: further back, for more sales in its own building or complex.
+export const COMPLEX_SEARCH = {
+  miles: COMP_RULES.searchRadiusMiles,
+  days: COMP_RULES.wideSearchDays,
+};
 export const SEARCHES = [SEARCH, ...WIDE_SEARCHES];
 
 export const isNum = (v) =>
@@ -65,14 +72,6 @@ export function typeBucket(type) {
   if (/town/.test(t)) return "townhouse";
   if (/single|house|residential|detached/.test(t)) return "single";
   return t;
-}
-
-// Whether an address is a unit in a building or complex ("… Unit 112",
-// "… Apt 4B", "… #12").
-export function isUnitAddress(address) {
-  return /\b(unit|apt|apartment|suite|ste)\b\.?\s*#?\s*\w|#\s*\w/i.test(
-    String(address || ""),
-  );
 }
 
 export function distanceMiles(a, b) {

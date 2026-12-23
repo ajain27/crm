@@ -2,20 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Check, ExternalLink, Loader } from "lucide-react";
 import Modal from "../../../../modal/Modal";
 import { StreetViewButton } from "../../../../elements/StreetView";
-import {
-  compDetailsText,
-  compsCriteriaText,
-  compsStatsText,
-  formatCompsNote,
-  pricePerSqft,
-  requestComps,
-} from "./compsNote";
+import { compDetailsText, formatCompsNote, pricePerSqft } from "./compsNote";
 import {
   cancelMuseAnalysis,
   requestMuseComps,
   subscribeMuseComps,
 } from "../../../../../firebase/museAnalysisStore";
-import { lotSqftFromText } from "../../../../../services/compsService";
 import ModalActions, { ActionButton } from "../../../../elements/ModalActions";
 
 const money = (n) =>
@@ -24,12 +16,6 @@ const money = (n) =>
     : "—";
 const num = (n) =>
   typeof n === "number" && Number.isFinite(n) ? n.toLocaleString("en-US") : "—";
-
-const SOURCE_LABELS = {
-  zillow: "Zillow",
-  redfin: "Redfin",
-  realtor: "Realtor.com",
-};
 
 // A finished answer nobody has saved yet is shown again, instead of asking
 // Muse anew, for this long.
@@ -53,8 +39,7 @@ function canResume(request, savedRequestId) {
 // request already waiting), shows the answer when it lands, and hands the
 // formatted note (and the result itself) to `onSaveNote`, which puts it in
 // the deal's notes in place of any earlier comps note. Muse takes minutes,
-// so the window can be closed meanwhile; "Run quick comps" uses the app's
-// own search (/api/run-comps) instead.
+// so the window can be closed meanwhile.
 // `onApply` fills the deal's ARV and Sq Ft from the result (optional). Leads pass their
 // own wording, since their note and ARV only stick after Save Changes.
 // `lotSize` (as typed: sq ft or acres) is the property's own, used over
@@ -76,14 +61,13 @@ export default function RunCompsModal({
   const [noteSaved, setNoteSaved] = useState(false);
   const [applied, setApplied] = useState(false);
   const [request, setRequest] = useState(null);
-  const [quick, setQuick] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   // Set once Muse's request no longer matters here: its answer is showing,
-  // quick comps took over, or it's being cancelled.
+  // or it's being cancelled.
   const settled = useRef(false);
   // An earlier request, whose status isn't the answer to the new one.
   const skipId = useRef(null);
-  // The address's latest request, kept even while quick comps run.
+  // The address's latest request.
   const latestRef = useRef(null);
   // The answer can land minutes later: save with the current notes.
   const saveNote = useRef(onSaveNote);
@@ -109,20 +93,6 @@ export default function RunCompsModal({
     } catch (err) {
       console.error("Couldn't ask Muse for comps", err);
       setError("Couldn't send the request to Muse.");
-    }
-  }
-
-  async function runQuick() {
-    settled.current = true;
-    setQuick(true);
-    setError("");
-    const lotSqft = lotSqftFromText(lotSize);
-    try {
-      await finish(
-        await requestComps(address, null, lotSqft ? { lotSqft } : null),
-      );
-    } catch (err) {
-      setError(err.message || "Running comps failed.");
     }
   }
 
@@ -159,7 +129,6 @@ export default function RunCompsModal({
   // a new one.
   function resumeOrAsk() {
     settled.current = false;
-    setQuick(false);
     setError("");
     if (canResume(latestRef.current, savedRequestId)) {
       follow(latestRef.current);
@@ -188,9 +157,7 @@ export default function RunCompsModal({
   }, []);
 
   const loading = !result && !error;
-  const waiting =
-    !quick && ["pending", "in-progress"].includes(request?.status);
-  const byMuse = result?.method === "muse";
+  const waiting = ["pending", "in-progress"].includes(request?.status);
   const p = result?.property || {};
 
   return (
@@ -227,14 +194,6 @@ export default function RunCompsModal({
               {!result && error && !waiting && (
                 <ActionButton label="Ask Muse again" onClick={resumeOrAsk} />
               )}
-              {!result && (!quick || error) && (
-                <ActionButton
-                  label="Run quick comps"
-                  title="Search nearby sales now instead of waiting for Muse. Less reliable, above all for condos and townhomes."
-                  disabled={cancelling}
-                  onClick={runQuick}
-                />
-              )}
               {onApply && result && (result.arvEstimate || p.sqft) && (
                 <ActionButton
                   label={
@@ -262,13 +221,11 @@ export default function RunCompsModal({
           <div className="run-comps-loading">
             <Loader className="loading-spinner" size={22} />
             <span>
-              {quick
-                ? "Searching Zillow, Redfin and Realtor.com and picking the best comps… this can take up to a minute."
-                : request?.status === "in-progress"
-                  ? "Muse is finding comps… You can close this window; click Run comps again later to see them."
-                  : waiting
-                    ? "Waiting for Muse to pick this up. Muse checks every few minutes. You can close this window; click Run comps again later to see the comps."
-                    : "Asking Muse for comps…"}
+              {request?.status === "in-progress"
+                ? "Muse is finding comps… You can close this window; click Run comps again later to see them."
+                : waiting
+                  ? "Waiting for Muse to pick this up. Muse checks every few minutes. You can close this window; click Run comps again later to see the comps."
+                  : "Asking Muse for comps…"}
             </span>
           </div>
         )}
@@ -319,26 +276,11 @@ export default function RunCompsModal({
                 ? "No comps"
                 : `Top ${result.topComps.length} comp${result.topComps.length === 1 ? "" : "s"}`}
               {result.topComps.length > 0 && (
-                <span className="run-comps-method">
-                  {byMuse
-                    ? " · found by Muse"
-                    : result.method === "claude"
-                      ? " · reviewed and picked by Claude"
-                      : " · closest first"}
-                </span>
+                <span className="run-comps-method">{" · found by Muse"}</span>
               )}
             </h3>
-            {result.criteria && (
-              <p className="run-comps-muted run-comps-rules">
-                <strong>Rules:</strong> {compsCriteriaText(result)}
-                <br />
-                {compsStatsText(result)}
-              </p>
-            )}
             {result.topComps.length === 0 ? (
-              <p className="run-comps-muted">
-                No homes sold nearby, so there's no ARV from comps.
-              </p>
+              <p className="run-comps-muted">Muse found no comps.</p>
             ) : (
               <ol className="run-comps-list">
                 {result.topComps.map((comp, i) => {
@@ -382,28 +324,6 @@ export default function RunCompsModal({
                 })}
               </ol>
             )}
-
-            <div className="run-comps-sources">
-              {!byMuse &&
-                Object.entries(SOURCE_LABELS).map(([key, label]) =>
-                  result.listingUrls?.[key] ? (
-                    <a
-                      key={key}
-                      href={result.listingUrls[key]}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="leads-mls-link"
-                    >
-                      <ExternalLink size={12} />
-                      {label}
-                    </a>
-                  ) : (
-                    <span key={key} className="run-comps-muted">
-                      {label}: {result.sourceErrors?.[key] || "not found"}
-                    </span>
-                  ),
-                )}
-            </div>
           </>
         )}
       </div>
