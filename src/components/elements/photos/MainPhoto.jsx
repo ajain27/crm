@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ImageOff, Loader2, Move } from "lucide-react";
 import { loadPhoto } from "./photoCache";
+import { useListingPhoto } from "./useListingPhoto";
 
 const clamp = (n) => Math.min(100, Math.max(0, n));
 
@@ -8,18 +9,31 @@ const clamp = (n) => Math.min(100, Math.max(0, n));
 // empty frame saying there's no photo yet. Dragging
 // inside it moves which part of the photo shows in the frame; the position
 // is saved on that photo (`focus: { x, y }` in percent) with
-// `onChange(photos)` when the drag ends.
+// `onChange(photos)` when the drag ends. With an `address`, a property
+// without photos gets its listing photo (see useListingPhoto).
 export default function MainPhoto({
   ownerId,
   photos: photoList,
   photoStore,
   onChange,
+  address,
+  listingPhotoUrl,
+  currentUserId,
 }) {
   const photos = Array.isArray(photoList) ? photoList : [];
   const main = photos[0];
   const [data, setData] = useState(null);
   const [focus, setFocus] = useState(null);
   const drag = useRef(null);
+  const listing = useListingPhoto({
+    ownerId,
+    address,
+    knownUrl: listingPhotoUrl,
+    photos,
+    photoStore,
+    currentUserId,
+    onChange,
+  });
 
   useEffect(() => {
     if (!main) return;
@@ -41,8 +55,33 @@ export default function MainPhoto({
   if (!main) {
     return (
       <div className="ddm-main-photo is-empty">
-        <ImageOff size={24} />
-        <span>No photo yet</span>
+        {listing.status === "finding" ? (
+          <>
+            <Loader2 size={24} className="spin" />
+            <span>Looking for the listing photo…</span>
+          </>
+        ) : (
+          <>
+            <ImageOff size={24} />
+            <span>
+              {listing.status === "none"
+                ? "No listing photo found"
+                : "No photo yet"}
+            </span>
+            {listing.status && listing.status !== "none" && (
+              <span className="ddm-main-photo-error">{listing.status}</span>
+            )}
+            {listing.find && (
+              <button
+                type="button"
+                className="secondary-btn"
+                onClick={listing.find}
+              >
+                Find photo
+              </button>
+            )}
+          </>
+        )}
       </div>
     );
   }

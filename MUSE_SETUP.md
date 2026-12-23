@@ -85,7 +85,11 @@ A request with `"kind": "comps"` asks for comparable sales, not an analysis. `re
     "arv": 385000,
     "rent": 2400,
     "summary": "Same complex only. Texas doesn't publish sold prices, so actives and pendings are the ceiling.",
-    "property": { "propertyType": "Townhouse", "beds": 3, "baths": 2, "sqft": 1272, "yearBuilt": 2008, "zestimate": 385400 },
+    "property": { "propertyType": "Townhouse", "beds": 3, "baths": 2, "sqft": 1272, "yearBuilt": 2008, "zestimate": 385400,
+      "photoUrl": "https://photos.zillowstatic.com/fp/...jpg",
+      "priceHistory": [{ "date": "2020-03-01", "event": "Sold", "price": 300000 }],
+      "taxHistory": [{ "year": 2025, "tax": 5200, "assessedValue": 340000 }]
+    },
     "comps": [
       {
         "address": "100 Main St Unit 303, Port Aransas, TX 78373",
@@ -107,6 +111,7 @@ A request with `"kind": "comps"` asks for comparable sales, not an analysis. `re
 - Send 1 to 15 comps, best first. Each needs `address`, `price` and `status` (`sold`, `pending` or `active`). `price` is the sold price, or the list price for a pending or active listing. `date` is `YYYY-MM-DD`: when it sold, went pending or was listed.
 - For a condo, townhome or any unit, use only the same building or complex. Go outside it only when it has fewer than 3 comps, to the same kind of home, and say so in `summary`. Never use detached houses for a unit.
 - Use sold homes first. Where sold prices aren't public (Texas, for example), add pending and active listings and treat them as the ceiling.
+- In `property`, send the property's own `priceHistory`, `taxHistory` and `photoUrl` when you can find them. They fill the Price History and Property History tabs and the main photo. `photoUrl` must be a direct image link on `photos.zillowstatic.com`, `ssl.cdn-redfin.com` or `ap.rdcpix.com`.
 - Only send homes found on a real page, with the link. Leave out facts you don't know; never guess.
 - If something is missing, the endpoint answers 400 and says what to fix. Fix it and post again.
 

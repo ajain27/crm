@@ -35,6 +35,12 @@
     touch-action: auto;
   }
 
+  .ddm-main-photo-error {
+    padding: 0 1rem;
+    text-align: center;
+    color: var(--red);
+  }
+
   /* On a phone the photo spans the window, so a swipe that starts on it
      must still scroll the window: up and down scrolls, sideways drags
      the photo's position. */

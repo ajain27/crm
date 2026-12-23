@@ -93,7 +93,9 @@ export function LeadHistoryTab({ view, historyState, address, disabled }) {
     <div className="ldm-history">
       <div className="ldm-history-head">
         <span className="ph-muted">
-          From Zillow, Redfin and Realtor.com
+          {history.timeline?.some((e) => e.sources?.includes("Muse"))
+            ? "Found by Muse"
+            : "From Zillow, Redfin and Realtor.com"}
           {fetchedDate(history.fetchedAt)
             ? ` · ${fetchedDate(history.fetchedAt)}`
             : ""}

@@ -180,6 +180,8 @@ export function compsResultToSave(result, runAt = new Date()) {
     },
     // The property's sales, listings and taxes, read in the same run.
     history: historyToSave(result.history, runAt),
+    // Its main listing photo, when Muse sent one.
+    photoUrl: result.photoUrl || null,
     // How the ARV was found, as the run explained it.
     summary: result.summary || "",
     // The other nearby sales the run looked at, and why each wasn't used.

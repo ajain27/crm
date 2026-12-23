@@ -237,7 +237,7 @@ export function listingContacts(property) {
 }
 
 // A photo's ~1024px version (Zillow lists several widths).
-function photoUrl(photo) {
+export function photoUrl(photo) {
   const sizes = photo?.mixedSources?.jpeg || [];
   const best =
     sizes.filter((s) => s.width <= 1024).sort((a, b) => b.width - a.width)[0] ||
@@ -253,20 +253,26 @@ const SHOWN_FACTS = new Set([
   "livingArea",
 ]);
 
-// The Zillow home page's own data → the details the deal window shows.
-export function parseZillowDetailsHtml(html) {
+// The home's record in its Zillow page's own data; null without one.
+export function zillowProperty(html) {
   const match = /<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/.exec(
     html || "",
   );
   if (!match) return null;
-  let property;
   try {
     const cache = walk(JSON.parse(match[1]), "gdpClientCache").next().value;
     const entries = typeof cache === "string" ? JSON.parse(cache) : cache;
-    property = Object.values(entries || {}).find((e) => e?.property)?.property;
+    return (
+      Object.values(entries || {}).find((e) => e?.property)?.property || null
+    );
   } catch {
     return null;
   }
+}
+
+// The Zillow home page's own data → the details the deal window shows.
+export function parseZillowDetailsHtml(html) {
+  const property = zillowProperty(html);
   if (!property) return null;
   const facts = Object.entries(property.resoFacts || {})
     .filter(([key]) => !SHOWN_FACTS.has(key))

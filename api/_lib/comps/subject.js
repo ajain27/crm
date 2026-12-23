@@ -3,7 +3,7 @@
 // run out) reads its facts from each; the facts the sites agree
 // on win.
 
-import { distanceMiles, isNum, typeBucket } from "./rules.js";
+import { distanceMiles, errorWithStatus, isNum, typeBucket } from "./rules.js";
 import { extractJson, ogImageFromHtml, scrapeHtml } from "../scraper.js";
 import { spellStateHighway, unitOf } from "./address.js";
 
@@ -211,7 +211,15 @@ export async function serperSearch(queries, apiKey) {
       headers: { "X-API-KEY": apiKey, "Content-Type": "application/json" },
       body: JSON.stringify(body),
     });
-    if (!res.ok) throw new Error(`Serper search failed (${res.status})`);
+    if (!res.ok) {
+      const { message } = await res.json().catch(() => ({}));
+      throw errorWithStatus(
+        /credits/i.test(message || "")
+          ? "The Google search service (Serper) is out of credits. Add credits at serper.dev."
+          : `The Google search service (Serper) failed (${message || res.status}).`,
+        503,
+      );
+    }
     return res.json();
   };
 
@@ -225,10 +233,12 @@ export async function serperSearch(queries, apiKey) {
   } catch {
     // fall through to single searches
   }
-  const single = await Promise.all(
-    queries.map((q) => search({ q, num: 10 }).catch(() => ({}))),
+  const single = await Promise.allSettled(
+    queries.map((q) => search({ q, num: 10 })),
   );
-  return single.map((r) => r.organic || []);
+  // Every search failing isn't the same as finding nothing: say why.
+  if (single.every((r) => r.status === "rejected")) throw single[0].reason;
+  return single.map((r) => r.value?.organic || []);
 }
 
 // Scraped pages often fill unknown fields with "N/A", "—", "unknown" or

@@ -5,10 +5,13 @@
 // combines them. The steps live in api/_lib/marketListings.js.
 //
 // Also { historyAddress } → a property's sale, listing and tax history (the
-// lead windows' Price / Property History; api/_lib/propertyHistory.js). It
-// shares this function because Vercel's Hobby plan allows 12 functions.
+// lead windows' Price / Property History; api/_lib/propertyHistory.js), and
+// { photoAddress, photoUrl? } → { photo: { url, data } | null }, its main
+// listing photo (api/_lib/listingPhoto.js). They
+// share this function because Vercel's Hobby plan allows 12 functions.
 
 import { fetchMarketListings } from "./_lib/marketListings.js";
+import { fetchListingPhoto } from "./_lib/listingPhoto.js";
 import { fetchPropertyHistory } from "./_lib/propertyHistory.js";
 
 export default async function handler(req, res) {
@@ -33,6 +36,29 @@ export default async function handler(req, res) {
       console.error("property-history error:", err);
       return res.status(err.status || 502).json({
         error: err.message || "Loading the property history failed.",
+      });
+    }
+  }
+
+  if (req.body?.photoAddress !== undefined) {
+    const address = String(req.body.photoAddress || "").trim();
+    if (address.length < 8 || address.length > 200) {
+      return res
+        .status(400)
+        .json({ error: "Enter the property's full address." });
+    }
+    try {
+      const known = req.body.photoUrl;
+      return res.status(200).json({
+        photo: await fetchListingPhoto(
+          address,
+          typeof known === "string" ? known : null,
+        ),
+      });
+    } catch (err) {
+      console.error("listing-photo error:", err);
+      return res.status(err.status || 502).json({
+        error: err.message || "Loading the listing photo failed.",
       });
     }
   }

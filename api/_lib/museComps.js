@@ -3,6 +3,9 @@
 // the Comps tab, the note and the copied report show either one.
 // Requests travel with the "Analyze with AI" ones: see museAnalysis.js.
 
+import { listingPhotoUrl } from "./comps/subject.js";
+import { mergeTaxes, mergeTimeline, salesSummary } from "./propertyHistory.js";
+
 export const COMP_STATUSES = ["sold", "pending", "active"];
 export const MAX_COMPS = 15;
 const MAX_TEXT = 300;
@@ -13,6 +16,7 @@ export const COMPS_TASK = [
   "A condo, townhome or any unit in a building or complex: use only units in the same building or complex. Go outside it only when it has fewer than 3, to the same kind of home nearby, and say so in the summary. Never use detached houses for a unit.",
   "A house: use the same type, close in beds, baths, size and age, within 0.5 miles and sold in the last 6 months where possible.",
   "Use sold homes first. Where sold prices aren't public (Texas, for example) or there are too few sales, add pending and active listings with their list price and the right status, and treat them as the ceiling for the ARV.",
+  "Also send the property's own price history, tax history and main listing photo, from its Zillow, Redfin or Realtor.com page or county records, when you can find them.",
   "Only send homes you found on a real page, with its link. Leave a fact out when you don't know it; never guess one.",
 ].join(" ");
 
@@ -32,6 +36,16 @@ export const COMPS_GUIDE = {
       yearBuilt: 2008,
       zestimate: "In dollars",
       redfinEstimate: "In dollars",
+      photoUrl:
+        "Direct link to its main listing photo (photos.zillowstatic.com, ssl.cdn-redfin.com or ap.rdcpix.com)",
+      priceHistory: [
+        {
+          date: "YYYY-MM-DD",
+          event: "e.g. Sold, Listed for sale, Price change, Pending",
+          price: 375000,
+        },
+      ],
+      taxHistory: [{ year: 2025, tax: 5200, assessedValue: 340000 }],
     },
     comps: [
       {
@@ -104,6 +118,29 @@ function siteName(url) {
     ["realtor.com", "Realtor.com"],
   ].find(([domain]) => host === domain || host.endsWith(`.${domain}`));
   return site ? site[1] : host;
+}
+
+// The property's history in the shape the history tabs show; null when
+// Muse sent none.
+function history(property) {
+  const rows = (list) => (Array.isArray(list) ? list.slice(0, 100) : []);
+  const timeline = mergeTimeline({
+    muse: rows(property.priceHistory).map((row) => ({
+      date: row?.date,
+      event: text(row?.event),
+      price: number(row?.price),
+    })),
+  }).map((event) => ({ ...event, sources: ["Muse"] }));
+  const taxes = mergeTaxes({
+    zillow: rows(property.taxHistory).map((row) => ({
+      year: row?.year,
+      tax: number(row?.tax),
+      assessedValue: number(row?.assessedValue),
+    })),
+  });
+  return timeline.length || taxes.length
+    ? { timeline, sales: salesSummary(timeline), taxes }
+    : null;
 }
 
 // Muse's `comps` as { comps } to save, or { error } saying what to fix.
@@ -180,6 +217,8 @@ export function cleanComps(answer, address) {
         lotSqft: number(p.lotSqft),
         yearBuilt: number(p.yearBuilt),
       },
+      photoUrl: listingPhotoUrl({ ogImage: p.photoUrl }),
+      history: history(p),
       valueEstimates: known.length
         ? {
             zestimate,

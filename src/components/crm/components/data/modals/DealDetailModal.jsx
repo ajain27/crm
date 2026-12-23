@@ -924,6 +924,9 @@ function DealDetailModal({
                         photos={deal.photos}
                         photoStore={photoStore}
                         onChange={savePhotos}
+                        address={formatFullAddress(deal)}
+                        listingPhotoUrl={deal.compsResult?.photoUrl}
+                        currentUserId={currentUserId}
                       />
                     )}
                     <ArvHighlight

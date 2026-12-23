@@ -47,6 +47,17 @@ const WORDS = {
   west: "w",
 };
 
+// The address's own Zillow page, which Zillow opens from the address alone
+// (no search needed).
+export function zillowAddressUrl(address) {
+  const slug = spellStateHighway(address)
+    .replace(/,?\s*USA$/i, "")
+    .replace(UNIT, " UNIT $1 ")
+    .replace(/[^A-Za-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return `https://www.zillow.com/homes/${slug}_rb/`;
+}
+
 // The building or complex an address is in: its number and street, without
 // the unit, spelled one way. Null without a house number.
 export function buildingKey(address) {

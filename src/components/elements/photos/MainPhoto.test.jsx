@@ -2,6 +2,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import MainPhoto from "./MainPhoto";
 import { clearPhotoCache } from "./photoCache";
+import { requestListingPhoto } from "../../../services/listingPhotoService";
+
+vi.mock("../../../services/listingPhotoService", () => ({
+  requestListingPhoto: vi.fn(),
+  forgetListingPhoto: vi.fn(),
+}));
 
 const store = {
   fetch: vi.fn(async (dealId, id) => ({ id, data: `data:${id}` })),
@@ -21,6 +27,69 @@ const pointer = (el, type, clientX, clientY) =>
 
 describe("MainPhoto", () => {
   beforeEach(() => clearPhotoCache());
+
+  describe("the listing photo", () => {
+    const FOUND = {
+      url: "https://photos.zillowstatic.com/fp/a.jpg",
+      data: "data:a",
+    };
+    const renderEmpty = (photos = []) => {
+      const onChange = vi.fn(async () => {});
+      const photoStore = { ...store, save: vi.fn(async () => {}) };
+      render(
+        <MainPhoto
+          ownerId="d1"
+          photos={photos}
+          photoStore={photoStore}
+          onChange={onChange}
+          address="1 Main St, Austin, TX"
+          currentUserId="u1"
+        />,
+      );
+      return { onChange, photoStore };
+    };
+    beforeEach(() => {
+      localStorage.clear();
+      requestListingPhoto.mockReset();
+    });
+
+    it("is found and saved when there are no photos, once", async () => {
+      requestListingPhoto.mockResolvedValue(FOUND);
+      const { onChange, photoStore } = renderEmpty();
+      await waitFor(() =>
+        expect(onChange).toHaveBeenCalledWith([
+          expect.objectContaining({ sourceUrl: FOUND.url }),
+        ]),
+      );
+      expect(photoStore.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          ownerId: "d1",
+          userId: "u1",
+          data: "data:a",
+        }),
+      );
+      // Deleted later, it doesn't come back by itself.
+      await waitFor(() =>
+        expect(localStorage.getItem("listingPhotosLookedUp")).toContain("d1"),
+      );
+      renderEmpty();
+      expect(requestListingPhoto).toHaveBeenCalledTimes(1);
+    });
+
+    it("isn't looked for when there's a photo", () => {
+      renderEmpty(deal.photos);
+      expect(requestListingPhoto).not.toHaveBeenCalled();
+    });
+
+    it("says why it couldn't be loaded, and can be tried again", async () => {
+      requestListingPhoto.mockRejectedValueOnce(new Error("Out of credits."));
+      const { onChange } = renderEmpty();
+      expect(await screen.findByText("Out of credits.")).toBeInTheDocument();
+      requestListingPhoto.mockResolvedValue(FOUND);
+      fireEvent.click(screen.getByText("Find photo"));
+      await waitFor(() => expect(onChange).toHaveBeenCalled());
+    });
+  });
 
   it("shows the first photo, centered", async () => {
     render(

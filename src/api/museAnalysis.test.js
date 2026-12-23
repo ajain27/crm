@@ -286,7 +286,17 @@ describe("Muse analysis endpoint", () => {
           arv: 385000,
           rent: null,
           summary: "Actives are the ceiling.",
-          property: { beds: 3, sqft: 1272, zestimate: 380000 },
+          property: {
+            beds: 3,
+            sqft: 1272,
+            zestimate: 380000,
+            photoUrl: "https://photos.zillowstatic.com/fp/a.jpg",
+            priceHistory: [
+              { date: "2020-03-01", event: "Sold", price: "$300,000" },
+              { date: "2015-03-01", event: "Sold", price: 200000 },
+            ],
+            taxHistory: [{ year: 2025, tax: 5200 }],
+          },
           comps: [
             comp,
             { ...comp, status: "sold", url: "javascript:alert(1)" },
@@ -302,6 +312,15 @@ describe("Muse analysis endpoint", () => {
         rentEstimate: null,
         property: { beds: 3, baths: null, sqft: 1272 },
         valueEstimates: { zestimate: 380000, average: 380000 },
+        photoUrl: "https://photos.zillowstatic.com/fp/a.jpg",
+        history: {
+          timeline: [
+            { date: "2020-03-01", kind: "sold", sources: ["Muse"] },
+            { date: "2015-03-01" },
+          ],
+          sales: [{ change: 100000 }, {}],
+          taxes: [{ year: 2025, tax: 5200 }],
+        },
       });
       expect(comps.topComps[0]).toMatchObject({
         status: "active",

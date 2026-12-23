@@ -49,7 +49,7 @@ import {
   errorWithStatus,
   isNum,
 } from "./rules.js";
-import { unitOf } from "./address.js";
+import { unitOf, zillowAddressUrl } from "./address.js";
 import {
   SITES,
   extractSubject,
@@ -142,10 +142,16 @@ async function gatherSubject(address, env, started = Date.now()) {
 
   // The subject's pages and its coordinates, in parallel.
   const [searchResults, geocoded] = await Promise.all([
-    serperSearch(listingQueries(address), env.SERPER_API_KEY),
+    serperSearch(listingQueries(address), env.SERPER_API_KEY).catch((err) => {
+      console.warn("run-comps: search unavailable:", err.message);
+      return null;
+    }),
     geocodeAddress(address),
   ]);
-  const listingUrls = pickListingUrls(searchResults, address);
+  // Without the search, Zillow's page can still be opened by address.
+  const listingUrls = searchResults
+    ? pickListingUrls(searchResults, address)
+    : { zillow: zillowAddressUrl(address), redfin: null, realtor: null };
 
   // Scrape the subject's pages; when the address was geocoded, load nearby
   // sales at the same time.

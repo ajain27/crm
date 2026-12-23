@@ -150,6 +150,21 @@ describe("property history", () => {
     });
   });
 
+  it("says when the search service is out of credits, not that nothing was found", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => ({
+        ok: false,
+        status: 400,
+        json: async () => ({ message: "Not enough credits" }),
+      })),
+    );
+    await expect(fetchPropertyHistory(ADDRESS, ENV)).rejects.toMatchObject({
+      status: 503,
+      message: expect.stringMatching(/Serper\) is out of credits/),
+    });
+  });
+
   it("names the missing API keys", async () => {
     await expect(fetchPropertyHistory(ADDRESS, {})).rejects.toThrow(
       /SERPER_API_KEY, FIRECRAWL_API_KEY/,

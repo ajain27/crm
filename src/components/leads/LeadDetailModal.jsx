@@ -93,10 +93,8 @@ export default function LeadDetailModal({
     draft,
     setDraft,
     enabled: Boolean(lead) && !isRental && !isNewProperty,
-    // The history and listing photo a comps run read save to the lead
-    // right away.
+    // The history that came with the comps saves to the lead right away.
     onRunSaved: async (note, result) => {
-      await photosState.addListingPhoto(result?.photo);
       if (result?.history && onHistoryLoaded) {
         await onHistoryLoaded(lead.id, historyToSave(result.history));
       }
