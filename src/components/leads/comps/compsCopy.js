@@ -25,6 +25,10 @@ const CONDITION_LABELS = { renovated: "Renovated", "as-is": "As-Is" };
 const cleanAddress = (address) =>
   String(address || "").replace(/, USA$/, "") || "Unknown address";
 
+// A comp that hasn't sold: a pending or active listing.
+export const isListing = (home) =>
+  home.status === "pending" || home.status === "active";
+
 const has = (n) => typeof n === "number" && Number.isFinite(n);
 
 // "2026-09-30" → "09/30/2026"
@@ -113,7 +117,7 @@ function linkLabel(url) {
   return site ? site[1] : "Listing";
 }
 
-function compBlock(home, i) {
+function compBlock(home, i, byMuse) {
   const place = [
     has(home.distance) ? `Distance: ${home.distance} miles` : "",
     CONDITION_LABELS[home.condition] || "",
@@ -128,11 +132,25 @@ function compBlock(home, i) {
     ...(place ? [`${title}  `, place] : [title]),
     "",
     ...bullets([
-      ["Sold Price", positiveMoney(home.price)],
-      ["Sold Date", fullDate(home.soldDate)],
+      ...(isListing(home)
+        ? [
+            [
+              "Status",
+              home.status === "pending" ? "Pending" : "Active listing",
+            ],
+            ["List Price", positiveMoney(home.price)],
+            [
+              home.status === "pending" ? "Pending Since" : "Listed Date",
+              fullDate(home.statusDate),
+            ],
+          ]
+        : [
+            ["Sold Price", positiveMoney(home.price)],
+            ["Sold Date", fullDate(home.soldDate)],
+          ]),
       ["Price per Sq Ft", positiveMoney(ppsf)],
       ...homeFacts(home),
-      ["Comp Notes", compNotes(home.differs)],
+      ["Comp Notes", compNotes(home.differs) || (byMuse && home.reason)],
     ]),
     ...(home.url ? ["", `${linkLabel(home.url)}: ${home.url}`] : []),
   ];
@@ -161,7 +179,7 @@ export function compsToText(comps, lead) {
     "",
     "## Comparable Properties",
     ...(homes.length
-      ? homes.flatMap(compBlock)
+      ? homes.flatMap((h, i) => compBlock(h, i, comps.method === "muse"))
       : ["", "No homes sold nearby."]),
     ...(comps.date
       ? ["", "---", "", `**Comps Report Date:** ${longDate(comps.date)}`]

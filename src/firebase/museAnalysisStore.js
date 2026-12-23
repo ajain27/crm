@@ -35,6 +35,36 @@ export function requestMuseAnalysis(record, kind, userId) {
   });
 }
 
+// "Run comps" asks Muse the same way, with kind "comps". The property goes
+// with the request, so it works for leads, deals and county records alike;
+// its recordId is made from the address, so it never mixes with a lead's
+// or deal's analyses, and the same address finds its request again.
+export function compsRecordId(address) {
+  return `comps:${String(address || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()}`;
+}
+
+// `facts`: what the CRM knows of the property; blanks are left out.
+export function requestMuseComps(address, facts = {}) {
+  return addDoc(collection(db, "analysisRequests"), {
+    kind: "comps",
+    recordId: compsRecordId(address),
+    address,
+    property: Object.fromEntries(
+      Object.entries(facts).filter(([, v]) => v != null && v !== ""),
+    ),
+    status: "pending",
+    requestedAt: new Date().toISOString(),
+  });
+}
+
+// The address's comps requests, live (see subscribeLatestMuseAnalysis).
+export function subscribeMuseComps(address, onData) {
+  return subscribeLatestMuseAnalysis(compsRecordId(address), onData);
+}
+
 // Cancels a request Muse hasn't answered, so it can be asked again.
 export function cancelMuseAnalysis(requestId) {
   return updateDoc(doc(db, "analysisRequests", requestId), {

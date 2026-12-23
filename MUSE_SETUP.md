@@ -1,6 +1,8 @@
-# Analyze with AI (Muse): setup
+# Analyze with AI and Run comps (Muse): setup
 
 Every lead window and every deal window in the CRM has an **Analyze with AI** button. Clicking it leaves a request for Muse right away. Muse checks for requests every few minutes, analyzes the lead or deal, and writes its analysis back. The window shows the analysis as soon as it arrives, even if it was closed and opened again.
+
+**Run comps** works the same way: it leaves Muse a comps request, and the comps window shows Muse's comps when they arrive.
 
 Muse never gets the Firebase service account. It reaches the CRM only through one endpoint, protected by a shared secret.
 
@@ -39,7 +41,8 @@ x-muse-secret: <secret>
 ```
 
 - `respondWith` describes the answer to send back for each request (see below).
-- `kind` is `lead` or `deal`, and `record` is the lead or deal itself, with every field the CRM stores.
+- `kind` is `lead`, `deal` or `comps`. For `lead` and `deal`, `record` is the lead or deal itself, with every field the CRM stores.
+- A `comps` request is different: it has its own `task` and `respondWith`, which replace the ones at the top. See "Answer a comps request" below.
 - The endpoint returns at most 10 requests, oldest first.
 - Every request returned is marked as being worked on. If Muse doesn't answer one within 30 minutes, it's offered again.
 - Muse should poll every few minutes. An empty list means there's nothing to do.
@@ -71,7 +74,43 @@ Content-Type: application/json
 - `result` is required and can be up to 20,000 characters.
 - `summary` is optional and can be up to 500 characters. The window shows it in bold above the analysis.
 
-If Muse can't analyze one:
+### Answer a comps request
+
+A request with `"kind": "comps"` asks for comparable sales, not an analysis. `record` holds the `address` and whatever else the CRM knows about the property. Post to the same endpoint, but send `comps` instead of `verdict` and `result`:
+
+```
+{
+  "id": "abc123",
+  "comps": {
+    "arv": 385000,
+    "rent": 2400,
+    "summary": "Same complex only. Texas doesn't publish sold prices, so actives and pendings are the ceiling.",
+    "property": { "propertyType": "Townhouse", "beds": 3, "baths": 2, "sqft": 1272, "yearBuilt": 2008, "zestimate": 385400 },
+    "comps": [
+      {
+        "address": "100 Main St Unit 303, Port Aransas, TX 78373",
+        "status": "active",
+        "price": 368000,
+        "date": "2026-12-02",
+        "beds": 3, "baths": 3, "sqft": 1263, "yearBuilt": 2008,
+        "distanceMiles": 0,
+        "condition": "unknown",
+        "reason": "Same complex, price cut $11K",
+        "url": "https://www.zillow.com/homedetails/..."
+      }
+    ]
+  }
+}
+```
+
+- `arv` is required, and is one number, not a range.
+- Send 1 to 15 comps, best first. Each needs `address`, `price` and `status` (`sold`, `pending` or `active`). `price` is the sold price, or the list price for a pending or active listing. `date` is `YYYY-MM-DD`: when it sold, went pending or was listed.
+- For a condo, townhome or any unit, use only the same building or complex. Go outside it only when it has fewer than 3 comps, to the same kind of home, and say so in `summary`. Never use detached houses for a unit.
+- Use sold homes first. Where sold prices aren't public (Texas, for example), add pending and active listings and treat them as the ceiling.
+- Only send homes found on a real page, with the link. Leave out facts you don't know; never guess.
+- If something is missing, the endpoint answers 400 and says what to fix. Fix it and post again.
+
+If Muse can't answer a request of any kind:
 
 ```json
 { "id": "abc123", "error": "No comps found for this address" }
@@ -98,13 +137,13 @@ Cover the comps and ARV, the spread against the asking price, buyer fit, the bes
 | Code | Meaning |
 |---|---|
 | 200 | Done |
-| 400 | Missing `id`, or `result` is empty or too long |
+| 400 | Missing `id`, `result` is empty or too long, or a comps answer needs fixing (the error says what) |
 | 401 | The secret is wrong or missing, or `MUSE_ANALYSIS_SECRET` isn't set in Vercel |
 | 404 | No request with that `id` |
 | 409 | The user cancelled that request in the CRM; drop it |
 
 ## Notes
 
-- Requests are kept in the `analysisRequests` collection in Firestore. Each one holds `kind`, `recordId`, `status` (`pending`, `in-progress`, `done`, `failed` or `cancelled`), `verdict`, `summary`, `result` and `error`.
+- Requests are kept in the `analysisRequests` collection in Firestore. Each one holds `kind`, `recordId`, `status` (`pending`, `in-progress`, `done`, `failed` or `cancelled`), `verdict`, `summary`, `result` and `error`; a comps request holds `address`, `property` and `comps` instead of the analysis.
 - The browser writes requests straight to Firestore, like the rest of the app. If your Firestore rules only allow certain collections, allow `analysisRequests` as well.
 - If the secret leaks, change it in both Vercel and Muse.

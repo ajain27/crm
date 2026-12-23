@@ -1183,6 +1183,33 @@ describe("comp rules", () => {
     expect(unknown).toEqual(["baths", "yearBuilt", "sqft", "lotSqft"]);
   });
 
+  it("never compares a unit with houses", () => {
+    const sales = [
+      "Single Family Residential",
+      "Condo/Co-op",
+      "Townhouse",
+      "",
+    ].map((propertyType, i) => ({
+      street: `${i} A St`,
+      propertyType,
+      price: 300000,
+      soldDate: "2026-09-20",
+      lat: SUBJECT.lat,
+      lng: SUBJECT.lng,
+    }));
+    const streets = (subjectAddress, subject = {}) =>
+      rankComps({ subject, location: SUBJECT, sales, subjectAddress, now: NOW })
+        .ranked.map((r) => r.street)
+        .sort();
+    expect(streets("2212 TX-361 Unit 112, Port Aransas, TX")).toEqual([
+      "1 A St",
+      "2 A St",
+    ]);
+    expect(streets("9 Z St")).toHaveLength(4);
+    // Half of a duplex is still compared with everything.
+    expect(streets("9 Z St Apt 2", { propertyType: "Duplex" })).toHaveLength(4);
+  });
+
   it("labels comps far off the property's lot size", () => {
     const { ranked, excluded } = rankComps({
       subject: { beds: 3, lotSqft: 8000 },

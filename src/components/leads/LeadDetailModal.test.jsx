@@ -29,6 +29,16 @@ const HISTORY = {
   taxes: [{ year: 2025, tax: 5273, assessedValue: 57610 }],
 };
 
+// Run comps asks Muse first; these tests take the quick comps instead.
+vi.mock("../../firebase/museAnalysisStore", async (importOriginal) => ({
+  ...(await importOriginal()),
+  subscribeMuseComps: (_address, onData) => {
+    onData(null);
+    return () => {};
+  },
+  requestMuseComps: vi.fn(async () => {}),
+}));
+
 vi.mock("../crm/components/data/comps/compsNote", async (importOriginal) => ({
   ...(await importOriginal()),
   requestComps: vi.fn(),
@@ -231,6 +241,7 @@ describe("LeadDetailModal", () => {
     );
 
     fireEvent.click(screen.getByText("Run comps"));
+    fireEvent.click(screen.getByText("Run quick comps"));
     expect(requestComps).toHaveBeenCalledWith("1 Main St", null, null);
     expect(
       await screen.findByText(/Added to the lead's notes/),
@@ -278,6 +289,7 @@ describe("LeadDetailModal", () => {
         />,
       );
       fireEvent.click(screen.getByText("Run comps"));
+      fireEvent.click(screen.getByText("Run quick comps"));
       return { photoStore, onPhotosChange };
     };
 
@@ -331,6 +343,7 @@ describe("LeadDetailModal", () => {
     );
 
     fireEvent.click(screen.getByText("Run comps"));
+    fireEvent.click(screen.getByText("Run quick comps"));
     expect(
       await screen.findByText(/Added to the lead's notes/),
     ).toBeInTheDocument();
@@ -403,6 +416,7 @@ describe("LeadDetailModal comps tab", () => {
       "true",
     );
     fireEvent.click(screen.getByText("Run comps"));
+    fireEvent.click(screen.getByText("Run quick comps"));
     await screen.findByText(/Added to the lead's notes/);
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(screen.getByRole("tab", { name: /Comps/ })).toHaveAttribute(

@@ -30,6 +30,16 @@ vi.mock(
   }),
 );
 
+// Run comps asks Muse first; these tests take the quick comps instead.
+vi.mock("../../../firebase/museAnalysisStore", async (importOriginal) => ({
+  ...(await importOriginal()),
+  subscribeMuseComps: (_address, onData) => {
+    onData(null);
+    return () => {};
+  },
+  requestMuseComps: vi.fn(async () => {}),
+}));
+
 vi.mock("../../../firebase/doNotCallStore", () => ({
   addNumbersToDoNotCall: vi.fn().mockResolvedValue([]),
 }));
@@ -455,6 +465,7 @@ describe("CountyRecords", () => {
 
     fireEvent.click(await findInTable("Ann Bell"));
     fireEvent.click(screen.getByRole("button", { name: "Run comps" }));
+    fireEvent.click(screen.getByText("Run quick comps"));
     await waitFor(() =>
       expect(saveCountyRecordComps).toHaveBeenCalledWith(
         "i1",

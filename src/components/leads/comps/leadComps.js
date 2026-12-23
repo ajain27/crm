@@ -39,6 +39,7 @@ function fromResult(result, address) {
     estimates: result.valueEstimates || null,
     listingUrls: result.listingUrls || {},
     summary: result.summary || "",
+    method: result.method || null,
     otherSales: (result.otherSales || []).map((c) => ({
       address: c.address,
       price: numberOrNull(c.price),
@@ -72,6 +73,8 @@ function fromResult(result, address) {
       lotSqft: numberOrNull(c.lotSqft),
       yearBuilt: numberOrNull(c.yearBuilt),
       soldDate: c.soldDate || null,
+      status: c.status || "sold",
+      statusDate: c.statusDate || null,
       distance: numberOrNull(c.distance),
       url: c.url || "",
       differs: c.differs || null,
@@ -97,6 +100,8 @@ export function parseFacts(text) {
     lotSqft: parseNumber(plain.match(/lot ([\d,]+) sq ft/)?.[1]),
     yearBuilt: parseNumber(plain.match(/built (\d{4})/)?.[1]),
     soldDate: plain.match(/sold (\S+)/)?.[1] || null,
+    status: plain.match(/\b(pending|active) listing\b/)?.[1] || "sold",
+    statusDate: plain.match(/listing since (\S+)/)?.[1] || null,
     distance: parseNumber(plain.match(/([\d.]+) mi away/)?.[1]),
     differs,
   };
@@ -145,6 +150,9 @@ export function compsResultToSave(result, runAt = new Date()) {
   const p = result.property || {};
   return {
     runAt: runAt.toISOString(),
+    method: result.method || null,
+    // The Muse request these came from, so it isn't shown as new again.
+    museRequestId: result.museRequestId || null,
     address: result.address || "",
     location: result.location
       ? { lat: result.location.lat, lng: result.location.lng }
@@ -196,6 +204,10 @@ export function compsResultToSave(result, runAt = new Date()) {
       lotSqft: numberOrNull(c.lotSqft),
       yearBuilt: numberOrNull(c.yearBuilt),
       soldDate: c.soldDate || null,
+      // "sold", or a listing Muse used: "pending" or "active", with the
+      // date it went pending or was listed.
+      status: c.status || "sold",
+      statusDate: c.statusDate || null,
       distance: numberOrNull(c.distance),
       lat: numberOrNull(c.lat),
       lng: numberOrNull(c.lng),

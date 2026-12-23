@@ -11,6 +11,19 @@ import { renderElementToPdfAssets } from "../../../../../utils/pdfExport";
 import { requestComps } from "../comps/compsNote";
 import { requestClauseDraft } from "../../../../../services/clauseService";
 
+// Run comps asks Muse first; these tests take the quick comps instead.
+vi.mock(
+  "../../../../../firebase/museAnalysisStore",
+  async (importOriginal) => ({
+    ...(await importOriginal()),
+    subscribeMuseComps: (_address, onData) => {
+      onData(null);
+      return () => {};
+    },
+    requestMuseComps: vi.fn(async () => {}),
+  }),
+);
+
 vi.mock("../comps/compsNote", async (importOriginal) => ({
   ...(await importOriginal()),
   requestComps: vi.fn(),
@@ -918,6 +931,7 @@ describe("DealDetailModal", () => {
     });
 
     fireEvent.click(screen.getByText("Run comps"));
+    fireEvent.click(screen.getByText("Run quick comps"));
     expect(requestComps).toHaveBeenCalledWith(
       "2 Main St, Austin, TX 78701",
       null,
@@ -1020,6 +1034,7 @@ describe("DealDetailModal", () => {
       />,
     );
     fireEvent.click(screen.getByText("Run comps"));
+    fireEvent.click(screen.getByText("Run quick comps"));
     expect(
       await screen.findByText(/missing SERPER_API_KEY/),
     ).toBeInTheDocument();

@@ -1856,6 +1856,11 @@ function DealDetailModal({
         <RunCompsModal
           address={formatFullAddress(draft)}
           lotSize={draft.lotSize}
+          facts={{
+            propertyType: draft.propertyType,
+            squareFootage: draft.squareFootage,
+          }}
+          savedRequestId={compsState.museRequestId}
           onSaveNote={handleSaveCompsNote}
           onApply={handleApplyComps}
           onClose={compsState.closeRun}

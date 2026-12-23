@@ -1,0 +1,195 @@
+// "Run comps" through Muse: what Muse is asked for, and its answer checked
+// and turned into the shape /api/run-comps returns, so the comps window,
+// the Comps tab, the note and the copied report show either one.
+// Requests travel with the "Analyze with AI" ones: see museAnalysis.js.
+
+export const COMP_STATUSES = ["sold", "pending", "active"];
+export const MAX_COMPS = 15;
+const MAX_TEXT = 300;
+const MAX_COMPS_SUMMARY = 2000;
+
+export const COMPS_TASK = [
+  "Find comparable sales (comps) and the after-repair value (ARV) for record.address.",
+  "A condo, townhome or any unit in a building or complex: use only units in the same building or complex. Go outside it only when it has fewer than 3, to the same kind of home nearby, and say so in the summary. Never use detached houses for a unit.",
+  "A house: use the same type, close in beds, baths, size and age, within 0.5 miles and sold in the last 6 months where possible.",
+  "Use sold homes first. Where sold prices aren't public (Texas, for example) or there are too few sales, add pending and active listings with their list price and the right status, and treat them as the ceiling for the ARV.",
+  "Only send homes you found on a real page, with its link. Leave a fact out when you don't know it; never guess one.",
+].join(" ");
+
+export const COMPS_GUIDE = {
+  id: "The request's id",
+  comps: {
+    arv: "After-repair value in dollars, one number, e.g. 385000",
+    rent: "Monthly rent estimate in dollars",
+    summary:
+      "How you got the ARV, and anything to be careful about, in a few sentences",
+    property: {
+      propertyType: "e.g. Townhouse",
+      beds: 3,
+      baths: 2,
+      sqft: 1272,
+      lotSqft: "Lot in sq ft (leave out for a unit)",
+      yearBuilt: 2008,
+      zestimate: "In dollars",
+      redfinEstimate: "In dollars",
+    },
+    comps: [
+      {
+        address: "Full address, with the unit, city, state and zip",
+        status: "sold, pending or active",
+        price: "Sold price, or the list price when pending or active",
+        date: "YYYY-MM-DD: when it sold, went pending or was listed",
+        beds: 3,
+        baths: 3,
+        sqft: 1263,
+        lotSqft: "Lot in sq ft (leave out for a unit)",
+        yearBuilt: 2008,
+        distanceMiles: 0,
+        condition: "renovated, as-is or unknown",
+        reason: "Why it's a comp, in one line, e.g. Same complex, furnished",
+        url: "Link to its listing page",
+      },
+    ],
+  },
+};
+
+// 368000, "$368,000" or "1,263 sq ft" → a positive number; else null.
+function number(value, { zero = false } = {}) {
+  const n =
+    typeof value === "number"
+      ? value
+      : typeof value === "string"
+        ? Number(
+            value
+              .match(
+                /^\s*\$?\s*([\d,]*\.?\d+)\s*(?:sq\.? ?ft|sf|mi|miles)?\s*$/i,
+              )?.[1]
+              .replace(/,/g, "") ?? NaN,
+          )
+        : NaN;
+  return Number.isFinite(n) && (n > 0 || (zero && n === 0)) ? n : null;
+}
+
+// One line of text: the comps note is read back line by line, with " — "
+// and " · " between its parts.
+const text = (value, max = MAX_TEXT) =>
+  typeof value === "string"
+    ? value
+        .replace(/\s+/g, " ")
+        .replace(/ [—·] /g, " - ")
+        .trim()
+        .slice(0, max)
+    : "";
+
+const date = (value) =>
+  typeof value === "string" && !Number.isNaN(Date.parse(value))
+    ? value.match(/^\d{4}-\d{2}-\d{2}/)?.[0] || null
+    : null;
+
+function link(value) {
+  try {
+    const url = new URL(String(value));
+    return /^https?:$/.test(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+function siteName(url) {
+  if (!url) return "";
+  const host = new URL(url).hostname.replace(/^www\./, "");
+  const site = [
+    ["zillow.com", "Zillow"],
+    ["redfin.com", "Redfin"],
+    ["realtor.com", "Realtor.com"],
+  ].find(([domain]) => host === domain || host.endsWith(`.${domain}`));
+  return site ? site[1] : host;
+}
+
+// Muse's `comps` as { comps } to save, or { error } saying what to fix.
+export function cleanComps(answer, address) {
+  if (!answer || typeof answer !== "object" || !Array.isArray(answer.comps)) {
+    return {
+      error:
+        "This is a comps request: send comps { arv, rent, summary, property, comps: [...] } (see respondWith)",
+    };
+  }
+  if (answer.comps.length === 0) {
+    return {
+      error:
+        "comps.comps is empty: send at least one, or { id, error } if there are none",
+    };
+  }
+  const topComps = [];
+  for (const [i, c] of answer.comps.slice(0, MAX_COMPS).entries()) {
+    const at = `comps.comps[${i}]`;
+    const place = text(c?.address);
+    const price = number(c?.price);
+    const status = String(c?.status || "")
+      .trim()
+      .toLowerCase();
+    if (!place) return { error: `${at}.address is required` };
+    if (price === null) return { error: `${at}.price must be a number` };
+    if (!COMP_STATUSES.includes(status)) {
+      return { error: `${at}.status must be sold, pending or active` };
+    }
+    const url = link(c.url);
+    const condition = String(c.condition || "")
+      .trim()
+      .toLowerCase();
+    topComps.push({
+      address: place,
+      status,
+      price,
+      soldDate: status === "sold" ? date(c.date) : null,
+      statusDate: status === "sold" ? null : date(c.date),
+      beds: number(c.beds, { zero: true }),
+      baths: number(c.baths),
+      sqft: number(c.sqft),
+      lotSqft: number(c.lotSqft),
+      yearBuilt: number(c.yearBuilt),
+      distance: number(c.distanceMiles, { zero: true }),
+      condition: ["renovated", "as-is"].includes(condition)
+        ? condition
+        : "unknown",
+      reason: text(c.reason),
+      url,
+      source: siteName(url),
+      differs: null,
+    });
+  }
+  const arvEstimate = number(answer.arv);
+  if (arvEstimate === null) return { error: "comps.arv must be one number" };
+  const p = answer.property || {};
+  const zestimate = number(p.zestimate);
+  const redfinEstimate = number(p.redfinEstimate);
+  const known = [zestimate, redfinEstimate].filter((n) => n !== null);
+  return {
+    comps: {
+      method: "muse",
+      address,
+      location: null,
+      arvEstimate,
+      rentEstimate: number(answer.rent),
+      summary: text(answer.summary, MAX_COMPS_SUMMARY),
+      property: {
+        propertyType: text(p.propertyType) || null,
+        beds: number(p.beds, { zero: true }),
+        baths: number(p.baths),
+        sqft: number(p.sqft),
+        lotSqft: number(p.lotSqft),
+        yearBuilt: number(p.yearBuilt),
+      },
+      valueEstimates: known.length
+        ? {
+            zestimate,
+            redfinEstimate,
+            average: Math.round(
+              known.reduce((sum, n) => sum + n, 0) / known.length,
+            ),
+          }
+        : null,
+      topComps,
+    },
+  };
+}

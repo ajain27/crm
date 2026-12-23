@@ -151,7 +151,7 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
         </div>
         <div>
           <PdfRow
-            label="Median sale $ / sq ft"
+            label="Median $ / sq ft"
             value={ppsf ? `$${Math.round(ppsf)}` : "—"}
           />
           <PdfRow label="Rent estimate" value={money(comps?.rent)} />
@@ -213,7 +213,13 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
                       <span className="lr-differs">{c.differs}</span>
                     )}
                   </td>
-                  <td>{c.soldDate || "—"}</td>
+                  <td>
+                    {c.status === "pending"
+                      ? "Pending"
+                      : c.status === "active"
+                        ? "For sale"
+                        : c.soldDate || "—"}
+                  </td>
                   <td className="lr-num">{money(c.price)}</td>
                   <td className="lr-num">
                     {c.beds ?? "—"} / {c.baths ?? "—"}

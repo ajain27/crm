@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "crypto";
+import { COMPS_GUIDE, COMPS_TASK, cleanComps } from "./museComps.js";
 
 // "Analyze with AI": Muse (Meta's AI agent) analyzes leads and deals for
 // the CRM.
@@ -14,6 +15,11 @@ import { timingSafeEqual } from "crypto";
 //        the lead or deal itself. At most 10, each claimed ("in-progress")
 //   POST /api/lead-webhook?muse=result    { id, verdict, summary, result } → done,
 //        or { id, error } → failed
+//
+// "Run comps" asks the same way with kind "comps": record is the property
+// asked about ({ address, ... }), carried by the request itself, and the
+// request has its own `task` and `respondWith` (see museComps.js); Muse
+// answers { id, comps }.
 //
 // Both need the header x-muse-secret: MUSE_ANALYSIS_SECRET.
 
@@ -83,6 +89,24 @@ async function pending(db, res) {
   const requests = [];
   for (const request of offered) {
     const ref = db.collection(MUSE_COLLECTION).doc(request.id);
+    const claim = {
+      status: "in-progress",
+      claimedAt: new Date().toISOString(),
+      attempts: (Number(request.attempts) || 0) + 1,
+    };
+    if (request.kind === "comps") {
+      await ref.update(claim);
+      requests.push({
+        id: request.id,
+        kind: "comps",
+        recordId: request.recordId,
+        requestedAt: request.requestedAt,
+        task: COMPS_TASK,
+        respondWith: COMPS_GUIDE,
+        record: { ...request.property, address: request.address },
+      });
+      continue;
+    }
     const source = MUSE_SOURCES[request.kind];
     const recordSnap = source
       ? await db.collection(source).doc(String(request.recordId)).get()
@@ -97,11 +121,7 @@ async function pending(db, res) {
       });
       continue;
     }
-    await ref.update({
-      status: "in-progress",
-      claimedAt: new Date().toISOString(),
-      attempts: (Number(request.attempts) || 0) + 1,
-    });
+    await ref.update(claim);
     requests.push({
       id: request.id,
       kind: request.kind,
@@ -139,6 +159,13 @@ async function result(db, body, res) {
       completedAt: now,
     });
     return res.status(200).json({ id, status: "failed" });
+  }
+  const request = snap.data();
+  if (request.kind === "comps") {
+    const { comps, error } = cleanComps(body.comps, request.address);
+    if (error) return res.status(400).json({ error });
+    await ref.update({ status: "done", comps, error: null, completedAt: now });
+    return res.status(200).json({ id, status: "done" });
   }
   const text = typeof body.result === "string" ? body.result.trim() : "";
   if (!text) return res.status(400).json({ error: "result (text) is required" });

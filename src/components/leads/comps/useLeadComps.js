@@ -31,6 +31,7 @@ export function useLeadComps({ lead, draft, setDraft, enabled, onRunSaved }) {
     tab: enabled || tab !== "comps" ? tab : "details",
     setTab,
     comps: enabled ? leadComps(draft) : null,
+    museRequestId: draft?.compsResult?.museRequestId,
     runOpen: enabled && runOpen,
     openRun: () => setRunOpen(true),
     closeRun: () => setRunOpen(false),

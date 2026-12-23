@@ -4,7 +4,14 @@ import { Check, Copy, ExternalLink, Home } from "lucide-react";
 import { StreetViewButton } from "../../elements/StreetView";
 import CompsMap from "./CompsMap";
 import { medianPricePerSqft } from "./leadComps";
-import { copyComps, money, num, parseMoney, shortDate } from "./compsCopy";
+import {
+  copyComps,
+  isListing,
+  money,
+  num,
+  parseMoney,
+  shortDate,
+} from "./compsCopy";
 import "./LeadComps.css";
 import ResizableTable from "../../elements/ResizableTable";
 
@@ -191,7 +198,9 @@ export default function LeadCompsPanel({ comps, lead }) {
                 <th>Lot</th>
                 <th>Built</th>
                 <th>$/sq ft</th>
-                <th className="lcp-right">Last sale</th>
+                <th className="lcp-right">
+                  {rows.some(isListing) ? "Price" : "Last sale"}
+                </th>
               </TableRow>
             </thead>
             <tbody>
@@ -235,6 +244,15 @@ export default function LeadCompsPanel({ comps, lead }) {
                       ) : (
                         <>
                           <strong>{money(home.price)}</strong>
+                          {isListing(home) && (
+                            <span className="lcp-muted lcp-sold">
+                              {home.status === "pending"
+                                ? "Pending"
+                                : "For sale"}
+                              {home.statusDate &&
+                                ` since ${shortDate(home.statusDate)}`}
+                            </span>
+                          )}
                           {home.soldDate && (
                             <span className="lcp-muted lcp-sold">
                               Sold on {shortDate(home.soldDate)}

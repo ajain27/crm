@@ -54,7 +54,7 @@ export function RunCompsButton({ compsState, address, disabled }) {
       className="secondary-btn"
       onClick={compsState.openRun}
       disabled={disabled || !String(address || "").trim()}
-      title="Pull comps from Zillow, Redfin and Realtor.com"
+      title="Ask Muse for comps and an ARV"
     >
       Run comps
     </button>
@@ -93,6 +93,7 @@ export function LeadRunCompsModal({
     <RunCompsModal
       address={String(address || "").trim()}
       lotSize={lotSize}
+      savedRequestId={compsState.museRequestId}
       onSaveNote={compsState.saveRun}
       onApply={onApplyArv ? ({ arv }) => onApplyArv(arv) : undefined}
       onClose={compsState.closeRun}

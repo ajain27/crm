@@ -67,6 +67,14 @@ export function typeBucket(type) {
   return t;
 }
 
+// Whether an address is a unit in a building or complex ("… Unit 112",
+// "… Apt 4B", "… #12").
+export function isUnitAddress(address) {
+  return /\b(unit|apt|apartment|suite|ste)\b\.?\s*#?\s*\w|#\s*\w/i.test(
+    String(address || ""),
+  );
+}
+
 export function distanceMiles(a, b) {
   const rad = (d) => (d * Math.PI) / 180;
   const dLat = rad(b.lat - a.lat);

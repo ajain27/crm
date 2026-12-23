@@ -230,6 +230,115 @@ describe("Muse analysis endpoint", () => {
     expect(pending.body.requests.map((r) => r.id)).toEqual(["r2"]);
   });
 
+  describe("comps requests", () => {
+    const db = () =>
+      fakeDb({
+        analysisRequests: {
+          c1: {
+            kind: "comps",
+            recordId: "comps:2212 tx 361 unit 112",
+            address: "2212 TX-361 Unit 112, Port Aransas, TX 78373",
+            property: { lotSize: "0.1 ac" },
+            status: "pending",
+            requestedAt: "2026-12-23T10:00:00.000Z",
+          },
+        },
+      });
+    const comp = {
+      address: "2212 TX-361 Unit 303, Port Aransas, TX",
+      status: "Active",
+      price: "$368,000",
+      date: "2026-12-02",
+      beds: 3,
+      baths: 3,
+      sqft: "1,263",
+      distanceMiles: 0,
+      reason: "Same complex\n\nprice cut",
+      url: "https://www.zillow.com/homedetails/303",
+    };
+    const post = (store, body) =>
+      call(store, {
+        method: "POST",
+        muse: "result",
+        body: { id: "c1", ...body },
+      });
+
+    it("go out with the property, the task and the answer wanted", async () => {
+      const store = db();
+      const res = await call(store, { muse: "pending" });
+      expect(res.body.requests[0]).toMatchObject({
+        id: "c1",
+        kind: "comps",
+        record: {
+          address: "2212 TX-361 Unit 112, Port Aransas, TX 78373",
+          lotSize: "0.1 ac",
+        },
+      });
+      expect(res.body.requests[0].task).toMatch(/same building or complex/);
+      expect(res.body.requests[0].respondWith.comps.comps).toHaveLength(1);
+      expect(store.store.analysisRequests.c1.status).toBe("in-progress");
+    });
+
+    it("save Muse's comps, cleaned", async () => {
+      const store = db();
+      const res = await post(store, {
+        comps: {
+          arv: 385000,
+          rent: null,
+          summary: "Actives are the ceiling.",
+          property: { beds: 3, sqft: 1272, zestimate: 380000 },
+          comps: [
+            comp,
+            { ...comp, status: "sold", url: "javascript:alert(1)" },
+          ],
+        },
+      });
+      expect(res.body).toEqual({ id: "c1", status: "done" });
+      const { comps, status } = store.store.analysisRequests.c1;
+      expect(status).toBe("done");
+      expect(comps).toMatchObject({
+        method: "muse",
+        arvEstimate: 385000,
+        rentEstimate: null,
+        property: { beds: 3, baths: null, sqft: 1272 },
+        valueEstimates: { zestimate: 380000, average: 380000 },
+      });
+      expect(comps.topComps[0]).toMatchObject({
+        status: "active",
+        price: 368000,
+        sqft: 1263,
+        soldDate: null,
+        statusDate: "2026-12-02",
+        distance: 0,
+        reason: "Same complex price cut",
+        source: "Zillow",
+      });
+      expect(comps.topComps[1]).toMatchObject({
+        soldDate: "2026-12-02",
+        statusDate: null,
+        url: "",
+      });
+    });
+
+    it("tell Muse what to fix, and stay open", async () => {
+      const store = db();
+      const errorFor = async (body) => {
+        const res = await post(store, body);
+        expect(res.code).toBe(400);
+        return res.body.error;
+      };
+      expect(await errorFor({ result: "Just text" })).toMatch(/comps request/);
+      expect(await errorFor({ comps: { arv: 1, comps: [] } })).toMatch(/empty/);
+      expect(
+        await errorFor({ comps: { arv: 1, comps: [{ ...comp, status: "" }] } }),
+      ).toMatch(/comps\[0\]\.status/);
+      expect(
+        await errorFor({ comps: { arv: "$375K-$400K", comps: [comp] } }),
+      ).toMatch(/arv/);
+      expect(store.store.analysisRequests.c1.status).toBe("pending");
+    });
+  });
+
   it("refuses a missing, empty or oversized result", async () => {
     const db = fakeDb(base);
     const post = (body) => call(db, { method: "POST", muse: "result", body });

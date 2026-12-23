@@ -344,7 +344,7 @@ classDiagram
 | `invoices`, `scheduledPayments` | Invoices, and payments the cron job emails on their due date | — |
 | `countyRecordImports` | Imported county CSV lists | `chunks` (the rows), `comps` |
 | `doNotCall` | Numbers never to dial, keyed by digits of the E.164 number | — |
-| `analysisRequests` | **Analyze with AI** requests for Muse: `kind` (lead or deal), `recordId`, `status` (pending, in-progress, done, failed, cancelled), Muse's `summary` and `result` | — |
+| `analysisRequests` | **Analyze with AI** and **Run comps** requests for Muse: `kind` (lead, deal or comps), `recordId` (for comps, made from the address, with `address`, `property` and Muse's `comps`), `status` (pending, in-progress, done, failed, cancelled), Muse's `summary` and `result` | — |
 | `userStats` | Per-user counters (deleted PPC leads) | — |
 
 ### 4.1 Large files
@@ -537,7 +537,29 @@ County records are dialed through the same path: their id is `county:<importId>:
 
 ### 5.5 Comps and ARV
 
-`/api/run-comps` (`api/_lib/comps/runComps.js`) finds comparable sales and an after-repair value for an address.
+**Run comps** in every lead, deal and county record window asks Muse (§5.9). `RunCompsModal.jsx` writes a request with `kind: "comps"` to `analysisRequests` and watches it. The request carries the address and known facts, and its `recordId` is made from the address (`compsRecordId`), so it needs no lead or deal lookup. Muse gets its own `task` and `respondWith` with it (`api/_lib/museComps.js`): same building or complex for a unit, sold homes first, pending and active listings as the ceiling where sold prices aren't public. The server checks the answer (`cleanComps`; a 400 tells Muse what to fix) and stores it in the shape `/api/run-comps` returns, each comp with a `status` (sold, pending, active), which the Comps tab, note, report and copied text show. Muse takes minutes: the window can be closed, and opening Run comps again picks up a waiting request, or an answer under a day old that isn't saved on the record yet (`museRequestId`); otherwise it sends a new one. Muse's comps come without a listing photo or property history.
+
+```mermaid
+sequenceDiagram
+  actor U as User
+  participant W as Run comps window
+  participant F as Firestore
+  participant H as /api/lead-webhook?muse=
+  participant M as Muse
+  U->>W: Run comps
+  W->>F: analysisRequests: kind comps, address, status pending
+  M->>H: GET ?muse=pending
+  H-->>M: request with task and respondWith
+  M->>H: POST ?muse=result { id, comps }
+  H->>H: check and clean the comps
+  H->>F: status done, comps
+  F-->>W: live update: show and save the comps
+  opt user clicks Run quick comps
+    W->>W: POST /api/run-comps instead
+  end
+```
+
+`/api/run-comps` (`api/_lib/comps/runComps.js`) is the app's own search: **Run quick comps** in that window, Find Comps in the Deal Analyzer and On Market Deals use it. It finds comparable sales and an after-repair value for an address. A unit (`isUnitAddress`) is only compared with condos and townhouses, and gets no ARV from comps when its size isn't known.
 
 ```mermaid
 sequenceDiagram
@@ -645,7 +667,7 @@ sequenceDiagram
 | `api/voice.js` | `GET ?action=status`; `POST ?action=dialer-token`, `dialer-check`, `dialer-twiml` | Power dialer: setup status, Twilio token, call checks, TwiML for Twilio |
 | `api/run-comps.js` | `POST { address }`, `{ address, redfinLink }`, `{ draftClause, agreement, sectionNumber }` | Comps and ARV, Redfin link, contract clause drafting |
 | `api/market-listings.js` | `POST { city, state, keyword }`, `{ redfin }`, `{ detailsUrl }`, `{ historyAddress }` | On Market Deals and property history |
-| `api/lead-webhook.js` | `POST` lead fields, header `x-webhook-secret`; `GET ?muse=pending`, `POST ?muse=result`, header `x-muse-secret` | Saves a website lead and emails a notification; Muse's poll and write-back for **Analyze with AI** (§5.9) |
+| `api/lead-webhook.js` | `POST` lead fields, header `x-webhook-secret`; `GET ?muse=pending`, `POST ?muse=result`, header `x-muse-secret` | Saves a website lead and emails a notification; Muse's poll and write-back for **Analyze with AI** (§5.9) and **Run comps** (§5.5) |
 | `api/wp-leads.js` | `GET` list, `POST` delete | WordPress leads (also at `/api/fetch-wp-leads` and `/api/delete-wp-lead`) |
 | `api/send-email.js` | `POST { toEmail, subject, textContent }` | Buyer emails, LOIs, activation and password reset, through Gmail |
 | `api/send-invoice.js` | `POST { toEmail, subject, htmlContent, pdfBase64, invoiceNum }` | One invoice through Resend |
@@ -696,7 +718,7 @@ This file is the source of the About window and of the PDF download, which is bu
 
 | Date | Change |
 |---|---|
-| 2026-12-23 | Table columns can be moved (drag the header) and removed (× on the header, with a list above the table to add them back) in every data table, through the shared `ResizableTable` and `TableRow` (§3.2). County record headers written with underscores (`FIRST_NAME`) are recognized, so the power dialer and CRM deals show the owner's name. Analyze with AI highlights the best number, best exit strategy and walk-away number (`verdict`, §5.9). **Copy comps** copies a Markdown report (subject, then each comp with its sale, facts, notes and link; `compsCopy.js`). Deals are live like leads (`subscribeToDeals`): one added from another page, tab or device shows on the Dashboard without a refresh, first in the list; Dashboard paging no longer jumps back to page 1. |
+| 2026-12-23 | Table columns can be moved (drag the header) and removed (× on the header, with a list above the table to add them back) in every data table, through the shared `ResizableTable` and `TableRow` (§3.2). County record headers written with underscores (`FIRST_NAME`) are recognized, so the power dialer and CRM deals show the owner's name. Analyze with AI highlights the best number, best exit strategy and walk-away number (`verdict`, §5.9). **Copy comps** copies a Markdown report (subject, then each comp with its sale, facts, notes and link; `compsCopy.js`). **Run comps** asks Muse, with the app's own search as **Run quick comps**; comps can be pending or active listings; a unit is never compared with houses (§5.5). Deals are live like leads (`subscribeToDeals`): one added from another page, tab or device shows on the Dashboard without a refresh, first in the list; Dashboard paging no longer jumps back to page 1. |
 | 2026-12-21 | Run comps: Claude no longer picks the final 5 comps; it judges each candidate (remove, or keep as renovated, as-is or unknown) and the code picks them, so re-running comps on the same sales gives the same comps and ARV far more often. |
 | 2026-12-20 | Analyze with AI (Muse) on every lead and deal window: requests in `analysisRequests`, Muse's poll and write-back through `api/lead-webhook.js?muse=` with `MUSE_ANALYSIS_SECRET` (§5.9, `MUSE_SETUP.md`); the latest analysis shows on the Details tab, laid out with headings and lists; Analyze with AI stays on after an analysis, to ask again any time; a speaker icon reads the notes or the AI analysis aloud (browser speech), with a player to pause, drag to any sentence, change the speed and pick the voice and accent; run-together analysis paragraphs are broken into headings, A/B/C options on their own lines and labelled paragraphs; one click sends the request, with a spinner until Muse answers; a waiting request can be cancelled and asked again. Power dialer on Leads: a call is counted when an outcome is picked (or on Skip / closing the dialer), not when it's answered, so a lead no longer drops out of a "Not called" list mid-call. Dashboard deals still count on answer. The commercial lead window no longer leaves a tall empty band between its title and the form (the tab bar keeps its own height). Power dialer: Wrong number rates the lead thumbs down (bad) like Bad lead, so it moves to Bad Leads. The rating filter always offers "Bad leads"; on Cold Calling it shows the ones on the Bad Leads tab. |
 | 2026-12-19 | Dashboard deals can be called through the power dialer (Call button in the phone cell), from the same Twilio number; the dialer's server checks deals (`properties`) too. The deal window's Address field has Google Places suggestions, which fill City, State and Zip; a full address typed in is split the same way. The power dialer's Call again is disabled while a call is live. Buyers List: the header checkbox selects every buyer in the list (all pages, after filters), or clears the selection. The deal window's Send Cancellation is enabled only when the offer is sent and the seller accepted. PML Deals: a borrower's group row (several deals) opens and closes its deals again on the desktop table. |

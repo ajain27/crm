@@ -5,6 +5,7 @@ import {
   SEARCH,
   distanceMiles,
   isNum,
+  isUnitAddress,
   typeBucket,
 } from "./rules.js";
 import { highwayBetween } from "./highways.js";
@@ -166,7 +167,9 @@ function matchScore(sale, subject, distance, now) {
 // it doesn't meet. `excluded` counts the sales failing each rule (by the
 // first rule they fail), for explaining how many strictly qualify. Sales
 // across a major highway from the subject are dropped entirely (counted
-// in `acrossHighway`), and so are distressed sales (`distressed`).
+// in `acrossHighway`), and so are distressed sales (`distressed`). A unit
+// is never compared with houses: unless it's known to be a house or
+// multi-family itself, only condo and townhouse sales count.
 export function rankComps({
   subject,
   location,
@@ -191,9 +194,18 @@ export function rankComps({
     propertyType: 0,
   };
   const nearby = [];
+  const unitsOnly =
+    isUnitAddress(subjectAddress) &&
+    !["single", "multi"].includes(typeBucket(subject.propertyType));
   let acrossHighway = 0;
   for (const sale of sales) {
     if (streetKey(sale.street || sale.address) === subjectStreet) continue;
+    if (
+      unitsOnly &&
+      !["condo", "townhouse"].includes(typeBucket(sale.propertyType))
+    ) {
+      continue;
+    }
     const distance = distanceMiles(location, sale);
     if (distance > search.miles) continue;
     if (highwayBetween(location, sale, highways)) {

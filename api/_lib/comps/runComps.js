@@ -47,6 +47,7 @@ import {
   SEARCHES,
   errorWithStatus,
   isNum,
+  isUnitAddress,
 } from "./rules.js";
 import {
   SITES,
@@ -433,19 +434,31 @@ export async function runComps(
   const renovated = topComps.filter((c) => c.condition === "renovated");
   const arvComps =
     renovated.length >= COMP_RULES.minRenovatedComps ? renovated : topComps;
-  const { arvEstimate: compsArv, arvBasis: basis } = estimateArv(
-    arvComps,
-    property.sqft,
-  );
+  // Without its size, a unit's comps say little: one complex can sell for
+  // several times another down the street. No ARV beats a wrong one.
+  const unsizedUnit =
+    topComps.length > 0 && isUnitAddress(address) && !isNum(property.sqft);
+  const { arvEstimate: compsArv, arvBasis: basis } = unsizedUnit
+    ? {
+        arvEstimate: null,
+        arvBasis:
+          "This is a unit and its size couldn't be found, so the comps weren't used for an ARV.",
+      }
+    : estimateArv(arvComps, property.sqft);
   const arvBasis =
-    arvComps === renovated && renovated.length < topComps.length
+    !unsizedUnit && arvComps === renovated && renovated.length < topComps.length
       ? `${basis} Only the ${renovated.length} comps that look renovated count — the others look as-is or unclear.`
       : basis;
-  const { arvEstimate, note: estimateNote } = blendArv({
+  const { arvEstimate, note: blendNote } = blendArv({
     compsArv,
     estimates,
     state,
   });
+  const estimateNote = !unsizedUnit
+    ? blendNote
+    : arvEstimate !== null
+      ? "The ARV is the sites' own estimate."
+      : null;
   // The photo is optional: it doesn't hold up the comps.
   const photo = await within(photoData, Math.max(timeLeft(), 1000), () => null);
 

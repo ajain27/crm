@@ -96,6 +96,16 @@ export function compsStatsText(result) {
   );
 }
 
+// How a comp isn't a sale: "pending listing since 2026-04-01", "active
+// listing"; "" for a sale.
+export function listingStatusText(comp) {
+  if (comp.status !== "pending" && comp.status !== "active") return "";
+  return (
+    `${comp.status} listing` +
+    (comp.statusDate ? ` since ${comp.statusDate}` : "")
+  );
+}
+
 export function compDetailsText(comp) {
   return [
     `${num(comp.beds)} bd/${num(comp.baths)} ba` +
@@ -104,6 +114,7 @@ export function compDetailsText(comp) {
     comp.lotSqft ? `lot ${num(comp.lotSqft, " sq ft")}` : null,
     comp.yearBuilt ? `built ${comp.yearBuilt}` : null,
     comp.soldDate ? `sold ${comp.soldDate}` : null,
+    listingStatusText(comp) || null,
     typeof comp.distance === "number" ? `${comp.distance} mi away` : null,
   ]
     .filter(Boolean)
@@ -136,9 +147,11 @@ export function formatCompsNote(result, date = new Date()) {
   });
   if (result.summary) lines.push(result.summary);
   lines.push(
-    result.method === "claude"
-      ? "Comps reviewed and picked by Claude."
-      : "Comps ordered by distance, then most recent sale.",
+    result.method === "muse"
+      ? "Comps found by Muse."
+      : result.method === "claude"
+        ? "Comps reviewed and picked by Claude."
+        : "Comps ordered by distance, then most recent sale.",
   );
   const sourceLinks = Object.entries(result.listingUrls || {})
     .filter(([, url]) => url)
@@ -148,6 +161,7 @@ export function formatCompsNote(result, date = new Date()) {
 }
 
 const METHOD_LINES = [
+  "Comps found by Muse.",
   "Comps reviewed and picked by Claude.",
   "Comps ordered by distance, then most recent sale.",
 ];
