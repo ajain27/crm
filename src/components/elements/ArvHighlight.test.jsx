@@ -27,8 +27,14 @@ describe("ArvHighlight", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders nothing without a value", () => {
-    const { container } = render(<ArvHighlight arv={0} />);
-    expect(container).toBeEmptyDOMElement();
+  it("falls back to the AI analysis's ARV, then says how to get one", () => {
+    const { rerender } = render(<ArvHighlight arv={0} aiArv="$95K-$100K" />);
+    expect(screen.getByText("$95K-$100K")).toBeInTheDocument();
+    expect(screen.getByText(/From the AI analysis/)).toBeInTheDocument();
+    rerender(<ArvHighlight arv={90000} aiArv="$95K-$100K" />);
+    expect(screen.getByText("$90,000")).toBeInTheDocument();
+    expect(screen.queryByText(/AI analysis/)).toBeNull();
+    rerender(<ArvHighlight arv={0} />);
+    expect(screen.getByText("Run comps to get one")).toBeInTheDocument();
   });
 });

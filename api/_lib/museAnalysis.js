@@ -34,6 +34,7 @@ export const MAX_VERDICT = 160;
 // The answers highlighted above the analysis, and what Muse is told about
 // each with every batch of requests.
 export const VERDICT_GUIDE = {
+  arv: "The after-repair value (a vacant lot: the lot's value), e.g. \"$250K\"",
   bestNumber:
     "The price to put the property under contract at, e.g. \"$18K-$22K\"",
   bestExit: "The one best exit strategy, in a few words, e.g. \"Cash assignment\"",

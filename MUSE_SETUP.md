@@ -27,7 +27,7 @@ x-muse-secret: <secret>
 
 ```json
 {
-  "respondWith": { "id": "…", "verdict": { "bestNumber": "…", "bestExit": "…", "walkAway": "…" }, "summary": "…", "result": "…" },
+  "respondWith": { "id": "…", "verdict": { "arv": "…", "bestNumber": "…", "bestExit": "…", "walkAway": "…" }, "summary": "…", "result": "…" },
   "requests": [
     {
       "id": "abc123",
@@ -57,6 +57,7 @@ Content-Type: application/json
 {
   "id": "abc123",
   "verdict": {
+    "arv": "$32K",
     "bestNumber": "$18K-$22K",
     "bestExit": "Cash assignment",
     "walkAway": "$22K"
@@ -66,7 +67,8 @@ Content-Type: application/json
 }
 ```
 
-- **Always send `verdict`.** The window highlights its three answers at the top. Each is short text, up to 160 characters:
+- **Always send `verdict`.** The window highlights the last three answers at the top. Each is short text, up to 160 characters:
+  - `arv`: the after-repair value (for a vacant lot, the lot's value). It shows under the photo until comps are run.
   - `bestNumber`: the price to put the property under contract at.
   - `bestExit`: the one best exit strategy, in a few words.
   - `walkAway`: the most to pay the seller. One number; above it, walk away.

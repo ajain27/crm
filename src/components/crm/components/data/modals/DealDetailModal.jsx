@@ -44,6 +44,8 @@ import AssignmentOptionsModal from "./AssignmentOptionsModal";
 import MutualReleasePdfTemplate from "./MutualReleasePdfTemplate";
 import CancelDealOptionsModal from "./CancelDealOptionsModal";
 import MuseAnalysisModal from "../../../../museAnalysis/MuseAnalysisModal";
+import { useMuseAnalysis } from "../../../../museAnalysis/useMuseAnalysis";
+import { museArv } from "../../../../museAnalysis/verdictAnswers";
 import MuseAnalysisSection from "../../../../museAnalysis/MuseAnalysisSection";
 import SpeakButton from "../../../../elements/SpeakButton";
 import AnalyzeWithAiButton from "../../../../museAnalysis/AnalyzeWithAiButton";
@@ -344,6 +346,8 @@ function DealDetailModal({
       (draft.dealType || deal?.dealType || "Wholesale") !== "Potential Rental",
   });
   // A history looked up on opening saves to the deal straight away.
+  // Its ARV shows until there's one entered or from comps.
+  const { lastDone: aiAnalysis } = useMuseAnalysis(deal?.id);
   const historyState = useLeadHistory({
     lead: dealForTabs,
     draft: tabsDraft,
@@ -504,7 +508,7 @@ function DealDetailModal({
   // The latest comps run, for the big ARV.
   const dealComps = compsState.comps;
   const activeTab = compsState.tab;
-  const hasArv = parseCurrency(draft.arv) > 0 || dealComps?.arv > 0;
+  const hasArv = compsState.enabled || parseCurrency(draft.arv) > 0;
   const hasSide = hasMainPhoto || hasArv;
   const offerSent = (draft.offerStatus || "Not Sent") === "Offer Sent";
   const locked = offerSent && (draft.sellerAccepted || "No") === "No";
@@ -930,12 +934,15 @@ function DealDetailModal({
                         currentUserId={currentUserId}
                       />
                     )}
-                    <ArvHighlight
-                      arv={parseCurrency(draft.arv)}
-                      compsArv={dealComps?.arv}
-                      compsDate={dealComps?.date}
-                      lot={dealComps?.lot}
-                    />
+                    {hasArv && (
+                      <ArvHighlight
+                        arv={parseCurrency(draft.arv)}
+                        compsArv={dealComps?.arv}
+                        compsDate={dealComps?.date}
+                        lot={dealComps?.lot}
+                        aiArv={museArv(aiAnalysis)}
+                      />
+                    )}
                   </div>
                 )}
                 <Section title="Property">

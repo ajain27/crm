@@ -36,6 +36,8 @@ import ModalActions, { ActionButton } from "../elements/ModalActions";
 import DealAnalysisModal from "../dealAnalyzer/components/quickAnalysis/DealAnalysisModal";
 import { Calculator, ChartColumn, HousePlus } from "lucide-react";
 import MuseAnalysisModal from "../museAnalysis/MuseAnalysisModal";
+import { useMuseAnalysis } from "../museAnalysis/useMuseAnalysis";
+import { museArv } from "../museAnalysis/verdictAnswers";
 import MuseAnalysisSection from "../museAnalysis/MuseAnalysisSection";
 import SpeakButton from "../elements/SpeakButton";
 import AnalyzeWithAiButton from "../museAnalysis/AnalyzeWithAiButton";
@@ -100,6 +102,10 @@ export default function LeadDetailModal({
       }
     },
   });
+  // Its ARV shows until there's one entered or from comps.
+  const { lastDone: aiAnalysis } = useMuseAnalysis(
+    isNewProperty ? null : lead?.id,
+  );
   const historyState = useLeadHistory({
     lead,
     draft,
@@ -350,12 +356,13 @@ export default function LeadDetailModal({
                 photosState={photosState}
                 withGallery
                 aside={
-                  arvValue > 0 || compsState.comps?.arv > 0 ? (
+                  compsState.enabled || arvValue > 0 ? (
                     <ArvHighlight
                       arv={arvValue}
                       compsArv={compsState.comps?.arv}
                       compsDate={compsState.comps?.date}
                       lot={compsState.comps?.lot}
+                      aiArv={museArv(aiAnalysis)}
                     />
                   ) : null
                 }

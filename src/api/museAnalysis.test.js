@@ -191,6 +191,7 @@ describe("Muse analysis endpoint", () => {
     const db = fakeDb(base);
     const pending = await call(db, { muse: "pending" });
     expect(Object.keys(pending.body.respondWith.verdict)).toEqual([
+      "arv",
       "bestNumber",
       "bestExit",
       "walkAway",
