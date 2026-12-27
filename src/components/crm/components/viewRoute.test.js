@@ -8,6 +8,10 @@ describe("routeFromPath", () => {
       view: "buyers",
       leadsTab: null,
     });
+    expect(routeFromPath("/public-records")).toEqual({
+      view: "public-records",
+      leadsTab: null,
+    });
     expect(routeFromPath("/leads/ppl")).toEqual({
       view: "leads",
       leadsTab: "ppl",

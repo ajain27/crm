@@ -11,6 +11,10 @@
       "destination": "/api/wp-leads"
     },
     {
+      "source": "/api/public-records",
+      "destination": "/api/market-listings"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

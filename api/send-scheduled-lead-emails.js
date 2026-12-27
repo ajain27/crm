@@ -8,6 +8,11 @@ import {
   BUSINESS_PHONE,
   AUTOMATION_SENDER_EMAIL,
 } from "../src/constants/emailSequence.js";
+import {
+  isWeeklySyncDue,
+  runWeeklyPublicRecordsSync,
+} from "./_lib/publicRecords/weeklySync.js";
+import { hasCronSecret } from "./_lib/publicRecords/access.js";
 
 // Local-testing-only override: when set (e.g. LOCAL_TEST_INTERVAL_SECONDS=15
 // in .env.local), each step fires N seconds after the previous one instead
@@ -103,8 +108,32 @@ export default async function handler(req, res) {
     .where("emailSequence.nextSendAt", "<=", now)
     .get();
 
+  // Piggyback the weekly Public Records pull (MI, GA, OH, OK, WA) once
+  // every 7 days so Vercel Hobby stays within its 2-cron limit.
+  async function maybeRunWeeklyPublicRecords() {
+    // Writes to Firestore, so it only runs for a caller with the cron secret.
+    if (!hasCronSecret(req)) return { ran: false, reason: "no_cron_secret" };
+    try {
+      if (!(await isWeeklySyncDue())) return { ran: false, reason: "not_due" };
+      const summary = await runWeeklyPublicRecordsSync();
+      return {
+        ran: true,
+        pullWeek: summary.pullWeek,
+        totalFetched: summary.totalFetched,
+        totalNew: summary.totalNew,
+      };
+    } catch (err) {
+      return { ran: false, error: err.message || "Weekly sync failed" };
+    }
+  }
+
   if (snapshot.empty) {
-    return res.status(200).json({ sent: 0, message: "No automation emails due" });
+    const publicRecordsWeeklySync = await maybeRunWeeklyPublicRecords();
+    return res.status(200).json({
+      sent: 0,
+      message: "No automation emails due",
+      publicRecordsWeeklySync,
+    });
   }
 
   let sentCount = 0;
@@ -160,9 +189,12 @@ export default async function handler(req, res) {
     }
   }
 
+  const publicRecordsWeeklySync = await maybeRunWeeklyPublicRecords();
+
   return res.status(200).json({
     sent: sentCount,
     errors: errors.length,
     ...(errors.length > 0 && { details: errors }),
+    publicRecordsWeeklySync,
   });
 }

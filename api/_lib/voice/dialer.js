@@ -12,6 +12,10 @@ import {
   dealPhones,
   parseDealDialId,
 } from "../../../src/utils/dealDialShared.js";
+import {
+  parsePublicRecordDialId,
+  publicRecordPhones,
+} from "../../../src/utils/publicRecordsShared.js";
 
 // The power dialer: the CRM page calls leads (and county records, and the
 // Dashboard's deals) through Twilio from the
@@ -145,6 +149,21 @@ export function dealAsLead(deal) {
   };
 }
 
+// A public record as the checks above see a lead: its skip-traced numbers,
+// its address, and the user dialing it (public records are shared across
+// the workspace unless owned by a specific userId).
+export function publicRecordAsLead(record, userId) {
+  if (!record) return null;
+  return {
+    userId: record.userId || userId,
+    phones: publicRecordPhones(record),
+    address:
+      record.address ||
+      [record.street, record.city, record.state].filter(Boolean).join(", "),
+    doNotCall: record.doNotCall === true,
+  };
+}
+
 async function loadCountyRecord(db, { importId, rowIndex }) {
   const ref = db.collection(COL.countyRecordImports).doc(importId);
   const snap = await ref.get();
@@ -167,12 +186,19 @@ async function loadCountyRecord(db, { importId, rowIndex }) {
 export async function checkDial(db, config, { leadId, userId, phone }) {
   const county = parseCountyDialId(leadId);
   const dealId = parseDealDialId(leadId);
+  const publicRecordId = parsePublicRecordDialId(leadId);
   let lead = null;
   if (county) {
     lead = await loadCountyRecord(db, county);
   } else if (dealId) {
     const snap = await db.collection(COL.properties).doc(dealId).get();
     lead = snap.exists ? dealAsLead(snap.data()) : null;
+  } else if (publicRecordId) {
+    const snap = await db
+      .collection(COL.publicRecords)
+      .doc(publicRecordId)
+      .get();
+    lead = snap.exists ? publicRecordAsLead(snap.data(), userId) : null;
   } else if (leadId) {
     const snap = await db.collection(COL.leads).doc(String(leadId)).get();
     lead = snap.exists ? { id: snap.id, ...snap.data() } : null;

@@ -1,0 +1,1346 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  CalendarClock,
+  CheckCircle2,
+  Database,
+  Download,
+  ExternalLink,
+  RefreshCw,
+  Search,
+  Send,
+  Sparkles,
+  Trash2,
+  Upload,
+} from "lucide-react";
+import Spinner from "../elements/Spinner";
+import Modal from "../modal/Modal";
+import TableRow from "../elements/TableRow";
+import { SimpleStat } from "../elements/elements";
+import { StreetViewButton } from "../elements/StreetView";
+import LeadsTabBar from "../leads/components/LeadsTabBar";
+import LeadListPanel, {
+  LeadCallFilter,
+  LeadClearFilters,
+  LeadQualityFilter,
+  LeadSearchInput,
+} from "../leads/components/LeadListPanel";
+import {
+  ActionCell,
+  CallCell,
+  CrmCell,
+  DeleteCell,
+  EmailCell,
+  NotesCell,
+  PhoneCell,
+  QualityCell,
+  RedfinLink,
+  SelectCell,
+  ZillowLink,
+  qualityRowClass,
+} from "../leads/components/LeadTableCells";
+import { useLeadListState } from "../leads/hooks/useLeadListState";
+import PowerDialButton from "../leads/dialer/PowerDialButton";
+import PowerDialer from "../leads/dialer/PowerDialer";
+import { callNoteLine, dialableNumbers } from "../leads/dialer/dialerQueue";
+import { addNumbersToDoNotCall } from "../../firebase/doNotCallStore";
+import {
+  CATEGORY_BY_ID,
+  DISTRESS_CATEGORIES,
+  PUBLIC_RECORD_STATES,
+  TARGET_STATE_CODES,
+  buildSkipTraceUrls,
+  cleanViolationReason,
+  isRecordNewThisWeek,
+  parsePublicRecordDialId,
+} from "../../utils/publicRecordsShared";
+import {
+  deletePublicRecordById,
+  deletePublicRecordsByIds,
+  fetchAllPublicRecords,
+  fetchPublicRecordsByState,
+  fetchPublicRecordsMeta,
+  fetchPublicRecordsSettings,
+  savePublicRecordsGlobalMeta,
+  savePublicRecordsSettings,
+  savePublicRecordsStateMeta,
+  updatePublicRecord,
+  upsertPublicRecords,
+} from "../../firebase/publicRecordsStore";
+import {
+  requestAllStatesPublicRecordsPull,
+  requestBatchSkipTrace,
+  requestPublicRecordSources,
+  requestSkipTraceRecord,
+  requestStatePublicRecordsPull,
+} from "../../services/publicRecordsService";
+import {
+  buildCrmDealFromPublicRecord,
+  buildLeadFromPublicRecord,
+  computeStateStats,
+  dialLeadOfPublicRecord,
+  exportPublicRecordsCsv,
+  filterAndSortPublicRecords,
+  formatMoney,
+  formatShortDate,
+  getRecordEmails,
+  getRecordPhones,
+  hasSkipTraceContacts,
+  isStateStale,
+  parseCountyCsvToPublicRecords,
+} from "./publicRecordsHelpers";
+import SkipTraceModal from "./SkipTraceModal";
+import SourcesModal from "./SourcesModal";
+import "./PublicRecords.css";
+
+function readFileText(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(file);
+  });
+}
+
+function downloadTextFile(filename, content) {
+  const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+const DEFAULT_FILTERS = {
+  category: "",
+  county: "",
+  called: "",
+  quality: "",
+  sortBy: "newest",
+};
+
+export default function PublicRecords({
+  currentUser,
+  leads = [],
+  saveLead,
+  setLeads,
+  deals = [],
+  saveDeal,
+  setDeals,
+  setActiveView,
+  initialState = null,
+  onStateChange,
+}) {
+  const [activeState, setActiveState] = useState(() =>
+    TARGET_STATE_CODES.includes(String(initialState || "").toUpperCase())
+      ? String(initialState).toUpperCase()
+      : "MI",
+  );
+  const [recordsByState, setRecordsByState] = useState(() =>
+    Object.fromEntries(TARGET_STATE_CODES.map((code) => [code, []])),
+  );
+  const [metaByState, setMetaByState] = useState({});
+  const [sourcesCatalog, setSourcesCatalog] = useState({});
+  const [customFeeds, setCustomFeeds] = useState([]);
+  const [autoPullWeekly, setAutoPullWeekly] = useState(true);
+
+  const [loadingInitial, setLoadingInitial] = useState(true);
+  const [pullingState, setPullingState] = useState("");
+  const [pullingAll, setPullingAll] = useState(false);
+  const [batchSkipping, setBatchSkipping] = useState(false);
+  const [skippingRowId, setSkippingRowId] = useState("");
+  const [banner, setBanner] = useState(null);
+
+  // Power dialer queue (array of dialLead objects) while open.
+  const [dialerQueue, setDialerQueue] = useState(null);
+
+  // Modals
+  const [skipModalRecord, setSkipModalRecord] = useState(null);
+  const [sourcesModalOpen, setSourcesModalOpen] = useState(false);
+  const [csvModalOpen, setCsvModalOpen] = useState(false);
+  const [csvCategory, setCsvCategory] = useState("probate");
+  const [importingCsv, setImportingCsv] = useState(false);
+  const csvFileInputRef = useRef(null);
+
+  // Reuse the exact same list state hook as every other Leads tab.
+  const listState = useLeadListState(DEFAULT_FILTERS);
+
+  const activeStateInfo =
+    PUBLIC_RECORD_STATES.find((s) => s.code === activeState) ||
+    PUBLIC_RECORD_STATES[0];
+
+  // Initial load from Firestore + source directory
+  useEffect(() => {
+    let alive = true;
+    async function load() {
+      setLoadingInitial(true);
+      try {
+        const [allRecords, meta, settings, srcResp] = await Promise.all([
+          fetchAllPublicRecords().catch(() => []),
+          fetchPublicRecordsMeta().catch(() => ({})),
+          fetchPublicRecordsSettings(currentUser?.id).catch(() => ({
+            customFeeds: [],
+            autoPullWeekly: true,
+          })),
+          requestPublicRecordSources().catch(() => ({ sources: {} })),
+        ]);
+        if (!alive) return;
+
+        const grouped = Object.fromEntries(
+          TARGET_STATE_CODES.map((code) => [code, []]),
+        );
+        for (const rec of allRecords) {
+          const st = String(rec.state || "").toUpperCase();
+          if (grouped[st]) grouped[st].push(rec);
+        }
+        setRecordsByState(grouped);
+        setMetaByState(meta || {});
+        setCustomFeeds(settings.customFeeds || []);
+        setAutoPullWeekly(settings.autoPullWeekly !== false);
+        setSourcesCatalog(srcResp?.sources || {});
+      } finally {
+        if (alive) setLoadingInitial(false);
+      }
+    }
+    load();
+    return () => {
+      alive = false;
+    };
+  }, [currentUser?.id]);
+
+  function handleSelectState(code) {
+    setActiveState(code);
+    listState.clearFilters();
+    listState.clearSelection();
+    onStateChange?.(code);
+  }
+
+  const activeRecords = recordsByState[activeState] || [];
+  const activeMeta = metaByState[activeState] || null;
+  const globalMeta = metaByState.global || null;
+
+  const allRecordsFlat = useMemo(
+    () => TARGET_STATE_CODES.flatMap((code) => recordsByState[code] || []),
+    [recordsByState],
+  );
+
+  const stateTabs = useMemo(
+    () =>
+      PUBLIC_RECORD_STATES.map((st) => {
+        const list = recordsByState[st.code] || [];
+        return {
+          id: st.code,
+          label: `${st.name} (${st.code})`,
+          count: list.length,
+        };
+      }),
+    [recordsByState],
+  );
+
+  const stats = useMemo(
+    () => computeStateStats(activeRecords),
+    [activeRecords],
+  );
+
+  const countyOptions = useMemo(() => {
+    const set = new Set();
+    for (const rec of activeRecords) {
+      const label = rec.county || rec.city;
+      if (label) set.add(label);
+    }
+    return [...set].sort((a, b) => a.localeCompare(b));
+  }, [activeRecords]);
+
+  const filteredRecords = useMemo(
+    () =>
+      filterAndSortPublicRecords(activeRecords, {
+        category: listState.filters.category || "all",
+        county: listState.filters.county || "",
+        called: listState.filters.called || "",
+        quality: listState.filters.quality || "",
+        search: listState.search,
+        sortBy: listState.filters.sortBy || "newest",
+      }),
+    [activeRecords, listState.filters, listState.search],
+  );
+
+  const filteredIds = useMemo(
+    () => filteredRecords.map((r) => r.id),
+    [filteredRecords],
+  );
+
+  const selectedRecords = useMemo(
+    () => activeRecords.filter((r) => listState.selectedIds.has(r.id)),
+    [activeRecords, listState.selectedIds],
+  );
+
+  // Power dialer leads: selected ones, or every uncalled matching record.
+  const selectedDialLeads = useMemo(
+    () => selectedRecords.map(dialLeadOfPublicRecord),
+    [selectedRecords],
+  );
+  const uncalledDialLeads = useMemo(
+    () =>
+      filteredRecords
+        .filter((r) => (Number(r.callCount) || 0) === 0)
+        .map(dialLeadOfPublicRecord),
+    [filteredRecords],
+  );
+
+  const latestRecord = (recordId) =>
+    allRecordsFlat.find((r) => r.id === recordId) || null;
+
+  const dialerLead = (dialId) => {
+    const recordId = parsePublicRecordDialId(dialId);
+    const rec = recordId ? latestRecord(recordId) : null;
+    return rec ? dialLeadOfPublicRecord(rec) : null;
+  };
+
+  // Merge newly pulled records into local state + Firestore (if server didn't persist)
+  async function applyPulledStateResult(stateCode, result) {
+    const incoming = Array.isArray(result.records) ? result.records : [];
+    // Read what's saved now, not the page's copy: a stale or unloaded copy
+    // would overwrite notes, phone numbers and "sent" flags.
+    const existing =
+      !result.persisted && incoming.length > 0
+        ? await fetchPublicRecordsByState(stateCode)
+        : recordsByState[stateCode] || [];
+
+    let newCount = result.newCount ?? 0;
+    let finalList;
+
+    if (!result.persisted && incoming.length > 0) {
+      const saved = await upsertPublicRecords(stateCode, incoming, existing);
+      newCount = saved.newCount;
+      const byId = new Map(existing.map((r) => [r.id, r]));
+      saved.merged.forEach((r) => byId.set(r.id, r));
+      finalList = [...byId.values()];
+    } else {
+      const byId = new Map(existing.map((r) => [r.id, r]));
+      incoming.forEach((r) => byId.set(r.id, r));
+      finalList = [...byId.values()];
+    }
+
+    const nextMeta = await savePublicRecordsStateMeta(stateCode, {
+      ...(result.meta || {}),
+      state: stateCode,
+      lastRunAt: result.pulledAt || new Date().toISOString(),
+      pullWeek: result.pullWeek,
+      fetchedCount: incoming.length,
+      newThisPull: newCount,
+      sources: result.sources || [],
+    }).catch(() => result.meta || null);
+
+    setRecordsByState((prev) => ({ ...prev, [stateCode]: finalList }));
+    if (nextMeta) {
+      setMetaByState((prev) => ({ ...prev, [stateCode]: nextMeta }));
+    }
+    return { fetched: incoming.length, newCount };
+  }
+
+  async function handlePullState(stateCode = activeState) {
+    setPullingState(stateCode);
+    setBanner(null);
+    try {
+      const result = await requestStatePublicRecordsPull(stateCode, {
+        customFeeds,
+        userId: currentUser?.id,
+      });
+      const { fetched, newCount } = await applyPulledStateResult(
+        stateCode,
+        result,
+      );
+      const stName =
+        PUBLIC_RECORD_STATES.find((s) => s.code === stateCode)?.name ||
+        stateCode;
+      setBanner({
+        kind: fetched > 0 ? "success" : "warn",
+        text:
+          fetched > 0
+            ? `Pulled ${fetched} government records for ${stName} (${newCount} new this week).`
+            : `Checked live government endpoints for ${stName}, but 0 matching records were returned right now. Add custom county endpoints or import county CSVs under Sources & Portals.`,
+      });
+    } catch (err) {
+      setBanner({
+        kind: "error",
+        text: err.message || `Failed to pull public records for ${stateCode}.`,
+      });
+    } finally {
+      setPullingState("");
+    }
+  }
+
+  async function handlePullAllStates() {
+    setPullingAll(true);
+    setBanner(null);
+    try {
+      const summary = await requestAllStatesPublicRecordsPull({
+        customFeeds,
+        userId: currentUser?.id,
+      });
+      let totalFetched = 0;
+      let totalNew = 0;
+
+      for (const code of TARGET_STATE_CODES) {
+        const stateRes = summary?.results?.[code];
+        if (stateRes?.ok) {
+          const applied = await applyPulledStateResult(code, {
+            ...stateRes,
+            pulledAt: summary.finishedAt,
+            pullWeek: summary.pullWeek,
+          });
+          totalFetched += applied.fetched;
+          totalNew += applied.newCount;
+        }
+      }
+
+      const nextGlobal = await savePublicRecordsGlobalMeta({
+        lastRunAt: summary.finishedAt || new Date().toISOString(),
+        pullWeek: summary.pullWeek,
+        totalFetched,
+        totalNew,
+      }).catch(() => summary.globalMeta);
+
+      if (nextGlobal) {
+        setMetaByState((prev) => ({ ...prev, global: nextGlobal }));
+      }
+
+      setBanner({
+        kind: totalFetched > 0 ? "success" : "warn",
+        text: `Weekly pull complete across all 5 states: ${totalFetched} records loaded (${totalNew} new this week).`,
+      });
+    } catch (err) {
+      setBanner({
+        kind: "error",
+        text: err.message || "Failed to pull public records across all states.",
+      });
+    } finally {
+      setPullingAll(false);
+    }
+  }
+
+  async function handlePatchRecord(recordId, patch) {
+    await updatePublicRecord(recordId, patch);
+    let updatedRecord = null;
+    setRecordsByState((prev) => {
+      const next = { ...prev };
+      for (const code of TARGET_STATE_CODES) {
+        next[code] = (prev[code] || []).map((r) => {
+          if (r.id !== recordId) return r;
+          updatedRecord = { ...r, ...patch };
+          return updatedRecord;
+        });
+      }
+      return next;
+    });
+    return updatedRecord;
+  }
+
+  // One-click row Skip Trace (or Re-trace): queries CyberBackgroundChecks first
+  // and saves the first number first (up to 5 maximum) straight to Firestore.
+  async function handleQuickSkipTrace(record) {
+    if (!record || skippingRowId) return;
+    setSkippingRowId(record.id);
+    setBanner(null);
+    try {
+      const resp = await requestSkipTraceRecord(record, currentUser?.id);
+      const st = resp?.skipTrace;
+      if (!st) {
+        setBanner({
+          kind: "warn",
+          text: `No skip trace response for ${record.address}.`,
+        });
+        return;
+      }
+      await handlePatchRecord(record.id, {
+        ...(st.ownerName ? { ownerName: st.ownerName } : {}),
+        ...(st.mailingAddress ? { mailingAddress: st.mailingAddress } : {}),
+        skipTrace: st,
+      });
+      setBanner({
+        kind:
+          st.status === "found"
+            ? "success"
+            : st.status === "owner_found"
+              ? "info"
+              : "warn",
+        text: `${record.address}: ${st.message}`,
+      });
+    } catch (err) {
+      setBanner({
+        kind: "error",
+        text: err.message || `Skip trace failed for ${record.address}.`,
+      });
+    } finally {
+      setSkippingRowId("");
+    }
+  }
+
+  async function handleBatchSkipTrace() {
+    const targets =
+      selectedRecords.length > 0
+        ? selectedRecords.slice(0, 10)
+        : filteredRecords.filter((r) => !hasSkipTraceContacts(r)).slice(0, 10);
+
+    if (targets.length === 0) {
+      setBanner({
+        kind: "info",
+        text: "All matching records are already skip-traced, or select records to re-check.",
+      });
+      return;
+    }
+
+    setBatchSkipping(true);
+    setBanner(null);
+    try {
+      const resp = await requestBatchSkipTrace(targets, currentUser?.id);
+      const results = Array.isArray(resp?.results) ? resp.results : [];
+      let foundCount = 0;
+      let manualCount = 0;
+
+      for (const item of results) {
+        const st = item?.skipTrace;
+        if (!item?.id || !st) continue;
+        if (st.status === "found") foundCount += 1;
+        else if (st.status === "manual_lookup_required") manualCount += 1;
+        await handlePatchRecord(item.id, {
+          ...(st.ownerName ? { ownerName: st.ownerName } : {}),
+          ...(st.mailingAddress ? { mailingAddress: st.mailingAddress } : {}),
+          skipTrace: st,
+        });
+      }
+
+      setBanner({
+        kind: foundCount > 0 ? "success" : "warn",
+        text:
+          foundCount > 0
+            ? `Batch skip trace checked ${results.length} properties: found contacts for ${foundCount}. ${
+                manualCount > 0
+                  ? `${manualCount} need 1-click TruePeopleSearch/FastPeopleSearch lookup.`
+                  : ""
+              }`
+            : `Checked ${results.length} properties. TruePeopleSearch & FastPeopleSearch required browser verification — click any row to open pre-filled links & use Smart Paste.`,
+      });
+    } catch (err) {
+      setBanner({
+        kind: "error",
+        text: err.message || "Batch skip trace failed.",
+      });
+    } finally {
+      setBatchSkipping(false);
+    }
+  }
+
+  async function handleSendToLeads(record) {
+    if (!saveLead) return;
+    const lead = buildLeadFromPublicRecord(record, currentUser?.id);
+    await saveLead(lead);
+    setLeads?.((prev) => [lead, ...prev]);
+    await handlePatchRecord(record.id, { sentToLeads: true });
+    setBanner({
+      kind: "success",
+      text: `Added ${record.address} to Leads (Cold Calling).`,
+    });
+  }
+
+  async function handleSendToCrm(record) {
+    if (!saveDeal) return;
+    if (record.quality === "bad") return;
+    const deal = buildCrmDealFromPublicRecord(record, currentUser?.id);
+    await saveDeal(deal);
+    setDeals?.((prev) => [deal, ...prev]);
+    await handlePatchRecord(record.id, { sentToCrm: true });
+    setBanner({
+      kind: "success",
+      text: `Added ${record.address} to Dashboard CRM deals.`,
+    });
+  }
+
+  async function handleBulkSendToLeads() {
+    const toSend = selectedRecords.filter((r) => !r.sentToLeads);
+    if (!toSend.length) return;
+    for (const rec of toSend) {
+      await handleSendToLeads(rec);
+    }
+    listState.clearSelection();
+  }
+
+  async function handleDeleteRecord(record) {
+    if (
+      !window.confirm(
+        `Remove ${record.address} from ${activeStateInfo.name} Public Records?`,
+      )
+    ) {
+      return;
+    }
+    await deletePublicRecordById(record.id);
+    setRecordsByState((prev) => ({
+      ...prev,
+      [activeState]: (prev[activeState] || []).filter(
+        (r) => r.id !== record.id,
+      ),
+    }));
+  }
+
+  async function handleBulkDelete() {
+    const ids = [...listState.selectedIds];
+    if (!ids.length) return;
+    if (
+      !window.confirm(
+        `Delete ${ids.length} selected public record${ids.length === 1 ? "" : "s"}?`,
+      )
+    ) {
+      return;
+    }
+    await deletePublicRecordsByIds(ids);
+    const idSet = new Set(ids);
+    setRecordsByState((prev) => ({
+      ...prev,
+      [activeState]: (prev[activeState] || []).filter((r) => !idSet.has(r.id)),
+    }));
+    listState.clearSelection();
+  }
+
+  // Logs a completed Power Dialer call back onto the public record (notes,
+  // callCount, rating, DNC, or promoting directly to CRM).
+  async function handleDialerLog(dialLead, { outcome, notes }) {
+    const recordId = parsePublicRecordDialId(dialLead.id);
+    const record = recordId ? latestRecord(recordId) : null;
+    if (!record) return outcome;
+
+    const nextCount = (Number(record.callCount) || 0) + 1;
+    const line = callNoteLine({ count: nextCount, outcome, notes });
+    const nextNotes = [record.notes, line].filter(Boolean).join("\n");
+
+    const patch = {
+      callCount: nextCount,
+      notes: nextNotes,
+      lastCalledAt: new Date().toISOString(),
+    };
+
+    if (outcome === "bad" || outcome === "wrong_number") {
+      patch.quality = "bad";
+    } else if (outcome === "crm") {
+      patch.quality = "good";
+    } else if (outcome === "dnc") {
+      patch.doNotCall = true;
+      await addNumbersToDoNotCall(
+        dialableNumbers(dialLead),
+        currentUser?.id,
+      ).catch(() => {});
+    }
+
+    await handlePatchRecord(record.id, patch);
+
+    if (outcome === "crm" && saveDeal && !record.sentToCrm) {
+      await handleSendToCrm({ ...record, ...patch });
+    }
+    return outcome;
+  }
+
+  async function handleCsvUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportingCsv(true);
+    setBanner(null);
+    try {
+      const text = await readFileText(file);
+      const parsed = parseCountyCsvToPublicRecords(text, {
+        state: activeState,
+        category: csvCategory,
+        fileName: file.name,
+      });
+      if (parsed.length === 0) {
+        setBanner({
+          kind: "warn",
+          text: `No valid property addresses or parcel IDs found in "${file.name}".`,
+        });
+        return;
+      }
+      const saved = await upsertPublicRecords(
+        activeState,
+        parsed,
+        activeRecords,
+      );
+      const byId = new Map(activeRecords.map((r) => [r.id, r]));
+      saved.merged.forEach((r) => byId.set(r.id, r));
+      setRecordsByState((prev) => ({
+        ...prev,
+        [activeState]: [...byId.values()],
+      }));
+      setCsvModalOpen(false);
+      setBanner({
+        kind: "success",
+        text: `Imported ${parsed.length} ${CATEGORY_BY_ID[csvCategory]?.label || ""} records into ${activeStateInfo.name} (${saved.newCount} new).`,
+      });
+    } catch (err) {
+      setBanner({
+        kind: "error",
+        text: err.message || "Failed to import CSV file.",
+      });
+    } finally {
+      setImportingCsv(false);
+      if (csvFileInputRef.current) csvFileInputRef.current.value = "";
+    }
+  }
+
+  async function handleAddCustomFeed(feed) {
+    const next = [...customFeeds, feed];
+    setCustomFeeds(next);
+    await savePublicRecordsSettings(currentUser?.id, {
+      customFeeds: next,
+      autoPullWeekly,
+    }).catch(() => {});
+  }
+
+  async function handleRemoveCustomFeed(feedId) {
+    const next = customFeeds.filter((f) => f.id !== feedId);
+    setCustomFeeds(next);
+    await savePublicRecordsSettings(currentUser?.id, {
+      customFeeds: next,
+      autoPullWeekly,
+    }).catch(() => {});
+  }
+
+  const stale = isStateStale(activeMeta);
+  const lastSyncDate = activeMeta?.lastRunAt || globalMeta?.lastRunAt;
+  const nextSyncDate =
+    activeMeta?.nextScheduledRunAt || globalMeta?.nextScheduledRunAt;
+
+  const statusText = (
+    <span className="pr-sync-status-line">
+      <CalendarClock size={14} />
+      <span>
+        Weekly Auto-Pull · <strong>{activeStateInfo.name}</strong> last pulled{" "}
+        <strong>{formatShortDate(lastSyncDate)}</strong>
+        {nextSyncDate ? ` · next ${formatShortDate(nextSyncDate)}` : ""}
+        {stale ? " (due now)" : ""}
+      </span>
+      {banner && (
+        <span className={`pr-inline-banner pr-inline-banner--${banner.kind}`}>
+          {" · "}
+          {banner.text}
+        </span>
+      )}
+    </span>
+  );
+
+  return (
+    <div className="pr-root">
+      {/* ── Same KPI stat row as Leads (SimpleStat) ── */}
+      <div className="leads-stats-row" data-reveal>
+        <SimpleStat
+          label="Total Off-Market"
+          value={stats.total}
+          colorTheme="blue"
+        />
+        <SimpleStat
+          label="New This Week"
+          value={stats.newThisWeek}
+          colorTheme="green"
+        />
+        <SimpleStat
+          label="Tax Delinquent"
+          value={stats.tax_delinquent}
+          colorTheme="red"
+        />
+        <SimpleStat
+          label="Probates"
+          value={stats.probate}
+          colorTheme="purple"
+        />
+        <SimpleStat
+          label="Vacant Houses"
+          value={stats.vacant}
+          colorTheme="orange"
+        />
+        <SimpleStat
+          label="Distressed / Code"
+          value={stats.distressed}
+          colorTheme="blue"
+        />
+        <SimpleStat
+          label="Skip Traced"
+          value={stats.skipTraced}
+          colorTheme="green"
+        />
+      </div>
+
+      {/* ── Same tab bar component as Leads for the 5 target states ── */}
+      <LeadsTabBar
+        tabs={stateTabs}
+        activeTab={activeState}
+        onChange={handleSelectState}
+      />
+
+      {/* ── Same LeadListPanel shell as Residential / Commercial / Cold Calling ── */}
+      <LeadListPanel
+        title={`${activeStateInfo.name} Public Records`}
+        totalCount={activeRecords.length}
+        filteredLeads={filteredRecords}
+        listState={listState}
+        resizeKey={`public-records-v2-${activeState}`}
+        statusMessage={statusText}
+        noLeadsSubtitle={
+          loadingInitial
+            ? `Loading ${activeStateInfo.name} public records…`
+            : "No records pulled yet — click Pull Now or import a county CSV"
+        }
+        noLeadsMessage={
+          loadingInitial
+            ? `Loading ${activeStateInfo.name} public records…`
+            : `No ${activeStateInfo.name} public records yet. Click "Pull ${activeStateInfo.name} Now" to fetch tax delinquent, probate, vacant, and distressed properties from official government sources, or import a county CSV.`
+        }
+        noMatchMessage="No public records match the current search or filters."
+        selectAll={{
+          ids: filteredIds,
+          selectedLeads: selectedRecords,
+        }}
+        actions={
+          <>
+            <button
+              type="button"
+              className="leads-export-btn"
+              onClick={() => setSourcesModalOpen(true)}
+            >
+              <Database size={13} />
+              Sources
+            </button>
+            <button
+              type="button"
+              className="leads-export-btn"
+              onClick={() => setCsvModalOpen(true)}
+            >
+              <Upload size={13} />
+              Import CSV
+            </button>
+            <button
+              type="button"
+              className="leads-export-btn"
+              onClick={() =>
+                downloadTextFile(
+                  `public-records-${activeState.toLowerCase()}.csv`,
+                  exportPublicRecordsCsv(filteredRecords),
+                )
+              }
+              disabled={filteredRecords.length === 0}
+            >
+              <Download size={13} />
+              Export CSV
+            </button>
+            {selectedRecords.length === 0 && (
+              <PowerDialButton
+                selectedLeads={selectedDialLeads}
+                uncalledLeads={uncalledDialLeads}
+                onStart={(queue) => {
+                  listState.clearSelection();
+                  setDialerQueue(queue);
+                }}
+              />
+            )}
+            <button
+              type="button"
+              className="leads-export-btn"
+              onClick={() => handlePullState(activeState)}
+              disabled={Boolean(pullingState) || pullingAll}
+            >
+              {pullingState === activeState ? (
+                <Spinner size={13} decorative className="spinner--current" />
+              ) : (
+                <RefreshCw size={13} />
+              )}
+              {pullingState === activeState
+                ? `Pulling ${activeState}…`
+                : `Pull ${activeStateInfo.name} Now`}
+            </button>
+            <button
+              type="button"
+              className="primary-btn pr-btn-sm"
+              onClick={handlePullAllStates}
+              disabled={Boolean(pullingState) || pullingAll}
+            >
+              {pullingAll ? (
+                <Spinner size={13} decorative className="spinner--current" />
+              ) : (
+                <RefreshCw size={13} />
+              )}
+              {pullingAll ? "Pulling All…" : "Pull All 5"}
+            </button>
+          </>
+        }
+        selectionActions={
+          <>
+            {selectedRecords.length > 0 && (
+              <PowerDialButton
+                selectedLeads={selectedDialLeads}
+                uncalledLeads={uncalledDialLeads}
+                onStart={(queue) => {
+                  listState.clearSelection();
+                  setDialerQueue(queue);
+                }}
+              />
+            )}
+            <button
+              type="button"
+              className="leads-export-btn"
+              onClick={handleBatchSkipTrace}
+              disabled={batchSkipping}
+            >
+              <Sparkles size={13} />
+              Skip Trace ({Math.min(selectedRecords.length, 10)})
+            </button>
+            {saveLead && (
+              <button
+                type="button"
+                className="leads-export-btn"
+                onClick={handleBulkSendToLeads}
+              >
+                <Send size={13} />
+                To Cold Calling (
+                {selectedRecords.filter((r) => !r.sentToLeads).length})
+              </button>
+            )}
+            <button
+              type="button"
+              className="leads-bulk-delete-btn"
+              onClick={handleBulkDelete}
+            >
+              <Trash2 size={13} />
+              Delete ({selectedRecords.length})
+            </button>
+          </>
+        }
+        filters={
+          <>
+            <LeadSearchInput
+              value={listState.search}
+              onChange={listState.setSearch}
+              placeholder="Search address, owner, phone…"
+            />
+            <select
+              className="leads-filter-select"
+              value={listState.filters.category || ""}
+              onChange={(e) => listState.setFilter("category", e.target.value)}
+              aria-label="Filter by distress category"
+            >
+              <option value="">All distress types</option>
+              <option value="tax_delinquent">Tax Delinquent</option>
+              <option value="probate">Probate</option>
+              <option value="vacant">Vacant Houses</option>
+              <option value="distressed">Distressed / Code</option>
+              <option value="new">New This Week</option>
+              <option value="skip_traced">Skip Traced</option>
+              <option value="needs_skip_trace">Needs Skip Trace</option>
+            </select>
+            <select
+              className="leads-filter-select"
+              value={listState.filters.county || ""}
+              onChange={(e) => listState.setFilter("county", e.target.value)}
+              aria-label="Filter by county or city"
+            >
+              <option value="">All counties / cities</option>
+              {countyOptions.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <LeadQualityFilter listState={listState} />
+            <LeadCallFilter listState={listState} />
+            <select
+              className="leads-filter-select"
+              value={listState.filters.sortBy || "newest"}
+              onChange={(e) => listState.setFilter("sortBy", e.target.value)}
+              aria-label="Sort records"
+            >
+              <option value="newest">Newest discovered</option>
+              <option value="amount_desc">Amount due (high → low)</option>
+              <option value="value_desc">Assessed value (high → low)</option>
+              <option value="skip_traced">Skip traced first</option>
+              <option value="city_asc">City (A → Z)</option>
+            </select>
+            <LeadClearFilters listState={listState} />
+          </>
+        }
+      >
+        {(pageItems) => (
+          <>
+            <thead>
+              <TableRow>
+                <th className="buyer-checkbox-cell" aria-label="Select row" />
+                <th>Property</th>
+                <th>Distress</th>
+                <th>Owner</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Called</th>
+                <th>Rating</th>
+                <th>Due / Value</th>
+                <th>Notes / Details</th>
+                <th>Source</th>
+                <th>Skip Trace</th>
+                <th>Leads</th>
+                <th>CRM</th>
+                <th></th>
+              </TableRow>
+            </thead>
+            <tbody>
+              {pageItems.map((rec) => {
+                const phones = getRecordPhones(rec).map((p) => p.number);
+                const emails = getRecordEmails(rec);
+                const ownerDisplay =
+                  rec.skipTrace?.ownerName || rec.ownerName || "Unknown Owner";
+                const cats = rec.categories?.length
+                  ? rec.categories
+                  : [rec.category];
+                const isNew = isRecordNewThisWeek(rec);
+                const quickUrls = buildSkipTraceUrls({
+                  ownerName: rec.skipTrace?.ownerName || rec.ownerName,
+                  street: rec.street,
+                  address: rec.address,
+                  city: rec.city,
+                  state: rec.state,
+                  zip: rec.zip,
+                  sourceName: rec.sourceName,
+                });
+                const leadForText = {
+                  address: rec.address,
+                  city: rec.city,
+                  state: rec.state,
+                };
+                const detailsText = [
+                  cleanViolationReason(rec.violationOrReason),
+                  rec.notes,
+                ]
+                  .filter(Boolean)
+                  .join("\n");
+
+                return (
+                  <TableRow
+                    key={rec.id}
+                    className={`leads-clickable-row${qualityRowClass(rec.quality)}`}
+                    data-selected={
+                      listState.selectedIds.has(rec.id) ? "true" : undefined
+                    }
+                    onClick={() => setSkipModalRecord(rec)}
+                  >
+                    <SelectCell
+                      checked={listState.selectedIds.has(rec.id)}
+                      onToggle={() => listState.toggleSelected(rec.id)}
+                    />
+                    <td data-label="Property">
+                      <div className="pr-prop-cell">
+                        <div className="pr-prop-addr">
+                          <strong>{rec.address}</strong>
+                          {isNew && (
+                            <span className="pr-badge pr-badge--green">
+                              NEW
+                            </span>
+                          )}
+                        </div>
+                        <div className="pr-prop-sub">
+                          {rec.county && <span>{rec.county} County</span>}
+                          {rec.parcelId && <span>Parcel: {rec.parcelId}</span>}
+                        </div>
+                        <div className="pr-prop-links">
+                          <ZillowLink address={rec.address} />
+                          <RedfinLink address={rec.address} />
+                          <StreetViewButton address={rec.address} compact />
+                        </div>
+                      </div>
+                    </td>
+                    <td data-label="Distress">
+                      <div className="pr-badges-col">
+                        {cats.map((catId) => {
+                          const c = CATEGORY_BY_ID[catId];
+                          return (
+                            <span
+                              key={catId}
+                              className={`pr-badge pr-badge--${c?.color || "blue"}`}
+                            >
+                              {c?.shortLabel || catId}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </td>
+                    <td data-label="Owner">
+                      <strong>{ownerDisplay}</strong>
+                    </td>
+                    <PhoneCell
+                      phones={phones}
+                      lead={leadForText}
+                      onDial={
+                        phones.length
+                          ? () => setDialerQueue([dialLeadOfPublicRecord(rec)])
+                          : undefined
+                      }
+                    />
+                    <EmailCell email={emails[0] || ""} />
+                    <CallCell
+                      count={rec.callCount}
+                      onChange={(count) =>
+                        handlePatchRecord(rec.id, {
+                          callCount: count,
+                          ...(count > 0
+                            ? { lastCalledAt: new Date().toISOString() }
+                            : {}),
+                        })
+                      }
+                    />
+                    <QualityCell
+                      quality={rec.quality}
+                      onMarkGood={() =>
+                        handlePatchRecord(rec.id, { quality: "good" })
+                      }
+                      onMarkBad={() =>
+                        handlePatchRecord(rec.id, { quality: "bad" })
+                      }
+                      onClear={() => handlePatchRecord(rec.id, { quality: "" })}
+                    />
+                    <td data-label="Due / Value">
+                      <div className="pr-details-cell">
+                        {rec.amountDue > 0 && (
+                          <div className="pr-amount-due">
+                            {formatMoney(rec.amountDue)} due
+                          </div>
+                        )}
+                        {rec.assessedValue > 0 && (
+                          <div className="pr-assessed">
+                            Val: {formatMoney(rec.assessedValue)}
+                          </div>
+                        )}
+                        {!rec.amountDue && !rec.assessedValue && "—"}
+                      </div>
+                    </td>
+                    <NotesCell notes={detailsText} />
+                    <td data-label="Source" className="pr-source-td">
+                      <div className="pr-source-cell">
+                        {rec.sourceUrl ? (
+                          <a
+                            href={rec.sourceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="pr-source-link"
+                            title={rec.sourceName}
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <ExternalLink size={12} />
+                            <span>{rec.sourceName}</span>
+                          </a>
+                        ) : (
+                          <span className="leads-source-badge">
+                            {rec.sourceName}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <ActionCell className="acc-col-action-mobile">
+                      <div className="pr-skip-actions-cell">
+                        <button
+                          type="button"
+                          className={`leads-export-btn pr-compact-btn${
+                            hasSkipTraceContacts(rec) ? " is-done" : ""
+                          }`}
+                          disabled={skippingRowId === rec.id}
+                          onClick={() =>
+                            hasSkipTraceContacts(rec)
+                              ? setSkipModalRecord(rec)
+                              : handleQuickSkipTrace(rec)
+                          }
+                          title={
+                            hasSkipTraceContacts(rec)
+                              ? "View or edit saved contacts"
+                              : "Automatically search & save owner phone numbers"
+                          }
+                        >
+                          {skippingRowId === rec.id ? (
+                            <Spinner
+                              size={12}
+                              decorative
+                              className="spinner--current"
+                            />
+                          ) : (
+                            <Search size={12} />
+                          )}
+                          {skippingRowId === rec.id
+                            ? "Tracing…"
+                            : hasSkipTraceContacts(rec)
+                              ? "Contacts"
+                              : "Skip Trace"}
+                        </button>
+                        {hasSkipTraceContacts(rec) && (
+                          <button
+                            type="button"
+                            className="leads-export-btn pr-compact-btn"
+                            disabled={skippingRowId === rec.id}
+                            onClick={() => handleQuickSkipTrace(rec)}
+                            title="Run skip trace again and replace contacts with fresh results"
+                          >
+                            <RefreshCw size={12} />
+                            Re-trace
+                          </button>
+                        )}
+                        {!hasSkipTraceContacts(rec) && (
+                          <div className="pr-quick-skip-links">
+                            {quickUrls.truePeopleAddress && (
+                              <a
+                                href={
+                                  quickUrls.truePeopleName ||
+                                  quickUrls.truePeopleAddress
+                                }
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="leads-mls-link"
+                                title="TruePeopleSearch"
+                              >
+                                TPS
+                              </a>
+                            )}
+                            {quickUrls.fastPeopleAddress && (
+                              <a
+                                href={
+                                  quickUrls.fastPeopleName ||
+                                  quickUrls.fastPeopleAddress
+                                }
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="leads-mls-link"
+                                title="FastPeopleSearch"
+                              >
+                                FPS
+                              </a>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </ActionCell>
+                    <ActionCell className="acc-col-action-mobile">
+                      {saveLead && (
+                        <button
+                          type="button"
+                          className="leads-export-btn pr-compact-btn"
+                          onClick={() => handleSendToLeads(rec)}
+                          disabled={rec.sentToLeads}
+                          title="Send to Leads → Cold Calling"
+                        >
+                          {rec.sentToLeads ? (
+                            <>
+                              <CheckCircle2 size={12} /> In Leads
+                            </>
+                          ) : (
+                            <>
+                              <Send size={12} /> To Leads
+                            </>
+                          )}
+                        </button>
+                      )}
+                    </ActionCell>
+                    {saveDeal ? (
+                      <CrmCell
+                        isBad={rec.quality === "bad" || rec.sentToCrm}
+                        onAdd={() => handleSendToCrm(rec)}
+                      />
+                    ) : (
+                      <td />
+                    )}
+                    <DeleteCell onDelete={() => handleDeleteRecord(rec)} />
+                  </TableRow>
+                );
+              })}
+            </tbody>
+          </>
+        )}
+      </LeadListPanel>
+
+      {/* ── Same Power Dialer used across all other Leads ── */}
+      {dialerQueue && (
+        <PowerDialer
+          queue={dialerQueue}
+          currentUser={currentUser}
+          getLead={dialerLead}
+          onLog={handleDialerLog}
+          onClose={() => setDialerQueue(null)}
+        />
+      )}
+
+      {/* ── Skip Trace Modal ── */}
+      <SkipTraceModal
+        record={skipModalRecord}
+        userId={currentUser?.id}
+        isOpen={Boolean(skipModalRecord)}
+        onClose={() => setSkipModalRecord(null)}
+        onSaveSkipTrace={handlePatchRecord}
+        onSendToLeads={saveLead ? handleSendToLeads : null}
+      />
+
+      {/* ── Sources & County Portals Modal ── */}
+      <SourcesModal
+        isOpen={sourcesModalOpen}
+        onClose={() => setSourcesModalOpen(false)}
+        stateInfo={activeStateInfo}
+        stateMeta={activeMeta}
+        sourceConfig={sourcesCatalog[activeState]}
+        customFeeds={customFeeds}
+        onAddCustomFeed={handleAddCustomFeed}
+        onRemoveCustomFeed={handleRemoveCustomFeed}
+      />
+
+      {/* ── Import County CSV Modal ── */}
+      <Modal
+        isOpen={csvModalOpen}
+        onClose={() => setCsvModalOpen(false)}
+        title={`Import ${activeStateInfo.name} County CSV`}
+        style={{
+          width: "min(520px, 94vw)",
+          maxWidth: "min(520px, 94vw)",
+          height: "auto",
+        }}
+      >
+        <div className="pr-modal-body">
+          <p className="pr-muted-note">
+            Upload a county probate court docket, tax-delinquent roll, vacant
+            list, or code-violation CSV for{" "}
+            <strong>
+              {activeStateInfo.name} ({activeState})
+            </strong>
+            . Records are automatically deduplicated and ready for free skip
+            tracing and power dialing.
+          </p>
+
+          <label className="pr-field">
+            <span>Distress Category</span>
+            <select
+              className="leads-filter-select"
+              value={csvCategory}
+              onChange={(e) => setCsvCategory(e.target.value)}
+            >
+              {DISTRESS_CATEGORIES.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.label} — {c.description}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <div className="pr-csv-drop">
+            <input
+              ref={csvFileInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              onChange={handleCsvUpload}
+              disabled={importingCsv}
+            />
+            {importingCsv && (
+              <div className="pr-csv-loading">
+                <Spinner size={16} /> Importing records...
+              </div>
+            )}
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+}

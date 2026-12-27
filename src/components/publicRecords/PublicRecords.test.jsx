@@ -1,0 +1,337 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+
+const mockRecords = [
+  {
+    id: "MI_111",
+    state: "MI",
+    county: "Wayne",
+    city: "Detroit",
+    street: "1234 Oak St",
+    zip: "48201",
+    address: "1234 Oak St, Detroit, MI 48201",
+    parcelId: "01001234",
+    ownerName: "Estate of John Smith",
+    category: "probate",
+    categories: ["probate", "tax_delinquent"],
+    amountDue: 4850,
+    violationOrReason: "Delinquent tax + estate probate",
+    sourceName: "Wayne County Feed",
+    firstSeenAt: new Date().toISOString(),
+    callCount: 0,
+    skipTrace: null,
+  },
+  {
+    id: "WA_222",
+    state: "WA",
+    county: "King",
+    city: "Seattle",
+    street: "2100 E Madison St",
+    zip: "98112",
+    address: "2100 E Madison St, Seattle, WA 98112",
+    parcelId: "998877",
+    ownerName: "Jane Doe",
+    category: "vacant",
+    categories: ["vacant"],
+    amountDue: null,
+    violationOrReason: "Vacant Building Monitoring",
+    sourceName: "Seattle SDCI",
+    firstSeenAt: new Date().toISOString(),
+    callCount: 0,
+    skipTrace: {
+      status: "found",
+      ownerName: "Jane Doe",
+      phones: [{ number: "(206) 555-0199", type: "Wireless" }],
+      emails: ["jane@example.com"],
+    },
+  },
+];
+
+const storeMocks = vi.hoisted(() => ({
+  fetchAllPublicRecords: vi.fn(),
+  fetchPublicRecordsMeta: vi.fn(),
+  fetchPublicRecordsByState: vi.fn(),
+  fetchPublicRecordsSettings: vi.fn(),
+  upsertPublicRecords: vi.fn(),
+  savePublicRecordsStateMeta: vi.fn(),
+  savePublicRecordsGlobalMeta: vi.fn(),
+  savePublicRecordsSettings: vi.fn(),
+  updatePublicRecord: vi.fn(),
+  deletePublicRecordById: vi.fn(),
+  deletePublicRecordsByIds: vi.fn(),
+}));
+
+const serviceMocks = vi.hoisted(() => ({
+  requestPublicRecordSources: vi.fn(),
+  requestStatePublicRecordsPull: vi.fn(),
+  requestAllStatesPublicRecordsPull: vi.fn(),
+  requestSkipTraceRecord: vi.fn(),
+  requestBatchSkipTrace: vi.fn(),
+}));
+
+vi.mock("../../firebase/publicRecordsStore", () => storeMocks);
+vi.mock("../../services/publicRecordsService", () => serviceMocks);
+vi.mock("../leads/dialer/PowerDialer", () => ({
+  default: ({ queue, onClose }) => (
+    <div data-testid="mock-power-dialer">
+      <span>Dialing {queue.length}</span>
+      <button type="button" onClick={onClose}>
+        Close Dialer
+      </button>
+    </div>
+  ),
+}));
+
+const { default: PublicRecords } = await import("./PublicRecords");
+
+describe("PublicRecords", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    storeMocks.fetchAllPublicRecords.mockResolvedValue(mockRecords);
+    storeMocks.fetchPublicRecordsMeta.mockResolvedValue({});
+    storeMocks.fetchPublicRecordsSettings.mockResolvedValue({
+      customFeeds: [],
+      autoPullWeekly: true,
+    });
+    storeMocks.updatePublicRecord.mockResolvedValue();
+    serviceMocks.requestPublicRecordSources.mockResolvedValue({ sources: {} });
+  });
+
+  it("renders all 5 target state tabs using LeadsTabBar", async () => {
+    render(<PublicRecords currentUser={{ id: "user-1" }} />);
+
+    expect(
+      screen.getByRole("button", { name: /Michigan \(MI\)/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Georgia \(GA\)/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Ohio \(OH\)/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Oklahoma \(OK\)/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Washington \(WA\)/i }),
+    ).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("1234 Oak St, Detroit, MI 48201"),
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("switches to Washington tab, shows skip-traced phone, Power dial count, and opens PowerDialer", async () => {
+    render(<PublicRecords currentUser={{ id: "user-1" }} />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("1234 Oak St, Detroit, MI 48201"),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Washington \(WA\)/i }));
+
+    expect(
+      screen.getByText("2100 E Madison St, Seattle, WA 98112"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/206.*555.*0199/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Power dial \(1\)/i }),
+    ).toBeInTheDocument();
+
+    // Per-row Call button launches the same PowerDialer
+    fireEvent.click(screen.getByRole("button", { name: /^Call$/i }));
+    expect(screen.getByTestId("mock-power-dialer")).toBeInTheDocument();
+    expect(screen.getByText("Dialing 1")).toBeInTheDocument();
+  });
+
+  it("clicking row Skip Trace automatically fetches & saves phone numbers onto the lead", async () => {
+    serviceMocks.requestSkipTraceRecord.mockResolvedValueOnce({
+      id: "MI_111",
+      skipTrace: {
+        status: "found",
+        message:
+          "Found 1 phone and 1 email via TruePeopleSearch and saved to lead.",
+        ownerName: "John Smith",
+        phones: [
+          {
+            number: "(313) 555-0188",
+            type: "Wireless",
+            source: "TruePeopleSearch",
+          },
+        ],
+        emails: ["john.smith@example.org"],
+      },
+    });
+
+    render(<PublicRecords currentUser={{ id: "user-1" }} />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("1234 Oak St, Detroit, MI 48201"),
+      ).toBeInTheDocument();
+    });
+
+    const skipTraceButtons = screen.getAllByRole("button", {
+      name: /^Skip Trace$/i,
+    });
+    fireEvent.click(skipTraceButtons[skipTraceButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(serviceMocks.requestSkipTraceRecord).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "MI_111" }),
+        "user-1",
+      );
+      expect(storeMocks.updatePublicRecord).toHaveBeenCalledWith(
+        "MI_111",
+        expect.objectContaining({
+          ownerName: "John Smith",
+          skipTrace: expect.objectContaining({
+            phones: [
+              expect.objectContaining({
+                number: "(313) 555-0188",
+                type: "Wireless",
+              }),
+            ],
+            emails: ["john.smith@example.org"],
+          }),
+        }),
+      );
+      expect(screen.getByText(/313.*555.*0188/)).toBeInTheDocument();
+    });
+  });
+
+  it("opens Skip Trace modal when clicking a row and supports Smart Paste parser", async () => {
+    render(<PublicRecords currentUser={{ id: "user-1" }} />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("1234 Oak St, Detroit, MI 48201"),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText("1234 Oak St, Detroit, MI 48201"));
+
+    expect(screen.getByText("Skip Trace Property Owner")).toBeInTheDocument();
+    expect(screen.getByText("TruePeopleSearch (Address)")).toBeInTheDocument();
+    expect(screen.getByText("FastPeopleSearch (Address)")).toBeInTheDocument();
+
+    const textarea = screen.getByPlaceholderText(
+      /Paste copied profile text here/i,
+    );
+    fireEvent.change(textarea, {
+      target: {
+        value:
+          "John Smith, Age 68\n(313) 555-0188 - Wireless\njohn.smith@example.org",
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Parse & Fill/i }));
+
+    expect(screen.getByText("(313) 555-0188")).toBeInTheDocument();
+    expect(screen.getByText("john.smith@example.org")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Save Skip Trace/i }));
+
+    await waitFor(() => {
+      expect(storeMocks.updatePublicRecord).toHaveBeenCalledWith(
+        "MI_111",
+        expect.objectContaining({
+          skipTrace: expect.objectContaining({
+            phones: [
+              expect.objectContaining({
+                number: "(313) 555-0188",
+                type: "Wireless",
+              }),
+            ],
+            emails: ["john.smith@example.org"],
+          }),
+        }),
+      );
+    });
+  });
+
+  it("sends a public record to Leads → Cold Calling when clicking To Leads", async () => {
+    const saveLead = vi.fn().mockResolvedValue();
+    const setLeads = vi.fn();
+
+    render(
+      <PublicRecords
+        currentUser={{ id: "user-1" }}
+        saveLead={saveLead}
+        setLeads={setLeads}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("1234 Oak St, Detroit, MI 48201"),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /To Leads/i }));
+
+    await waitFor(() => {
+      expect(saveLead).toHaveBeenCalledWith(
+        expect.objectContaining({
+          address: "1234 Oak St, Detroit, MI 48201",
+          state: "MI",
+          leadType: "residential",
+          source: "Cold Call",
+        }),
+      );
+    });
+  });
+
+  it("supports marking a record as called using the shared CallCell stepper", async () => {
+    render(<PublicRecords currentUser={{ id: "user-1" }} />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("1234 Oak St, Detroit, MI 48201"),
+      ).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Not called/i }));
+
+    await waitFor(() => {
+      expect(storeMocks.updatePublicRecord).toHaveBeenCalledWith(
+        "MI_111",
+        expect.objectContaining({ callCount: 1 }),
+      );
+    });
+  });
+
+  it("saves a pull itself, merging with what's saved now", async () => {
+    const saved = [{ ...mockRecords[0], notes: "Call Monday" }];
+    const pulled = [{ ...mockRecords[0], amountDue: 5000 }];
+    storeMocks.fetchPublicRecordsByState.mockResolvedValue(saved);
+    storeMocks.upsertPublicRecords.mockResolvedValue({
+      merged: saved,
+      newCount: 0,
+    });
+    storeMocks.savePublicRecordsStateMeta.mockResolvedValue({});
+    serviceMocks.requestStatePublicRecordsPull.mockResolvedValue({
+      records: pulled,
+      persisted: false,
+    });
+    render(<PublicRecords currentUser={{ id: "user-1" }} />);
+    await screen.findByText("1234 Oak St, Detroit, MI 48201");
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Pull (MI|Michigan)/i }),
+    );
+    await waitFor(() =>
+      expect(storeMocks.upsertPublicRecords).toHaveBeenCalledWith(
+        "MI",
+        pulled,
+        saved,
+      ),
+    );
+    expect(serviceMocks.requestStatePublicRecordsPull).toHaveBeenCalledWith(
+      "MI",
+      { customFeeds: [], userId: "user-1" },
+    );
+  });
+});

@@ -117,6 +117,7 @@ There is no router library. `index.html` loads `src/components/crm/components/Cr
 | `leads` | `/leads/<tab>` | `leads/PotentialLeads.jsx` |
 | `deal-analyzer` | `/deal-analyzer` | `dealAnalyzer/components/DealAnalyzer.jsx` |
 | `on-market-deals` | `/on-market-deals` | `onMarketDeals/OnMarketDeals.jsx` |
+| `public-records` | `/public-records` | `publicRecords/PublicRecords.jsx` |
 | `pm-deals` | `/pm-deals` | `pmDeals/PMDealsTab.jsx` |
 | `title-companies` | `/title-companies` | `titleCompanies/TitleCompanies.jsx` |
 | `rental-management` | `/rental-management` | `rentalManagement/RentalManagement.jsx` |
@@ -364,6 +365,9 @@ classDiagram
 | `titleCompanies` | Title and closing contacts | — |
 | `invoices`, `scheduledPayments` | Invoices, and payments the cron job emails on their due date | — |
 | `countyRecordImports` | Imported county CSV lists | `chunks` (the rows), `comps` |
+| `publicRecords` | Weekly pulled off-market government property records (MI, GA, OH, OK, WA) with skip-trace contacts | — |
+| `publicRecordsMeta` | Weekly sync timestamps, source logs, and next scheduled pull dates per state and globally | — |
+| `publicRecordsSettings` | Per-user custom government API feeds and weekly pull preferences | — |
 | `doNotCall` | Numbers never to dial, keyed by digits of the E.164 number | — |
 | `analysisRequests` | **Analyze with AI** and **Run comps** requests for Muse: `kind` (lead, deal or comps), `recordId` (for comps, made from the address, with `address`, `property` and Muse's `comps`), `status` (pending, in-progress, done, failed, cancelled), Muse's `summary` and `result` | — |
 | `userStats` | Per-user counters (deleted PPC leads) | — |
@@ -684,13 +688,13 @@ sequenceDiagram
 |---|---|---|
 | `api/voice.js` | `GET ?action=status`; `POST ?action=dialer-token`, `dialer-check`, `dialer-twiml` | Power dialer: setup status, Twilio token, call checks, TwiML for Twilio |
 | `api/run-comps.js` | `POST { address }`, `{ address, redfinLink }`, `{ draftClause, agreement, sectionNumber }` | Comps and ARV, Redfin link, contract clause drafting |
-| `api/market-listings.js` | `POST { city, state, keyword }`, `{ redfin }`, `{ detailsUrl }`, `{ historyAddress }` | On Market Deals and property history |
+| `api/market-listings.js` | `POST { city, state, keyword }`, `{ redfin }`, `{ detailsUrl }`, `{ historyAddress }`; `/api/public-records` (`GET`/`POST` `action`: `pull-state`, `pull-all`, `skip-trace`, `sources`; all but `sources` need the `userId` of an active, non-PPC account, `GET ?cron=1` needs `CRON_SECRET`) | On Market Deals, property history, and Public Records weekly pulls & skip tracing |
 | `api/lead-webhook.js` | `POST` lead fields, header `x-webhook-secret`; `GET ?muse=pending`, `POST ?muse=result`, header `x-muse-secret` | Saves a website lead and emails a notification; Muse's poll and write-back for **Analyze with AI** (§5.9) and **Run comps** (§5.5) |
 | `api/wp-leads.js` | `GET` list, `POST` delete | WordPress leads (also at `/api/fetch-wp-leads` and `/api/delete-wp-lead`) |
 | `api/send-email.js` | `POST { toEmail, subject, textContent }` | Buyer emails, LOIs, activation and password reset, through Gmail |
 | `api/send-invoice.js` | `POST { toEmail, subject, htmlContent, pdfBase64, invoiceNum }` | One invoice through Resend |
 | `api/send-scheduled-invoices.js` | `GET` (cron) | Sends due scheduled payments |
-| `api/send-scheduled-lead-emails.js` | `GET` (cron) | Sends due follow-up emails |
+| `api/send-scheduled-lead-emails.js` | `GET` (cron) | Sends due follow-up emails and runs the weekly Public Records sync when 7+ days have elapsed |
 | `api/exchange-code.js` | `POST { code, redirectUri }` | Google OAuth code exchange (follow-up calendar, not in the app right now) |
 | `api/fetch-events.js` | `POST { accessToken, timeMin, timeMax }` | Google Calendar events (not in the app right now) |
 | `api/refresh-token.js` | `POST { refreshToken }` | Google token refresh (not in the app right now) |
@@ -736,7 +740,7 @@ This file is the source of the About window and of the PDF download, which is bu
 
 | Date | Change |
 |---|---|
-| 2026-12-27 | The Dashboard, lead lists, County Records, Buyers and Title Companies share one table component, `DataTable`: each row is bordered and rounded, with a hover highlight (§3.2). A seller's addresses all fit in their row. |
+| 2026-12-27 | Added the **Public Records** (`public-records`) application to the left sidebar with dedicated state tabs for Michigan, Georgia, Ohio, Oklahoma, and Washington; pulls off-market government data (tax delinquent, probate, vacant, and distressed properties) via Socrata/ArcGIS APIs and weekly cron scheduling (`publicRecords`, `publicRecordsMeta`, `publicRecordsSettings`), plus free skip tracing (TruePeopleSearch, FastPeopleSearch, USPhoneBook, CyberBackgroundChecks, Smart Paste parser) and one-click transfer to Leads/CRM. A pull from the page is saved by the page; only the scheduled job writes from the server, and only with `CRON_SECRET`. Custom feeds must be public https addresses (`api/_lib/publicRecords/access.js`). The Dashboard, lead lists, County Records, Buyers and Title Companies share one table component, `DataTable`: each row is bordered and rounded, with a hover highlight (§3.2). A seller's addresses all fit in their row. |
 | 2026-12-23 | Table columns can be moved (drag the header) and removed (× on the header, with a list above the table to add them back) in every data table, through the shared `ResizableTable` and `TableRow` (§3.2). County record headers written with underscores (`FIRST_NAME`) are recognized, so the power dialer and CRM deals show the owner's name. Analyze with AI highlights the best number, best exit strategy and walk-away number (`verdict`, §5.9). **Copy comps** copies a Markdown report (subject, then each comp with its sale, facts, notes and link; `compsCopy.js`). A lead or deal without photos gets its main listing photo by itself (§5.6). Running out of Serper credits is now named as the error instead of "couldn't find this property". A window waiting for Muse shows when Muse last checked in, and why an answer was sent back (§5.9). The value box under the photo always shows: the ARV entered, else the comps', else the AI analysis's (`museArv`), else a prompt to run comps. Vacant lots are valued at 10% of the average sold price of new builds in the area (§5.5). **Run comps** asks Muse, and only Muse; at least one comp must be a sale, with pending or active listings as extras. The app's own search (Find Comps, On Market Deals) compares a unit only with its own complex when it has sales, never with houses (§5.5). Deals are live like leads (`subscribeToDeals`): one added from another page, tab or device shows on the Dashboard without a refresh, first in the list; Dashboard paging no longer jumps back to page 1. Misspelled words are corrected while typing in every notes box and writing field (§3.2). |
 | 2026-12-21 | Run comps: Claude no longer picks the final 5 comps; it judges each candidate (remove, or keep as renovated, as-is or unknown) and the code picks them, so re-running comps on the same sales gives the same comps and ARV far more often. |
 | 2026-12-20 | Analyze with AI (Muse) on every lead and deal window: requests in `analysisRequests`, Muse's poll and write-back through `api/lead-webhook.js?muse=` with `MUSE_ANALYSIS_SECRET` (§5.9, `MUSE_SETUP.md`); the latest analysis shows on the Details tab, laid out with headings and lists; Analyze with AI stays on after an analysis, to ask again any time; a speaker icon reads the notes or the AI analysis aloud (browser speech), with a player to pause, drag to any sentence, change the speed and pick the voice and accent; run-together analysis paragraphs are broken into headings, A/B/C options on their own lines and labelled paragraphs; one click sends the request, with a spinner until Muse answers; a waiting request can be cancelled and asked again. Power dialer on Leads: a call is counted when an outcome is picked (or on Skip / closing the dialer), not when it's answered, so a lead no longer drops out of a "Not called" list mid-call. Dashboard deals still count on answer. The commercial lead window no longer leaves a tall empty band between its title and the form (the tab bar keeps its own height). Power dialer: Wrong number rates the lead thumbs down (bad) like Bad lead, so it moves to Bad Leads. The rating filter always offers "Bad leads"; on Cold Calling it shows the ones on the Bad Leads tab. |

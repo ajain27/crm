@@ -32,6 +32,9 @@ describe("CrmHeader", () => {
     expect(
       screen.getByRole("button", { name: /PML Deals/i }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Public Records/i }),
+    ).toBeInTheDocument();
   });
 
   it("calls setActiveView when a nav item is clicked", () => {

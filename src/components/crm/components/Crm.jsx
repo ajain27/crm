@@ -44,6 +44,7 @@ import DealAnalyzer from "../../dealAnalyzer/components/DealAnalyzer";
 import PMDealsTab from "../../pmDeals/PMDealsTab";
 import TitleCompanies from "../../titleCompanies/TitleCompanies";
 import OnMarketDeals from "../../onMarketDeals/OnMarketDeals.jsx";
+import PublicRecords from "../../publicRecords/PublicRecords.jsx";
 import PageHero from "../../elements/PageHero";
 import { PAGE_HEROES } from "./pageHeroes";
 
@@ -597,6 +598,17 @@ function Wholesale() {
           />
         ) : !ppcOnly && activeView === "on-market-deals" ? (
           <OnMarketDeals />
+        ) : !ppcOnly && activeView === "public-records" ? (
+          <PublicRecords
+            currentUser={currentUser}
+            leads={leads}
+            saveLead={saveLead}
+            setLeads={setLeads}
+            deals={deals}
+            saveDeal={saveDeal}
+            setDeals={setDeals}
+            setActiveView={setActiveView}
+          />
         ) : !ppcOnly && activeView === "title-companies" ? (
           <TitleCompanies
             currentUser={currentUser}

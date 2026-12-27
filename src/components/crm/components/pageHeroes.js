@@ -3,6 +3,7 @@ import {
   Building2,
   Calculator,
   Crosshair,
+  FileSearch,
   Home,
   KeyRound,
   Landmark,
@@ -49,6 +50,12 @@ export const PAGE_HEROES = {
     "On Market Deals",
     ["Find your ", "on-market deals", " here."],
     'Homes for sale whose listing reads like an investor deal — "as is", "TLC", "motivated seller" and more. Pick your markets, then find deals.',
+  ),
+  "public-records": hero(
+    FileSearch,
+    "Public Records",
+    ["Off-market ", "government leads", ", weekly."],
+    "Tax delinquent, probate, vacant, and distressed properties across Michigan, Georgia, Ohio, Oklahoma, and Washington — refreshed weekly with free skip tracing.",
   ),
   "pm-deals": hero(
     Landmark,

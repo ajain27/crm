@@ -13,8 +13,18 @@
 import { fetchMarketListings } from "./_lib/marketListings.js";
 import { fetchListingPhoto } from "./_lib/listingPhoto.js";
 import { fetchPropertyHistory } from "./_lib/propertyHistory.js";
+import { handlePublicRecordsRequest } from "./_lib/publicRecords/handler.js";
 
 export default async function handler(req, res) {
+  // Public Records shares this function via vercel.json rewrite to stay
+  // within Vercel Hobby's 12-serverless-function cap.
+  if (
+    /public-records/i.test(req.url || "") ||
+    req.body?.publicRecordsAction !== undefined
+  ) {
+    return handlePublicRecordsRequest(req, res);
+  }
+
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");

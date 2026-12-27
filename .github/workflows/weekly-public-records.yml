@@ -1,0 +1,29 @@
+name: Weekly Public Records Pull
+
+on:
+  schedule:
+    # Every Monday at 12:00 UTC (weekly pull for MI, GA, OH, OK, WA)
+    - cron: "0 12 * * 1"
+  workflow_dispatch:
+
+jobs:
+  pull-public-records:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Pull weekly off-market government data (MI, GA, OH, OK, WA)
+        env:
+          FIREBASE_SERVICE_ACCOUNT_BASE64: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_BASE64 }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SOCRATA_APP_TOKEN: ${{ secrets.SOCRATA_APP_TOKEN }}
+        run: node scripts/pull-public-records.mjs

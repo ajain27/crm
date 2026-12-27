@@ -64,6 +64,12 @@ app.post("/api/market-listings", async (req, res) => {
   await handler(req, res);
 });
 
+app.all("/api/public-records", async (req, res) => {
+  const { handlePublicRecordsRequest } =
+    await import("./api/_lib/publicRecords/handler.js");
+  await handlePublicRecordsRequest(req, res);
+});
+
 app.all("/api/voice", async (req, res) => {
   const { default: handler } = await import("./api/voice.js");
   await handler(req, res);
