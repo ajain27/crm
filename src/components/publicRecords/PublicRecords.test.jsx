@@ -437,4 +437,75 @@ describe("PublicRecords", () => {
     expect(storeMocks.savePublicRecordsGlobalMeta).not.toHaveBeenCalled();
     pull.mockReset();
   });
+
+  it("Skip Trace deletes a lead with no number only after a finished lookup, if nobody worked it", async () => {
+    const lead = (id, extra) => ({
+      ...mockRecords[0],
+      id,
+      address: `${id} Oak St, Detroit, MI 48201`,
+      ...extra,
+    });
+    storeMocks.deletePublicRecordById.mockResolvedValue();
+    storeMocks.fetchAllPublicRecords.mockResolvedValue([
+      lead("dead"),
+      lead("nocredits"),
+      lead("noted", { notes: "Call Monday" }),
+      lead("hasphone", { skipTrace: { phones: ["206-555-0100"] } }),
+      lead("found"),
+    ]);
+    serviceMocks.requestSkipTraceRecord.mockImplementation(async ({ id }) => ({
+      skipTrace: {
+        status: id === "found" ? "found" : "not_found",
+        lookupFinished: id !== "nocredits",
+        phones: id === "found" ? [{ number: "(206) 555-0111" }] : [],
+        emails: [],
+        message: "",
+      },
+    }));
+    const { container } = render(
+      <PublicRecords currentUser={{ id: "user-1" }} />,
+    );
+    await screen.findByText("dead Oak St, Detroit, MI 48201");
+    container
+      .querySelectorAll("tbody input[type=checkbox]")
+      .forEach((box) => fireEvent.click(box));
+    fireEvent.click(screen.getByRole("button", { name: "Skip Trace (5)" }));
+    expect(
+      await screen.findByText(/saved 1 with phone numbers, deleted 1/),
+    ).toHaveTextContent("Kept 3");
+    expect(storeMocks.deletePublicRecordById.mock.calls).toEqual([["dead"]]);
+    // The number it already had isn't overwritten.
+    expect(
+      storeMocks.updatePublicRecord.mock.calls.map(([id]) => id),
+    ).not.toContain("hasphone");
+    serviceMocks.requestSkipTraceRecord.mockReset();
+  });
+
+  it("deletes only the selected records the filters still show", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    storeMocks.fetchAllPublicRecords.mockResolvedValue([
+      mockRecords[0],
+      { ...mockRecords[0], id: "MI_2", address: "9 Elm St, Detroit, MI 48201" },
+    ]);
+    const { container } = render(
+      <PublicRecords currentUser={{ id: "user-1" }} />,
+    );
+    await screen.findByText("9 Elm St, Detroit, MI 48201");
+    container
+      .querySelectorAll("tbody input[type=checkbox]")
+      .forEach((box) => fireEvent.click(box));
+    expect(
+      screen.getByRole("button", { name: "Delete (2)" }),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText(/search/i), {
+      target: { value: "9 Elm" },
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Delete (1)" }));
+    await waitFor(() =>
+      expect(storeMocks.deletePublicRecordsByIds).toHaveBeenCalledWith([
+        "MI_2",
+      ]),
+    );
+    confirm.mockRestore();
+  });
 });

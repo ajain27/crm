@@ -555,6 +555,34 @@ export default function PublicRecords({
     return updatedRecord;
   }
 
+  // Saves a skip trace. A lead it finds no number for is deleted, but only
+  // when the lookup really finished and nobody has worked the lead (see
+  // isDeadNoNumberLead): a failed lookup, e.g. without credits, finds none
+  // for every lead. Returns "found", "deleted" or "kept".
+  async function applySkipTrace(record, st) {
+    const found = Array.isArray(st.phones) && st.phones.length > 0;
+    // Finding nothing now doesn't undo the numbers it already has.
+    if (!found && getRecordPhones(record).length > 0) return "kept";
+    if (!found && isDeadNoNumberLead({ ...record, skipTrace: st })) {
+      await deletePublicRecordById(record.id);
+      setRecordsByState((prev) =>
+        Object.fromEntries(
+          Object.entries(prev).map(([code, list]) => [
+            code,
+            list.filter((r) => r.id !== record.id),
+          ]),
+        ),
+      );
+      return "deleted";
+    }
+    await handlePatchRecord(record.id, {
+      ...(st.ownerName ? { ownerName: st.ownerName } : {}),
+      ...(st.mailingAddress ? { mailingAddress: st.mailingAddress } : {}),
+      skipTrace: st,
+    });
+    return found ? "found" : "kept";
+  }
+
   // One-click row Skip Trace (or Re-trace): queries CyberBackgroundChecks first
   // and saves the first number first (up to 5 maximum) straight to Firestore.
   async function handleQuickSkipTrace(record) {
@@ -571,21 +599,17 @@ export default function PublicRecords({
         });
         return;
       }
-      await handlePatchRecord(record.id, {
-        ...(st.ownerName ? { ownerName: st.ownerName } : {}),
-        ...(st.mailingAddress ? { mailingAddress: st.mailingAddress } : {}),
-        skipTrace: st,
-      });
-      if (st.status === "found" || (st.phones && st.phones.length > 0)) {
-        listState.setFilter("sortBy", "skip_traced");
+      const became = await applySkipTrace(record, st);
+      if (became === "deleted") {
+        setBanner({
+          kind: "info",
+          text: `${record.address}: No phone numbers found — lead removed automatically.`,
+        });
+        return;
       }
+      if (became === "found") listState.setFilter("sortBy", "skip_traced");
       setBanner({
-        kind:
-          st.status === "found"
-            ? "success"
-            : st.status === "owner_found"
-              ? "info"
-              : "warn",
+        kind: became === "found" ? "success" : "warn",
         text: `${record.address}: ${st.message}`,
       });
     } catch (err) {
@@ -612,7 +636,7 @@ export default function PublicRecords({
     setBatchSkipping(true);
     setBatchProgress({ done: 0, total: targets.length });
     setBanner(null);
-    let foundCount = 0;
+    const counts = { found: 0, deleted: 0, kept: 0, failed: 0 };
     let doneCount = 0;
     const CONCURRENCY = 3;
 
@@ -628,29 +652,36 @@ export default function PublicRecords({
 
         for (const outcome of settled) {
           doneCount += 1;
-          if (outcome.status !== "fulfilled") continue;
-          const { rec, st } = outcome.value;
-          if (!st) continue;
-          if (st.status === "found") foundCount += 1;
-          await handlePatchRecord(rec.id, {
-            ...(st.ownerName ? { ownerName: st.ownerName } : {}),
-            ...(st.mailingAddress ? { mailingAddress: st.mailingAddress } : {}),
-            skipTrace: st,
-          });
+          const { rec, st } = outcome.value || {};
+          if (!st) {
+            counts.failed += 1;
+            continue;
+          }
+          counts[await applySkipTrace(rec, st)] += 1;
         }
         setBatchProgress({ done: doneCount, total: targets.length });
       }
 
-      if (foundCount > 0) {
+      listState.clearSelection();
+      if (counts.found > 0) {
         listState.setFilter("sortBy", "skip_traced");
       }
 
       setBanner({
-        kind: foundCount > 0 ? "success" : "warn",
-        text:
-          foundCount > 0
-            ? `Skip traced all ${targets.length} leads: found contacts for ${foundCount} and saved automatically.`
-            : `Checked all ${targets.length} leads via CyberBackgroundChecks & public sources, but no phone numbers were found.`,
+        kind:
+          counts.kept || counts.failed
+            ? "warn"
+            : counts.found
+              ? "success"
+              : "info",
+        text: [
+          `Skip traced ${targets.length} lead${targets.length === 1 ? "" : "s"}: saved ${counts.found} with phone numbers, deleted ${counts.deleted} with no numbers.`,
+          counts.kept &&
+            `Kept ${counts.kept} with no new number, because the lookup didn't finish (check your Serper and Firecrawl credits) or you've worked on them.`,
+          counts.failed && `${counts.failed} couldn't be looked up; try again.`,
+        ]
+          .filter(Boolean)
+          .join(" "),
       });
     } catch (err) {
       setBanner({
@@ -754,7 +785,8 @@ export default function PublicRecords({
   }
 
   async function handleBulkDelete() {
-    const ids = [...listState.selectedIds];
+    // Only the ones the filters show, as counted on the button.
+    const ids = selectedRecords.map((r) => r.id);
     if (!ids.length) return;
     if (
       !window.confirm(
