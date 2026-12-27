@@ -150,9 +150,13 @@ export function filterAndSortPublicRecords(
       return String(a.city || "").localeCompare(String(b.city || ""));
     }
     if (sortBy === "skip_traced") {
-      const diff =
+      const aPhones = getRecordPhones(a).length;
+      const bPhones = getRecordPhones(b).length;
+      const phoneDiff = Number(bPhones > 0) - Number(aPhones > 0);
+      if (phoneDiff !== 0) return phoneDiff;
+      const contactDiff =
         Number(hasSkipTraceContacts(b)) - Number(hasSkipTraceContacts(a));
-      if (diff !== 0) return diff;
+      if (contactDiff !== 0) return contactDiff;
     }
     // Default: newest discovered / filed first
     const timeB = Date.parse(b.firstSeenAt || b.filedDate || "") || 0;

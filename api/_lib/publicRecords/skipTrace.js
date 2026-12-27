@@ -24,8 +24,13 @@ import {
 import { missingScraperKey, scrapeHtml } from "../scraper.js";
 
 const FETCH_TIMEOUT_MS = 10000;
-const MAX_CRAWL_URLS = 3;
+const MAX_CRAWL_URLS = 4;
 const MAX_PHONES = 5;
+
+const hasRealOwner = (name) => {
+  const clean = String(name || "").trim();
+  return Boolean(clean && !/^(unknown|n\/a|none|owner|taxpayer)\b/i.test(clean));
+};
 
 function extractCbcOwnerName(html) {
   const m = String(html || "").match(
@@ -291,10 +296,11 @@ export async function skipTraceRecord(record, env = process.env) {
     }
   }
 
-  // Step 2: Public search index across CyberBackgroundChecks + other free
-  // directories (runs when CBC didn't already give us phones & owner).
+  // Step 2: Public search index across TruePeopleSearch, FastPeopleSearch,
+  // USPhoneBook, SearchPeopleFree, That'sThem, ClustrMaps, Whitepages, Nuwber,
+  // and general web records — runs whenever we're still missing phones OR owner name.
   if (
-    !phoneLists.some((l) => l.length > 0) &&
+    (!phoneLists.some((l) => l.length > 0) || !hasRealOwner(foundOwnerName)) &&
     apiKey &&
     (street || knownOwner)
   ) {
@@ -362,23 +368,23 @@ export async function skipTraceRecord(record, env = process.env) {
     });
   }
 
-  // Pass 3: Crawl matching free people-search pages using the app's configured
-  // scraper (Firecrawl → Crawl4AI → Jina) when no phone number was found yet.
-  // If a page returns a CAPTCHA / Cloudflare challenge, stop cleanly for that
-  // URL without attempting any bypass.
-  const noPhonesYet = !phoneLists.some((l) => l.length > 0);
-  if (noPhonesYet && !missingScraperKey(env, "html")) {
-    // Prefer CyberBackgroundChecks first (clean resident cards with phones + age),
-    // then TruePeopleSearch, FastPeopleSearch, Serper-matched URLs, and USPhoneBook.
+  // Step 3: Crawl other free people-search websites (skipping CBC since Step 1
+  // already tried it) whenever we're still missing phones OR owner name.
+  // Stops cleanly on any CAPTCHA / Cloudflare challenge without bypassing it.
+  const stillMissingData =
+    !phoneLists.some((l) => l.length > 0) || !hasRealOwner(foundOwnerName);
+  if (stillMissingData && !missingScraperKey(env, "html")) {
+    const alreadyTried = new Set(
+      urls.cyberBackgroundAddress ? [urls.cyberBackgroundAddress] : [],
+    );
     const crawlCandidates = [
       ...new Set(
         [
-          urls.cyberBackgroundAddress,
           urls.truePeopleAddress,
           urls.fastPeopleAddress,
-          ...matchedUrls,
           urls.usPhoneBookAddress,
-        ].filter(Boolean),
+          ...matchedUrls,
+        ].filter((u) => u && !alreadyTried.has(u)),
       ),
     ].slice(0, MAX_CRAWL_URLS);
 
@@ -395,7 +401,11 @@ export async function skipTraceRecord(record, env = process.env) {
         }
         const parsed = parseSkipTraceText(stripHtmlToText(html));
         if (parsed.phones.length > 0) {
-          phoneLists.push(parsed.phones.map((p) => ({ ...p, source: site })));
+          phoneLists.push(
+            parsed.phones
+              .slice(0, MAX_PHONES)
+              .map((p) => ({ ...p, source: site })),
+          );
           sourcesHit.add(site);
         }
         if (parsed.emails.length > 0) {
@@ -403,11 +413,12 @@ export async function skipTraceRecord(record, env = process.env) {
           sourcesHit.add(site);
         }
         if (
-          !foundOwnerName &&
+          !hasRealOwner(foundOwnerName) &&
           parsed.ownerName &&
           !IGNORE_NAME_RE.test(parsed.ownerName)
         ) {
           foundOwnerName = parsed.ownerName;
+          sourcesHit.add(site);
         }
         if (!foundMailingAddress && parsed.mailingAddress) {
           foundMailingAddress = parsed.mailingAddress;
@@ -415,9 +426,16 @@ export async function skipTraceRecord(record, env = process.env) {
         siteChecks.push({
           site: `Crawl ${site}`,
           status:
-            parsed.phones.length || parsed.emails.length ? "found" : "no_match",
+            parsed.phones.length || parsed.emails.length || parsed.ownerName
+              ? "found"
+              : "no_match",
         });
-        if (parsed.phones.length > 0) break;
+        if (
+          phoneLists.some((l) => l.length > 0) &&
+          hasRealOwner(foundOwnerName)
+        ) {
+          break;
+        }
       } catch (err) {
         siteChecks.push({
           site: `Crawl ${site}`,

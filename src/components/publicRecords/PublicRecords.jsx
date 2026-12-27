@@ -460,6 +460,9 @@ export default function PublicRecords({
         ...(st.mailingAddress ? { mailingAddress: st.mailingAddress } : {}),
         skipTrace: st,
       });
+      if (st.status === "found" || (st.phones && st.phones.length > 0)) {
+        listState.setFilter("sortBy", "skip_traced");
+      }
       setBanner({
         kind:
           st.status === "found"
@@ -523,6 +526,10 @@ export default function PublicRecords({
           });
         }
         setBatchProgress({ done: doneCount, total: targets.length });
+      }
+
+      if (foundCount > 0) {
+        listState.setFilter("sortBy", "skip_traced");
       }
 
       setBanner({
