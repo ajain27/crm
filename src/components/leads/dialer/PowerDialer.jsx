@@ -16,14 +16,20 @@ import Spinner from "../../elements/Spinner";
 import { ActionButton } from "../../elements/ModalActions";
 import { checkDial, fetchDialerToken } from "../../../services/dialerService";
 import { leadAddress, sellerNameOf } from "../leadUtils";
-import { DIAL_OUTCOMES, dialableNumbers, outcomeLabel } from "./dialerQueue";
+import {
+  CALL_FAILED,
+  DIAL_OUTCOMES,
+  attemptsNote,
+  dialableNumbers,
+  finishesLead,
+  formatDialed as formatPhone,
+  leadOutcome,
+  outcomeLabel,
+} from "./dialerQueue";
 
 // Seconds before the next step happens on its own: logging "No answer"
 // after an unanswered call, or skipping a lead the server won't dial.
 export const AUTO_ADVANCE_SECONDS = 4;
-
-const formatPhone = (e164) =>
-  e164 ? `(${e164.slice(2, 5)}) ${e164.slice(5, 8)}-${e164.slice(8)}` : "";
 
 // Twilio's reason for a failed call, plus what to do about the usual ones.
 const ERROR_HINTS = {
@@ -50,6 +56,11 @@ const formatDuration = (s) =>
 // with the notes you typed (it waits for them after a conversation);
 // an unanswered call is logged as "No answer" on its own, and the next lead
 // is dialed straight away unless you pause.
+//
+// A lead's numbers are called one by one: after anything but a conversation
+// (or Do not call), including a call that didn't go through, the next number
+// is dialed. The lead is logged once, when it's finished, with how each
+// number went; so a wrong first number doesn't rate the lead bad.
 //
 // `queue` is fixed when the dialer opens; `getLead` returns a lead's latest
 // copy (so notes added by earlier calls aren't lost); `onLog(lead,
@@ -113,9 +124,18 @@ export default function PowerDialer({
   // What happens when the countdown runs out.
   const countdownActionRef = useRef(null);
 
-  // The lead on screen once it's been called: { leadId, answered }. Its
-  // call is counted once, however many times it's dialed again.
+  // The lead on screen once it's been called: { leadId, answered, pending }.
+  // Its call is counted once, however many times it's dialed again.
+  // `answered` and `pending` (called, no outcome yet) are for the number
+  // being called.
   const calledRef = useRef(null);
+  // This lead's numbers dialed so far, and the finished calls to them:
+  // [{ phone, outcome, notes }].
+  const triedRef = useRef(new Set());
+  const attemptsRef = useRef([]);
+  // Which dial() is current: one left while it was still checking or
+  // connecting (Skip) must not call after all.
+  const dialRef = useRef(0);
 
   // Where to dial once Twilio is (re)connected.
   const resumeRef = useRef({ leadIndex: 0, numIndex: 0 });
@@ -124,6 +144,8 @@ export default function PowerDialer({
   const lead = entry ? getLead(entry.id) || entry : null;
   const numbers = lead ? dialableNumbers(lead) : [];
   const phone = numbers[numberIndex] || "";
+  // The number to try after this one: -1 when they've all been dialed.
+  const nextNumberIndex = numbers.findIndex((n) => !triedRef.current.has(n));
   const onCall = ["ringing", "connected"].includes(phase);
 
   function startCountdown(action) {
@@ -158,7 +180,12 @@ export default function PowerDialer({
     const target = queue[leadIndex];
     if (!target || closedRef.current) return;
     const current = getLeadRef.current(target.id) || target;
-    const number = dialableNumbers(current)[numIndex];
+    const currentNumbers = dialableNumbers(current);
+    const number = currentNumbers[numIndex];
+    triedRef.current.add(number);
+    dialRef.current += 1;
+    const thisDial = dialRef.current;
+    const isStale = () => closedRef.current || dialRef.current !== thisDial;
     cancelCountdown();
     setIndex(leadIndex);
     setNumberIndex(numIndex);
@@ -179,16 +206,20 @@ export default function PowerDialer({
         leadId: current.id,
         phone: number,
       });
-      if (closedRef.current) return;
+      if (isStale()) return;
       if (!check.ok) {
         setBlockedReasons(check.reasons || []);
         setPhase("blocked");
-        if (!pausedRef.current) startCountdown(() => next(leadIndex));
+        if (!pausedRef.current) startCountdown(() => leaveBlockedRef.current());
         return;
       }
       const call = await deviceRef.current.connect({
         params: { To: number, leadId: current.id, phone: number },
       });
+      if (isStale()) {
+        call.disconnect();
+        return;
+      }
       callRef.current = call;
       setPhase("ringing");
       call.on("accept", () => {
@@ -207,6 +238,19 @@ export default function PowerDialer({
         if (err) {
           setFailed(true);
           setError(callErrorText(err, "The call failed."));
+          // A setup problem (login, microphone) would fail on every number.
+          const canGoOn =
+            currentNumbers.some((n) => !triedRef.current.has(n)) ||
+            leadWasCalled(current.id);
+          if (
+            canGoOn &&
+            !ERROR_HINTS[err.code] &&
+            !answeredRef.current &&
+            !pausedRef.current &&
+            !draftRef.current
+          ) {
+            startCountdown(() => logRef.current(CALL_FAILED));
+          }
         } else if (
           !answeredRef.current &&
           !pausedRef.current &&
@@ -220,7 +264,7 @@ export default function PowerDialer({
       call.on("reject", () => ended());
       call.on("error", (err) => ended(err || new Error("The call failed.")));
     } catch (err) {
-      if (closedRef.current) return;
+      if (isStale()) return;
       // When Twilio refuses the connection, connect() rejects with nothing;
       // the reason came just before, as the device's error event.
       setError(
@@ -240,17 +284,33 @@ export default function PowerDialer({
     const prev = calledRef.current;
     if (prev?.leadId === called.id) {
       if (wasAnswered) prev.answered = true;
+      prev.pending = true;
       return;
     }
-    calledRef.current = { leadId: called.id, answered: wasAnswered };
+    calledRef.current = {
+      leadId: called.id,
+      answered: wasAnswered,
+      pending: true,
+    };
     Promise.resolve(onCalledRef.current?.(called)).catch((err) =>
       console.error("[dialer] couldn't count the call", err),
     );
   }
 
+  // Whether any of the lead's numbers was really called.
+  function leadWasCalled(leadId) {
+    return (
+      calledRef.current?.leadId === leadId ||
+      attemptsRef.current.some((a) => a.outcome !== CALL_FAILED)
+    );
+  }
+
   function next(fromIndex) {
     const nextIndex = fromIndex + 1;
+    dialRef.current += 1;
     calledRef.current = null;
+    triedRef.current = new Set();
+    attemptsRef.current = [];
     setNotes("");
     setPendingOutcome("");
     setError("");
@@ -280,24 +340,70 @@ export default function PowerDialer({
     log(id);
   }
 
-  // Saves the call, then moves to the next lead (`then` "close": closes
-  // the dialer instead).
-  async function log(outcome, then = "next") {
+  // This number is done (`attempt`): calls the lead's next one, or waits on
+  // it when paused.
+  function tryNextNumber(attempt) {
+    attemptsRef.current = [...attemptsRef.current, attempt];
+    if (calledRef.current) {
+      calledRef.current.answered = false;
+      calledRef.current.pending = false;
+    }
+    setNotes("");
+    setPendingOutcome("");
+    if (pausedRef.current) {
+      setNumberIndex(nextNumberIndex);
+      setPhase("ready");
+    } else {
+      callAgain(nextNumberIndex);
+    }
+  }
+
+  // Records how the call went ("" when this number wasn't called). Unless
+  // that finishes the lead, its next number is dialed; else the lead is
+  // saved and the next one dialed. `then`: "skip" leaves the lead's other
+  // numbers, "close" also closes the dialer.
+  async function log(picked, then = "next") {
     if (!lead || saving) return;
     cancelCountdown();
     setError("");
     setCrmNotice(null);
+    dialRef.current += 1;
     if (callRef.current) {
       const call = callRef.current;
       callRef.current = null;
       call.disconnect();
       setPhase("ended");
     }
+    const typed = notes.trim();
+    const attempt = picked && { phone, outcome: picked, notes: typed };
+    if (
+      attempt &&
+      then === "next" &&
+      !finishesLead(picked) &&
+      nextNumberIndex >= 0
+    ) {
+      tryNextNumber(attempt);
+      return;
+    }
+    const attempts = [...attemptsRef.current, ...(attempt ? [attempt] : [])];
+    // Left with numbers still to try: a wrong one doesn't make the lead bad.
+    const overall = leadOutcome(attempts);
+    const outcome =
+      overall === "wrong_number" && nextNumberIndex >= 0
+        ? "no_answer"
+        : overall;
+    // One call: its notes as typed. Several: how each number went.
+    const callNotes =
+      attempt && attempts.length === 1
+        ? notes
+        : [attemptsNote(attempts), attempt ? "" : typed]
+            .filter(Boolean)
+            .join("; ");
     setSaving(true);
     try {
       const savedAs = await onLog(lead, {
         outcome,
-        notes,
+        notes: callNotes,
         counted: calledRef.current?.leadId === lead.id,
       });
       setResults((prev) => [
@@ -326,9 +432,15 @@ export default function PowerDialer({
     if (then === "close") onClose();
     else next(index);
   }
-  // The no-answer countdown runs log from an older render.
+  // The countdowns run these from an older render.
   const logRef = useRef(log);
   logRef.current = log;
+  // The server won't dial this lead now: on to the next one, saving the
+  // calls already made to its other numbers.
+  const leaveBlockedRef = useRef(null);
+  leaveBlockedRef.current = () => {
+    if (!leaveCalledLead("skip")) next(index);
+  };
 
   // Sets up Twilio, then dials the first lead (or, when trying again, the
   // lead and number it was on).
@@ -413,9 +525,9 @@ export default function PowerDialer({
     if (nextPaused) {
       cancelCountdown();
     } else if (phase === "ready") {
-      dial(index);
+      callAgain(numberIndex);
     } else if (phase === "blocked") {
-      next(index);
+      leaveBlockedRef.current();
     }
   }
 
@@ -424,22 +536,19 @@ export default function PowerDialer({
     !notes.trim() ||
     window.confirm("Your notes for this call aren't saved. Leave them?");
 
-  // How a lead that was called, but with nothing picked, is logged when
-  // it's left: "" when it wasn't called (nothing to log).
-  function outcomeOnLeaving() {
-    if (phase === "done" || !lead || calledRef.current?.leadId !== lead.id)
-      return "";
-    return calledRef.current.answered ? "talked" : "no_answer";
+  // Logs a lead that was called when it's left, with a call nothing was
+  // picked for as Talked or No answer. false when it wasn't called.
+  function leaveCalledLead(then) {
+    if (phase === "done" || !lead || !leadWasCalled(lead.id)) return false;
+    const { pending, answered: talked } = calledRef.current || {};
+    log(pending ? (talked ? "talked" : "no_answer") : "", then);
+    return true;
   }
 
   function skip() {
     cancelCountdown();
     setCrmNotice(null);
-    const outcome = outcomeOnLeaving();
-    if (outcome) {
-      log(outcome);
-      return;
-    }
+    if (leaveCalledLead("skip")) return;
     if (!confirmLoseNotes()) return;
     if (callRef.current) {
       const call = callRef.current;
@@ -452,11 +561,7 @@ export default function PowerDialer({
   function close() {
     if (callRef.current && !window.confirm("Hang up and close the dialer?"))
       return;
-    const outcome = outcomeOnLeaving();
-    if (outcome) {
-      log(outcome, "close");
-      return;
-    }
+    if (leaveCalledLead("close")) return;
     if (!confirmLoseNotes()) return;
     onClose();
   }
@@ -530,7 +635,15 @@ export default function PowerDialer({
               failed={failed}
               countdown={countdown}
               blockedReasons={blockedReasons}
+              nextPhone={numbers[nextNumberIndex] || ""}
             />
+            {numbers.length > 1 && (
+              <div className="dialer-numbers">
+                Number {numberIndex + 1} of {numbers.length}
+                {attemptsRef.current.length > 0 &&
+                  `. So far: ${attemptsNote(attemptsRef.current)}`}
+              </div>
+            )}
             {error && phase !== "error" && (
               <div className="dialer-error">{error}</div>
             )}
@@ -654,6 +767,7 @@ export default function PowerDialer({
               label="Skip"
               onClick={skip}
               disabled={saving}
+              title="Go to the next lead, leaving this one's other numbers"
             />
             {saving && <Spinner size={14} decorative />}
           </div>
@@ -671,8 +785,12 @@ function DialerStatus({
   failed,
   countdown,
   blockedReasons,
+  nextPhone,
 }) {
   const number = formatPhone(phone);
+  const goingOn = nextPhone
+    ? ` Calling the next number, ${formatPhone(nextPhone)}, in ${countdown}s.`
+    : ` Logging "No answer" and dialing the next lead in ${countdown}s.`;
   switch (phase) {
     case "connecting":
       return (
@@ -696,13 +814,17 @@ function DialerStatus({
       );
     case "ended":
       if (failed && !answered)
-        return <span>The call to {number} didn't go through.</span>;
+        return (
+          <span>
+            The call to {number} didn't go through.
+            {countdown !== null && goingOn}
+          </span>
+        );
       return (
         <span>
           Call ended
           {answered ? ` after ${formatDuration(seconds)}` : ": no answer"}.
-          {countdown !== null &&
-            ` Logging "No answer" and dialing the next lead in ${countdown}s.`}
+          {countdown !== null && goingOn}
           {countdown === null && " Pick how it went."}
         </span>
       );

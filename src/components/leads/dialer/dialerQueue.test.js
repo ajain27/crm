@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { buildDialQueue, callNoteLine, dialableNumbers } from "./dialerQueue";
+import {
+  attemptsNote,
+  buildDialQueue,
+  callNoteLine,
+  dialableNumbers,
+  leadOutcome,
+} from "./dialerQueue";
 
 describe("dialableNumbers", () => {
   it("lists the lead's valid numbers once, primary first", () => {
@@ -53,5 +59,28 @@ describe("callNoteLine", () => {
     expect(callNoteLine({ count: 1, outcome: "no_answer", now })).toBe(
       "Call 1 (12/16/2026): No answer",
     );
+  });
+});
+
+describe("a lead called on several numbers", () => {
+  const as = (...outcomes) =>
+    leadOutcome(outcomes.map((outcome) => ({ outcome })));
+
+  it("goes by the conversation, and is bad only when every number was", () => {
+    expect(as("wrong_number", "talked")).toBe("talked");
+    expect(as("no_answer", "dnc")).toBe("dnc");
+    expect(as("wrong_number", "no_answer")).toBe("no_answer");
+    expect(as("no_answer", "voicemail", "bad")).toBe("voicemail");
+    expect(as("wrong_number", "failed", "wrong_number")).toBe("wrong_number");
+    expect(as("wrong_number", "bad")).toBe("bad");
+  });
+
+  it("notes how each number went", () => {
+    expect(
+      attemptsNote([
+        { phone: "+12065550123", outcome: "wrong_number", notes: "" },
+        { phone: "+12065550177", outcome: "talked", notes: "wants $150k" },
+      ]),
+    ).toBe("(206) 555-0123 wrong number; (206) 555-0177 talked: wants $150k");
   });
 });

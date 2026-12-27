@@ -424,4 +424,145 @@ describe("PowerDialer", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Left voicemail: 1")).toBeInTheDocument();
   });
+
+  describe("a lead with several numbers", () => {
+    const cal = {
+      id: "c",
+      firstName: "Cal",
+      phone: "206-555-0101",
+      phones: ["206-555-0102", "206-555-0103"],
+    };
+    const queue = [cal, leads[1]];
+    const getLead = (id) => queue.find((l) => l.id === id);
+    const pick = (name) =>
+      fireEvent.click(screen.getByRole("button", { name }));
+    const start = async (props) => {
+      const mocks = renderDialer({ queue, getLead, ...props });
+      await waitFor(() => expect(calls).toHaveLength(1));
+      return mocks;
+    };
+    const dialed = () => calls.map((c) => c.params.phone.slice(-4));
+
+    it("tries each until you talk, then saves the lead once", async () => {
+      const { onLog } = await start();
+      act(() => calls[0].emit("accept"));
+      pick("Wrong number");
+      await waitFor(() => expect(calls).toHaveLength(2));
+      expect(screen.getByText(/Number 2 of 3/)).toHaveTextContent(
+        "(206) 555-0101 wrong number",
+      );
+      act(() => calls[1].emit("disconnect"));
+      pick("Bad lead");
+      await waitFor(() => expect(calls).toHaveLength(3));
+      expect(onLog).not.toHaveBeenCalled();
+      act(() => calls[2].emit("accept"));
+      fireEvent.change(screen.getByLabelText("Notes for this call"), {
+        target: { value: "Wants $150k" },
+      });
+      pick("Talked");
+      await waitFor(() => expect(calls).toHaveLength(4));
+      expect(dialed()).toEqual(["0101", "0102", "0103", "0199"]);
+      expect(onLog).toHaveBeenCalledTimes(1);
+      expect(onLog).toHaveBeenCalledWith(cal, {
+        outcome: "talked",
+        notes:
+          "(206) 555-0101 wrong number; (206) 555-0102 bad lead; (206) 555-0103 talked: Wants $150k",
+        counted: true,
+      });
+    });
+
+    it.each(["Talked", "Call back", "Do not call"])(
+      "leaves the other numbers after %s",
+      async (name) => {
+        const { onLog } = await start();
+        act(() => calls[0].emit("accept"));
+        fireEvent.change(screen.getByLabelText("Notes for this call"), {
+          target: { value: "x" },
+        });
+        pick(name);
+        await waitFor(() => expect(calls).toHaveLength(2));
+        expect(dialed()).toEqual(["0101", "0199"]);
+        expect(onLog).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it("goes on by itself after no answer and failed calls", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const { onLog } = await start();
+        const wait = async () => {
+          for (let i = 0; i < 5; i += 1)
+            await act(async () => {
+              await vi.advanceTimersByTimeAsync(1000);
+            });
+        };
+        act(() => calls[0].emit("disconnect"));
+        expect(screen.getByText(/Calling the next number/)).toBeInTheDocument();
+        await wait();
+        await waitFor(() => expect(calls).toHaveLength(2));
+        act(() => calls[1].emit("error", new Error("Unreachable")));
+        await wait();
+        await waitFor(() => expect(calls).toHaveLength(3));
+        act(() => calls[2].emit("disconnect"));
+        await wait();
+        await waitFor(() => expect(calls).toHaveLength(4));
+        expect(dialed()).toEqual(["0101", "0102", "0103", "0199"]);
+        expect(onLog).toHaveBeenCalledTimes(1);
+        expect(onLog.mock.calls[0][1]).toEqual({
+          outcome: "no_answer",
+          notes:
+            "(206) 555-0101 no answer; (206) 555-0102 didn't go through; (206) 555-0103 no answer",
+          counted: true,
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("stops on a setup problem, which every number would have", async () => {
+      await start();
+      const mic = Object.assign(new Error("Denied"), { code: 31401 });
+      act(() => calls[0].emit("error", mic));
+      expect(screen.queryByText(/Calling the next number/)).toBeNull();
+    });
+
+    it("pauses before the next number, and resumes on it", async () => {
+      await start();
+      act(() => calls[0].emit("disconnect"));
+      pick(/Pause/);
+      pick("Left voicemail");
+      expect(calls).toHaveLength(1);
+      pick("Resume");
+      await waitFor(() => expect(calls).toHaveLength(2));
+      expect(dialed()).toEqual(["0101", "0102"]);
+    });
+
+    it("Skip saves the calls made and leaves the other numbers", async () => {
+      const { onLog } = await start();
+      act(() => calls[0].emit("accept"));
+      pick("Wrong number");
+      await waitFor(() => expect(calls).toHaveLength(2));
+      pick("Skip");
+      await waitFor(() => expect(calls).toHaveLength(3));
+      expect(dialed()).toEqual(["0101", "0102", "0199"]);
+      expect(onLog).toHaveBeenCalledWith(cal, {
+        // Not "wrong_number", which would rate the lead bad.
+        outcome: "no_answer",
+        notes: "(206) 555-0101 wrong number",
+        counted: true,
+      });
+    });
+
+    it("saves the calls made when the next number is blocked", async () => {
+      const { onLog } = await start();
+      act(() => calls[0].emit("disconnect"));
+      checkDial.mockResolvedValueOnce({ ok: false, reasons: ["On the list."] });
+      pick("Left voicemail");
+      await screen.findByText(/Not dialed/);
+      pick("Skip");
+      await waitFor(() => expect(calls).toHaveLength(2));
+      expect(dialed()).toEqual(["0101", "0199"]);
+      expect(onLog.mock.calls[0][1].outcome).toBe("voicemail");
+    });
+  });
 });

@@ -29,6 +29,48 @@ export function dialableNumbers(lead) {
   ];
 }
 
+// Outcomes that finish the lead: the seller was reached, or asked not to be
+// called. After any other, the dialer tries the lead's next number.
+const FINAL_OUTCOMES = ["talked", "callback", "crm", "dnc"];
+export const finishesLead = (outcome) => FINAL_OUTCOMES.includes(outcome);
+
+// A number whose call never went through (not one you can pick).
+export const CALL_FAILED = "failed";
+
+// How the whole lead went, from its calls ({ phone, outcome, notes }, in
+// order): the one that finished it, else a voicemail or an unanswered call
+// (it's worth calling again), else bad or wrong when every number was.
+export function leadOutcome(attempts) {
+  const outcomes = attempts
+    .map((a) => a.outcome)
+    .filter((o) => o !== CALL_FAILED);
+  return (
+    outcomes.find(finishesLead) ||
+    ["voicemail", "no_answer", "bad", "wrong_number"].find((o) =>
+      outcomes.includes(o),
+    ) ||
+    "no_answer"
+  );
+}
+
+export const formatDialed = (e164) =>
+  e164 ? `(${e164.slice(2, 5)}) ${e164.slice(5, 8)}-${e164.slice(8)}` : "";
+
+// "(206) 555-0123 wrong number; (206) 555-0177 talked: wants $150k"
+export function attemptsNote(attempts) {
+  return attempts
+    .map(({ phone, outcome, notes }) => {
+      const said =
+        outcome === CALL_FAILED
+          ? "didn't go through"
+          : outcome === "crm"
+            ? "good lead"
+            : outcomeLabel(outcome).toLowerCase();
+      return `${formatDialed(phone)} ${said}${notes ? `: ${notes}` : ""}`;
+    })
+    .join("; ");
+}
+
 // The leads to dial, in order: one per phone number (a seller's properties
 // share one), leaving out leads with no valid number or marked Do Not Call.
 export function buildDialQueue(leads) {

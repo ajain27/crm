@@ -26,7 +26,7 @@ export default function PowerDialButton({
     ].filter(Boolean);
     const lines = [
       `Call ${queue.length} ${selectedLeads.length ? "selected" : "uncalled"} lead${queue.length === 1 ? "" : "s"}, one after another. You talk through this computer's microphone (a headset works best).`,
-      "After each call, pick how it went; it's added to the lead's notes. Unanswered calls are logged as \"No answer\" and the next lead is dialed.",
+      "After each call, pick how it went; it's added to the lead's notes. A lead's numbers are called one by one until you talk to someone, then the next lead is dialed. Unanswered calls are logged as \"No answer\".",
       left.length ? `Left out: ${left.join(", ")}.` : "",
     ].filter(Boolean);
     if (window.confirm(`${lines.join("\n\n")}\n\nStart dialing?`))

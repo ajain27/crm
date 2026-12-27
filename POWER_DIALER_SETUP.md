@@ -1,6 +1,6 @@
 # Power dialer — setup
 
-The power dialer calls your leads one after another from the Leads page. **You** do the talking, through your computer's microphone and speakers (a headset works best). After each call you pick how it went, and it's logged on the lead. A call nobody answers is logged as "No answer" on its own, and the next lead is dialed.
+The power dialer calls your leads one after another from the Leads page. **You** do the talking, through your computer's microphone and speakers (a headset works best). After each call you pick how it went, and it's logged on the lead. A call nobody answers is logged as "No answer" on its own, and the next number is dialed. A lead with several numbers has them called one by one until you talk to someone; then the next lead is dialed.
 
 ```
 Browser (Twilio Voice SDK) ──token──  /api/voice?action=dialer-token
@@ -53,10 +53,11 @@ On any list under **Leads** (Residential, Commercial, PPC, PPL, Cold Calling or 
 - **Add to CRM** moves a good lead, with all of that seller's properties, to the CRM with the call's notes on it, then dials the next lead. The next lead's window says whether it was added (it's on the Dashboard now) or not (the call was saved as Talked instead).
 
 To call a seller who's already a deal, press **Call** beside the phone number on the Dashboard. The same dialer opens for that deal, calling from the same number. There's no Add to CRM or Bad lead there; the call and your notes go in the deal's notes, and Do not call marks the deal and adds its numbers to the list.
-- The next lead is dialed as soon as you pick. If nobody answers, "No answer" is logged after a few seconds; typing a note stops that.
+- **Talked**, **Call back**, **Add to CRM** and **Do not call** finish the lead. Anything else tries its next number, and the lead is saved once at the end, with how each number went. It goes to Bad Leads only if none of its numbers was a voicemail or no answer.
+- The next number or lead is dialed as soon as you pick. If nobody answers, "No answer" is logged after a few seconds; typing a note stops that.
 - **Bad lead** sets a PPC lead's PPC rating; on other lists it gives the lead a thumbs down. **Do not call** also puts the numbers on the Do Not Call list, which the server checks before every call.
 - **County Records**: "uncalled" means records with nothing in their **Call Log** column that aren't in the CRM yet. Each call is added to that column (it's created the first time), every number in the record's phone columns can be dialed, and **Add to CRM** makes a deal of the record, call log included. The record stays in the list, marked In CRM.
-- **Pause after this call** stops it from dialing the next lead. **Skip** moves on. If the lead was already called, the call is still logged with your notes (as Talked if it was answered, otherwise No answer); closing the dialer does the same. If a lead has a second number, a button calls it.
+- **Pause after this call** stops it from dialing the next lead. **Skip** moves on. If the lead was already called, the call is still logged with your notes (as Talked if it was answered, otherwise No answer); closing the dialer does the same. Skip also leaves the lead's other numbers. You can also call any of its numbers with the buttons.
 
 ## Costs (approximate, US)
 

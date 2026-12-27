@@ -1870,6 +1870,12 @@
     font-size: 0.875rem;
   }
 
+  .dialer-numbers {
+    margin-top: 0.35rem;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
   .dialer-lead-notes {
     margin-top: 0.5rem;
     max-height: 7rem;
