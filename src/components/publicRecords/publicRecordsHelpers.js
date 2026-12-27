@@ -64,11 +64,34 @@ export function computeStateStats(records, now = new Date()) {
   return stats;
 }
 
+export function getPullDateKey(record) {
+  const raw = record?.firstSeenAt || record?.lastSeenAt || "";
+  if (!raw) return "";
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return String(raw).slice(0, 10);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate(),
+  ).padStart(2, "0")}`;
+}
+
+export function formatPullDateLabel(dateKey) {
+  if (!dateKey) return "Unknown date";
+  const parts = String(dateKey).split("-").map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return String(dateKey);
+  const d = new Date(parts[0], parts[1] - 1, parts[2]);
+  return d.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
 export function filterAndSortPublicRecords(
   records,
   {
     category = "all",
     county = "",
+    pulledDate = "",
     called = "",
     quality = "",
     search = "",
@@ -102,6 +125,8 @@ export function filterAndSortPublicRecords(
     if (quality === "good" && rating !== "good") return false;
     if (quality === "bad" && rating !== "bad") return false;
     if (quality === "none" && rating) return false;
+
+    if (pulledDate && getPullDateKey(rec) !== pulledDate) return false;
 
     if (county) {
       const recCounty = String(rec.county || rec.city || "").toLowerCase();

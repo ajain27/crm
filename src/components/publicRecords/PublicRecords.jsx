@@ -81,7 +81,9 @@ import {
   exportPublicRecordsCsv,
   filterAndSortPublicRecords,
   formatMoney,
+  formatPullDateLabel,
   formatShortDate,
+  getPullDateKey,
   getRecordEmails,
   getRecordPhones,
   hasSkipTraceContacts,
@@ -116,6 +118,7 @@ function downloadTextFile(filename, content) {
 const DEFAULT_FILTERS = {
   category: "",
   county: "",
+  pulledDate: "",
   called: "",
   quality: "",
   sortBy: "newest",
@@ -254,11 +257,29 @@ export default function PublicRecords({
     return [...set].sort((a, b) => a.localeCompare(b));
   }, [activeRecords]);
 
+  // Distinct pull dates (newest first) with counts so users can jump to any day's list.
+  const pullDateOptions = useMemo(() => {
+    const counts = new Map();
+    for (const rec of activeRecords) {
+      const key = getPullDateKey(rec);
+      if (!key) continue;
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    return [...counts.entries()]
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([key, count]) => ({
+        key,
+        label: formatPullDateLabel(key),
+        count,
+      }));
+  }, [activeRecords]);
+
   const filteredRecords = useMemo(
     () =>
       filterAndSortPublicRecords(activeRecords, {
         category: listState.filters.category || "all",
         county: listState.filters.county || "",
+        pulledDate: listState.filters.pulledDate || "",
         called: listState.filters.called || "",
         quality: listState.filters.quality || "",
         search: listState.search,
@@ -970,6 +991,23 @@ export default function PublicRecords({
                 </option>
               ))}
             </select>
+            {pullDateOptions.length > 0 && (
+              <select
+                className="leads-filter-select"
+                value={listState.filters.pulledDate || ""}
+                onChange={(e) =>
+                  listState.setFilter("pulledDate", e.target.value)
+                }
+                aria-label="Filter by pulled date"
+              >
+                <option value="">All pulled dates</option>
+                {pullDateOptions.map((opt) => (
+                  <option key={opt.key} value={opt.key}>
+                    {opt.label} ({opt.count})
+                  </option>
+                ))}
+              </select>
+            )}
             <LeadQualityFilter listState={listState} />
             <LeadCallFilter listState={listState} />
             <select
@@ -1003,6 +1041,7 @@ export default function PublicRecords({
                 <th>Due / Value</th>
                 <th>Notes / Details</th>
                 <th>Source</th>
+                <th>Pulled</th>
                 <th>Skip Trace</th>
                 <th>Leads</th>
                 <th>CRM</th>
@@ -1010,7 +1049,7 @@ export default function PublicRecords({
               </TableRow>
             </thead>
             <tbody>
-              {pageItems.map((rec) => {
+              {pageItems.map((rec, idx) => {
                 const phones = getRecordPhones(rec).map((p) => p.number);
                 const emails = getRecordEmails(rec);
                 const ownerDisplay =
@@ -1019,6 +1058,13 @@ export default function PublicRecords({
                   ? rec.categories
                   : [rec.category];
                 const isNew = isRecordNewThisWeek(rec);
+                const pullKey = getPullDateKey(rec);
+                const prevPullKey =
+                  idx > 0 ? getPullDateKey(pageItems[idx - 1]) : null;
+                const showDateDivider =
+                  (listState.filters.sortBy || "newest") === "newest" &&
+                  pullKey &&
+                  pullKey !== prevPullKey;
                 const quickUrls = buildSkipTraceUrls({
                   ownerName: rec.skipTrace?.ownerName || rec.ownerName,
                   street: rec.street,
@@ -1040,7 +1086,7 @@ export default function PublicRecords({
                   .filter(Boolean)
                   .join("\n");
 
-                return (
+                const row = (
                   <TableRow
                     key={rec.id}
                     className={`leads-clickable-row${qualityRowClass(rec.quality)}`}
@@ -1160,6 +1206,9 @@ export default function PublicRecords({
                         )}
                       </div>
                     </td>
+                    <td data-label="Pulled" className="pr-pulled-cell">
+                      {formatPullDateLabel(pullKey)}
+                    </td>
                     <ActionCell className="acc-col-action-mobile">
                       <div className="pr-skip-actions-cell">
                         <button
@@ -1272,6 +1321,23 @@ export default function PublicRecords({
                     <DeleteCell onDelete={() => handleDeleteRecord(rec)} />
                   </TableRow>
                 );
+
+                if (!showDateDivider) return row;
+                return [
+                  <tr
+                    key={`date-${pullKey}`}
+                    className="pr-date-divider-row"
+                    aria-label={`Pulled ${formatPullDateLabel(pullKey)}`}
+                  >
+                    <td colSpan={16}>
+                      <span className="pr-date-divider-label">
+                        <CalendarClock size={12} />
+                        Pulled {formatPullDateLabel(pullKey)}
+                      </span>
+                    </td>
+                  </tr>,
+                  row,
+                ];
               })}
             </tbody>
           </>
