@@ -163,13 +163,36 @@ export async function deletePublicRecordsByIds(recordIds) {
 
 // Per-user custom government API feed URLs (extra county ArcGIS/Socrata endpoints).
 export async function fetchPublicRecordsSettings(userId) {
-  if (!userId) return { customFeeds: [], autoPullWeekly: true };
+  if (!userId) {
+    return {
+      customFeeds: [],
+      autoPullWeekly: true,
+      enabledStates: [...TARGET_STATE_CODES],
+    };
+  }
   const snap = await getDoc(doc(settingsCol(), userId));
-  if (!snap.exists()) return { customFeeds: [], autoPullWeekly: true };
+  if (!snap.exists()) {
+    return {
+      customFeeds: [],
+      autoPullWeekly: true,
+      enabledStates: [...TARGET_STATE_CODES],
+    };
+  }
   const data = snap.data();
+  const savedStates = Array.isArray(data.enabledStates)
+    ? data.enabledStates
+        .map((s) =>
+          String(s || "")
+            .trim()
+            .toUpperCase(),
+        )
+        .filter((s) => /^[A-Z]{2}$/.test(s))
+    : [];
   return {
     customFeeds: Array.isArray(data.customFeeds) ? data.customFeeds : [],
     autoPullWeekly: data.autoPullWeekly !== false,
+    enabledStates:
+      savedStates.length > 0 ? savedStates : [...TARGET_STATE_CODES],
   };
 }
 

@@ -5,19 +5,21 @@ import {
   Database,
   Download,
   ExternalLink,
+  Plus,
   RefreshCw,
   Search,
   Send,
   Sparkles,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import Spinner from "../elements/Spinner";
 import Modal from "../modal/Modal";
 import TableRow from "../elements/TableRow";
 import { SimpleStat } from "../elements/elements";
 import { StreetViewButton } from "../elements/StreetView";
-import LeadsTabBar from "../leads/components/LeadsTabBar";
+import { STATE_OPTIONS } from "../../constants/stateOptions";
 import LeadListPanel, {
   LeadCallFilter,
   LeadClearFilters,
@@ -124,6 +126,24 @@ const DEFAULT_FILTERS = {
   sortBy: "newest",
 };
 
+const ALL_US_STATES = STATE_OPTIONS.filter(
+  (s) => s.value && /^[A-Z]{2}$/.test(s.value),
+).map((s) => ({
+  code: s.value,
+  name: s.label.replace(/\s*\([A-Z]{2}\)$/, ""),
+}));
+
+const stateMetaInfo = (code) => {
+  const upper = String(code || "").toUpperCase();
+  return (
+    PUBLIC_RECORD_STATES.find((s) => s.code === upper) ||
+    ALL_US_STATES.find((s) => s.code === upper) || {
+      code: upper,
+      name: upper,
+    }
+  );
+};
+
 export default function PublicRecords({
   currentUser,
   leads = [],
@@ -136,14 +156,18 @@ export default function PublicRecords({
   initialState = null,
   onStateChange,
 }) {
-  const [activeState, setActiveState] = useState(() =>
-    TARGET_STATE_CODES.includes(String(initialState || "").toUpperCase())
-      ? String(initialState).toUpperCase()
-      : "MI",
-  );
+  const [enabledStates, setEnabledStates] = useState(() => [
+    ...TARGET_STATE_CODES,
+  ]);
+  const [activeState, setActiveState] = useState(() => {
+    const init = String(initialState || "").toUpperCase();
+    return /^[A-Z]{2}$/.test(init) ? init : "MI";
+  });
   const [recordsByState, setRecordsByState] = useState(() =>
     Object.fromEntries(TARGET_STATE_CODES.map((code) => [code, []])),
   );
+  const [addStateModalOpen, setAddStateModalOpen] = useState(false);
+  const [newStateCode, setNewStateCode] = useState("");
   const [metaByState, setMetaByState] = useState({});
   const [sourcesCatalog, setSourcesCatalog] = useState({});
   const [customFeeds, setCustomFeeds] = useState([]);
@@ -171,9 +195,7 @@ export default function PublicRecords({
   // Reuse the exact same list state hook as every other Leads tab.
   const listState = useLeadListState(DEFAULT_FILTERS);
 
-  const activeStateInfo =
-    PUBLIC_RECORD_STATES.find((s) => s.code === activeState) ||
-    PUBLIC_RECORD_STATES[0];
+  const activeStateInfo = stateMetaInfo(activeState);
 
   // Initial load from Firestore + source directory
   useEffect(() => {
@@ -192,12 +214,21 @@ export default function PublicRecords({
         ]);
         if (!alive) return;
 
+        const loadedStates =
+          Array.isArray(settings.enabledStates) && settings.enabledStates.length
+            ? settings.enabledStates
+            : [...TARGET_STATE_CODES];
         const grouped = Object.fromEntries(
-          TARGET_STATE_CODES.map((code) => [code, []]),
+          loadedStates.map((code) => [code, []]),
         );
         for (const rec of allRecords) {
           const st = String(rec.state || "").toUpperCase();
-          if (grouped[st]) grouped[st].push(rec);
+          if (!grouped[st]) grouped[st] = [];
+          grouped[st].push(rec);
+        }
+        setEnabledStates(loadedStates);
+        if (!loadedStates.includes(activeState)) {
+          setActiveState(loadedStates[0]);
         }
         setRecordsByState(grouped);
         setMetaByState(meta || {});
@@ -226,22 +257,70 @@ export default function PublicRecords({
   const globalMeta = metaByState.global || null;
 
   const allRecordsFlat = useMemo(
-    () => TARGET_STATE_CODES.flatMap((code) => recordsByState[code] || []),
-    [recordsByState],
+    () => enabledStates.flatMap((code) => recordsByState[code] || []),
+    [enabledStates, recordsByState],
   );
 
   const stateTabs = useMemo(
     () =>
-      PUBLIC_RECORD_STATES.map((st) => {
-        const list = recordsByState[st.code] || [];
+      enabledStates.map((code) => {
+        const info = stateMetaInfo(code);
+        const list = recordsByState[code] || [];
         return {
-          id: st.code,
-          label: `${st.name} (${st.code})`,
+          id: code,
+          label: `${info.name} (${code})`,
           count: list.length,
         };
       }),
-    [recordsByState],
+    [enabledStates, recordsByState],
   );
+
+  const availableStatesToAdd = useMemo(
+    () => ALL_US_STATES.filter((s) => !enabledStates.includes(s.code)),
+    [enabledStates],
+  );
+
+  async function handleAddStateTab(e) {
+    e?.preventDefault();
+    const code = String(newStateCode || "").toUpperCase();
+    if (!/^[A-Z]{2}$/.test(code) || enabledStates.includes(code)) return;
+    const next = [...enabledStates, code];
+    setEnabledStates(next);
+    setRecordsByState((prev) => ({
+      ...prev,
+      [code]: prev[code] || [],
+    }));
+    setAddStateModalOpen(false);
+    setNewStateCode("");
+    handleSelectState(code);
+    await savePublicRecordsSettings(currentUser?.id, {
+      customFeeds,
+      autoPullWeekly,
+      enabledStates: next,
+    }).catch(() => {});
+  }
+
+  async function handleRemoveStateTab(code) {
+    if (enabledStates.length <= 1) return;
+    const info = stateMetaInfo(code);
+    if (
+      !window.confirm(
+        `Remove the ${info.name} (${code}) tab? Your saved records remain in Firestore and will reappear if you add ${info.name} back.`,
+      )
+    ) {
+      return;
+    }
+    const next = enabledStates.filter((c) => c !== code);
+    setEnabledStates(next);
+    if (activeState === code) {
+      handleSelectState(next[0]);
+    }
+    await savePublicRecordsSettings(currentUser?.id, {
+      customFeeds,
+      autoPullWeekly,
+      enabledStates: next,
+    }).catch(() => {});
+  }
 
   const stats = useMemo(
     () => computeStateStats(activeRecords),
@@ -405,7 +484,7 @@ export default function PublicRecords({
       let totalFetched = 0;
       let totalNew = 0;
 
-      for (const code of TARGET_STATE_CODES) {
+      for (const code of enabledStates) {
         const stateRes = summary?.results?.[code];
         if (stateRes?.ok) {
           const applied = await applyPulledStateResult(code, {
@@ -448,7 +527,7 @@ export default function PublicRecords({
     let updatedRecord = null;
     setRecordsByState((prev) => {
       const next = { ...prev };
-      for (const code of TARGET_STATE_CODES) {
+      for (const code of Object.keys(prev)) {
         next[code] = (prev[code] || []).map((r) => {
           if (r.id !== recordId) return r;
           updatedRecord = { ...r, ...patch };
@@ -622,6 +701,38 @@ export default function PublicRecords({
     }));
   }
 
+  const noNumberAfterSkipTrace = useMemo(
+    () =>
+      activeRecords.filter(
+        (r) =>
+          Boolean(r.skipTrace?.checkedAt) && getRecordPhones(r).length === 0,
+      ),
+    [activeRecords],
+  );
+
+  async function handleDeleteNoNumberLeads() {
+    const ids = noNumberAfterSkipTrace.map((r) => r.id);
+    if (!ids.length) return;
+    if (
+      !window.confirm(
+        `Delete ${ids.length} skip-traced ${activeStateInfo.name} lead${ids.length === 1 ? "" : "s"} with no phone numbers?`,
+      )
+    ) {
+      return;
+    }
+    await deletePublicRecordsByIds(ids);
+    const idSet = new Set(ids);
+    setRecordsByState((prev) => ({
+      ...prev,
+      [activeState]: (prev[activeState] || []).filter((r) => !idSet.has(r.id)),
+    }));
+    listState.clearSelection();
+    setBanner({
+      kind: "success",
+      text: `Deleted ${ids.length} skip-traced lead${ids.length === 1 ? "" : "s"} with no phone numbers.`,
+    });
+  }
+
   async function handleBulkDelete() {
     const ids = [...listState.selectedIds];
     if (!ids.length) return;
@@ -730,6 +841,7 @@ export default function PublicRecords({
     await savePublicRecordsSettings(currentUser?.id, {
       customFeeds: next,
       autoPullWeekly,
+      enabledStates,
     }).catch(() => {});
   }
 
@@ -739,6 +851,7 @@ export default function PublicRecords({
     await savePublicRecordsSettings(currentUser?.id, {
       customFeeds: next,
       autoPullWeekly,
+      enabledStates,
     }).catch(() => {});
   }
 
@@ -806,12 +919,55 @@ export default function PublicRecords({
         />
       </div>
 
-      {/* ── Same tab bar component as Leads for the 5 target states ── */}
-      <LeadsTabBar
-        tabs={stateTabs}
-        activeTab={activeState}
-        onChange={handleSelectState}
-      />
+      {/* ── Customizable state tabs matching LeadsTabBar look & feel ── */}
+      <div
+        className="deal-tab-bar pr-state-tabs-bar"
+        style={{ padding: "0 0 1rem 0" }}
+        data-reveal
+      >
+        {stateTabs.map(({ id, label, count }) => {
+          const isActive = activeState === id;
+          return (
+            <div
+              key={id}
+              className={`deal-tab-btn pr-state-tab-wrap${isActive ? " deal-tab-btn--active" : ""}`}
+            >
+              <button
+                type="button"
+                className="pr-state-tab-select"
+                onClick={() => handleSelectState(id)}
+              >
+                {label}
+                {count > 0 && <span className="deal-tab-count">{count}</span>}
+              </button>
+              {enabledStates.length > 1 && (
+                <button
+                  type="button"
+                  className="pr-state-tab-remove"
+                  onClick={() => handleRemoveStateTab(id)}
+                  aria-label={`Remove ${label} tab`}
+                  title={`Remove ${label} tab`}
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
+          );
+        })}
+        {availableStatesToAdd.length > 0 && (
+          <button
+            type="button"
+            className="deal-tab-btn pr-add-state-btn"
+            onClick={() => {
+              setNewStateCode(availableStatesToAdd[0]?.code || "");
+              setAddStateModalOpen(true);
+            }}
+          >
+            <Plus size={14} />
+            Add state
+          </button>
+        )}
+      </div>
 
       {/* ── Same LeadListPanel shell as Residential / Commercial / Cold Calling ── */}
       <LeadListPanel
@@ -904,7 +1060,7 @@ export default function PublicRecords({
               ) : (
                 <RefreshCw size={13} />
               )}
-              {pullingAll ? "Pulling All…" : "Pull All 5"}
+              {pullingAll ? "Pulling All…" : `Pull All ${enabledStates.length}`}
             </button>
           </>
         }
@@ -946,6 +1102,20 @@ export default function PublicRecords({
                 {selectedRecords.filter((r) => !r.sentToLeads).length})
               </button>
             )}
+            <button
+              type="button"
+              className="leads-bulk-delete-btn"
+              onClick={handleDeleteNoNumberLeads}
+              disabled={noNumberAfterSkipTrace.length === 0}
+              title={
+                noNumberAfterSkipTrace.length === 0
+                  ? "Skip trace leads first to enable deleting leads with no numbers"
+                  : `Delete ${noNumberAfterSkipTrace.length} skip-traced leads with no phone numbers`
+              }
+            >
+              <Trash2 size={13} />
+              Delete leads with no numbers ({noNumberAfterSkipTrace.length})
+            </button>
             <button
               type="button"
               className="leads-bulk-delete-btn"
@@ -1429,6 +1599,53 @@ export default function PublicRecords({
             )}
           </div>
         </div>
+      </Modal>
+
+      {/* ── Add State Tab Modal ── */}
+      <Modal
+        isOpen={addStateModalOpen}
+        onClose={() => setAddStateModalOpen(false)}
+        title="Add State Tab"
+        style={{
+          width: "min(420px, 94vw)",
+          maxWidth: "min(420px, 94vw)",
+          height: "auto",
+        }}
+      >
+        <form className="pr-modal-body" onSubmit={handleAddStateTab}>
+          <p className="pr-muted-note">
+            Choose a US state to add a new tab. Public Records will
+            automatically search public government open-data portals when you
+            click Pull Now.
+          </p>
+          <label className="pr-field">
+            <span>State</span>
+            <select
+              className="leads-filter-select"
+              value={newStateCode}
+              onChange={(e) => setNewStateCode(e.target.value)}
+              required
+            >
+              {availableStatesToAdd.map((s) => (
+                <option key={s.code} value={s.code}>
+                  {s.name} ({s.code})
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="pr-modal-footer">
+            <button
+              type="button"
+              className="secondary-btn"
+              onClick={() => setAddStateModalOpen(false)}
+            >
+              Cancel
+            </button>
+            <button type="submit" className="primary-btn">
+              <Plus size={14} /> Add Tab
+            </button>
+          </div>
+        </form>
       </Modal>
     </div>
   );

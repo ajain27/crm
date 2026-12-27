@@ -94,6 +94,8 @@ describe("PublicRecords", () => {
       autoPullWeekly: true,
     });
     storeMocks.updatePublicRecord.mockResolvedValue();
+    storeMocks.savePublicRecordsSettings.mockResolvedValue();
+    storeMocks.deletePublicRecordsByIds.mockResolvedValue();
     serviceMocks.requestPublicRecordSources.mockResolvedValue({ sources: {} });
   });
 
@@ -101,19 +103,22 @@ describe("PublicRecords", () => {
     render(<PublicRecords currentUser={{ id: "user-1" }} />);
 
     expect(
-      screen.getByRole("button", { name: /Michigan \(MI\)/i }),
+      screen.getByRole("button", { name: /^Michigan \(MI\)/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Georgia \(GA\)/i }),
+      screen.getByRole("button", { name: /^Georgia \(GA\)/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Ohio \(OH\)/i }),
+      screen.getByRole("button", { name: /^Ohio \(OH\)/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Oklahoma \(OK\)/i }),
+      screen.getByRole("button", { name: /^Oklahoma \(OK\)/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: /Washington \(WA\)/i }),
+      screen.getByRole("button", { name: /^Washington \(WA\)/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Add state/i }),
     ).toBeInTheDocument();
 
     await waitFor(() => {
@@ -132,7 +137,9 @@ describe("PublicRecords", () => {
       ).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /Washington \(WA\)/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Washington \(WA\)/i }),
+    );
 
     expect(
       screen.getByText("2100 E Madison St, Seattle, WA 98112"),
@@ -301,6 +308,44 @@ describe("PublicRecords", () => {
         "MI_111",
         expect.objectContaining({ callCount: 1 }),
       );
+    });
+  });
+
+  it("allows adding and removing state tabs and persists enabledStates", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<PublicRecords currentUser={{ id: "user-1" }} />);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("1234 Oak St, Detroit, MI 48201"),
+      ).toBeInTheDocument();
+    });
+
+    // Add a new state tab (Alabama is first available alphabetically)
+    fireEvent.click(screen.getByRole("button", { name: /Add state/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Add Tab/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /^Alabama \(AL\)/i }),
+      ).toBeInTheDocument();
+      expect(storeMocks.savePublicRecordsSettings).toHaveBeenCalledWith(
+        "user-1",
+        expect.objectContaining({
+          enabledStates: expect.arrayContaining(["AL"]),
+        }),
+      );
+    });
+
+    // Remove the Ohio tab
+    fireEvent.click(
+      screen.getByRole("button", { name: /Remove Ohio \(OH\) tab/i }),
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.queryByRole("button", { name: /^Ohio \(OH\)/i }),
+      ).toBeNull();
     });
   });
 

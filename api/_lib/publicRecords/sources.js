@@ -421,5 +421,42 @@ export const STATE_PUBLIC_SOURCES = {
 };
 
 export function getStateSources(stateCode) {
-  return STATE_PUBLIC_SOURCES[String(stateCode || "").toUpperCase()] || null;
+  const code = String(stateCode || "").toUpperCase();
+  if (STATE_PUBLIC_SOURCES[code]) return STATE_PUBLIC_SOURCES[code];
+  if (!/^[A-Z]{2}$/.test(code)) return null;
+
+  // Dynamic fallback for any additional US state added as a custom tab:
+  // searches public ArcGIS Online & Socrata open-data catalogs automatically.
+  return {
+    state: code,
+    name: code,
+    feeds: [],
+    discoveryQueries: [
+      {
+        provider: "arcgis",
+        category: "tax_delinquent",
+        query: `(title:"tax delinquent" OR title:"delinquent tax" OR title:"tax foreclosure" OR title:"tax sale") "${code}"`,
+        defaultCounty: "",
+      },
+      {
+        provider: "arcgis",
+        category: "vacant",
+        query: `(title:"vacant property" OR title:"vacant building" OR title:"abandoned") "${code}"`,
+        defaultCounty: "",
+      },
+      {
+        provider: "arcgis",
+        category: "distressed",
+        query: `(title:"code violation" OR title:"code enforcement" OR title:"blight" OR title:"demolition" OR title:"condemned") "${code}"`,
+        defaultCounty: "",
+      },
+      {
+        provider: "socrata",
+        category: "distressed",
+        query: `${code} code violation OR vacant OR delinquent tax OR foreclosure`,
+        defaultCounty: "",
+      },
+    ],
+    countyPortals: [],
+  };
 }

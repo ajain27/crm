@@ -99,9 +99,9 @@ export async function handlePublicRecordsRequest(req, res) {
     const state = String(req.body?.state || "")
       .trim()
       .toUpperCase();
-    if (!TARGET_STATE_CODES.includes(state)) {
+    if (!/^[A-Z]{2}$/.test(state)) {
       return res.status(400).json({
-        error: `Choose one of the supported states: ${TARGET_STATE_CODES.join(", ")}.`,
+        error: "Provide a valid 2-letter US state code.",
       });
     }
     const customFeeds = safeCustomFeeds(req.body?.customFeeds);
