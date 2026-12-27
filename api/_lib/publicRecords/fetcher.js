@@ -224,6 +224,13 @@ export function normalizeGovernmentRow(rawAttrs, meta = {}) {
     return null;
   }
 
+  // Reject out-of-state rows returned by similarly named counties
+  // (e.g. "Washington County, UT" inside the WA feed).
+  const addrStateMatch = fullAddress.match(/,\s*([A-Z]{2})\s+\d{5}\b/);
+  if (addrStateMatch && state && addrStateMatch[1] !== state) {
+    return null;
+  }
+
   const { category, categories } = classifyDistressCategories({
     defaultCategory: meta.category || "distressed",
     text: `${meta.sourceName || ""} ${ownerName} ${recordTypeDesc} ${description} ${status}`,

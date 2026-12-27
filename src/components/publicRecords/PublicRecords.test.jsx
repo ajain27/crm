@@ -379,4 +379,38 @@ describe("PublicRecords", () => {
       { customFeeds: [], userId: "user-1" },
     );
   });
+
+  it("deletes only leads whose lookup finished with no number, and nobody worked", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const lead = (id, extra) => ({
+      ...mockRecords[0],
+      id,
+      address: `${id} Oak St, Detroit, MI 48201`,
+      ...extra,
+    });
+    const done = { checkedAt: "2026-12-27", phones: [], lookupFinished: true };
+    storeMocks.deletePublicRecordsByIds.mockResolvedValue();
+    storeMocks.fetchAllPublicRecords.mockResolvedValue([
+      lead("dead", { skipTrace: done }),
+      lead("untraced", {}),
+      lead("failed", { skipTrace: { ...done, lookupFinished: false } }),
+      lead("older", { skipTrace: { checkedAt: "2026-12-26", phones: [] } }),
+      lead("noted", { skipTrace: done, notes: "Cousin knows them" }),
+      lead("sent", { skipTrace: done, sentToLeads: true }),
+      lead("phone", { skipTrace: { ...done, phones: ["206-555-0100"] } }),
+    ]);
+    render(<PublicRecords currentUser={{ id: "user-1" }} />);
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Delete leads with no numbers (1)",
+      }),
+    );
+    await waitFor(() =>
+      expect(storeMocks.deletePublicRecordsByIds).toHaveBeenCalledWith([
+        "dead",
+      ]),
+    );
+    expect(confirm.mock.calls[0][0]).toMatch(/5 more with no number/);
+    confirm.mockRestore();
+  });
 });

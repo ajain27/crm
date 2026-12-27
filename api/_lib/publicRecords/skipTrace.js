@@ -29,7 +29,9 @@ const MAX_PHONES = 5;
 
 const hasRealOwner = (name) => {
   const clean = String(name || "").trim();
-  return Boolean(clean && !/^(unknown|n\/a|none|owner|taxpayer)\b/i.test(clean));
+  return Boolean(
+    clean && !/^(unknown|n\/a|none|owner|taxpayer)\b/i.test(clean),
+  );
 };
 
 function extractCbcOwnerName(html) {
@@ -37,7 +39,10 @@ function extractCbcOwnerName(html) {
     /<span[^>]*class=["'][^"']*name-given[^"']*["'][^>]*>([\s\S]*?)<\/span>/i,
   );
   if (!m) return "";
-  return m[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  return m[1]
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 function stripHtmlToText(html) {
@@ -158,6 +163,8 @@ function extractNameFromOrganic(organic = []) {
   return "";
 }
 
+// The results, or null when the search itself failed (e.g. out of credits),
+// which isn't the same as finding nothing.
 async function runSerperQuery(query, apiKey) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
@@ -171,11 +178,11 @@ async function runSerperQuery(query, apiKey) {
       body: JSON.stringify({ q: query, num: 10 }),
       signal: controller.signal,
     });
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     const data = await res.json();
     return Array.isArray(data?.organic) ? data.organic : [];
   } catch {
-    return [];
+    return null;
   } finally {
     clearTimeout(timer);
   }
@@ -240,6 +247,7 @@ export async function skipTraceRecord(record, env = process.env) {
   const checkedAt = new Date().toISOString();
   const apiKey = env?.SERPER_API_KEY;
   const siteChecks = [];
+  let searchWorked = false;
   const phoneLists = [];
   const emailLists = [];
   let foundOwnerName = knownOwner;
@@ -279,8 +287,7 @@ export async function skipTraceRecord(record, env = process.env) {
         }
         siteChecks.push({
           site: "CyberBackgroundChecks (Primary)",
-          status:
-            parsed.phones.length || detectedName ? "found" : "no_match",
+          status: parsed.phones.length || detectedName ? "found" : "no_match",
         });
       } else {
         siteChecks.push({
@@ -325,7 +332,8 @@ export async function skipTraceRecord(record, env = process.env) {
     const pass1Results = await Promise.all(
       pass1Queries.map((q) => runSerperQuery(q, apiKey)),
     );
-    const pass1Organic = pass1Results.flat();
+    searchWorked = pass1Results.every(Boolean);
+    const pass1Organic = pass1Results.flatMap((r) => r || []);
     const p1 = extractFromOrganic(pass1Organic);
 
     if (p1.phones.length) phoneLists.push(p1.phones);
@@ -339,7 +347,9 @@ export async function skipTraceRecord(record, env = process.env) {
       status:
         p1.phones.length || p1.emails.length || p1.ownerName
           ? "found"
-          : "no_match",
+          : searchWorked
+            ? "no_match"
+            : "unavailable",
     });
 
     // Pass 2: If we discovered an owner name but still need a phone number,
@@ -351,14 +361,20 @@ export async function skipTraceRecord(record, env = process.env) {
     ) {
       const ownerQuery = `"${foundOwnerName}" ${locationParts || zip} (phone OR wireless OR cell OR ${peopleSites})`;
       const pass2Organic = await runSerperQuery(ownerQuery, apiKey);
-      const p2 = extractFromOrganic(pass2Organic);
+      if (!pass2Organic) searchWorked = false;
+      const p2 = extractFromOrganic(pass2Organic || []);
       if (p2.phones.length) phoneLists.push(p2.phones);
       if (p2.emails.length) emailLists.push(p2.emails);
       p2.sourcesHit.forEach((s) => sourcesHit.add(s));
       matchedUrls = [...matchedUrls, ...p2.matchedUrls];
       siteChecks.push({
         site: `Owner Search (${foundOwnerName})`,
-        status: p2.phones.length || p2.emails.length ? "found" : "no_match",
+        status:
+          p2.phones.length || p2.emails.length
+            ? "found"
+            : pass2Organic
+              ? "no_match"
+              : "unavailable",
       });
     }
   } else {
@@ -464,6 +480,19 @@ export async function skipTraceRecord(record, env = process.env) {
     message = `Found owner "${foundOwnerName}" automatically and saved. No public phone was indexed yet.`;
   }
 
+  // Whether "no phone number" can be believed: the search ran, and no site
+  // was missed for lack of credits or an error. (A site that asks for human
+  // verification always does, so it doesn't count.)
+  const lookupFinished =
+    searchWorked &&
+    !siteChecks.some((c) =>
+      ["out_of_credits", "unavailable"].includes(c.status),
+    );
+  if (!phones.length && !lookupFinished) {
+    message +=
+      " The lookup didn't finish: a search service failed or is out of credits, so try again later.";
+  }
+
   const updatedUrls = buildSkipTraceUrls({
     ownerName: foundOwnerName,
     street,
@@ -478,6 +507,7 @@ export async function skipTraceRecord(record, env = process.env) {
     status,
     message,
     checkedAt,
+    lookupFinished,
     ownerName: foundOwnerName,
     mailingAddress: foundMailingAddress,
     phones,

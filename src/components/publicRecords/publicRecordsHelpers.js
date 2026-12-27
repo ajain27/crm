@@ -64,6 +64,20 @@ export function computeStateStats(records, now = new Date()) {
   return stats;
 }
 
+// Safe to delete for having no number: a phone lookup that really finished
+// found none, and nobody has worked the lead (notes, calls, rating, sent on).
+export function isDeadNoNumberLead(record) {
+  return (
+    getRecordPhones(record).length === 0 &&
+    record.skipTrace?.lookupFinished === true &&
+    !String(record.notes || "").trim() &&
+    !record.callCount &&
+    !record.quality &&
+    !record.sentToLeads &&
+    !record.sentToCrm
+  );
+}
+
 export function getPullDateKey(record) {
   const raw = record?.firstSeenAt || record?.lastSeenAt || "";
   if (!raw) return "";
@@ -95,7 +109,7 @@ export function filterAndSortPublicRecords(
     called = "",
     quality = "",
     search = "",
-    sortBy = "newest",
+    sortBy = "skip_traced",
   } = {},
   now = new Date(),
 ) {
@@ -105,6 +119,13 @@ export function filterAndSortPublicRecords(
 
   const filtered = records.filter((rec) => {
     if (isApartmentRecord(rec)) return false;
+
+    // Exclude out-of-state rows pulled from similarly named counties
+    // (e.g. "Washington County, UT" inside the WA tab).
+    if (rec.state && rec.address) {
+      const m = String(rec.address).match(/,\s*([A-Z]{2})\s+\d{5}\b/);
+      if (m && m[1] !== String(rec.state).toUpperCase()) return false;
+    }
 
     if (category === "new") {
       if (!isRecordNewThisWeek(rec, now)) return false;

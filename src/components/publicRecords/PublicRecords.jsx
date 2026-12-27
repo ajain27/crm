@@ -89,6 +89,7 @@ import {
   getRecordEmails,
   getRecordPhones,
   hasSkipTraceContacts,
+  isDeadNoNumberLead,
   isStateStale,
   parseCountyCsvToPublicRecords,
 } from "./publicRecordsHelpers";
@@ -123,7 +124,7 @@ const DEFAULT_FILTERS = {
   pulledDate: "",
   called: "",
   quality: "",
-  sortBy: "newest",
+  sortBy: "skip_traced",
 };
 
 const ALL_US_STATES = STATE_OPTIONS.filter(
@@ -362,7 +363,7 @@ export default function PublicRecords({
         called: listState.filters.called || "",
         quality: listState.filters.quality || "",
         search: listState.search,
-        sortBy: listState.filters.sortBy || "newest",
+        sortBy: listState.filters.sortBy || "skip_traced",
       }),
     [activeRecords, listState.filters, listState.search],
   );
@@ -701,21 +702,28 @@ export default function PublicRecords({
     }));
   }
 
-  const noNumberAfterSkipTrace = useMemo(
-    () =>
-      activeRecords.filter(
-        (r) =>
-          Boolean(r.skipTrace?.checkedAt) && getRecordPhones(r).length === 0,
-      ),
+  // Leads in the active state the "no numbers" button deletes. The rest with
+  // no number (not looked up, the lookup failed, or worked on) are kept.
+  const deadLeads = useMemo(
+    () => activeRecords.filter(isDeadNoNumberLead),
     [activeRecords],
+  );
+  const keptNoNumberCount = useMemo(
+    () =>
+      activeRecords.filter((r) => getRecordPhones(r).length === 0).length -
+      deadLeads.length,
+    [activeRecords, deadLeads],
   );
 
   async function handleDeleteNoNumberLeads() {
-    const ids = noNumberAfterSkipTrace.map((r) => r.id);
+    const ids = deadLeads.map((r) => r.id);
     if (!ids.length) return;
+    const kept = keptNoNumberCount
+      ? `\n\n${keptNoNumberCount} more with no number will be kept: they haven't been skip traced, their lookup didn't finish, or you've worked on them.`
+      : "";
     if (
       !window.confirm(
-        `Delete ${ids.length} skip-traced ${activeStateInfo.name} lead${ids.length === 1 ? "" : "s"} with no phone numbers?`,
+        `Delete ${ids.length} ${activeStateInfo.name} lead${ids.length === 1 ? "" : "s"} whose skip trace found no phone number? This can't be undone.${kept}`,
       )
     ) {
       return;
@@ -729,7 +737,7 @@ export default function PublicRecords({
     listState.clearSelection();
     setBanner({
       kind: "success",
-      text: `Deleted ${ids.length} skip-traced lead${ids.length === 1 ? "" : "s"} with no phone numbers.`,
+      text: `Deleted ${ids.length} lead${ids.length === 1 ? "" : "s"} with no phone numbers.`,
     });
   }
 
@@ -1103,20 +1111,17 @@ export default function PublicRecords({
                 {selectedRecords.filter((r) => !r.sentToLeads).length})
               </button>
             )}
-            <button
-              type="button"
-              className="leads-bulk-delete-btn"
-              onClick={handleDeleteNoNumberLeads}
-              disabled={noNumberAfterSkipTrace.length === 0}
-              title={
-                noNumberAfterSkipTrace.length === 0
-                  ? "Skip trace leads first to enable deleting leads with no numbers"
-                  : `Delete ${noNumberAfterSkipTrace.length} skip-traced leads with no phone numbers`
-              }
-            >
-              <Trash2 size={13} />
-              Delete leads with no numbers ({noNumberAfterSkipTrace.length})
-            </button>
+            {deadLeads.length > 0 && (
+              <button
+                type="button"
+                className="leads-bulk-delete-btn"
+                onClick={handleDeleteNoNumberLeads}
+                title="Leads whose skip trace finished and found no phone number"
+              >
+                <Trash2 size={13} />
+                Delete leads with no numbers ({deadLeads.length})
+              </button>
+            )}
             <button
               type="button"
               className="leads-bulk-delete-btn"
