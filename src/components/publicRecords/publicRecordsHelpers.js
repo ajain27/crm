@@ -9,6 +9,7 @@ import {
   classifyDistressCategories,
   formatUsPhone,
   getIsoWeekKey,
+  isApartmentRecord,
   isRecordNewThisWeek,
   publicRecordDialId,
   publicRecordPhones,
@@ -80,6 +81,8 @@ export function filterAndSortPublicRecords(
     .toLowerCase();
 
   const filtered = records.filter((rec) => {
+    if (isApartmentRecord(rec)) return false;
+
     if (category === "new") {
       if (!isRecordNewThisWeek(rec, now)) return false;
     } else if (category === "skip_traced") {
@@ -273,6 +276,17 @@ export function parseCountyCsvToPublicRecords(
       : [street, city, [st, zip].filter(Boolean).join(" ")]
           .filter(Boolean)
           .join(", ");
+
+    // Skip apartments / condo units.
+    if (
+      isApartmentRecord({
+        street,
+        address: fullAddress,
+        violationOrReason: reason,
+      })
+    ) {
+      continue;
+    }
 
     const { category: primaryCat, categories } = classifyDistressCategories({
       defaultCategory: category || "tax_delinquent",

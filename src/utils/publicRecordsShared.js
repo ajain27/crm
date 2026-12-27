@@ -499,6 +499,39 @@ export function classifyDistressCategories({
   };
 }
 
+// Detects apartment / unit addresses and apartment-building descriptions so
+// apartments are excluded from off-market single-family/house lists.
+const APARTMENT_UNIT_RE =
+  /\b(apt|apartment|unit|ste|suite|flr|floor|bldg|penthouse|loft)\s*#?\s*[a-z0-9-]+\b|\b(apt|apartment)s?\b/i;
+const APARTMENT_HASH_RE = /#\s*[a-z0-9-]+/i;
+
+export function isApartmentRecord(recordOrText) {
+  if (!recordOrText) return false;
+  if (typeof recordOrText === "string") {
+    return (
+      APARTMENT_UNIT_RE.test(recordOrText) ||
+      APARTMENT_HASH_RE.test(recordOrText)
+    );
+  }
+  const address = [recordOrText.street, recordOrText.address]
+    .filter(Boolean)
+    .join(" ");
+  const desc = [
+    recordOrText.violationOrReason,
+    recordOrText.propertyType,
+    recordOrText.sourceName,
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    APARTMENT_UNIT_RE.test(address) ||
+    APARTMENT_HASH_RE.test(address) ||
+    /\b(apartment\s*(building|complex|unit)?|multifamily|multi-family|condo(minium)?)\b/i.test(
+      desc,
+    )
+  );
+}
+
 // The id the power dialer uses for a public record, and back.
 export const publicRecordDialId = (recordId) => `pubrec:${recordId}`;
 export function parsePublicRecordDialId(id) {

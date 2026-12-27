@@ -6,6 +6,7 @@ import {
   classifyDistressCategories,
   formatUsPhone,
   getIsoWeekKey,
+  isApartmentRecord,
   isRecordNewThisWeek,
   parsePublicRecordDialId,
   publicRecordDialId,
@@ -335,5 +336,30 @@ describe("government data fetcher & skipTrace challenge detection", () => {
       "(313) 245-9876",
       "(313) 839-2287",
     ]);
+  });
+
+  it("filters out apartments, units, condos, and multifamily buildings", () => {
+    expect(isApartmentRecord("123 Main St Apt 4B, Detroit, MI")).toBe(true);
+    expect(isApartmentRecord("456 Oak Ave #201, Atlanta, GA")).toBe(true);
+    expect(isApartmentRecord("789 Elm Rd Unit 3, Columbus, OH")).toBe(true);
+    expect(
+      isApartmentRecord({
+        street: "100 Park Ave",
+        violationOrReason: "Apartment complex code violation",
+      }),
+    ).toBe(true);
+    expect(
+      isApartmentRecord({
+        street: "2127 E Canfield",
+        address: "2127 E Canfield, Detroit, MI 48207",
+        violationOrReason: "City of Detroit Demolition Pipeline",
+      }),
+    ).toBe(false);
+    expect(
+      normalizeGovernmentRow(
+        { address: "500 First St Apt 12", city: "Detroit", status: "Active" },
+        { state: "MI", category: "distressed" },
+      ),
+    ).toBeNull();
   });
 });

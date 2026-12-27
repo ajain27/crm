@@ -7,6 +7,7 @@ import {
   classifyDistressCategories,
   getIsoWeekKey,
   inferCityFromSource,
+  isApartmentRecord,
 } from "../../../src/utils/publicRecordsShared.js";
 import { getStateSources } from "./sources.js";
 
@@ -206,6 +207,22 @@ export function normalizeGovernmentRow(rawAttrs, meta = {}) {
     : [street, city, [state, zip].filter(Boolean).join(" ")]
         .filter(Boolean)
         .join(", ");
+
+  // Skip apartments / condo units — only pull houses & land.
+  const propType = pickField(attrs, [
+    /^(property_?type|prop_?type|use_?desc|land_?use|bldg_?type|class_?desc)$/i,
+  ]);
+  if (
+    isApartmentRecord({
+      street,
+      address: fullAddress,
+      violationOrReason,
+      propertyType: propType,
+      sourceName: meta.sourceName,
+    })
+  ) {
+    return null;
+  }
 
   const { category, categories } = classifyDistressCategories({
     defaultCategory: meta.category || "distressed",

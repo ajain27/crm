@@ -15,7 +15,7 @@ import {
   syncStatePublicRecords,
 } from "./weeklySync.js";
 
-const MAX_BATCH_SKIP_TRACE = 10;
+const MAX_BATCH_SKIP_TRACE = 100;
 
 export async function handlePublicRecordsRequest(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");

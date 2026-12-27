@@ -150,6 +150,7 @@ export default function PublicRecords({
   const [pullingState, setPullingState] = useState("");
   const [pullingAll, setPullingAll] = useState(false);
   const [batchSkipping, setBatchSkipping] = useState(false);
+  const [batchProgress, setBatchProgress] = useState({ done: 0, total: 0 });
   const [skippingRowId, setSkippingRowId] = useState("");
   const [banner, setBanner] = useState(null);
 
@@ -481,8 +482,8 @@ export default function PublicRecords({
   async function handleBatchSkipTrace() {
     const targets =
       selectedRecords.length > 0
-        ? selectedRecords.slice(0, 10)
-        : filteredRecords.filter((r) => !hasSkipTraceContacts(r)).slice(0, 10);
+        ? selectedRecords
+        : filteredRecords.filter((r) => !hasSkipTraceContacts(r));
 
     if (targets.length === 0) {
       setBanner({
@@ -493,35 +494,43 @@ export default function PublicRecords({
     }
 
     setBatchSkipping(true);
+    setBatchProgress({ done: 0, total: targets.length });
     setBanner(null);
-    try {
-      const resp = await requestBatchSkipTrace(targets, currentUser?.id);
-      const results = Array.isArray(resp?.results) ? resp.results : [];
-      let foundCount = 0;
-      let manualCount = 0;
+    let foundCount = 0;
+    let doneCount = 0;
+    const CONCURRENCY = 3;
 
-      for (const item of results) {
-        const st = item?.skipTrace;
-        if (!item?.id || !st) continue;
-        if (st.status === "found") foundCount += 1;
-        else if (st.status === "manual_lookup_required") manualCount += 1;
-        await handlePatchRecord(item.id, {
-          ...(st.ownerName ? { ownerName: st.ownerName } : {}),
-          ...(st.mailingAddress ? { mailingAddress: st.mailingAddress } : {}),
-          skipTrace: st,
-        });
+    try {
+      for (let i = 0; i < targets.length; i += CONCURRENCY) {
+        const chunk = targets.slice(i, i + CONCURRENCY);
+        const settled = await Promise.allSettled(
+          chunk.map(async (rec) => {
+            const resp = await requestSkipTraceRecord(rec, currentUser?.id);
+            return { rec, st: resp?.skipTrace };
+          }),
+        );
+
+        for (const outcome of settled) {
+          doneCount += 1;
+          if (outcome.status !== "fulfilled") continue;
+          const { rec, st } = outcome.value;
+          if (!st) continue;
+          if (st.status === "found") foundCount += 1;
+          await handlePatchRecord(rec.id, {
+            ...(st.ownerName ? { ownerName: st.ownerName } : {}),
+            ...(st.mailingAddress ? { mailingAddress: st.mailingAddress } : {}),
+            skipTrace: st,
+          });
+        }
+        setBatchProgress({ done: doneCount, total: targets.length });
       }
 
       setBanner({
         kind: foundCount > 0 ? "success" : "warn",
         text:
           foundCount > 0
-            ? `Batch skip trace checked ${results.length} properties: found contacts for ${foundCount}. ${
-                manualCount > 0
-                  ? `${manualCount} need 1-click TruePeopleSearch/FastPeopleSearch lookup.`
-                  : ""
-              }`
-            : `Checked ${results.length} properties. TruePeopleSearch & FastPeopleSearch required browser verification — click any row to open pre-filled links & use Smart Paste.`,
+            ? `Skip traced all ${targets.length} leads: found contacts for ${foundCount} and saved automatically.`
+            : `Checked all ${targets.length} leads via CyberBackgroundChecks & public sources, but no phone numbers were found.`,
       });
     } catch (err) {
       setBanner({
@@ -530,6 +539,7 @@ export default function PublicRecords({
       });
     } finally {
       setBatchSkipping(false);
+      setBatchProgress({ done: 0, total: 0 });
     }
   }
 
@@ -888,8 +898,14 @@ export default function PublicRecords({
               onClick={handleBatchSkipTrace}
               disabled={batchSkipping}
             >
-              <Sparkles size={13} />
-              Skip Trace ({Math.min(selectedRecords.length, 10)})
+              {batchSkipping ? (
+                <Spinner size={13} decorative className="spinner--current" />
+              ) : (
+                <Sparkles size={13} />
+              )}
+              {batchSkipping
+                ? `Tracing ${batchProgress.done}/${batchProgress.total}…`
+                : `Skip Trace (${selectedRecords.length})`}
             </button>
             {saveLead && (
               <button
