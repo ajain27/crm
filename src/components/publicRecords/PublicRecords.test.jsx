@@ -413,4 +413,28 @@ describe("PublicRecords", () => {
     expect(confirm.mock.calls[0][0]).toMatch(/5 more with no number/);
     confirm.mockRestore();
   });
+
+  it("Pull All pulls every tab, added ones too, and names any that fail", async () => {
+    const states = ["MI", "GA", "OH", "OK", "WA", "AL"];
+    storeMocks.fetchPublicRecordsSettings.mockResolvedValue({
+      customFeeds: [],
+      autoPullWeekly: true,
+      enabledStates: states,
+    });
+    storeMocks.savePublicRecordsStateMeta.mockResolvedValue({});
+    const pull = serviceMocks.requestStatePublicRecordsPull;
+    pull.mockImplementation(async (code) => {
+      if (code === "GA") throw new Error("Timed out");
+      return { records: [], persisted: false };
+    });
+    render(<PublicRecords currentUser={{ id: "user-1" }} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Pull All 6" }));
+    expect(await screen.findByText(/Pulled 5 of 6 states/)).toHaveTextContent(
+      "Couldn't pull GA: Timed out",
+    );
+    expect(pull.mock.calls.map(([code]) => code)).toEqual(states);
+    // GA is still due, so the weekly job must not skip its run.
+    expect(storeMocks.savePublicRecordsGlobalMeta).not.toHaveBeenCalled();
+    pull.mockReset();
+  });
 });

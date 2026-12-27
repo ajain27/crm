@@ -69,7 +69,6 @@ import {
   upsertPublicRecords,
 } from "../../firebase/publicRecordsStore";
 import {
-  requestAllStatesPublicRecordsPull,
   requestBatchSkipTrace,
   requestPublicRecordSources,
   requestSkipTraceRecord,
@@ -177,6 +176,7 @@ export default function PublicRecords({
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [pullingState, setPullingState] = useState("");
   const [pullingAll, setPullingAll] = useState(false);
+  const [pullAllProgress, setPullAllProgress] = useState("");
   const [batchSkipping, setBatchSkipping] = useState(false);
   const [batchProgress, setBatchProgress] = useState({ done: 0, total: 0 });
   const [skippingRowId, setSkippingRowId] = useState("");
@@ -474,52 +474,67 @@ export default function PublicRecords({
     }
   }
 
+  // Every state tab, one request each: the server has 60 seconds per request,
+  // and one state failing doesn't lose the others.
   async function handlePullAllStates() {
+    const states = [...enabledStates];
     setPullingAll(true);
     setBanner(null);
+    let totalFetched = 0;
+    let totalNew = 0;
+    let pullWeek = "";
+    const failed = [];
     try {
-      const summary = await requestAllStatesPublicRecordsPull({
-        customFeeds,
-        userId: currentUser?.id,
-      });
-      let totalFetched = 0;
-      let totalNew = 0;
-
-      for (const code of enabledStates) {
-        const stateRes = summary?.results?.[code];
-        if (stateRes?.ok) {
-          const applied = await applyPulledStateResult(code, {
-            ...stateRes,
-            pulledAt: summary.finishedAt,
-            pullWeek: summary.pullWeek,
+      for (const [i, code] of states.entries()) {
+        setPullAllProgress(`${i + 1} of ${states.length}`);
+        try {
+          const result = await requestStatePublicRecordsPull(code, {
+            customFeeds,
+            userId: currentUser?.id,
           });
+          const applied = await applyPulledStateResult(code, result);
           totalFetched += applied.fetched;
           totalNew += applied.newCount;
+          pullWeek = result.pullWeek || pullWeek;
+        } catch (err) {
+          console.error(`Couldn't pull ${code}`, err);
+          failed.push({ code, message: err.message });
         }
       }
 
-      const nextGlobal = await savePublicRecordsGlobalMeta({
-        lastRunAt: summary.finishedAt || new Date().toISOString(),
-        pullWeek: summary.pullWeek,
-        totalFetched,
-        totalNew,
-      }).catch(() => summary.globalMeta);
-
-      if (nextGlobal) {
-        setMetaByState((prev) => ({ ...prev, global: nextGlobal }));
+      // The weekly job skips its run when this is recent, so it's only set
+      // when every state the job covers was pulled.
+      const pulled = states.filter((c) => !failed.some((f) => f.code === c));
+      if (TARGET_STATE_CODES.every((c) => pulled.includes(c))) {
+        const nextGlobal = await savePublicRecordsGlobalMeta({
+          lastRunAt: new Date().toISOString(),
+          pullWeek,
+          totalFetched,
+          totalNew,
+        }).catch(() => null);
+        if (nextGlobal) {
+          setMetaByState((prev) => ({ ...prev, global: nextGlobal }));
+        }
       }
 
+      const count = `${pulled.length} of ${states.length} state${states.length === 1 ? "" : "s"}`;
       setBanner({
-        kind: totalFetched > 0 ? "success" : "warn",
-        text: `Weekly pull complete across all 5 states: ${totalFetched} records loaded (${totalNew} new this week).`,
-      });
-    } catch (err) {
-      setBanner({
-        kind: "error",
-        text: err.message || "Failed to pull public records across all states.",
+        kind: !pulled.length
+          ? "error"
+          : failed.length || !totalFetched
+            ? "warn"
+            : "success",
+        text: [
+          `Pulled ${count}: ${totalFetched} records loaded (${totalNew} new this week).`,
+          failed.length &&
+            `Couldn't pull ${failed.map((f) => f.code).join(", ")}: ${failed[0].message || "the request failed"}`,
+        ]
+          .filter(Boolean)
+          .join(" "),
       });
     } finally {
       setPullingAll(false);
+      setPullAllProgress("");
     }
   }
 
@@ -1069,7 +1084,9 @@ export default function PublicRecords({
               ) : (
                 <RefreshCw size={13} />
               )}
-              {pullingAll ? "Pulling All…" : `Pull All ${enabledStates.length}`}
+              {pullingAll
+                ? `Pulling ${pullAllProgress}…`
+                : `Pull All ${enabledStates.length}`}
             </button>
           </>
         }
