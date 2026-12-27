@@ -57,9 +57,11 @@ vi.mock("../dialer/PowerDialer", () => ({
               key={outcome}
               type="button"
               onClick={() =>
-                onLog(lead, { outcome, notes: "Wants 200k" }).then((saved) =>
-                  window.__dialerSaved.push(saved),
-                )
+                onLog(lead, {
+                  outcome,
+                  notes: "Wants 200k",
+                  phoneResults: { 2145550100: outcome },
+                }).then((saved) => window.__dialerSaved.push(saved))
               }
             >
               {`${outcome} ${lead.sellerName}`}
@@ -1119,6 +1121,12 @@ describe("CountyRecords", () => {
     const [, index, row] = updateCountyRecordRow.mock.calls[0];
     expect(index).toBe(0);
     expect(row[4]).toMatch(/^Call 1 \([^)]+\): Wants 200k$/);
+
+    // The number is tagged with how the call went.
+    expect(updateCountyRecordImport).toHaveBeenCalledWith("imp1", {
+      "phoneResults.2145550100": "talked",
+    });
+    expect(inTable().getByText("Talked")).toHaveClass("phone-result");
 
     // Add to CRM: the deal gets the call log too, and the second call adds
     // to the log.

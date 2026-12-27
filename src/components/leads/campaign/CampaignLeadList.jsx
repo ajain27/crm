@@ -39,6 +39,7 @@ import {
   matchesCallFilter,
   matchesQualityFilter,
   matchesStateFilter,
+  sellerGroupPhoneResults,
   sellerGroupPhones,
   sellerNameOf,
 } from "../leadUtils";
@@ -262,7 +263,11 @@ export default function CampaignLeadList({
                       }}
                     />
                     <EmailCell email={lead.email} />
-                    <PhoneCell phones={sellerGroupPhones(group)} lead={lead} />
+                    <PhoneCell
+                      phones={sellerGroupPhones(group)}
+                      results={sellerGroupPhoneResults(group)}
+                      lead={lead}
+                    />
                     <td className="leads-address-cell" data-label="Address">
                       <SellerAddresses leads={group} />
                     </td>

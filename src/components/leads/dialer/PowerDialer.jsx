@@ -25,7 +25,9 @@ import {
   formatDialed as formatPhone,
   leadOutcome,
   outcomeLabel,
+  phoneResultsOf,
 } from "./dialerQueue";
+import PhoneResult from "../components/PhoneResult";
 
 // Seconds before the next step happens on its own: logging "No answer"
 // after an unanswered call, or skipping a lead the server won't dial.
@@ -64,7 +66,8 @@ const formatDuration = (s) =>
 //
 // `queue` is fixed when the dialer opens; `getLead` returns a lead's latest
 // copy (so notes added by earlier calls aren't lost); `onLog(lead,
-// { outcome, notes, counted })` saves a call, and may return the outcome it
+// { outcome, notes, counted, phoneResults })` saves a call (`phoneResults`:
+// how each number called went, by phoneResultKey), and may return the outcome it
 // was saved as when that's different (a lead that couldn't be added to the
 // CRM). `onCalled(lead)`, optional, counts the call as soon as it's made
 // (answered, or rang out): `counted` then tells onLog it's counted already.
@@ -405,6 +408,7 @@ export default function PowerDialer({
         outcome,
         notes: callNotes,
         counted: calledRef.current?.leadId === lead.id,
+        phoneResults: phoneResultsOf(attempts),
       });
       setResults((prev) => [
         ...prev,
@@ -638,11 +642,20 @@ export default function PowerDialer({
               nextPhone={numbers[nextNumberIndex] || ""}
             />
             {numbers.length > 1 && (
-              <div className="dialer-numbers">
-                Number {numberIndex + 1} of {numbers.length}
-                {attemptsRef.current.length > 0 &&
-                  `. So far: ${attemptsNote(attemptsRef.current)}`}
-              </div>
+              <ul className="dialer-numbers" aria-label="This lead's numbers">
+                {numbers.map((n, i) => (
+                  <li key={n} className={i === numberIndex ? "is-current" : ""}>
+                    {formatPhone(n)}
+                    <PhoneResult
+                      phone={n}
+                      results={{
+                        ...lead.phoneResults,
+                        ...phoneResultsOf(attemptsRef.current),
+                      }}
+                    />
+                  </li>
+                ))}
+              </ul>
             )}
             {error && phase !== "error" && (
               <div className="dialer-error">{error}</div>

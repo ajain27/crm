@@ -56,6 +56,22 @@ export function leadOutcome(attempts) {
 export const formatDialed = (e164) =>
   e164 ? `(${e164.slice(2, 5)}) ${e164.slice(5, 8)}-${e164.slice(8)}` : "";
 
+// How the last call to each number went, saved on the lead, deal or record
+// as `phoneResults`: { "2065550123": "wrong_number" }.
+export const phoneResultKey = (phone) =>
+  String(phone || "")
+    .replace(/\D/g, "")
+    .slice(-10);
+
+export const phoneResultsOf = (attempts) =>
+  Object.fromEntries(attempts.map((a) => [phoneResultKey(a.phone), a.outcome]));
+
+export function phoneResultLabel(outcome) {
+  if (outcome === CALL_FAILED) return "Didn't connect";
+  if (outcome === "crm") return "Good lead";
+  return DIAL_OUTCOMES.find((o) => o.id === outcome)?.label || "";
+}
+
 // "(206) 555-0123 wrong number; (206) 555-0177 talked: wants $150k"
 export function attemptsNote(attempts) {
   return attempts

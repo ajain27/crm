@@ -604,6 +604,10 @@ export function sellerGroupPhones(group) {
     });
 }
 
+// How the last call to each of the seller's numbers went.
+export const sellerGroupPhoneResults = (group) =>
+  Object.assign({}, ...group.map((lead) => lead.phoneResults));
+
 // Every lead list's search box: matches anything on the lead.
 export function leadMatchesSearch(lead, query) {
   if (!String(query || "").trim()) return true;
@@ -716,6 +720,7 @@ export function buildDealFromLead(lead, userId) {
       : lead.phone2
         ? [lead.phone2]
         : [],
+    ...(lead.phoneResults ? { phoneResults: lead.phoneResults } : {}),
     sellerEmail: lead.email || lead.sellerEmail || "",
     askingPrice: lead.askingPrice || "",
     occupant: lead.occupant || "",
@@ -771,6 +776,7 @@ export function buildLeadFromDeal(deal, userId) {
     return {
       ...lead,
       phone: deal.sellerPhone || lead.phone || "",
+      ...(deal.phoneResults ? { phoneResults: deal.phoneResults } : {}),
       // Phone 2 and email come back only when they were changed on the deal.
       ...changedField(
         lead,

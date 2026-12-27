@@ -41,12 +41,16 @@ function nextPhoneColumn(columns) {
 }
 
 // Call and text links for each number in a phone field.
-function PhoneFieldLinks({ value, textBody }) {
+function PhoneFieldLinks({ value, textBody, results }) {
   const numbers = phoneNumbers(value);
   if (numbers.length === 0) return null;
   return (
     <span className="county-record-phone-links">
-      <PhoneLinks value={numbers.join(" ")} textBody={textBody} />
+      <PhoneLinks
+        value={numbers.join(" ")}
+        textBody={textBody}
+        results={results}
+      />
     </span>
   );
 }
@@ -67,6 +71,7 @@ export default function CountyRecordModal({
   onSave,
   onClose,
   onDelete,
+  phoneResults,
   loadComps,
   saveComps,
 }) {
@@ -330,7 +335,11 @@ export default function CountyRecordModal({
                     ref={i === focusIndex ? focusOnce : undefined}
                   />
                   {isPhone(i) && (
-                    <PhoneFieldLinks value={draft[i]} textBody={textBody} />
+                    <PhoneFieldLinks
+                      value={draft[i]}
+                      textBody={textBody}
+                      results={phoneResults}
+                    />
                   )}
                 </label>
               ))}
@@ -357,7 +366,11 @@ export default function CountyRecordModal({
                         onChange={(e) => setValue(i, e.target.value)}
                         placeholder="—"
                       />
-                      <PhoneFieldLinks value={draft[i]} textBody={textBody} />
+                      <PhoneFieldLinks
+                        value={draft[i]}
+                        textBody={textBody}
+                        results={phoneResults}
+                      />
                     </>
                   ) : (
                     <textarea

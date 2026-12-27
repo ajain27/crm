@@ -754,7 +754,7 @@ export default function PublicRecords({
 
   // Logs a completed Power Dialer call back onto the public record (notes,
   // callCount, rating, DNC, or promoting directly to CRM).
-  async function handleDialerLog(dialLead, { outcome, notes }) {
+  async function handleDialerLog(dialLead, { outcome, notes, phoneResults }) {
     const recordId = parsePublicRecordDialId(dialLead.id);
     const record = recordId ? latestRecord(recordId) : null;
     if (!record) return outcome;
@@ -767,6 +767,7 @@ export default function PublicRecords({
       callCount: nextCount,
       notes: nextNotes,
       lastCalledAt: new Date().toISOString(),
+      phoneResults: { ...record.phoneResults, ...phoneResults },
     };
 
     if (outcome === "bad" || outcome === "wrong_number") {
@@ -1310,6 +1311,7 @@ export default function PublicRecords({
                     </td>
                     <PhoneCell
                       phones={phones}
+                      results={rec.phoneResults}
                       lead={leadForText}
                       onDial={
                         phones.length

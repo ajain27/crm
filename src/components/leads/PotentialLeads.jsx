@@ -696,7 +696,7 @@ export default function PotentialLeads({
   // the call only here, once an outcome is picked (or on Skip / closing the
   // dialer), not when it's answered: counting it mid-call took it out of a
   // "Not called" list while the seller was still on the line.
-  async function handleDialerLog(lead, { outcome, notes }) {
+  async function handleDialerLog(lead, { outcome, notes, phoneResults }) {
     const latest = leads.find((l) => l.id === lead.id) || lead;
     const now = new Date();
     const count = (Number(latest.callCount) || 0) + 1;
@@ -704,6 +704,7 @@ export default function PotentialLeads({
       callCount: count,
       lastCalledAt: now.toISOString(),
       lastCallOutcome: loggedAs,
+      phoneResults: { ...latest.phoneResults, ...phoneResults },
       notes: withNoteAdded(
         latest.notes,
         callNoteLine({ count, outcome: loggedAs, notes, now }),

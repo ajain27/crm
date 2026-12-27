@@ -284,7 +284,10 @@ function Wholesale_data({
 
   // How the call went, added to the deal's notes as "Call 2 (…): …"; Do
   // not call also puts the numbers on the Do Not Call list.
-  async function handleDealDialLog(entry, { outcome, notes, counted }) {
+  async function handleDealDialLog(
+    entry,
+    { outcome, notes, counted, phoneResults },
+  ) {
     const deal = dealOfDialId(entry.id);
     if (!deal) throw new Error("This deal is no longer on the Dashboard.");
     const now = new Date();
@@ -294,6 +297,7 @@ function Wholesale_data({
       callCount: count,
       lastCalledAt: now.toISOString(),
       lastCallOutcome: outcome,
+      phoneResults: { ...deal.phoneResults, ...phoneResults },
       notes: withNoteAdded(
         deal.notes,
         callNoteLine({ count, outcome, notes, now }),

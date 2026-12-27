@@ -491,6 +491,7 @@ export function buildLeadFromPublicRecord(record, userId) {
     firstName,
     lastName,
     phone: phones[0] || "",
+    ...(record.phoneResults ? { phoneResults: record.phoneResults } : {}),
     phone2: phones[1] || "",
     phones: phones.slice(2),
     email: emails[0] || "",
@@ -510,6 +511,7 @@ export function dialLeadOfPublicRecord(record) {
   return {
     id: publicRecordDialId(record.id),
     publicRecordId: record.id,
+    phoneResults: record.phoneResults || {},
     firstName: parts[0] || "",
     lastName: parts.slice(1).join(" "),
     sellerName: owner,

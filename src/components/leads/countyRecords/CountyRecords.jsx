@@ -413,7 +413,13 @@ export default function CountyRecords({
 
   function renderCell(cell, columnIndex, row) {
     if (phoneColumns[columnIndex])
-      return <PhoneLinks value={cell} textBody={textBody(row)} />;
+      return (
+        <PhoneLinks
+          value={cell}
+          textBody={textBody(row)}
+          results={selected?.phoneResults}
+        />
+      );
     if (amountDueColumns[columnIndex])
       return <span className="county-amount-due">{cell}</span>;
     return cell;
@@ -445,7 +451,13 @@ export default function CountyRecords({
   const handleAddToCrm = (row, comps) =>
     addRecordToCrm(selectedId, columns, row, comps);
 
-  async function addRecordToCrm(importId, recordColumns, row, comps) {
+  async function addRecordToCrm(
+    importId,
+    recordColumns,
+    row,
+    comps,
+    phoneResults,
+  ) {
     const list = imports.find((i) => i.id === importId);
     const deal = buildDealFromCountyRecord({
       columns: recordColumns,
@@ -455,6 +467,7 @@ export default function CountyRecords({
       comps,
     });
     if (!deal) throw new Error("This record has no property address.");
+    if (phoneResults) deal.phoneResults = phoneResults;
     if (crmKeys.has(propertyKey(deal))) {
       throw new Error("This property is already in the CRM.");
     }
@@ -470,10 +483,33 @@ export default function CountyRecords({
     const at = parseCountyDialId(id);
     const list = at && imports.find((i) => i.id === at.importId);
     const row = list && rowsById[at.importId]?.[at.rowIndex];
-    return row ? dialLeadOf(at.importId, list.columns, at.rowIndex, row) : null;
+    return row
+      ? {
+          ...dialLeadOf(at.importId, list.columns, at.rowIndex, row),
+          phoneResults: list.phoneResults,
+        }
+      : null;
   }
 
-  async function handleDialerLog(lead, { outcome, notes }) {
+  // How the last call to each number went is kept on the list, by number.
+  // The call itself is saved by now, so failing here isn't worth a retry.
+  async function savePhoneResults(importId, results = {}) {
+    const entries = Object.entries(results);
+    if (!entries.length) return;
+    setImports((prev) =>
+      prev.map((i) =>
+        i.id === importId
+          ? { ...i, phoneResults: { ...i.phoneResults, ...results } }
+          : i,
+      ),
+    );
+    await updateCountyRecordImport(
+      importId,
+      Object.fromEntries(entries.map(([k, v]) => [`phoneResults.${k}`, v])),
+    ).catch((err) => console.error("Couldn't save the number's result", err));
+  }
+
+  async function handleDialerLog(lead, { outcome, notes, phoneResults }) {
     const { importId, rowIndex } = parseCountyDialId(lead.id);
     const list = imports.find((i) => i.id === importId);
     const row = rowsById[importId]?.[rowIndex];
@@ -496,7 +532,13 @@ export default function CountyRecords({
     let savedAs = outcome;
     if (outcome === "crm") {
       try {
-        await addRecordToCrm(importId, recordColumns, logged("crm"));
+        await addRecordToCrm(
+          importId,
+          recordColumns,
+          logged("crm"),
+          undefined,
+          phoneResults,
+        );
       } catch (err) {
         // Already in the CRM, or no address: the call is still logged.
         alert(`${err.message} The call is logged on the record.`);
@@ -507,6 +549,7 @@ export default function CountyRecords({
     if (outcome === "dnc") {
       await addNumbersToDoNotCall(dialableNumbers(lead), currentUser.id);
     }
+    await savePhoneResults(importId, phoneResults);
     return savedAs;
   }
 
@@ -949,6 +992,7 @@ export default function CountyRecords({
                       {fields.phone && (
                         <span className="county-record-card-line">
                           <PhoneLinks
+                            results={selected?.phoneResults}
                             textBody={cashOfferText({
                               address: fields.address,
                             })}
@@ -985,6 +1029,7 @@ export default function CountyRecords({
           columns={columns}
           row={allRows[openRowIndex]}
           inCrm={isInCrm(allRows[openRowIndex])}
+          phoneResults={selected?.phoneResults}
           onAddToCrm={handleAddToCrm}
           onSave={(row, newColumns) =>
             handleSaveRecord(openRowIndex, row, newColumns)

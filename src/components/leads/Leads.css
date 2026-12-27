@@ -1871,9 +1871,57 @@
   }
 
   .dialer-numbers {
-    margin-top: 0.35rem;
+    display: grid;
+    gap: 0.25rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
     font-size: 0.8125rem;
     color: var(--muted);
+  }
+
+  .dialer-numbers li {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .dialer-numbers .is-current {
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  /* How the last call to a number went, beside it. */
+  .phone-result {
+    display: inline-block;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    background: var(--badge-bg);
+    color: var(--muted);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .phone-result--talked,
+  .phone-result--crm {
+    background: var(--bg-green-light);
+    color: var(--green);
+  }
+
+  .phone-result--wrong_number,
+  .phone-result--bad,
+  .phone-result--dnc,
+  .phone-result--failed {
+    background: var(--bg-red-light);
+    color: var(--red);
+  }
+
+  .phone-result--callback,
+  .phone-result--voicemail {
+    background: var(--bg-orange-light);
+    color: var(--orange);
   }
 
   .dialer-lead-notes {

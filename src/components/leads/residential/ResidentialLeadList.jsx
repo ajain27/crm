@@ -35,6 +35,7 @@ import {
   matchesQualityFilter,
   matchesStateFilter,
   groupLeadsBySeller,
+  sellerGroupPhoneResults,
   sellerGroupPhones,
   sellerNameOf,
 } from "../leadUtils";
@@ -243,6 +244,7 @@ export default function ResidentialLeadList({
                         ? [lead.phone, lead.phone2]
                         : sellerGroupPhones(group)
                     }
+                    results={sellerGroupPhoneResults(group)}
                     lead={lead}
                   />
                   <NotesCell notes={lead.notes} />

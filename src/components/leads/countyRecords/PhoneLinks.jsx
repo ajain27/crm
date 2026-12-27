@@ -1,11 +1,13 @@
 import { CopyButton, TextLink } from "../components/LeadTableCells";
+import PhoneResult from "../components/PhoneResult";
 import { displayPhone } from "../../../utils/utils";
 import { PHONE_NUMBER } from "./countyRecordDeal";
 
 // Phone text as tap-to-call links, each with a text link. Every number in
 // it is linked (some exports put several in one cell); other text stays as
-// is. `textBody` prefills the text message, as on deals and leads.
-export default function PhoneLinks({ value, textBody }) {
+// is. `textBody` prefills the text message, as on deals and leads;
+// `results` says how the last call to each number went.
+export default function PhoneLinks({ value, textBody, results }) {
   const text = String(value || "");
   const parts = [];
   let last = 0;
@@ -20,6 +22,7 @@ export default function PhoneLinks({ value, textBody }) {
         >
           {displayPhone(match[0])}
         </a>
+        <PhoneResult phone={match[0]} results={results} />
         <TextLink phone={match[0]} body={textBody} />
         <CopyButton text={displayPhone(match[0])} label={`Copy ${match[0]}`} />
       </span>,

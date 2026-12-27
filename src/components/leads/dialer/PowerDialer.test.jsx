@@ -109,11 +109,14 @@ describe("PowerDialer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Talked" }));
 
     await waitFor(() => expect(calls).toHaveLength(2));
-    expect(onLog).toHaveBeenCalledWith(leads[0], {
-      outcome: "talked",
-      notes: "Wants $150k",
-      counted: true,
-    });
+    expect(onLog).toHaveBeenCalledWith(
+      leads[0],
+      expect.objectContaining({
+        outcome: "talked",
+        notes: "Wants $150k",
+        counted: true,
+      }),
+    );
     expect(screen.getByText("Bob")).toBeInTheDocument();
     expect(screen.getByLabelText("Notes for this call")).toHaveValue("");
   });
@@ -131,11 +134,14 @@ describe("PowerDialer", () => {
         });
       }
       await waitFor(() =>
-        expect(onLog).toHaveBeenCalledWith(leads[0], {
-          outcome: "no_answer",
-          notes: "",
-          counted: true,
-        }),
+        expect(onLog).toHaveBeenCalledWith(
+          leads[0],
+          expect.objectContaining({
+            outcome: "no_answer",
+            notes: "",
+            counted: true,
+          }),
+        ),
       );
       await waitFor(() => expect(calls).toHaveLength(2));
     } finally {
@@ -161,11 +167,14 @@ describe("PowerDialer", () => {
     expect(onCalled).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Left voicemail" }));
     await waitFor(() =>
-      expect(onLog).toHaveBeenCalledWith(leads[0], {
-        outcome: "voicemail",
-        notes: "",
-        counted: true,
-      }),
+      expect(onLog).toHaveBeenCalledWith(
+        leads[0],
+        expect.objectContaining({
+          outcome: "voicemail",
+          notes: "",
+          counted: true,
+        }),
+      ),
     );
   });
 
@@ -190,11 +199,14 @@ describe("PowerDialer", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /Skip/ }));
     await waitFor(() =>
-      expect(onLog).toHaveBeenCalledWith(leads[0], {
-        outcome: "talked",
-        notes: "No asking price yet",
-        counted: true,
-      }),
+      expect(onLog).toHaveBeenCalledWith(
+        leads[0],
+        expect.objectContaining({
+          outcome: "talked",
+          notes: "No asking price yet",
+          counted: true,
+        }),
+      ),
     );
     await waitFor(() => expect(calls).toHaveLength(2));
     expect(screen.getByText("Bob")).toBeInTheDocument();
@@ -211,11 +223,14 @@ describe("PowerDialer", () => {
       });
       fireEvent.click(document.querySelector(".modal-close"));
       await waitFor(() => expect(onClose).toHaveBeenCalled());
-      expect(onLog).toHaveBeenCalledWith(leads[0], {
-        outcome: "no_answer",
-        notes: "Try evenings",
-        counted: true,
-      });
+      expect(onLog).toHaveBeenCalledWith(
+        leads[0],
+        expect.objectContaining({
+          outcome: "no_answer",
+          notes: "Try evenings",
+          counted: true,
+        }),
+      );
       // Nothing to lose, so no "unsaved notes" question.
       expect(confirm).not.toHaveBeenCalled();
     } finally {
@@ -230,11 +245,14 @@ describe("PowerDialer", () => {
     fireEvent.click(screen.getByRole("button", { name: "Bad lead" }));
     expect(calls[0].disconnect).toHaveBeenCalled();
     await waitFor(() =>
-      expect(onLog).toHaveBeenCalledWith(leads[0], {
-        outcome: "bad",
-        notes: "",
-        counted: true,
-      }),
+      expect(onLog).toHaveBeenCalledWith(
+        leads[0],
+        expect.objectContaining({
+          outcome: "bad",
+          notes: "",
+          counted: true,
+        }),
+      ),
     );
   });
 
@@ -276,11 +294,14 @@ describe("PowerDialer", () => {
     fireEvent.change(box, { target: { value: "Wants 3M" } });
     fireEvent.click(screen.getByRole("button", { name: "Save as Talked" }));
     await waitFor(() =>
-      expect(onLog).toHaveBeenCalledWith(leads[0], {
-        outcome: "talked",
-        notes: "Wants 3M",
-        counted: true,
-      }),
+      expect(onLog).toHaveBeenCalledWith(
+        leads[0],
+        expect.objectContaining({
+          outcome: "talked",
+          notes: "Wants 3M",
+          counted: true,
+        }),
+      ),
     );
     await waitFor(() => expect(calls).toHaveLength(2));
   });
@@ -294,11 +315,14 @@ describe("PowerDialer", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Add to CRM" }));
     await waitFor(() =>
-      expect(onLog).toHaveBeenCalledWith(leads[0], {
-        outcome: "crm",
-        notes: "Ready to sell",
-        counted: true,
-      }),
+      expect(onLog).toHaveBeenCalledWith(
+        leads[0],
+        expect.objectContaining({
+          outcome: "crm",
+          notes: "Ready to sell",
+          counted: true,
+        }),
+      ),
     );
     await waitFor(() => expect(calls).toHaveLength(2));
   });
@@ -448,9 +472,10 @@ describe("PowerDialer", () => {
       act(() => calls[0].emit("accept"));
       pick("Wrong number");
       await waitFor(() => expect(calls).toHaveLength(2));
-      expect(screen.getByText(/Number 2 of 3/)).toHaveTextContent(
-        "(206) 555-0101 wrong number",
-      );
+      const numbers = screen.getAllByRole("listitem");
+      expect(numbers[0]).toHaveTextContent("(206) 555-0101Wrong number");
+      expect(numbers[1]).toHaveClass("is-current");
+      expect(numbers[2]).toHaveTextContent(/^\(206\) 555-0103$/);
       act(() => calls[1].emit("disconnect"));
       pick("Bad lead");
       await waitFor(() => expect(calls).toHaveLength(3));
@@ -463,12 +488,15 @@ describe("PowerDialer", () => {
       await waitFor(() => expect(calls).toHaveLength(4));
       expect(dialed()).toEqual(["0101", "0102", "0103", "0199"]);
       expect(onLog).toHaveBeenCalledTimes(1);
-      expect(onLog).toHaveBeenCalledWith(cal, {
-        outcome: "talked",
-        notes:
-          "(206) 555-0101 wrong number; (206) 555-0102 bad lead; (206) 555-0103 talked: Wants $150k",
-        counted: true,
-      });
+      expect(onLog).toHaveBeenCalledWith(
+        cal,
+        expect.objectContaining({
+          outcome: "talked",
+          notes:
+            "(206) 555-0101 wrong number; (206) 555-0102 bad lead; (206) 555-0103 talked: Wants $150k",
+          counted: true,
+        }),
+      );
     });
 
     it.each(["Talked", "Call back", "Do not call"])(
@@ -508,11 +536,16 @@ describe("PowerDialer", () => {
         await waitFor(() => expect(calls).toHaveLength(4));
         expect(dialed()).toEqual(["0101", "0102", "0103", "0199"]);
         expect(onLog).toHaveBeenCalledTimes(1);
-        expect(onLog.mock.calls[0][1]).toEqual({
+        expect(onLog.mock.calls[0][1]).toMatchObject({
           outcome: "no_answer",
           notes:
             "(206) 555-0101 no answer; (206) 555-0102 didn't go through; (206) 555-0103 no answer",
           counted: true,
+          phoneResults: {
+            2065550101: "no_answer",
+            2065550102: "failed",
+            2065550103: "no_answer",
+          },
         });
       } finally {
         vi.useRealTimers();
@@ -545,12 +578,15 @@ describe("PowerDialer", () => {
       pick("Skip");
       await waitFor(() => expect(calls).toHaveLength(3));
       expect(dialed()).toEqual(["0101", "0102", "0199"]);
-      expect(onLog).toHaveBeenCalledWith(cal, {
-        // Not "wrong_number", which would rate the lead bad.
-        outcome: "no_answer",
-        notes: "(206) 555-0101 wrong number",
-        counted: true,
-      });
+      expect(onLog).toHaveBeenCalledWith(
+        cal,
+        expect.objectContaining({
+          // Not "wrong_number", which would rate the lead bad.
+          outcome: "no_answer",
+          notes: "(206) 555-0101 wrong number",
+          counted: true,
+        }),
+      );
     });
 
     it("saves the calls made when the next number is blocked", async () => {

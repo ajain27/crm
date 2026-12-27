@@ -123,6 +123,18 @@ describe("power dialer on the Cold Calling tab", () => {
     },
   );
 
+  it("tags the number with how the call went, in the list and on the lead", async () => {
+    const { updateLeadPatch } = renderLeads();
+    await dialAndType("Hung up");
+    fireEvent.click(screen.getByRole("button", { name: "Left voicemail" }));
+    await waitFor(() => expect(updateLeadPatch).toHaveBeenCalled());
+    expect(updateLeadPatch.mock.calls[0][1].phoneResults).toEqual({
+      2065550123: "voicemail",
+    });
+    const tags = document.querySelectorAll("td .phone-result");
+    expect([...tags].map((t) => t.textContent)).toContain("Left voicemail");
+  });
+
   it("saves what was typed in the lead's notes", async () => {
     const { updateLeadPatch } = renderLeads();
     await dialAndType("Wants 3M");
