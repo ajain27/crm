@@ -374,8 +374,8 @@ export default function PublicRecords({
   );
 
   const selectedRecords = useMemo(
-    () => activeRecords.filter((r) => listState.selectedIds.has(r.id)),
-    [activeRecords, listState.selectedIds],
+    () => filteredRecords.filter((r) => listState.selectedIds.has(r.id)),
+    [filteredRecords, listState.selectedIds],
   );
 
   // Power dialer leads: selected ones, or every uncalled matching record.
@@ -599,18 +599,15 @@ export default function PublicRecords({
   }
 
   async function handleBatchSkipTrace() {
-    const targets =
-      selectedRecords.length > 0
-        ? selectedRecords
-        : filteredRecords.filter((r) => !hasSkipTraceContacts(r));
-
-    if (targets.length === 0) {
+    if (selectedRecords.length === 0) {
       setBanner({
         kind: "info",
-        text: "All matching records are already skip-traced, or select records to re-check.",
+        text: "Select the leads you want to skip trace first.",
       });
       return;
     }
+
+    const targets = [...selectedRecords];
 
     setBatchSkipping(true);
     setBatchProgress({ done: 0, total: targets.length });
@@ -1106,7 +1103,12 @@ export default function PublicRecords({
               type="button"
               className="leads-export-btn"
               onClick={handleBatchSkipTrace}
-              disabled={batchSkipping}
+              disabled={batchSkipping || selectedRecords.length === 0}
+              title={
+                selectedRecords.length === 0
+                  ? "Select leads to skip trace"
+                  : `Skip trace ${selectedRecords.length} selected lead${selectedRecords.length === 1 ? "" : "s"}`
+              }
             >
               {batchSkipping ? (
                 <Spinner size={13} decorative className="spinner--current" />
