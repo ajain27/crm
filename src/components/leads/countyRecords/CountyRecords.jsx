@@ -810,7 +810,7 @@ export default function CountyRecords({
               <ResizableTable
                 resizeKey="county-records"
                 columnsKey={`county-records:${selectedId}`}
-                className="compact-table county-records-table"
+                className="compact-table county-records-table lead-rows"
               >
                 <thead>
                   <TableRow>

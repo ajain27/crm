@@ -181,7 +181,7 @@ export default function LeadListPanel({
           <AccordionTable
             wide
             resizeKey={resizeKey || title}
-            className="compact-table leads-table"
+            className="compact-table leads-table lead-rows"
             wrapClassName="leads-table-wrap"
             wrapStyle={{ overflowX: "auto" }}
           >

@@ -429,7 +429,7 @@ function Wholesale_data({
       <AccordionTable
         wide
         resizeKey="deals"
-        className="dt-table"
+        className="dt-table lead-rows"
         wrapClassName="dt-table-container"
       >
         <thead>
