@@ -1796,8 +1796,18 @@
   }
 
   .leads-seller-addresses {
-    display: grid;
-    gap: 0.2rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem 0;
+    line-height: 1.35;
+  }
+
+  /* The row's own numbers are the first property's; the rest stand back. */
+  .leads-seller-addresses > span:not(:first-child) {
+    color: var(--muted);
+    font-size: 0.9em;
+    font-weight: 500;
   }
 
   /* A tab for each of the seller's properties, atop the lead window. */

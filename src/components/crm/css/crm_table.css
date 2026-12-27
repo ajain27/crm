@@ -121,6 +121,9 @@
 
   .readonly-input.addr-cell {
     width: auto;
+    /* Grows with a seller's list of addresses instead of spilling over. */
+    height: auto;
+    min-height: 2.75rem;
     min-width: 220px;
     white-space: nowrap;
     font-weight: 600;
