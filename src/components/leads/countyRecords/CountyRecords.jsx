@@ -34,7 +34,7 @@ import CountyRecordModal from "./CountyRecordModal";
 import PhoneLinks from "./PhoneLinks";
 import { cashOfferText, matchesQuery } from "../leadUtils";
 import ListNameModal from "./ListNameModal";
-import ResizableTable from "../../elements/ResizableTable";
+import DataTable from "../../elements/DataTable";
 import { PAGE_SIZE } from "../../pagination/usePagination";
 import Spinner from "../../elements/Spinner";
 import PowerDialButton from "../dialer/PowerDialButton";
@@ -807,10 +807,11 @@ export default function CountyRecords({
               record (owner, address, phone). Either opens the record. */}
           <div className="county-records-results">
             <div className="table-wrap county-records-table-wrap">
-              <ResizableTable
+              <DataTable
+                cards={false}
                 resizeKey="county-records"
                 columnsKey={`county-records:${selectedId}`}
-                className="compact-table county-records-table lead-rows"
+                className="county-records-table"
               >
                 <thead>
                   <TableRow>
@@ -922,7 +923,7 @@ export default function CountyRecords({
                     </TableRow>
                   ))}
                 </tbody>
-              </ResizableTable>
+              </DataTable>
             </div>
             <ul className="county-records-cards">
               {pageRows.map(({ row, index }) => {

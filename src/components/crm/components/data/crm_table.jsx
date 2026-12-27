@@ -21,7 +21,7 @@ import DealDetailModal from "./modals/DealDetailModal";
 import LeadDedupeButton from "../../../leads/components/LeadDedupeButton";
 import { dealAddress } from "../../../leads/leadDuplicates";
 import { groupLeadsBySeller } from "../../../leads/leadUtils";
-import AccordionTable from "../../../elements/AccordionTable";
+import DataTable from "../../../elements/DataTable";
 import CallNotesModal from "../../../leads/components/CallNotesModal";
 import { callCountOf } from "./comps/notesTable";
 import { withNoteAdded } from "./comps/compsNote";
@@ -426,10 +426,11 @@ function Wholesale_data({
       </div>
 
       {/* Collapses into cards at the same width as the Leads tables. */}
-      <AccordionTable
-        wide
+      <DataTable
+        cards="wide"
+        roomy
         resizeKey="deals"
-        className="dt-table lead-rows"
+        className="dt-table"
         wrapClassName="dt-table-container"
       >
         <thead>
@@ -457,7 +458,7 @@ function Wholesale_data({
             />
           ))}
         </tbody>
-      </AccordionTable>
+      </DataTable>
 
       <Pagination
         currentPage={currentPage}

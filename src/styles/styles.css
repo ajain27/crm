@@ -45,5 +45,5 @@
 @import "../components/elements/photos/Photos.css";
 @import "./resizableTable.css";
 @import "./accordionCard.css";
-@import "./leadRows.css";
+@import "../components/elements/DataTable.css";
 @import "./gloss.css";

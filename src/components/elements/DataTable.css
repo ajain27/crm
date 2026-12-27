@@ -1,0 +1,72 @@
+/* DataTable's look: every row has a border, rounded corners and a hover
+   highlight. The border is an inset shadow on the cells, as table rows
+   can't have rounded borders. The first and last cells shown get the
+   corners; ones kept for the phone card (`acc-col-card-only`) are hidden,
+   so they're passed over. :where() keeps the cell rules weak enough for the
+   card layout (accordionCard.css), which has its own frame, to win. */
+@layer components {
+  .data-table {
+    --row-line: color-mix(in srgb, var(--muted) 32%, transparent);
+    --row-radius: 10px;
+    border-collapse: separate;
+    border-spacing: 0 0.5rem;
+  }
+
+  .data-table > tbody > tr:hover {
+    --row-line: var(--blue);
+  }
+
+  .data-table > tbody > tr[data-selected="true"] {
+    --row-line: color-mix(in srgb, var(--blue) 65%, transparent);
+  }
+
+  .data-table > tbody > tr > td {
+    --edge-left: 0 0 transparent;
+    --edge-right: 0 0 transparent;
+    border-bottom: 0;
+    background: color-mix(in srgb, var(--panel) 96%, var(--blue-light) 4%);
+    box-shadow:
+      inset 0 1px 0 var(--row-line),
+      inset 0 -1px 0 var(--row-line),
+      var(--edge-left),
+      var(--edge-right);
+    transition:
+      background 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .data-table
+    > tbody
+    > tr
+    > td:where(:nth-child(1 of :not(.acc-col-card-only))) {
+    --edge-left: inset 1px 0 0 var(--row-line);
+    padding-left: 0.875rem;
+    border-top-left-radius: var(--row-radius);
+    border-bottom-left-radius: var(--row-radius);
+  }
+
+  .data-table
+    > tbody
+    > tr
+    > td:where(:nth-last-child(1 of :not(.acc-col-card-only))) {
+    --edge-right: inset -1px 0 0 var(--row-line);
+    border-top-right-radius: var(--row-radius);
+    border-bottom-right-radius: var(--row-radius);
+  }
+
+  /* Closed, rejected and withdrawn deals keep their own colors. The
+     repeated class outranks the general .clickable-row hover. */
+  .data-table.data-table.data-table > tbody > tr:not([data-status]):hover > td {
+    background: color-mix(
+      in srgb,
+      var(--panel) 90%,
+      var(--blue) 10%
+    ) !important;
+  }
+
+  /* Phone and tablet cards. */
+  .acc-card-container .data-table.acc-card > tbody > tr {
+    border-color: var(--row-line);
+    transition: border-color 0.15s ease;
+  }
+}

@@ -4,7 +4,7 @@ import { AccordionHeaderCell, ReadOnlyCell } from "../../elements/elements";
 import { formatPhone } from "../../../utils/utils";
 import { Edit2, Check } from "lucide-react";
 import Pagination from "../../pagination/Pagination";
-import AccordionTable from "../../elements/AccordionTable";
+import DataTable from "../../elements/DataTable";
 import { PAGE_SIZE } from "../../pagination/usePagination";
 import { PhoneLink } from "../../leads/components/LeadTableCells";
 
@@ -63,7 +63,7 @@ function BuyerData({
 
   return (
     <div data-reveal="zoom" style={{ "--reveal-delay": "240ms" }}>
-      <AccordionTable resizeKey="buyers" className="compact-table">
+      <DataTable resizeKey="buyers">
         <thead>
           <TableRow>
             <th className="buyer-checkbox-cell">
@@ -337,7 +337,7 @@ function BuyerData({
             </TableRow>
           ))}
         </tbody>
-      </AccordionTable>
+      </DataTable>
 
       <Pagination
         currentPage={safePage}

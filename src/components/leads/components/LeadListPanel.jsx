@@ -2,7 +2,7 @@ import SearchBox from "../../elements/SearchBox";
 import ClearFiltersButton from "../../elements/ClearFiltersButton";
 import Pagination from "../../pagination/Pagination";
 import { leadStateOf, paginate, pluralizeLeads } from "../leadUtils";
-import AccordionTable from "../../elements/AccordionTable";
+import DataTable from "../../elements/DataTable";
 import { SelectAllCheckbox, SelectPageCheckbox } from "./LeadTableCells";
 
 export function LeadSearchInput({ value, onChange, placeholder }) {
@@ -178,15 +178,15 @@ export default function LeadListPanel({
         </div>
       ) : (
         <>
-          <AccordionTable
-            wide
+          <DataTable
+            cards="wide"
             resizeKey={resizeKey || title}
-            className="compact-table leads-table lead-rows"
+            className="leads-table"
             wrapClassName="leads-table-wrap"
             wrapStyle={{ overflowX: "auto" }}
           >
             {children(pageItems)}
-          </AccordionTable>
+          </DataTable>
           <Pagination
             currentPage={page}
             totalPages={totalPages}

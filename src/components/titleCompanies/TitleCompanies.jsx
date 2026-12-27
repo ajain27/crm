@@ -8,7 +8,7 @@ import { STATE_OPTIONS } from "../../constants/stateOptions";
 import { displayPhone } from "../../utils/utils";
 import { TITLE_COMPANY_DIRECTORY } from "./titleCompanyDirectory";
 import "./TitleCompanies.css";
-import AccordionTable from "../elements/AccordionTable";
+import DataTable from "../elements/DataTable";
 import SearchBox from "../elements/SearchBox";
 import { PAGE_SIZE } from "../pagination/usePagination";
 import PageHero from "../elements/PageHero";
@@ -558,9 +558,8 @@ export default function TitleCompanies({
             <p>No companies match your filters.</p>
           </div>
         ) : (
-          <AccordionTable
+          <DataTable
             resizeKey="title-companies"
-            className="compact-table"
             footer={
               <Pagination
                 currentPage={currentPage}
@@ -658,7 +657,7 @@ export default function TitleCompanies({
                 </TableRow>
               ))}
             </tbody>
-          </AccordionTable>
+          </DataTable>
         )}
       </section>
 
