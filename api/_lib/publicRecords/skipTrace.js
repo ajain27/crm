@@ -137,6 +137,7 @@ function hostLabel(url = "") {
       "clustrmaps.com": "ClustrMaps",
       "nuwber.com": "Nuwber",
       "spokeo.com": "Spokeo",
+      "unmask.com": "Unmask",
     };
     return map[h] || h;
   } catch {
@@ -163,9 +164,14 @@ function extractNameFromOrganic(organic = []) {
   return "";
 }
 
-// The results, or null when the search itself failed (e.g. out of credits),
-// which isn't the same as finding nothing.
+// Automatic multi-provider web search fallback chain:
+//   1. Serper (SERPER_API_KEY) — skipped automatically when out of credits
+//   2. Brave Search API (BRAVE_SEARCH_API_KEY, optional free 2,000/mo tier)
+//   3. Firecrawl /v2/search (FIRECRAWL_API_KEY, already configured in this CRM)
+let serperOutUntil = 0;
+
 async function runSerperQuery(query, apiKey) {
+  if (!apiKey || serperOutUntil > Date.now()) return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   try {
@@ -178,7 +184,12 @@ async function runSerperQuery(query, apiKey) {
       body: JSON.stringify({ q: query, num: 10 }),
       signal: controller.signal,
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      if ([400, 402, 403, 429].includes(res.status)) {
+        serperOutUntil = Date.now() + 10 * 60 * 1000;
+      }
+      return null;
+    }
     const data = await res.json();
     return Array.isArray(data?.organic) ? data.organic : [];
   } catch {
@@ -186,6 +197,82 @@ async function runSerperQuery(query, apiKey) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function runBraveQuery(query, apiKey) {
+  if (!apiKey) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const url = new URL("https://api.search.brave.com/res/v1/web/search");
+    url.searchParams.set("q", query);
+    url.searchParams.set("count", "10");
+    const res = await fetch(url.toString(), {
+      headers: {
+        Accept: "application/json",
+        "X-Subscription-Token": apiKey,
+      },
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const list = Array.isArray(data?.web?.results) ? data.web.results : [];
+    return list.map((item) => ({
+      title: item.title || "",
+      snippet: item.description || "",
+      link: item.url || "",
+    }));
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function runFirecrawlSearch(query, apiKey) {
+  if (!apiKey) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  try {
+    const res = await fetch("https://api.firecrawl.dev/v2/search", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ query, limit: 8 }),
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const list = Array.isArray(data?.data?.web) ? data.data.web : [];
+    return list.map((item) => ({
+      title: item.title || "",
+      snippet: item.description || "",
+      link: item.url || "",
+    }));
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Returns array of { title, snippet, link }, or null when every provider failed.
+async function runSearchQuery(query, env) {
+  if (env?.SERPER_API_KEY) {
+    const serper = await runSerperQuery(query, env.SERPER_API_KEY);
+    if (serper !== null) return serper;
+  }
+  if (env?.BRAVE_SEARCH_API_KEY) {
+    const brave = await runBraveQuery(query, env.BRAVE_SEARCH_API_KEY);
+    if (brave !== null) return brave;
+  }
+  if (env?.FIRECRAWL_API_KEY) {
+    const fc = await runFirecrawlSearch(query, env.FIRECRAWL_API_KEY);
+    if (fc !== null) return fc;
+  }
+  return null;
 }
 
 function extractFromOrganic(organic = []) {
@@ -305,22 +392,26 @@ export async function skipTraceRecord(record, env = process.env) {
 
   // Step 2: Public search index across TruePeopleSearch, FastPeopleSearch,
   // USPhoneBook, SearchPeopleFree, That'sThem, ClustrMaps, Whitepages, Nuwber,
-  // and general web records — runs whenever we're still missing phones OR owner name.
+  // Unmask, and general web records — automatically falls back from Serper to
+  // Brave Search or Firecrawl /v2/search when Serper is out of credits.
+  const hasSearchProvider = Boolean(
+    env?.SERPER_API_KEY || env?.BRAVE_SEARCH_API_KEY || env?.FIRECRAWL_API_KEY,
+  );
   if (
     (!phoneLists.some((l) => l.length > 0) || !hasRealOwner(foundOwnerName)) &&
-    apiKey &&
+    hasSearchProvider &&
     (street || knownOwner)
   ) {
     const locationParts = [city, state].filter(Boolean).join(" ");
     const peopleSites =
-      "(site:cyberbackgroundchecks.com OR site:truepeoplesearch.com OR site:fastpeoplesearch.com OR site:usphonebook.com OR site:searchpeoplefree.com OR site:thatsthem.com OR site:clustrmaps.com OR site:whitepages.com OR site:nuwber.com)";
+      "(site:cyberbackgroundchecks.com OR site:truepeoplesearch.com OR site:fastpeoplesearch.com OR site:usphonebook.com OR site:searchpeoplefree.com OR site:thatsthem.com OR site:clustrmaps.com OR site:whitepages.com OR site:nuwber.com OR site:unmask.com)";
 
     // Pass 1: Parallel address lookup across free people-search sites + general web
     const pass1Queries = [];
     if (street) {
       pass1Queries.push(`"${street}" ${locationParts || zip} ${peopleSites}`);
       pass1Queries.push(
-        `"${street}" ${city ? `"${city}"` : ""} ${state} phone owner`.trim(),
+        `${street} ${city} ${state} owner phone`.trim(),
       );
     }
     if (knownOwner && !/^(unknown|n\/a)/i.test(knownOwner)) {
@@ -330,9 +421,9 @@ export async function skipTraceRecord(record, env = process.env) {
     }
 
     const pass1Results = await Promise.all(
-      pass1Queries.map((q) => runSerperQuery(q, apiKey)),
+      pass1Queries.map((q) => runSearchQuery(q, env)),
     );
-    searchWorked = pass1Results.every(Boolean);
+    searchWorked = pass1Results.some(Boolean);
     const pass1Organic = pass1Results.flatMap((r) => r || []);
     const p1 = extractFromOrganic(pass1Organic);
 
@@ -343,7 +434,7 @@ export async function skipTraceRecord(record, env = process.env) {
     matchedUrls = [...matchedUrls, ...p1.matchedUrls];
 
     siteChecks.push({
-      site: "Public Index (TPS / FPS / USPhoneBook / Web)",
+      site: "Public Index (TPS / FPS / USPhoneBook / Unmask / Web)",
       status:
         p1.phones.length || p1.emails.length || p1.ownerName
           ? "found"
@@ -360,8 +451,8 @@ export async function skipTraceRecord(record, env = process.env) {
       !/^(unknown|n\/a)/i.test(foundOwnerName)
     ) {
       const ownerQuery = `"${foundOwnerName}" ${locationParts || zip} (phone OR wireless OR cell OR ${peopleSites})`;
-      const pass2Organic = await runSerperQuery(ownerQuery, apiKey);
-      if (!pass2Organic) searchWorked = false;
+      const pass2Organic = await runSearchQuery(ownerQuery, env);
+      if (pass2Organic) searchWorked = true;
       const p2 = extractFromOrganic(pass2Organic || []);
       if (p2.phones.length) phoneLists.push(p2.phones);
       if (p2.emails.length) emailLists.push(p2.emails);
@@ -380,7 +471,7 @@ export async function skipTraceRecord(record, env = process.env) {
   } else {
     siteChecks.push({
       site: "Public Search Index",
-      status: apiKey ? "skipped" : "missing_serper_key",
+      status: hasSearchProvider ? "skipped" : "missing_search_key",
     });
   }
 
@@ -480,9 +571,10 @@ export async function skipTraceRecord(record, env = process.env) {
     message = `Found owner "${foundOwnerName}" automatically and saved. No public phone was indexed yet.`;
   }
 
-  // Whether "no phone number" can be believed: the search ran, and no site
-  // was missed for lack of credits or an error. (A site that asks for human
-  // verification always does, so it doesn't count.)
+  // Whether "no phone number" can be believed: at least one search provider
+  // (Serper, Brave, or Firecrawl search) answered, and no site was missed for
+  // lack of credits or an error. (A site that asks for human verification
+  // always does, so it doesn't count.)
   const lookupFinished =
     searchWorked &&
     !siteChecks.some((c) =>
