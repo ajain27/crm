@@ -1,6 +1,6 @@
 # You Win Estates CRM — Technical Documentation
 
-**Last updated:** 2026-12-27 · **For:** engineers who build, run or take over this app
+**Last updated:** 2026-12-28 · **For:** engineers who build, run or take over this app
 
 This document explains how the CRM works: what it's built from, how its parts talk to each other, where data lives and how each main feature runs, end to end. Diagrams use UML notation (component, deployment, class, sequence and state diagrams), drawn with Mermaid.
 
@@ -502,6 +502,8 @@ A lead's numbers are dialed one by one. **Talked**, **Call back**, **Add to CRM*
 
 How the last call to each number went is saved as `phoneResults` (`{ "2065550123": "wrong_number" }`) on the lead, deal or public record, or on the county list (`countyRecordImports`), and shows as a tag beside the number (`PhoneResult`) in the lists and in the dialer.
 
+During an answered call, **Keypad** opens a phone keypad (`DialerKeypad`) for phone menus and extensions. Keys can be clicked or typed; each goes to the call as a tone through Twilio's `call.sendDigits`, spaced 240 ms apart so fast presses aren't dropped.
+
 The Dashboard uses the same dialer, from the same Twilio caller ID: each deal's phone cell has a **Call** button (hidden for `ppc` users) that opens it with that one deal. The deal goes to the dialer as `deal:<id>` (`utils/dealDialShared.js`, shared with the server so both agree on a deal's numbers: `sellerPhone`, else `agentPhone`, then `sellerPhones`). The outcomes are the lead ones without **Add to CRM** and **Bad lead**; the call is counted on the deal's `callCount` and noted in its notes, and **Do not call** sets `doNotCall` on the deal and adds its numbers to the list. County records go as `county:<importId>:<row>`.
 
 ```mermaid
@@ -527,6 +529,10 @@ sequenceDiagram
     T->>S: rings
     S-->>T: answers or not
     T-->>D: accept or disconnect
+    opt phone menu or extension
+      U->>D: Keypad keys
+      D->>T: call.sendDigits
+    end
     U->>D: outcome + notes (or Skip / close)
     D->>F: when the lead is finished: callCount +1, lastCallOutcome, notes line, rating, DNC
   end
@@ -744,6 +750,7 @@ This file is the source of the About window and of the PDF download, which is bu
 
 | Date | Change |
 |---|---|
+| 2026-12-28 | The power dialer has a keypad for phone menus and extensions during a call (§5.4). |
 | 2026-12-27 | The power dialer calls every number of a lead, one by one, until someone is reached, and saves the lead once, with a tag beside each number for how its last call went (§5.4). Added the **Public Records** (`public-records`) application to the left sidebar with dedicated state tabs for Michigan, Georgia, Ohio, Oklahoma, and Washington; pulls off-market government data (tax delinquent, probate, vacant, and distressed properties) via Socrata/ArcGIS APIs and weekly cron scheduling (`publicRecords`, `publicRecordsMeta`, `publicRecordsSettings`), plus free skip tracing (TruePeopleSearch, FastPeopleSearch, USPhoneBook, CyberBackgroundChecks, Smart Paste parser) and one-click transfer to Leads/CRM. A pull from the page is saved by the page; only the scheduled job writes from the server, and only with `CRON_SECRET`. Custom feeds must be public https addresses (`api/_lib/publicRecords/access.js`). Skip Trace covers every selected record the current filters show (nothing runs without a selection), three at a time, with a progress count. It keeps checking other people-search sites until it has both a phone number and an owner name, then lists records with phone numbers first. Each record shows the day it was first pulled, with a filter by day and a divider between days in the newest-first order. State tabs can be added (any US state, found through open-data catalog searches) and removed, per user (`enabledStates`); Pull All pulls every tab, one request per state; the weekly job covers only the original five. Skip Trace deletes a record it finds no number for, by the same rule as the button that follows. **Delete leads with no numbers** deletes only records whose lookup finished (`skipTrace.lookupFinished`: no service failed or ran out of credits) with no number, and that have no notes, calls or rating and weren't sent to Leads or CRM. Records whose address is in another state are left out, and records with phone numbers are listed first. Apartments, condos and unit addresses are left out of pulls, CSV imports and the list (`isApartmentRecord`). The Dashboard, lead lists, County Records, Buyers and Title Companies share one table component, `DataTable`: each row is bordered and rounded, with a hover highlight (§3.2). A seller's addresses all fit in their row. |
 | 2026-12-23 | Table columns can be moved (drag the header) and removed (× on the header, with a list above the table to add them back) in every data table, through the shared `ResizableTable` and `TableRow` (§3.2). County record headers written with underscores (`FIRST_NAME`) are recognized, so the power dialer and CRM deals show the owner's name. Analyze with AI highlights the best number, best exit strategy and walk-away number (`verdict`, §5.9). **Copy comps** copies a Markdown report (subject, then each comp with its sale, facts, notes and link; `compsCopy.js`). A lead or deal without photos gets its main listing photo by itself (§5.6). Running out of Serper credits is now named as the error instead of "couldn't find this property". A window waiting for Muse shows when Muse last checked in, and why an answer was sent back (§5.9). The value box under the photo always shows: the ARV entered, else the comps', else the AI analysis's (`museArv`), else a prompt to run comps. Vacant lots are valued at 10% of the average sold price of new builds in the area (§5.5). **Run comps** asks Muse, and only Muse; at least one comp must be a sale, with pending or active listings as extras. The app's own search (Find Comps, On Market Deals) compares a unit only with its own complex when it has sales, never with houses (§5.5). Deals are live like leads (`subscribeToDeals`): one added from another page, tab or device shows on the Dashboard without a refresh, first in the list; Dashboard paging no longer jumps back to page 1. Misspelled words are corrected while typing in every notes box and writing field (§3.2). |
 | 2026-12-21 | Run comps: Claude no longer picks the final 5 comps; it judges each candidate (remove, or keep as renovated, as-is or unknown) and the code picks them, so re-running comps on the same sales gives the same comps and ARV far more often. |

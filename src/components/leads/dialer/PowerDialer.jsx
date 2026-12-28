@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Check,
+  Grip,
   Mic,
   MicOff,
   Pause,
@@ -27,11 +28,16 @@ import {
   outcomeLabel,
   phoneResultsOf,
 } from "./dialerQueue";
+import DialerKeypad from "./DialerKeypad";
 import PhoneResult from "../components/PhoneResult";
 
 // Seconds before the next step happens on its own: logging "No answer"
 // after an unanswered call, or skipping a lead the server won't dial.
 export const AUTO_ADVANCE_SECONDS = 4;
+
+// Milliseconds between key presses sent to a call: a tone (160) and its gap
+// (70). The browser drops keys sent faster than that.
+const KEY_TONE_MS = 240;
 
 // Twilio's reason for a failed call, plus what to do about the usual ones.
 const ERROR_HINTS = {
@@ -97,6 +103,9 @@ export default function PowerDialer({
   const [failed, setFailed] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [muted, setMuted] = useState(false);
+  const [keypadOpen, setKeypadOpen] = useState(false);
+  // Keys pressed on this call's keypad.
+  const [digits, setDigits] = useState("");
   const [notes, setNotes] = useState("");
   const [paused, setPaused] = useState(false);
   const [countdown, setCountdown] = useState(null);
@@ -112,6 +121,8 @@ export default function PowerDialer({
 
   const deviceRef = useRef(null);
   const callRef = useRef(null);
+  // When the next key press may be sent.
+  const nextKeyAtRef = useRef(0);
   const pausedRef = useRef(false);
   const closedRef = useRef(false);
   const answeredRef = useRef(false);
@@ -198,6 +209,8 @@ export default function PowerDialer({
     setFailed(false);
     setSeconds(0);
     setMuted(false);
+    setKeypadOpen(false);
+    setDigits("");
     setError("");
     setPendingOutcome("");
     setBlockedReasons([]);
@@ -522,6 +535,24 @@ export default function PowerDialer({
     setMuted(nextMuted);
   }
 
+  // Sends a keypad key to the call, for phone menus and extensions. Fast
+  // presses wait their turn.
+  function pressKey(key) {
+    const call = callRef.current;
+    if (!call) return;
+    setDigits((d) => d + key);
+    const now = Date.now();
+    const sendAt = Math.max(now, nextKeyAtRef.current);
+    nextKeyAtRef.current = sendAt + KEY_TONE_MS;
+    if (sendAt === now) {
+      call.sendDigits(key);
+      return;
+    }
+    setTimeout(() => {
+      if (callRef.current === call) call.sendDigits(key);
+    }, sendAt - now);
+  }
+
   function togglePause() {
     const nextPaused = !paused;
     pausedRef.current = nextPaused;
@@ -677,6 +708,18 @@ export default function PowerDialer({
                   onClick={toggleMute}
                   aria-pressed={muted}
                 />
+                <ActionButton
+                  icon={Grip}
+                  label={keypadOpen ? "Hide keypad" : "Keypad"}
+                  onClick={() => setKeypadOpen((open) => !open)}
+                  aria-expanded={keypadOpen}
+                  disabled={phase !== "connected"}
+                  title={
+                    phase === "connected"
+                      ? "Press numbers for a phone menu or an extension"
+                      : "Opens once the call is answered"
+                  }
+                />
                 {/* Not while the call is live, so a stray click can't drop
                     it: hang up first. */}
                 <ActionButton
@@ -713,6 +756,10 @@ export default function PowerDialer({
               )
             )}
           </div>
+
+          {phase === "connected" && keypadOpen && (
+            <DialerKeypad digits={digits} onPress={pressKey} />
+          )}
 
           <label className="dialer-notes-label" htmlFor="dialer-notes">
             Notes for this call

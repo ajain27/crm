@@ -27,6 +27,7 @@ vi.mock("@twilio/voice-sdk", () => {
       this.handlers = {};
       this.disconnect = vi.fn(() => this.emit("disconnect"));
       this.mute = vi.fn();
+      this.sendDigits = vi.fn();
     }
     on(event, fn) {
       this.handlers[event] = fn;
@@ -236,6 +237,33 @@ describe("PowerDialer", () => {
     } finally {
       confirm.mockRestore();
     }
+  });
+
+  it("sends keypad presses to an answered call, clicked or typed", async () => {
+    renderDialer();
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(screen.getByRole("button", { name: "Keypad" })).toBeDisabled();
+    act(() => calls[0].emit("accept"));
+    fireEvent.click(screen.getByRole("button", { name: "Keypad" }));
+    const pad = screen.getByRole("group", { name: "Keypad" });
+    expect(pad).toHaveFocus();
+    fireEvent.click(screen.getByRole("button", { name: "1" }));
+    fireEvent.keyDown(pad, { key: "2" });
+    fireEvent.keyDown(pad, { key: "x" });
+    fireEvent.click(screen.getByRole("button", { name: "Pound" }));
+    expect(screen.getByLabelText("Keys pressed")).toHaveTextContent("12#");
+    // Fast presses are spaced out, in order.
+    expect(calls[0].sendDigits.mock.calls).toEqual([["1"]]);
+    await waitFor(() =>
+      expect(calls[0].sendDigits.mock.calls).toEqual([["1"], ["2"], ["#"]]),
+    );
+    // Typing notes isn't pressing keys.
+    fireEvent.keyDown(screen.getByLabelText("Notes for this call"), {
+      key: "5",
+    });
+    expect(calls[0].sendDigits).toHaveBeenCalledTimes(3);
+    act(() => calls[0].emit("disconnect"));
+    expect(screen.queryByRole("group", { name: "Keypad" })).toBeNull();
   });
 
   it("picking an outcome during a call hangs up first", async () => {
