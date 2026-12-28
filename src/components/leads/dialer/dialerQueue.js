@@ -3,14 +3,16 @@ import { toE164 } from "../../../utils/voiceShared";
 // How a power-dialer call can end. `auto` marks the one logged on its own
 // when nobody picks up. `asksNotes`: there was a conversation, so the dialer
 // waits for notes before moving on. `crm` also moves the lead to the CRM.
+// `retired`: no longer a button, kept so calls saved with it still show.
 export const DIAL_OUTCOMES = [
   { id: "no_answer", label: "No answer", auto: true },
+  { id: "no_connect", label: "Did not connect" },
   { id: "voicemail", label: "Left voicemail" },
   { id: "talked", label: "Talked", asksNotes: true },
   { id: "callback", label: "Call back", asksNotes: true },
   { id: "wrong_number", label: "Wrong number" },
   { id: "bad", label: "Bad lead" },
-  { id: "dnc", label: "Do not call" },
+  { id: "dnc", label: "Do not call", retired: true },
   { id: "crm", label: "Add to CRM", asksNotes: true },
 ];
 
@@ -38,15 +40,15 @@ export const finishesLead = (outcome) => FINAL_OUTCOMES.includes(outcome);
 export const CALL_FAILED = "failed";
 
 // How the whole lead went, from its calls ({ phone, outcome, notes }, in
-// order): the one that finished it, else a voicemail or an unanswered call
-// (it's worth calling again), else bad or wrong when every number was.
+// order): the one that finished it, else a voicemail, an unanswered call or
+// one that did not connect (it's worth calling again), else bad or wrong when every number was.
 export function leadOutcome(attempts) {
   const outcomes = attempts
     .map((a) => a.outcome)
     .filter((o) => o !== CALL_FAILED);
   return (
     outcomes.find(finishesLead) ||
-    ["voicemail", "no_answer", "bad", "wrong_number"].find((o) =>
+    ["voicemail", "no_answer", "no_connect", "bad", "wrong_number"].find((o) =>
       outcomes.includes(o),
     ) ||
     "no_answer"
@@ -67,7 +69,7 @@ export const phoneResultsOf = (attempts) =>
   Object.fromEntries(attempts.map((a) => [phoneResultKey(a.phone), a.outcome]));
 
 export function phoneResultLabel(outcome) {
-  if (outcome === CALL_FAILED) return "Didn't connect";
+  if (outcome === CALL_FAILED) return "Did not connect";
   if (outcome === "crm") return "Good lead";
   return DIAL_OUTCOMES.find((o) => o.id === outcome)?.label || "";
 }

@@ -527,7 +527,7 @@ describe("PowerDialer", () => {
       );
     });
 
-    it.each(["Talked", "Call back", "Do not call"])(
+    it.each(["Talked", "Call back"])(
       "leaves the other numbers after %s",
       async (name) => {
         const { onLog } = await start();
@@ -541,6 +541,31 @@ describe("PowerDialer", () => {
         expect(onLog).toHaveBeenCalledTimes(1);
       },
     );
+
+    it("Did not connect tries the next number, and isn't a bad lead", async () => {
+      const { onLog } = await start();
+      expect(screen.queryByRole("button", { name: "Do not call" })).toBeNull();
+      act(() => calls[0].emit("accept"));
+      pick("Did not connect");
+      await waitFor(() => expect(calls).toHaveLength(2));
+      expect(screen.getAllByRole("listitem")[0]).toHaveTextContent(
+        "(206) 555-0101Did not connect",
+      );
+      act(() => calls[1].emit("disconnect"));
+      pick("Wrong number");
+      await waitFor(() => expect(calls).toHaveLength(3));
+      act(() => calls[2].emit("disconnect"));
+      pick("Did not connect");
+      await waitFor(() => expect(onLog).toHaveBeenCalledTimes(1));
+      expect(onLog.mock.calls[0][1]).toMatchObject({
+        outcome: "no_connect",
+        phoneResults: {
+          2065550101: "no_connect",
+          2065550102: "wrong_number",
+          2065550103: "no_connect",
+        },
+      });
+    });
 
     it("goes on by itself after no answer and failed calls", async () => {
       vi.useFakeTimers({ shouldAdvanceTime: true });

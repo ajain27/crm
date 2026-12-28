@@ -1913,6 +1913,7 @@
   .phone-result--wrong_number,
   .phone-result--bad,
   .phone-result--dnc,
+  .phone-result--no_connect,
   .phone-result--failed {
     background: var(--bg-red-light);
     color: var(--red);

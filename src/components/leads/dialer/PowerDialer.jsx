@@ -66,7 +66,7 @@ const formatDuration = (s) =>
 // is dialed straight away unless you pause.
 //
 // A lead's numbers are called one by one: after anything but a conversation
-// (or Do not call), including a call that didn't go through, the next number
+// (Did not connect too), including a call that didn't go through, the next number
 // is dialed. The lead is logged once, when it's finished, with how each
 // number went; so a wrong first number doesn't rate the lead bad.
 //
@@ -779,21 +779,25 @@ export default function PowerDialer({
             role="group"
             aria-label="How did the call go?"
           >
-            {outcomes.map((o) => (
-              <button
-                key={o.id}
-                type="button"
-                className={`dialer-outcome dialer-outcome--${o.id}${pendingOutcome === o.id ? " is-picked" : ""}`}
-                aria-pressed={o.asksNotes ? pendingOutcome === o.id : undefined}
-                disabled={
-                  saving ||
-                  ["connecting", "checking", "blocked"].includes(phase)
-                }
-                onClick={() => pickOutcome(o)}
-              >
-                {o.label}
-              </button>
-            ))}
+            {outcomes
+              .filter((o) => !o.retired)
+              .map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  className={`dialer-outcome dialer-outcome--${o.id}${pendingOutcome === o.id ? " is-picked" : ""}`}
+                  aria-pressed={
+                    o.asksNotes ? pendingOutcome === o.id : undefined
+                  }
+                  disabled={
+                    saving ||
+                    ["connecting", "checking", "blocked"].includes(phase)
+                  }
+                  onClick={() => pickOutcome(o)}
+                >
+                  {o.label}
+                </button>
+              ))}
           </div>
 
           {pendingOutcome && (
