@@ -16,14 +16,15 @@ function when(iso) {
 // when Muse was never asked. `sectionClass` / `labelClass` match the
 // window's own sections (ldm-… on leads, ddm-… on deals).
 export default function MuseAnalysisSection({
-  recordId,
+  recordId, // one id, or several (see museRecordIds)
   sectionClass = "ldm-section",
   labelClass = "ldm-section-label",
 }) {
   const { latest, lastDone: analysis } = useMuseAnalysis(recordId);
   const [expanded, setExpanded] = useState(false);
 
-  useEffect(() => setExpanded(false), [recordId]);
+  const firstId = [recordId].flat()[0];
+  useEffect(() => setExpanded(false), [firstId]);
 
   if (!latest) return null;
   // A newer request than the analysis shown: still waiting, or failed.

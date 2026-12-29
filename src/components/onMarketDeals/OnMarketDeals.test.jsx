@@ -411,6 +411,7 @@ describe("OnMarketDeals", () => {
         zipCode: "48340",
         onMarket: "Yes",
         listedPrice: 112000,
+        listingId: "1",
         agentName: "Donna Eller",
         agentPhone: "248-765-9901",
         squareFootage: 948,

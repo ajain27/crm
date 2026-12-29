@@ -88,17 +88,16 @@ export function cancelMuseAnalysis(requestId) {
 
 // The record's latest request (null when Muse was never asked), live;
 // the second argument is its latest finished analysis (or null), the third
-// the error when they couldn't be loaded.
-export function subscribeLatestMuseAnalysis(recordId, onData) {
-  if (!recordId) {
+// the error when they couldn't be loaded. `recordIds` is one id, or several
+// for a record with more than one (see museRecordIds).
+export function subscribeLatestMuseAnalysis(recordIds, onData) {
+  const ids = [recordIds].flat().filter(Boolean);
+  if (!ids.length) {
     onData(null);
     return () => {};
   }
   return onSnapshot(
-    query(
-      collection(db, "analysisRequests"),
-      where("recordId", "==", recordId),
-    ),
+    query(collection(db, "analysisRequests"), where("recordId", "in", ids)),
     (snap) => {
       const requests = snap.docs
         .map((d) => ({ id: d.id, ...d.data() }))

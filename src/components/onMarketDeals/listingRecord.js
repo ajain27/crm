@@ -1,4 +1,5 @@
 import { leadComps } from "../leads/comps/leadComps";
+import { listingRecordId } from "../museAnalysis/museRecordIds";
 import { HOME_TYPES, keywordLabel } from "./marketDeals";
 
 const MAX_DESCRIPTION = 5000;
@@ -12,7 +13,7 @@ export function listingRecord(l, details, savedComps) {
     ? leadComps({ address: l.address, compsResult: savedComps.result })
     : null;
   const record = {
-    id: `listing:${l.id}`,
+    id: listingRecordId(l.id),
     address: l.address,
     askingPrice: l.price,
     arv: savedComps?.arv,

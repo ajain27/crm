@@ -65,6 +65,8 @@ export function buildDealFromListing(l, { details, savedComps, userId }) {
     lotSize: l.lotSqft ? String(l.lotSqft) : "",
     arv: savedComps?.arv > 0 ? Math.round(savedComps.arv) : "",
     source: "On Market Deals",
+    // Its AI analysis is kept under the listing: see museRecordIds.
+    listingId: String(l.id),
     ...(result ? { compsResult: result } : {}),
     notes: notes.filter(Boolean).join("\n\n"),
   };

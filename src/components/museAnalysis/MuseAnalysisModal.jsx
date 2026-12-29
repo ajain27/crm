@@ -12,6 +12,7 @@ import MuseAnalysisText from "./MuseAnalysisText";
 import SpeakButton from "../elements/SpeakButton";
 import MuseVerdict from "./MuseVerdict";
 import MuseCheckIn from "./MuseCheckIn";
+import { museRecordIds } from "./museRecordIds";
 import { ago } from "./ago";
 import { readable } from "./verdictAnswers";
 import "./MuseAnalysisModal.css";
@@ -56,18 +57,21 @@ export default function MuseAnalysisModal({
     let first = true;
     setAnalysis(undefined);
     setError("");
-    return subscribeLatestMuseAnalysis(record.id, (latest, done, err) => {
-      setAnalysis(latest);
-      setLastDone(done || null);
-      const opening = first;
-      first = false;
-      if (err) {
-        // Can't tell whether Muse was already asked, so don't ask again.
-        setError("Couldn't load this analysis. Try again.");
-      } else if (opening && !isWaiting(latest)) {
-        ask();
-      }
-    });
+    return subscribeLatestMuseAnalysis(
+      museRecordIds(record),
+      (latest, done, err) => {
+        setAnalysis(latest);
+        setLastDone(done || null);
+        const opening = first;
+        first = false;
+        if (err) {
+          // Can't tell whether Muse was already asked, so don't ask again.
+          setError("Couldn't load this analysis. Try again.");
+        } else if (opening && !isWaiting(latest)) {
+          ask();
+        }
+      },
+    );
   }, [isOpen, record?.id]);
 
   const waiting = isWaiting(analysis);

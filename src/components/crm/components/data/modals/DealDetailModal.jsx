@@ -45,6 +45,7 @@ import MutualReleasePdfTemplate from "./MutualReleasePdfTemplate";
 import CancelDealOptionsModal from "./CancelDealOptionsModal";
 import MuseAnalysisModal from "../../../../museAnalysis/MuseAnalysisModal";
 import { useMuseAnalysis } from "../../../../museAnalysis/useMuseAnalysis";
+import { museRecordIds } from "../../../../museAnalysis/museRecordIds";
 import { museArv } from "../../../../museAnalysis/verdictAnswers";
 import MuseAnalysisSection from "../../../../museAnalysis/MuseAnalysisSection";
 import SpeakButton from "../../../../elements/SpeakButton";
@@ -347,7 +348,7 @@ function DealDetailModal({
   });
   // A history looked up on opening saves to the deal straight away.
   // Its ARV shows until there's one entered or from comps.
-  const { lastDone: aiAnalysis } = useMuseAnalysis(deal?.id);
+  const { lastDone: aiAnalysis } = useMuseAnalysis(museRecordIds(deal));
   const historyState = useLeadHistory({
     lead: dealForTabs,
     draft: tabsDraft,
@@ -1771,7 +1772,7 @@ function DealDetailModal({
 
               {!isRental && (
                 <MuseAnalysisSection
-                  recordId={deal?.id}
+                  recordId={museRecordIds(deal)}
                   sectionClass="ddm-section"
                   labelClass="ddm-section-label"
                 />

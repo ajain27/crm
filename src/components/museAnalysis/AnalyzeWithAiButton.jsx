@@ -1,6 +1,7 @@
 import { Sparkles } from "lucide-react";
 import { ActionButton } from "../elements/ModalActions";
 import { useMuseAnalysis } from "./useMuseAnalysis";
+import { museRecordIds } from "./museRecordIds";
 import { analysisIsCurrent } from "./museFingerprint";
 
 // "Analyze with AI" in a lead, deal or On Market listing window. Always on: clicking asks Muse
@@ -12,7 +13,7 @@ export default function AnalyzeWithAiButton({
   onClick,
   disabled,
 }) {
-  const { latest, lastDone } = useMuseAnalysis(record?.id);
+  const { latest, lastDone } = useMuseAnalysis(museRecordIds(record));
   const current = analysisIsCurrent(lastDone, record);
   const waiting =
     latest?.status === "pending" || latest?.status === "in-progress";
