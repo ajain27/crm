@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, X } from "lucide-react";
 import {
   activateUserAccount,
   createUserAccount,
@@ -8,7 +8,7 @@ import {
   confirmPasswordReset,
 } from "../../firebase/firestoreService";
 
-function AuthGate({ onAuthenticated }) {
+function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
   const [view, setView] = useState("login"); // "login" | "signup" | "forgot" | "reset"
   const [form, setForm] = useState({ username: "", password: "" });
   const [signupForm, setSignupForm] = useState({
@@ -172,376 +172,416 @@ function AuthGate({ onAuthenticated }) {
     }
   }
 
-  return (
-    <main className="auth-shell">
-      <section className="auth-card">
-        {view === "login" && (
-          <>
-            <div className="auth-copy">
-              <h1>Sign in to your CRM</h1>
-              <p>Access your deals, buyers, and notes.</p>
-            </div>
+  useEffect(() => {
+    if (!inModal || !onClose) return;
+    function onKeyDown(e) {
+      if (e.key === "Escape") onClose();
+    }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [inModal, onClose]);
 
-            {successMessage && (
-              <div className="auth-success">{successMessage}</div>
-            )}
+  const card = (
+    <section
+      className={`auth-card${inModal ? " auth-modal-card" : ""}`}
+      onClick={inModal ? (e) => e.stopPropagation() : undefined}
+      role={inModal ? "dialog" : undefined}
+      aria-modal={inModal ? "true" : undefined}
+      aria-label={inModal ? "Sign in to You Win Estates" : undefined}
+    >
+      {inModal && onClose && (
+        <button
+          type="button"
+          className="auth-modal-close"
+          onClick={onClose}
+          aria-label="Close login modal"
+        >
+          <X size={18} />
+        </button>
+      )}
+      {!inModal && onBackHome && (
+        <button
+          type="button"
+          onClick={onBackHome}
+          className="auth-link-btn"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "0.35rem",
+            alignSelf: "flex-start",
+            marginBottom: "0.75rem",
+            fontSize: "0.84rem",
+          }}
+        >
+          <ArrowLeft size={14} />
+          Back to Home
+        </button>
+      )}
+      {view === "login" && (
+        <>
+          <div className="auth-copy">
+            <h1>Sign in to your CRM</h1>
+            <p>Access your deals, buyers, and notes.</p>
+          </div>
 
-            <form className="auth-form" onSubmit={handleSignIn}>
-              <label className="auth-field">
-                <span>Username</span>
+          {successMessage && (
+            <div className="auth-success">{successMessage}</div>
+          )}
+
+          <form className="auth-form" onSubmit={handleSignIn}>
+            <label className="auth-field">
+              <span>Username</span>
+              <input
+                required
+                type="text"
+                name="username"
+                value={form.username}
+                onChange={handleChange}
+                placeholder="Username"
+                autoComplete="username"
+              />
+            </label>
+
+            <label className="auth-field">
+              <span>Password</span>
+              <div className="auth-password-wrap">
                 <input
                   required
-                  type="text"
-                  name="username"
-                  value={form.username}
+                  type={visiblePasswords.login ? "text" : "password"}
+                  name="password"
+                  value={form.password}
                   onChange={handleChange}
-                  placeholder="Username"
-                  autoComplete="username"
+                  placeholder="Password"
                 />
-              </label>
-
-              <label className="auth-field">
-                <span>Password</span>
-                <div className="auth-password-wrap">
-                  <input
-                    required
-                    type={visiblePasswords.login ? "text" : "password"}
-                    name="password"
-                    value={form.password}
-                    onChange={handleChange}
-                    placeholder="Password"
-                  />
-                  <button
-                    type="button"
-                    className="auth-password-toggle"
-                    onClick={() => togglePasswordVisibility("login")}
-                    aria-label={
-                      visiblePasswords.login ? "Hide password" : "Show password"
-                    }
-                  >
-                    {visiblePasswords.login ? (
-                      <EyeOff size={18} />
-                    ) : (
-                      <Eye size={18} />
-                    )}
-                  </button>
-                </div>
-              </label>
-
-              {errorMessage && <div className="auth-error">{errorMessage}</div>}
-
-              <button
-                className="primary-btn auth-submit"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? "Please wait..." : "Sign In"}
-              </button>
-            </form>
-
-            <div className="auth-login-actions">
-              <button
-                className="auth-forgot-link"
-                onClick={() => {
-                  setErrorMessage("");
-                  setSuccessMessage("");
-                  setView("signup");
-                }}
-              >
-                Create account
-              </button>
-
-              <button
-                className="auth-forgot-link"
-                onClick={() => {
-                  setErrorMessage("");
-                  setSuccessMessage("");
-                  setView("forgot");
-                }}
-              >
-                Forgot password?
-              </button>
-            </div>
-          </>
-        )}
-
-        {view === "signup" && (
-          <>
-            <div className="auth-copy">
-              <h1>Create your account</h1>
-              <p>
-                Activate by email, then sign in to access the Dashboard and Deal
-                Analyzer.
-              </p>
-            </div>
-
-            <form className="auth-form" onSubmit={handleSignup}>
-              <label className="auth-field">
-                <span>First Name</span>
-                <input
-                  required
-                  type="text"
-                  name="firstName"
-                  value={signupForm.firstName}
-                  onChange={handleSignupChange}
-                  placeholder="First name"
-                  autoComplete="off"
-                />
-              </label>
-
-              <label className="auth-field">
-                <span>Last Name</span>
-                <input
-                  required
-                  type="text"
-                  name="lastName"
-                  value={signupForm.lastName}
-                  onChange={handleSignupChange}
-                  placeholder="Last name"
-                  autoComplete="off"
-                />
-              </label>
-
-              <label className="auth-field">
-                <span>Username</span>
-                <input
-                  required
-                  type="text"
-                  name="username"
-                  value={signupForm.username}
-                  onChange={handleSignupChange}
-                  placeholder="Username"
-                  autoComplete="username"
-                />
-              </label>
-
-              <label className="auth-field">
-                <span>Email</span>
-                <input
-                  required
-                  type="email"
-                  name="email"
-                  value={signupForm.email}
-                  onChange={handleSignupChange}
-                  placeholder="you@example.com"
-                />
-              </label>
-
-              <label className="auth-field">
-                <span>Password</span>
-                <div className="auth-password-wrap">
-                  <input
-                    required
-                    type={visiblePasswords.signup ? "text" : "password"}
-                    name="password"
-                    value={signupForm.password}
-                    onChange={handleSignupChange}
-                    placeholder="Password"
-                  />
-                  <button
-                    type="button"
-                    className="auth-password-toggle"
-                    onClick={() => togglePasswordVisibility("signup")}
-                    aria-label={
-                      visiblePasswords.signup
-                        ? "Hide password"
-                        : "Show password"
-                    }
-                  >
-                    {visiblePasswords.signup ? (
-                      <EyeOff size={18} />
-                    ) : (
-                      <Eye size={18} />
-                    )}
-                  </button>
-                </div>
-              </label>
-
-              <label className="auth-field">
-                <span>Confirm Password</span>
-                <div className="auth-password-wrap">
-                  <input
-                    required
-                    type={visiblePasswords.signupConfirm ? "text" : "password"}
-                    name="confirmPassword"
-                    value={signupForm.confirmPassword}
-                    onChange={handleSignupChange}
-                    placeholder="Repeat password"
-                  />
-                  <button
-                    type="button"
-                    className="auth-password-toggle"
-                    onClick={() => togglePasswordVisibility("signupConfirm")}
-                    aria-label={
-                      visiblePasswords.signupConfirm
-                        ? "Hide password"
-                        : "Show password"
-                    }
-                  >
-                    {visiblePasswords.signupConfirm ? (
-                      <EyeOff size={18} />
-                    ) : (
-                      <Eye size={18} />
-                    )}
-                  </button>
-                </div>
-              </label>
-
-              {errorMessage && <div className="auth-error">{errorMessage}</div>}
-
-              <button
-                className="primary-btn auth-submit"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? "Creating..." : "Create Account"}
-              </button>
-            </form>
-
-            <button className="auth-forgot-link" onClick={goToLogin}>
-              ← Back to sign in
-            </button>
-          </>
-        )}
-
-        {view === "forgot" && (
-          <>
-            <div className="auth-copy">
-              <h1>Reset password</h1>
-              <p>
-                Enter your account email and we&apos;ll send you a reset code.
-              </p>
-            </div>
-
-            <form className="auth-form" onSubmit={handleSendOtp}>
-              <label className="auth-field">
-                <span>Email</span>
-                <input
-                  required
-                  type="email"
-                  value={resetEmail}
-                  onChange={(e) => setResetEmail(e.target.value)}
-                  placeholder="you@example.com"
-                />
-              </label>
-
-              {errorMessage && <div className="auth-error">{errorMessage}</div>}
-
-              <button
-                className="primary-btn auth-submit"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? "Sending..." : "Send Code"}
-              </button>
-            </form>
-
-            <button className="auth-forgot-link" onClick={goToLogin}>
-              ← Back to sign in
-            </button>
-          </>
-        )}
-
-        {view === "reset" && (
-          <>
-            <div className="auth-copy">
-              <h1>Enter new password</h1>
-              <p>{successMessage}</p>
-            </div>
-
-            <form className="auth-form" onSubmit={handleResetPassword}>
-              <label className="auth-field">
-                <span>6-digit code</span>
-                <input
-                  required
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={6}
-                  value={resetOtp}
-                  onChange={(e) =>
-                    setResetOtp(e.target.value.replace(/\D/g, ""))
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  onClick={() => togglePasswordVisibility("login")}
+                  aria-label={
+                    visiblePasswords.login ? "Hide password" : "Show password"
                   }
-                  placeholder="123456"
-                />
-              </label>
+                >
+                  {visiblePasswords.login ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
+                </button>
+              </div>
+            </label>
 
-              <label className="auth-field">
-                <span>New password</span>
-                <div className="auth-password-wrap">
-                  <input
-                    required
-                    type={visiblePasswords.reset ? "text" : "password"}
-                    value={resetPassword}
-                    onChange={(e) => setResetPassword(e.target.value)}
-                    placeholder="New password"
-                  />
-                  <button
-                    type="button"
-                    className="auth-password-toggle"
-                    onClick={() => togglePasswordVisibility("reset")}
-                    aria-label={
-                      visiblePasswords.reset ? "Hide password" : "Show password"
-                    }
-                  >
-                    {visiblePasswords.reset ? (
-                      <EyeOff size={18} />
-                    ) : (
-                      <Eye size={18} />
-                    )}
-                  </button>
-                </div>
-              </label>
+            {errorMessage && <div className="auth-error">{errorMessage}</div>}
 
-              <label className="auth-field">
-                <span>Confirm password</span>
-                <div className="auth-password-wrap">
-                  <input
-                    required
-                    type={visiblePasswords.resetConfirm ? "text" : "password"}
-                    value={resetConfirm}
-                    onChange={(e) => setResetConfirm(e.target.value)}
-                    placeholder="Repeat new password"
-                  />
-                  <button
-                    type="button"
-                    className="auth-password-toggle"
-                    onClick={() => togglePasswordVisibility("resetConfirm")}
-                    aria-label={
-                      visiblePasswords.resetConfirm
-                        ? "Hide password"
-                        : "Show password"
-                    }
-                  >
-                    {visiblePasswords.resetConfirm ? (
-                      <EyeOff size={18} />
-                    ) : (
-                      <Eye size={18} />
-                    )}
-                  </button>
-                </div>
-              </label>
+            <button className="primary-btn auth-submit" disabled={isSubmitting}>
+              {isSubmitting ? "Please wait..." : "Sign In"}
+            </button>
+          </form>
 
-              {errorMessage && <div className="auth-error">{errorMessage}</div>}
-
-              <button
-                className="primary-btn auth-submit"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? "Updating..." : "Set New Password"}
-              </button>
-            </form>
+          <div className="auth-login-actions">
+            <button
+              className="auth-forgot-link"
+              onClick={() => {
+                setErrorMessage("");
+                setSuccessMessage("");
+                setView("signup");
+              }}
+            >
+              Create account
+            </button>
 
             <button
               className="auth-forgot-link"
               onClick={() => {
-                setView("forgot");
                 setErrorMessage("");
+                setSuccessMessage("");
+                setView("forgot");
               }}
             >
-              ← Resend code
+              Forgot password?
             </button>
-          </>
-        )}
-      </section>
-    </main>
+          </div>
+        </>
+      )}
+
+      {view === "signup" && (
+        <>
+          <div className="auth-copy">
+            <h1>Create your account</h1>
+            <p>
+              Activate by email, then sign in to access the Dashboard and Deal
+              Analyzer.
+            </p>
+          </div>
+
+          <form className="auth-form" onSubmit={handleSignup}>
+            <label className="auth-field">
+              <span>First Name</span>
+              <input
+                required
+                type="text"
+                name="firstName"
+                value={signupForm.firstName}
+                onChange={handleSignupChange}
+                placeholder="First name"
+                autoComplete="off"
+              />
+            </label>
+
+            <label className="auth-field">
+              <span>Last Name</span>
+              <input
+                required
+                type="text"
+                name="lastName"
+                value={signupForm.lastName}
+                onChange={handleSignupChange}
+                placeholder="Last name"
+                autoComplete="off"
+              />
+            </label>
+
+            <label className="auth-field">
+              <span>Username</span>
+              <input
+                required
+                type="text"
+                name="username"
+                value={signupForm.username}
+                onChange={handleSignupChange}
+                placeholder="Username"
+                autoComplete="username"
+              />
+            </label>
+
+            <label className="auth-field">
+              <span>Email</span>
+              <input
+                required
+                type="email"
+                name="email"
+                value={signupForm.email}
+                onChange={handleSignupChange}
+                placeholder="you@example.com"
+              />
+            </label>
+
+            <label className="auth-field">
+              <span>Password</span>
+              <div className="auth-password-wrap">
+                <input
+                  required
+                  type={visiblePasswords.signup ? "text" : "password"}
+                  name="password"
+                  value={signupForm.password}
+                  onChange={handleSignupChange}
+                  placeholder="Password"
+                />
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  onClick={() => togglePasswordVisibility("signup")}
+                  aria-label={
+                    visiblePasswords.signup ? "Hide password" : "Show password"
+                  }
+                >
+                  {visiblePasswords.signup ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
+                </button>
+              </div>
+            </label>
+
+            <label className="auth-field">
+              <span>Confirm Password</span>
+              <div className="auth-password-wrap">
+                <input
+                  required
+                  type={visiblePasswords.signupConfirm ? "text" : "password"}
+                  name="confirmPassword"
+                  value={signupForm.confirmPassword}
+                  onChange={handleSignupChange}
+                  placeholder="Repeat password"
+                />
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  onClick={() => togglePasswordVisibility("signupConfirm")}
+                  aria-label={
+                    visiblePasswords.signupConfirm
+                      ? "Hide password"
+                      : "Show password"
+                  }
+                >
+                  {visiblePasswords.signupConfirm ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
+                </button>
+              </div>
+            </label>
+
+            {errorMessage && <div className="auth-error">{errorMessage}</div>}
+
+            <button className="primary-btn auth-submit" disabled={isSubmitting}>
+              {isSubmitting ? "Creating..." : "Create Account"}
+            </button>
+          </form>
+
+          <button className="auth-forgot-link" onClick={goToLogin}>
+            ← Back to sign in
+          </button>
+        </>
+      )}
+
+      {view === "forgot" && (
+        <>
+          <div className="auth-copy">
+            <h1>Reset password</h1>
+            <p>
+              Enter your account email and we&apos;ll send you a reset code.
+            </p>
+          </div>
+
+          <form className="auth-form" onSubmit={handleSendOtp}>
+            <label className="auth-field">
+              <span>Email</span>
+              <input
+                required
+                type="email"
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+                placeholder="you@example.com"
+              />
+            </label>
+
+            {errorMessage && <div className="auth-error">{errorMessage}</div>}
+
+            <button className="primary-btn auth-submit" disabled={isSubmitting}>
+              {isSubmitting ? "Sending..." : "Send Code"}
+            </button>
+          </form>
+
+          <button className="auth-forgot-link" onClick={goToLogin}>
+            ← Back to sign in
+          </button>
+        </>
+      )}
+
+      {view === "reset" && (
+        <>
+          <div className="auth-copy">
+            <h1>Enter new password</h1>
+            <p>{successMessage}</p>
+          </div>
+
+          <form className="auth-form" onSubmit={handleResetPassword}>
+            <label className="auth-field">
+              <span>6-digit code</span>
+              <input
+                required
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={resetOtp}
+                onChange={(e) => setResetOtp(e.target.value.replace(/\D/g, ""))}
+                placeholder="123456"
+              />
+            </label>
+
+            <label className="auth-field">
+              <span>New password</span>
+              <div className="auth-password-wrap">
+                <input
+                  required
+                  type={visiblePasswords.reset ? "text" : "password"}
+                  value={resetPassword}
+                  onChange={(e) => setResetPassword(e.target.value)}
+                  placeholder="New password"
+                />
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  onClick={() => togglePasswordVisibility("reset")}
+                  aria-label={
+                    visiblePasswords.reset ? "Hide password" : "Show password"
+                  }
+                >
+                  {visiblePasswords.reset ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
+                </button>
+              </div>
+            </label>
+
+            <label className="auth-field">
+              <span>Confirm password</span>
+              <div className="auth-password-wrap">
+                <input
+                  required
+                  type={visiblePasswords.resetConfirm ? "text" : "password"}
+                  value={resetConfirm}
+                  onChange={(e) => setResetConfirm(e.target.value)}
+                  placeholder="Repeat new password"
+                />
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  onClick={() => togglePasswordVisibility("resetConfirm")}
+                  aria-label={
+                    visiblePasswords.resetConfirm
+                      ? "Hide password"
+                      : "Show password"
+                  }
+                >
+                  {visiblePasswords.resetConfirm ? (
+                    <EyeOff size={18} />
+                  ) : (
+                    <Eye size={18} />
+                  )}
+                </button>
+              </div>
+            </label>
+
+            {errorMessage && <div className="auth-error">{errorMessage}</div>}
+
+            <button className="primary-btn auth-submit" disabled={isSubmitting}>
+              {isSubmitting ? "Updating..." : "Set New Password"}
+            </button>
+          </form>
+
+          <button
+            className="auth-forgot-link"
+            onClick={() => {
+              setView("forgot");
+              setErrorMessage("");
+            }}
+          >
+            ← Resend code
+          </button>
+        </>
+      )}
+    </section>
   );
+
+  if (inModal) {
+    return (
+      <div className="auth-modal-overlay" onClick={onClose}>
+        {card}
+      </div>
+    );
+  }
+
+  return <main className="auth-shell">{card}</main>;
 }
 
 export default AuthGate;

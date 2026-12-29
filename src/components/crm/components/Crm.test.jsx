@@ -100,6 +100,8 @@ vi.mock("../../auth/AuthGate", () => ({
 const { subscribeToDeals } = await import("../../../firebase/firestoreService");
 
 function signIn() {
+  const logInBtn = screen.queryByRole("button", { name: /^Log In$/i });
+  if (logInBtn) fireEvent.click(logInBtn);
   fireEvent.click(screen.getByRole("button", { name: "Mock Sign In" }));
 }
 
@@ -140,6 +142,12 @@ describe("Crm", () => {
 
     render(<Wholesale />);
 
+    expect(
+      screen.getByRole("heading", { name: /Off-Market Deals/i }),
+    ).toBeInTheDocument();
+    expect(subscribeToDeals).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Log In$/i }));
     expect(screen.getByText("Sign in to your CRM")).toBeInTheDocument();
     expect(subscribeToDeals).not.toHaveBeenCalled();
   });

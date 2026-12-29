@@ -82,6 +82,7 @@ import InvoiceGenerator from "../../invoiceGenerator/InvoiceGenerator";
 import StatsGrid from "../../stats/StatsGrid";
 import LoadingScreen from "../../loader/LoadingScreen";
 import AuthGate from "../../auth/AuthGate";
+import HomePage from "../../home/HomePage";
 import ProfileModal from "./ProfileModal";
 // The About window (technical documentation): loaded only when opened.
 const AboutModal = lazy(() => import("../../about/AboutModal"));
@@ -122,6 +123,11 @@ const LEAD_PHOTO_STORE = {
 
 function Wholesale() {
   const { theme, toggleTheme } = useTheme();
+  const [showLogin, setShowLogin] = useState(() =>
+    typeof window !== "undefined"
+      ? Boolean(new URLSearchParams(window.location.search).get("activate"))
+      : false,
+  );
   useAutocorrect();
   // Use sessionStorage (not localStorage) so a page refresh keeps the user
   // logged in, but the session doesn't survive the tab/app actually closing
@@ -430,7 +436,22 @@ function Wholesale() {
   });
 
   if (!currentUser) {
-    return <AuthGate onAuthenticated={handleAuthenticated} />;
+    return (
+      <>
+        <HomePage
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onOpenLogin={() => setShowLogin(true)}
+        />
+        {showLogin && (
+          <AuthGate
+            inModal
+            onAuthenticated={handleAuthenticated}
+            onClose={() => setShowLogin(false)}
+          />
+        )}
+      </>
+    );
   }
 
   // PPC users only see the dashboard and the Deal Analyzer.
