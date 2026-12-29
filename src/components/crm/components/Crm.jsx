@@ -92,6 +92,8 @@ import CrmHeader from "./CrmHeader";
 import useAutocorrect from "../../../hooks/useAutocorrect";
 import useIdleLogout from "../../../hooks/useIdleLogout";
 import useScrollReveal from "../../../hooks/useScrollReveal";
+import Page from "../../keepWorking/Page";
+import { useKeptPages } from "../../keepWorking/keepWorking";
 import useTheme from "../../../hooks/useTheme";
 import {
   SESSION_STORAGE_KEY,
@@ -403,6 +405,12 @@ function Wholesale() {
     deals.length,
   ]);
 
+  // Pages left while they were still working, kept running out of sight.
+  const { kept: keptPages, report: reportWork } = useKeptPages(
+    activeView,
+    Boolean(currentUser),
+  );
+
   // Keeps the address bar on the page shown. Going to another page adds a
   // history entry (so Back returns to it); switching Leads tabs doesn't.
   useEffect(() => {
@@ -468,8 +476,8 @@ function Wholesale() {
   });
 
   // The home page is what "/" opens, even when signed in.
-  if (!currentUser || activeView === "home") {
-    return (
+  const homePage =
+    !currentUser || activeView === "home" ? (
       <>
         <HomePage
           theme={theme}
@@ -487,8 +495,9 @@ function Wholesale() {
           />
         )}
       </>
-    );
-  }
+    ) : null;
+  // Signed in with a page still working, the app stays, hidden, behind it.
+  if (homePage && (!currentUser || !keptPages.length)) return homePage;
 
   if (signingIn) {
     return (
@@ -504,8 +513,195 @@ function Wholesale() {
       ? "deal-analyzer"
       : activeView;
 
-  return (
-    <div className="app-shell">
+  function renderPage(view) {
+    return view === "dashboard" ? (
+      <>
+        {errorMessage && (
+          <div
+            className="error-banner"
+            data-reveal
+            style={{ "--reveal-delay": "40ms" }}
+          >
+            {errorMessage}
+          </div>
+        )}
+
+        <DashboardReminders currentUser={currentUser} />
+
+        <StatsGrid
+          deals={deals}
+          filteredDeals={filteredDeals}
+          filters={filters}
+        />
+
+        <Modal
+          isOpen={addDealOpen}
+          onClose={closeAddDeal}
+          title="Add Property Lead"
+          className="leads-add-modal"
+          style={{
+            width: "min(960px, 96vw)",
+            maxWidth: "min(960px, 96vw)",
+            height: "auto",
+          }}
+        >
+          <Wholesale_form
+            inModal
+            addDeal={handleAddDeal}
+            form={form}
+            formError={formError}
+            handleChange={handleChange}
+            handleBlur={handleBlur}
+            handleAddressBlur={handleAddressBlur}
+            handleContractFileChange={handleContractFileChange}
+            clearContractFile={clearContractFile}
+          />
+        </Modal>
+
+        <Crm_filters
+          filters={filters}
+          states={states}
+          propertyTypes={propertyTypes}
+          months={months}
+          years={years}
+          RefreshCw={RefreshCw}
+          setFilters={setFilters}
+          onAddLead={() => setAddDealOpen(true)}
+        />
+        <LoadingScreen
+          isLoading={isLoading || tableLoading}
+          loadingContent={
+            isLoading ? "Loading deals…" : "Loading updated deals…"
+          }
+        >
+          <Wholesale_data
+            filteredDeals={filteredDeals}
+            filters={filters}
+            deals={deals}
+            deleteDeal={deleteDeal}
+            persist={persist}
+            saveDeal={saveDeal}
+            fetchBuyers={(userId = currentUser.id) => fetchBuyers(userId)}
+            saveBuyer={saveBuyer}
+            setFilters={setFilters}
+            saveContractVersion={saveContractVersion}
+            fetchContractVersion={fetchContractVersion}
+            deleteContractById={deleteContractById}
+            photoStore={DEAL_PHOTO_STORE}
+            currentUserId={currentUser.id}
+            convertDealToRental={convertDealToRental}
+            moveDealToLeads={ppcOnly ? undefined : moveDealToLeads}
+            leads={leads}
+            onRemoveDuplicates={ppcOnly ? undefined : removeDuplicateDeals}
+            canDial={!ppcOnly}
+          />
+        </LoadingScreen>
+      </>
+    ) : view === "deal-analyzer" ? (
+      <DealAnalyzer />
+    ) : !ppcOnly && view === "leads" ? (
+      <PotentialLeads
+        currentUser={currentUser}
+        leads={leads}
+        leadsLoading={leadsLoading}
+        setLeads={setLeads}
+        saveLead={saveLead}
+        deleteLeadById={deleteLeadById}
+        saveLeadFile={saveLeadFile}
+        leadPhotoStore={LEAD_PHOTO_STORE}
+        updateLeadPatch={updateLeadPatch}
+        fetchLeadFile={fetchLeadFile}
+        deleteLeadFileById={deleteLeadFileById}
+        saveDeal={saveDeal}
+        deals={deals}
+        setDeals={setDeals}
+        setActiveView={setActiveView}
+        ppcOnly={ppcOnly}
+        initialTab={leadsTab}
+        onTabChange={setLeadsTab}
+        onOpenDeal={openDealFromSearch}
+      />
+    ) : !ppcOnly && view === "pm-deals" ? (
+      <PMDealsTab
+        currentUser={currentUser}
+        fetchPmDeals={fetchPmDeals}
+        savePmDeal={savePmDeal}
+        deletePmDealById={deletePmDealById}
+        savePmDealFile={savePmDealFile}
+        fetchPmDealFile={fetchPmDealFile}
+        deletePmDealFileById={deletePmDealFileById}
+      />
+    ) : !ppcOnly && view === "on-market-deals" ? (
+      <OnMarketDeals
+        currentUser={currentUser}
+        deals={deals}
+        leads={leads}
+        saveDeal={saveDeal}
+        setDeals={setDeals}
+        onOpenDeal={openDealFromSearch}
+      />
+    ) : !ppcOnly && view === "public-records" ? (
+      <PublicRecords
+        currentUser={currentUser}
+        leads={leads}
+        saveLead={saveLead}
+        setLeads={setLeads}
+        deals={deals}
+        saveDeal={saveDeal}
+        setDeals={setDeals}
+        setActiveView={setActiveView}
+      />
+    ) : !ppcOnly && view === "hedge-funds" ? (
+      <HedgeFunds currentUser={currentUser} />
+    ) : !ppcOnly && view === "title-companies" ? (
+      <TitleCompanies
+        currentUser={currentUser}
+        fetchTitleCompanies={fetchTitleCompanies}
+        saveTitleCompany={saveTitleCompany}
+        deleteTitleCompanyById={deleteTitleCompanyById}
+      />
+    ) : !ppcOnly && view === "rental-management" ? (
+      <RentalManagement
+        currentUser={currentUser}
+        fetchRentals={fetchRentals}
+        saveRental={saveRental}
+        deleteRentalById={deleteRentalById}
+      />
+    ) : !ppcOnly && view === "buyers" ? (
+      <Buyers theme={theme} currentUser={currentUser} />
+    ) : !ppcOnly && view === "mortgage" ? (
+      <MortgageCalculator />
+    ) : !ppcOnly && view === "invoice-generator" ? (
+      <InvoiceGenerator currentUser={currentUser} />
+    ) : ppcOnly ? (
+      <DealAnalyzer />
+    ) : (
+      <PotentialLeads
+        currentUser={currentUser}
+        leads={leads}
+        leadsLoading={leadsLoading}
+        setLeads={setLeads}
+        saveLead={saveLead}
+        deleteLeadById={deleteLeadById}
+        saveLeadFile={saveLeadFile}
+        leadPhotoStore={LEAD_PHOTO_STORE}
+        updateLeadPatch={updateLeadPatch}
+        fetchLeadFile={fetchLeadFile}
+        deleteLeadFileById={deleteLeadFileById}
+        saveDeal={saveDeal}
+        deals={deals}
+        setDeals={setDeals}
+        setActiveView={setActiveView}
+        ppcOnly={ppcOnly}
+      />
+    );
+  }
+
+  const shell = (
+    <div
+      className="app-shell"
+      style={homePage ? { display: "none" } : undefined}
+    >
       <CrmHeader
         currentUser={currentUser}
         activeView={activeView}
@@ -543,187 +739,18 @@ function Wholesale() {
           <PageHero key={heroView} {...PAGE_HEROES[heroView]} />
         )}
 
-        {activeView === "dashboard" ? (
-          <>
-            {errorMessage && (
-              <div
-                className="error-banner"
-                data-reveal
-                style={{ "--reveal-delay": "40ms" }}
-              >
-                {errorMessage}
-              </div>
-            )}
-
-            <DashboardReminders currentUser={currentUser} />
-
-            <StatsGrid
-              deals={deals}
-              filteredDeals={filteredDeals}
-              filters={filters}
-            />
-
-            <Modal
-              isOpen={addDealOpen}
-              onClose={closeAddDeal}
-              title="Add Property Lead"
-              className="leads-add-modal"
-              style={{
-                width: "min(960px, 96vw)",
-                maxWidth: "min(960px, 96vw)",
-                height: "auto",
-              }}
+        {[...keptPages, activeView]
+          .filter((view) => view !== "home")
+          .map((view) => (
+            <Page
+              key={view}
+              view={view}
+              shown={view === activeView}
+              report={reportWork}
             >
-              <Wholesale_form
-                inModal
-                addDeal={handleAddDeal}
-                form={form}
-                formError={formError}
-                handleChange={handleChange}
-                handleBlur={handleBlur}
-                handleAddressBlur={handleAddressBlur}
-                handleContractFileChange={handleContractFileChange}
-                clearContractFile={clearContractFile}
-              />
-            </Modal>
-
-            <Crm_filters
-              filters={filters}
-              states={states}
-              propertyTypes={propertyTypes}
-              months={months}
-              years={years}
-              RefreshCw={RefreshCw}
-              setFilters={setFilters}
-              onAddLead={() => setAddDealOpen(true)}
-            />
-            <LoadingScreen
-              isLoading={isLoading || tableLoading}
-              loadingContent={
-                isLoading ? "Loading deals…" : "Loading updated deals…"
-              }
-            >
-              <Wholesale_data
-                filteredDeals={filteredDeals}
-                filters={filters}
-                deals={deals}
-                deleteDeal={deleteDeal}
-                persist={persist}
-                saveDeal={saveDeal}
-                fetchBuyers={(userId = currentUser.id) => fetchBuyers(userId)}
-                saveBuyer={saveBuyer}
-                setFilters={setFilters}
-                saveContractVersion={saveContractVersion}
-                fetchContractVersion={fetchContractVersion}
-                deleteContractById={deleteContractById}
-                photoStore={DEAL_PHOTO_STORE}
-                currentUserId={currentUser.id}
-                convertDealToRental={convertDealToRental}
-                moveDealToLeads={ppcOnly ? undefined : moveDealToLeads}
-                leads={leads}
-                onRemoveDuplicates={ppcOnly ? undefined : removeDuplicateDeals}
-                canDial={!ppcOnly}
-              />
-            </LoadingScreen>
-          </>
-        ) : activeView === "deal-analyzer" ? (
-          <DealAnalyzer />
-        ) : !ppcOnly && activeView === "leads" ? (
-          <PotentialLeads
-            currentUser={currentUser}
-            leads={leads}
-            leadsLoading={leadsLoading}
-            setLeads={setLeads}
-            saveLead={saveLead}
-            deleteLeadById={deleteLeadById}
-            saveLeadFile={saveLeadFile}
-            leadPhotoStore={LEAD_PHOTO_STORE}
-            updateLeadPatch={updateLeadPatch}
-            fetchLeadFile={fetchLeadFile}
-            deleteLeadFileById={deleteLeadFileById}
-            saveDeal={saveDeal}
-            deals={deals}
-            setDeals={setDeals}
-            setActiveView={setActiveView}
-            ppcOnly={ppcOnly}
-            initialTab={leadsTab}
-            onTabChange={setLeadsTab}
-            onOpenDeal={openDealFromSearch}
-          />
-        ) : !ppcOnly && activeView === "pm-deals" ? (
-          <PMDealsTab
-            currentUser={currentUser}
-            fetchPmDeals={fetchPmDeals}
-            savePmDeal={savePmDeal}
-            deletePmDealById={deletePmDealById}
-            savePmDealFile={savePmDealFile}
-            fetchPmDealFile={fetchPmDealFile}
-            deletePmDealFileById={deletePmDealFileById}
-          />
-        ) : !ppcOnly && activeView === "on-market-deals" ? (
-          <OnMarketDeals
-            currentUser={currentUser}
-            deals={deals}
-            leads={leads}
-            saveDeal={saveDeal}
-            setDeals={setDeals}
-            onOpenDeal={openDealFromSearch}
-          />
-        ) : !ppcOnly && activeView === "public-records" ? (
-          <PublicRecords
-            currentUser={currentUser}
-            leads={leads}
-            saveLead={saveLead}
-            setLeads={setLeads}
-            deals={deals}
-            saveDeal={saveDeal}
-            setDeals={setDeals}
-            setActiveView={setActiveView}
-          />
-        ) : !ppcOnly && activeView === "hedge-funds" ? (
-          <HedgeFunds currentUser={currentUser} />
-        ) : !ppcOnly && activeView === "title-companies" ? (
-          <TitleCompanies
-            currentUser={currentUser}
-            fetchTitleCompanies={fetchTitleCompanies}
-            saveTitleCompany={saveTitleCompany}
-            deleteTitleCompanyById={deleteTitleCompanyById}
-          />
-        ) : !ppcOnly && activeView === "rental-management" ? (
-          <RentalManagement
-            currentUser={currentUser}
-            fetchRentals={fetchRentals}
-            saveRental={saveRental}
-            deleteRentalById={deleteRentalById}
-          />
-        ) : !ppcOnly && activeView === "buyers" ? (
-          <Buyers theme={theme} currentUser={currentUser} />
-        ) : !ppcOnly && activeView === "mortgage" ? (
-          <MortgageCalculator />
-        ) : !ppcOnly && activeView === "invoice-generator" ? (
-          <InvoiceGenerator currentUser={currentUser} />
-        ) : ppcOnly ? (
-          <DealAnalyzer />
-        ) : (
-          <PotentialLeads
-            currentUser={currentUser}
-            leads={leads}
-            leadsLoading={leadsLoading}
-            setLeads={setLeads}
-            saveLead={saveLead}
-            deleteLeadById={deleteLeadById}
-            saveLeadFile={saveLeadFile}
-            leadPhotoStore={LEAD_PHOTO_STORE}
-            updateLeadPatch={updateLeadPatch}
-            fetchLeadFile={fetchLeadFile}
-            deleteLeadFileById={deleteLeadFileById}
-            saveDeal={saveDeal}
-            deals={deals}
-            setDeals={setDeals}
-            setActiveView={setActiveView}
-            ppcOnly={ppcOnly}
-          />
-        )}
+              {renderPage(view)}
+            </Page>
+          ))}
         <footer
           className="app-footer"
           data-reveal="zoom"
@@ -743,6 +770,14 @@ function Wholesale() {
         onProfileImageChange={handleProfileImageChange}
       />
     </div>
+  );
+
+  // Always this shape, so a hidden page isn't remounted.
+  return (
+    <>
+      {homePage}
+      {shell}
+    </>
   );
 }
 

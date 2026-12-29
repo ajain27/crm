@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { usePageShown } from "../keepWorking/keepWorking";
 
 // The page doesn't scroll while any modal is open. Modals can stack (e.g.
 // Run comps over a lead window), so the lock counts them: the first to
@@ -33,14 +34,18 @@ function Modal({
   closeOnOverlayClick = true,
 }) {
   const overlayRef = useRef(null);
+  // Open, but out of sight with its page while that works in the background.
+  const shown = usePageShown();
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !shown) return;
     function handleKeyDown(e) {
       if (e.key !== "Escape") return;
       // With modals stacked (e.g. a preview over a detail modal), only the
       // topmost — the last overlay in the DOM — should close.
-      const overlays = document.querySelectorAll(".modal-overlay");
+      const overlays = document.querySelectorAll(
+        ".modal-overlay:not([hidden])",
+      );
       const topmost = overlays[overlays.length - 1];
       if (overlayRef.current && topmost && topmost !== overlayRef.current)
         return;
@@ -48,15 +53,15 @@ function Modal({
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, shown, onClose]);
 
   // Only on open and close — not whenever onClose changes, which re-ran
   // the lock and let stacked modals leave the page locked.
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !shown) return;
     lockPageScroll();
     return unlockPageScroll;
-  }, [isOpen]);
+  }, [isOpen, shown]);
 
   if (!isOpen) return null;
 
@@ -64,6 +69,8 @@ function Modal({
     <div
       ref={overlayRef}
       className="modal-overlay"
+      hidden={!shown}
+      style={shown ? undefined : { display: "none" }}
       onClick={closeOnOverlayClick ? onClose : undefined}
     >
       <div

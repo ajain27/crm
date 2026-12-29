@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { useKeepWorking } from "../../keepWorking/keepWorking";
 import {
   Send,
   CheckCircle,
@@ -193,6 +194,7 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
   const [editingId, setEditingId] = useState(null);
   const [editingValue, setEditingValue] = useState("");
   const [sendStatus, setSendStatus] = useState(null);
+  useKeepWorking(sendStatus === "sending");
   const [sendProgress, setSendProgress] = useState({ sent: 0, total: 0 });
   const [sendErrors, setSendErrors] = useState([]);
   const [attachments, setAttachments] = useState([]);

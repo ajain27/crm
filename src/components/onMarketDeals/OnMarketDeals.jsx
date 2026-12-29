@@ -30,6 +30,8 @@ import { findAddressConflict } from "../leads/leadDuplicates";
 import { buildDealFromListing } from "./listingDeal";
 import ListingDetailsModal from "./ListingDetailsModal";
 import FavoriteButton from "./FavoriteButton";
+import SearchClock from "./SearchClock";
+import { useKeepWorking } from "../keepWorking/keepWorking";
 import Pagination from "../pagination/Pagination";
 import { usePagination } from "../pagination/usePagination";
 import {
@@ -42,6 +44,7 @@ import {
   marketLabel,
   matchesSearch,
   combineCityResults,
+  duration,
   keywordLabel,
   money,
   pricePerSqft,
@@ -333,19 +336,10 @@ export default function OnMarketDeals({
   // Letters of intent sent, by listing: { id: { sentAt, toEmail, price } }.
   const [lois, setLois] = useState(saved.lois || {});
 
+  // Saves only what changed: a search that ends minutes later mustn't put
+  // back the favorites and settings from when it started.
   function persist(next) {
-    save({
-      cities,
-      keywords,
-      minDays,
-      sort,
-      results,
-      details,
-      comps: browserComps.current,
-      favorites,
-      lois,
-      ...next,
-    });
+    save({ ...loadSaved(), ...next });
   }
 
   function recordLoi(listing, sent) {
@@ -538,18 +532,21 @@ export default function OnMarketDeals({
         ),
       ];
     });
-    setProgress({ done: 0, total: tasks.length });
+    const startedAt = Date.now();
+    setProgress({ done: 0, total: tasks.length, startedAt });
     await runLimited(tasks, CONCURRENCY, () => {
       setWaitingUntil(null);
       setProgress((p) => ({ ...p, done: p.done + 1 }));
     });
     setWaitingUntil(null);
     const fetchedAt = new Date().toISOString();
+    const tookMs = Date.now() - startedAt;
     const next = { ...results };
     toSearch.forEach((c) => {
       const { byKeyword, redfin, failed } = perCity[cityKey(c)];
       next[cityKey(c)] = {
         fetchedAt,
+        tookMs,
         keywordsSig,
         listings: combineCityResults(byKeyword, redfin),
         failed: failed.map((f) => f.keyword),
@@ -628,14 +625,21 @@ export default function OnMarketDeals({
         `${marketLabel(c)}: ${results[cityKey(c)].failed.map(keywordLabel).join(", ")}`,
     );
   const searching = progress !== null;
-  const lastSearched = shownCities
-    .map((c) => results[cityKey(c)].fetchedAt)
-    .sort()
+  // A search goes on when another page is opened.
+  useKeepWorking(searching);
+  const lastSearch = shownCities
+    .map((c) => results[cityKey(c)])
+    .sort((a, b) => a.fetchedAt.localeCompare(b.fetchedAt))
     .at(-1);
+  // Not known for searches from before it was kept.
+  const tookNote =
+    lastSearch?.tookMs != null
+      ? ` · total time ${duration(lastSearch.tookMs)}`
+      : "";
   const statusLine = !cities.length
     ? "Add a city or state to start. Each city takes about 1–2 minutes to search, a whole state a few more."
-    : lastSearched
-      ? `Last searched ${timeAgo(lastSearched)} · results are kept for a day`
+    : lastSearch
+      ? `Last searched ${timeAgo(lastSearch.fetchedAt)}${tookNote} · results are kept for a day`
       : `Ready to search ${cities.length} ${cities.length === 1 ? "market" : "markets"} · about 1–2 minutes each`;
   const needsSearch = cities.some((c) => !isFresh(c));
 
@@ -839,6 +843,7 @@ export default function OnMarketDeals({
                   : "")
               }
             />
+            <SearchClock startedAt={progress.startedAt} />
           </div>
         )}
         {error && <p className="omd-error">{error}</p>}

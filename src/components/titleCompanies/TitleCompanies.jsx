@@ -1,4 +1,5 @@
 import TableRow from "../elements/TableRow";
+import { useKeepWorking } from "../keepWorking/keepWorking";
 import { useState, useEffect } from "react";
 import { Trash2, Plus, X, Building2, Download } from "lucide-react";
 import Modal from "../modal/Modal";
@@ -90,6 +91,7 @@ export default function TitleCompanies({
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [importing, setImporting] = useState(false);
+  useKeepWorking(importing);
   const [editingCompany, setEditingCompany] = useState(null);
   const [editForm, setEditForm] = useState(null);
   const [editNameError, setEditNameError] = useState("");

@@ -97,6 +97,17 @@ vi.mock("../../auth/AuthGate", () => ({
   ),
 }));
 
+vi.mock("../../../firebase/listingCompsStore", () => ({
+  subscribeListingComps: () => () => {},
+  saveListingComps: vi.fn(),
+}));
+const listings = vi.hoisted(() => ({ finish: [] }));
+vi.mock("../../../services/marketListingsService", () => ({
+  requestMarketListings: () =>
+    new Promise((resolve) => listings.finish.push(resolve)),
+  requestListingDetails: vi.fn(),
+}));
+
 const { subscribeToDeals } = await import("../../../firebase/firestoreService");
 
 function signIn() {
@@ -139,6 +150,64 @@ describe("Crm", () => {
       await screen.findByRole("button", { name: "Add a lead" }),
     ).toBeInTheDocument();
     expect(window.location.pathname).toBe("/dashboard");
+  });
+
+  it("keeps a search running while other pages are open, and shows it on return", async () => {
+    const goTo = (path) =>
+      act(async () => {
+        window.history.pushState(null, "", path);
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      });
+    sessionStorage.setItem(
+      "crmCurrentUser",
+      JSON.stringify({ id: "u1", firstName: "Ankit" }),
+    );
+    localStorage.setItem(
+      "onMarketDeals_v1",
+      JSON.stringify({
+        cities: [{ city: "", state: "GA" }],
+        keywords: ["tlc", "fixer"],
+        minDays: 0,
+      }),
+    );
+    window.history.replaceState(null, "", "/on-market-deals");
+    render(<Wholesale />);
+    vi.useFakeTimers();
+    fireEvent.click(screen.getByRole("button", { name: /Find deals/i }));
+    expect(screen.getByText(/0 of 2 searches/)).toBeVisible();
+
+    await goTo("/buyers");
+    expect(screen.getByText("Buyers View")).toBeVisible();
+    expect(screen.getByText(/0 of 2 searches/)).not.toBeVisible();
+    await act(async () => listings.finish[0]([]));
+
+    // The public home page, too.
+    act(() => vi.advanceTimersByTime(65000));
+    await goTo("/");
+    expect(screen.getByText(/1 of 2 searches/)).not.toBeVisible();
+    expect(screen.getByText("1m 05s")).toBeInTheDocument();
+    await act(async () =>
+      listings.finish[1]([
+        {
+          zpid: "7",
+          address: "9 Elm St, Macon, GA 31201",
+          street: "9 Elm St",
+          city: "Macon",
+          state: "GA",
+          price: 90000,
+          daysOnMarket: 120,
+        },
+      ]),
+    );
+
+    await goTo("/on-market-deals");
+    expect(screen.getByText("9 Elm St")).toBeVisible();
+    expect(screen.queryByText(/of 2 searches/)).toBeNull();
+    expect(screen.queryByText("1m 05s")).toBeNull();
+    expect(screen.getByText(/total time 1m 05s/)).toBeVisible();
+    // With nothing running, the page closes when left.
+    await goTo("/buyers");
+    expect(screen.queryByText("9 Elm St")).toBeNull();
   });
 
   it("shows a spinner for 2 seconds after signing in", () => {

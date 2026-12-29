@@ -216,3 +216,13 @@ export function visibleListings(listings, { minDays, sort }) {
     )
     .sort(SORTS[sort]?.compare || SORTS.longest.compare);
 }
+
+// 65000 → "1m 05s", for how long a search took.
+export function duration(ms) {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  const two = (n) => String(n).padStart(2, "0");
+  const minutes = Math.floor(seconds / 60);
+  if (!minutes) return `${seconds}s`;
+  if (minutes < 60) return `${minutes}m ${two(seconds % 60)}s`;
+  return `${Math.floor(minutes / 60)}h ${two(minutes % 60)}m ${two(seconds % 60)}s`;
+}

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import Spinner from "../elements/Spinner";
 import Modal from "../modal/Modal";
+import { useKeepWorking } from "../keepWorking/keepWorking";
 import TableRow from "../elements/TableRow";
 import { AccordionHeaderCell, SimpleStat } from "../elements/elements";
 import { StreetViewButton } from "../elements/StreetView";
@@ -206,6 +207,12 @@ export default function PublicRecords({
   const [csvModalOpen, setCsvModalOpen] = useState(false);
   const [csvCategory, setCsvCategory] = useState("probate");
   const [importingCsv, setImportingCsv] = useState(false);
+  // Work goes on when another page is opened, except during a call: the
+  // dialer closes with its page, so a call can't carry on unseen.
+  useKeepWorking(
+    Boolean(pullingState || pullingAll || batchSkipping || importingCsv) &&
+      !dialerQueue,
+  );
   const csvFileInputRef = useRef(null);
 
   // Reuse the exact same list state hook as every other Leads tab.
