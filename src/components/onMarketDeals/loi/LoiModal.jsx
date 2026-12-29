@@ -1,20 +1,21 @@
-import { useState } from "react";
-import { CheckCircle, Eye, Plus, Send, Trash2, Upload } from "lucide-react";
+import { useRef, useState } from "react";
+import { CheckCircle, Eye, Plus, Send, Trash2 } from "lucide-react";
 import Modal from "../../modal/Modal";
 import CurrencyInput from "../../elements/CurrencyInput";
 import ModalActions, { ActionButton } from "../../elements/ModalActions";
 import { trimFieldOnBlur } from "../../../utils/utils";
 import {
-  buildLoiPdf,
+  blobBase64,
   defaultMessage,
   defaultSubject,
   initialLoiForm,
   loadLoiDefaults,
   loiFilename,
-  loiPdfBase64,
   loiProblems,
   saveLoiDefaults,
 } from "./loiLetter";
+import LoiPdfTemplate from "./LoiPdfTemplate";
+import { renderElementToPdfAssets } from "../../../utils/pdfExport";
 import "./LoiModal.css";
 
 // Sends through the app's email API, from the business Gmail, with the
@@ -36,39 +37,6 @@ async function sendLoiEmail(payload) {
     const err = await res.json().catch(() => ({}));
     throw new Error(err.error || err.message || `HTTP ${res.status}`);
   }
-}
-
-// A logo picked from disk, shrunk to at most 1000px wide so the PDF stays
-// small enough to email. PNGs stay PNG (transparency); others become JPEG.
-function readLogo(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Couldn't read that image."));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error("That file isn't an image."));
-      img.onload = () => {
-        const scale = Math.min(1, 1000 / img.naturalWidth);
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.naturalWidth * scale);
-        canvas.height = Math.round(img.naturalHeight * scale);
-        const ctx = canvas.getContext("2d");
-        const png = file.type === "image/png";
-        if (!png) {
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-        }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(
-          png
-            ? canvas.toDataURL("image/png")
-            : canvas.toDataURL("image/jpeg", 0.9),
-        );
-      };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
 }
 
 function Field({ label, wide, hint, children }) {
@@ -135,24 +103,14 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
       form.extraTerms.map((t, i) => (i === index ? { ...t, [key]: value } : t)),
     );
 
-  async function handleLogo(e) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-    try {
-      set("logo", await readLogo(file));
-    } catch (err) {
-      setError(err.message);
-    }
-  }
-
+  const pdfRef = useRef(null);
   const finalForm = { ...form, subject, message };
 
   async function handlePreview() {
     setError("");
     try {
-      const pdf = await buildLoiPdf(finalForm);
-      const url = URL.createObjectURL(pdf.output("blob"));
+      const { blob } = await renderElementToPdfAssets(pdfRef.current);
+      const url = URL.createObjectURL(blob);
       const opened = window.open(url, "_blank");
       if (!opened) {
         const link = document.createElement("a");
@@ -175,7 +133,8 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
     setError("");
     setStatus("sending");
     try {
-      const content = await loiPdfBase64(finalForm);
+      const { blob } = await renderElementToPdfAssets(pdfRef.current);
+      const content = await blobBase64(blob);
       const signerEmail = form.signerEmail.trim();
       await sendLoiEmail({
         toEmail: form.toEmail.trim(),
@@ -266,6 +225,7 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
         />
       }
     >
+      <LoiPdfTemplate ref={pdfRef} form={finalForm} />
       <div className="loi-body">
         {error && <div className="loi-error">{error}</div>}
 
@@ -418,10 +378,10 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
 
         <Section title="You (the buyer)" note="Saved for your next letter">
           <Field label="Company" hint='Shown as "Company, and/or assigns"'>
-            {input("company", { placeholder: "TurnKey Investments I, LLC" })}
+            {input("company", { placeholder: "You Win Estates" })}
           </Field>
           <Field label="Your name">
-            {input("signerName", { placeholder: "Kevin Hanna" })}
+            {input("signerName", { placeholder: "Your full name" })}
           </Field>
           <Field label="Your title">
             {input("signerTitle", { placeholder: "Owner" })}
@@ -438,40 +398,6 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
               placeholder: "you@company.com",
             })}
           </Field>
-          <div className="field loi-field">
-            <span>Logo</span>
-            <div className="loi-logo">
-              {form.logo ? (
-                <img src={form.logo} alt="Your logo" />
-              ) : (
-                <span className="loi-hint">
-                  None: the letter starts with its title
-                </span>
-              )}
-              <label className="action-btn loi-upload">
-                <Upload size={14} />
-                {form.logo ? "Change" : "Upload"}
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg"
-                  onChange={handleLogo}
-                  disabled={busy}
-                  hidden
-                />
-              </label>
-              {form.logo && (
-                <button
-                  type="button"
-                  className="loi-icon-btn"
-                  aria-label="Remove logo"
-                  onClick={() => set("logo", "")}
-                  disabled={busy}
-                >
-                  <Trash2 size={15} />
-                </button>
-              )}
-            </div>
-          </div>
         </Section>
 
         <Section title="Email">

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import LoiModal from "./LoiModal";
+import LoiPdfTemplate from "./LoiPdfTemplate";
 import {
   LOI_DEFAULTS_KEY,
   daysPhrase,
@@ -9,6 +10,13 @@ import {
   loiProblems,
   loiTerms,
 } from "./loiLetter";
+
+// jsdom can't draw: the letter's text stands in for the captured page.
+vi.mock("../../../utils/pdfExport", () => ({
+  renderElementToPdfAssets: vi.fn(async (el) => ({
+    blob: new Blob([`%PDF ${el.textContent}`], { type: "application/pdf" }),
+  })),
+}));
 
 const LISTING = {
   id: "z1",
@@ -95,12 +103,51 @@ describe("loiLetter", () => {
   });
 
   it("names what's missing", () => {
-    const form = initialLoiForm(LISTING, [], {});
+    const form = {
+      ...initialLoiForm(LISTING, [], {}),
+      company: "",
+      signerName: "",
+    };
     expect(loiProblems(form)).toEqual([
       "the agent's email",
       "your company (the buyer)",
       "your name",
     ]);
+  });
+});
+
+describe("the letter", () => {
+  const letter = (form) => {
+    const { unmount } = render(
+      <LoiPdfTemplate form={{ ...initialLoiForm(LISTING, [], {}), ...form }} />,
+    );
+    const el = document.querySelector(".oa-pdf-container");
+    const seen = {
+      text: el.textContent,
+      light: el.classList.contains("oa-pdf-container--light-header"),
+      signed: el.querySelector(".oa-pdf-sig-script")?.textContent,
+    };
+    unmount();
+    return seen;
+  };
+
+  it("has the contracts' letterhead, and the company as buyer", () => {
+    const { text, light, signed } = letter();
+    expect(light).toBe(true);
+    expect(text).toContain("YOU WIN ESTATES");
+    expect(text).toContain("REAL ESTATE INVESTMENT & ACQUISITIONS");
+    expect(text).toContain("LETTER OF INTENT TO PURCHASE");
+    expect(text).toContain("You Win Estates is pleased to present");
+    expect(text).toContain("Purchase price:$115,000");
+    expect(signed).toBe("Ankit jain");
+  });
+
+  it("isn't signed for anyone else", () => {
+    expect(letter(ME).signed).toBeUndefined();
+  });
+
+  it("reads right without a company", () => {
+    expect(letter({ company: "" }).text).toContain("We are pleased to present");
   });
 });
 
@@ -145,7 +192,7 @@ describe("LoiModal", () => {
     render(<LoiModal listing={LISTING} contacts={[]} onClose={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: /Send LOI/ }));
     expect(
-      screen.getByText(/Please add the agent's email, your company/),
+      screen.getByText(/Please add the agent's email/),
     ).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });

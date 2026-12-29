@@ -1,8 +1,6 @@
 // A letter of intent (LOI) to buy an on-market home: the form's defaults
 // from the listing and the user's last letter, the terms table, the email
-// to the listing agent, and the PDF itself (drawn as text with jsPDF, so it
-// stays small enough to attach and its words can be copied).
-import jsPDF from "jspdf";
+// to the listing agent. The PDF is LoiPdfTemplate, styled like the contracts.
 import { HOME_TYPES } from "../marketDeals";
 
 // The user's details and standing terms, kept for the next letter.
@@ -15,7 +13,6 @@ const REMEMBERED = [
   "signerTitle",
   "signerPhone",
   "signerEmail",
-  "logo",
   "earnestMoney",
   "earnestTiming",
   "titleCompany",
@@ -31,6 +28,16 @@ const REMEMBERED = [
   "closingText",
   "ccMe",
 ];
+
+// The buyer, as on the contracts, until the user changes it.
+export const BUYER_REP = "Ankit Jain";
+const BUYER = {
+  company: "You Win Estates",
+  signerName: BUYER_REP,
+  signerTitle: "Owner",
+  signerPhone: "+1 206-822-8019",
+  signerEmail: "youwinestates@gmail.com",
+};
 
 const STANDING_TERMS = {
   earnestMoney: "$500",
@@ -123,12 +130,7 @@ export function initialLoiForm(listing, contacts = [], saved = {}) {
     null;
   return {
     ...STANDING_TERMS,
-    company: "",
-    signerName: "",
-    signerTitle: "Owner",
-    signerPhone: "",
-    signerEmail: "",
-    logo: "",
+    ...BUYER,
     ...Object.fromEntries(
       Object.entries(saved).filter(
         ([k, v]) => REMEMBERED.includes(k) && v != null,
@@ -200,6 +202,10 @@ export function daysPhrase(value) {
 // "{company}" and "{titleCompany}" in the letter's paragraphs.
 export function fillPlaceholders(text, form) {
   return String(text || "")
+    .replaceAll(
+      "{company} is ",
+      form.company.trim() ? "{company} is " : "We are ",
+    )
     .replaceAll("{company}", form.company.trim() || "We")
     .replaceAll(
       "{titleCompany}",
@@ -310,203 +316,12 @@ export function loiProblems(form) {
   return problems;
 }
 
-// ---- PDF ---------------------------------------------------------------
-
-const PAGE_W = 612; // US Letter, in points
-const PAGE_H = 792;
-const MARGIN = 54;
-// The letter starts higher than the side margins, as letterheads do.
-const TOP = 40;
-const CONTENT_W = PAGE_W - MARGIN * 2;
-const GOLD = [176, 141, 62];
-const TEXT = [33, 33, 33];
-const MUTED = [110, 110, 110];
-const SHADE = [244, 244, 242];
-const RULE = [221, 221, 221];
-
-// An image data URL's pixel size, to keep the logo's proportions.
-function imageSize(dataUrl) {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => resolve({ w: img.naturalWidth, h: img.naturalHeight });
-    img.onerror = () => resolve(null);
-    // An image that never loads leaves the logo out, not the letter hung.
-    setTimeout(() => resolve(null), 3000);
-    img.src = dataUrl;
+// The letter's PDF as base64, for an email attachment.
+export function blobBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Couldn't read the PDF."));
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.readAsDataURL(blob);
   });
-}
-
-// The letter as a jsPDF document.
-export async function buildLoiPdf(form) {
-  const pdf = new jsPDF({ unit: "pt", format: "letter" });
-  const footerText = [
-    form.company.trim(),
-    "Letter of Intent",
-    streetOf(form.address),
-    longDate(form.date),
-  ]
-    .filter(Boolean)
-    .join(" — ");
-  let y = TOP;
-
-  const setText = (size, style = "normal", color = TEXT) => {
-    pdf.setFont("helvetica", style);
-    pdf.setFontSize(size);
-    pdf.setTextColor(...color);
-  };
-  // Starts a new page when `height` more won't fit above the footer.
-  const room = (height) => {
-    if (y + height <= PAGE_H - MARGIN - 4) return;
-    pdf.addPage();
-    y = TOP;
-  };
-  const paragraph = (text, size = 10, gap = 8) => {
-    setText(size);
-    const lines = pdf.splitTextToSize(text, CONTENT_W);
-    const lineH = size * 1.35;
-    room(lines.length * lineH);
-    pdf.text(lines, MARGIN, y + size);
-    y += lines.length * lineH + gap;
-  };
-  // "Label: value" with the label bold, wrapping under itself.
-  const labelled = (label, value) => {
-    setText(10, "bold");
-    const labelW = pdf.getTextWidth(`${label} `);
-    setText(10);
-    const lines = pdf.splitTextToSize(value, CONTENT_W - labelW);
-    room(lines.length * 13.5);
-    setText(10, "bold");
-    pdf.text(`${label}`, MARGIN, y + 10);
-    setText(10);
-    pdf.text(lines, MARGIN + labelW, y + 10);
-    y += lines.length * 13.5 + 2;
-  };
-
-  // Logo, then a gold rule.
-  if (form.logo) {
-    const size = await imageSize(form.logo);
-    if (size?.w && size?.h) {
-      const h = Math.min(100, (CONTENT_W * size.h) / size.w);
-      const w = (h * size.w) / size.h;
-      const format = /^data:image\/png/i.test(form.logo) ? "PNG" : "JPEG";
-      pdf.addImage(form.logo, format, MARGIN + (CONTENT_W - w) / 2, y, w, h);
-      y += h + 8;
-    }
-  }
-  pdf.setDrawColor(...GOLD);
-  pdf.setLineWidth(1.5);
-  pdf.line(MARGIN, y, PAGE_W - MARGIN, y);
-  y += 16;
-
-  setText(15, "bold");
-  pdf.text("LETTER OF INTENT TO PURCHASE", MARGIN, y + 12);
-  y += 18;
-  setText(10);
-  pdf.text(longDate(form.date), MARGIN, y + 10);
-  y += 20;
-
-  if (form.sellerName.trim()) labelled("Seller:", form.sellerName.trim());
-  labelled(
-    "Property:",
-    [form.address.trim(), form.description.trim()].filter(Boolean).join(" — "),
-  );
-  y += 6;
-  paragraph(greeting(form));
-  paragraph(fillPlaceholders(form.intro, form));
-
-  // Terms table: bold label column, wrapped values, every other row shaded.
-  const labelW = 150;
-  const pad = 5;
-  loiTerms(form).forEach(([label, value], i) => {
-    setText(10);
-    const lines = pdf.splitTextToSize(value, CONTENT_W - labelW - pad * 2);
-    const rowH = lines.length * 12.5 + pad * 2;
-    room(rowH);
-    if (i % 2 === 1) {
-      pdf.setFillColor(...SHADE);
-      pdf.rect(MARGIN, y, CONTENT_W, rowH, "F");
-    }
-    pdf.setDrawColor(...RULE);
-    pdf.setLineWidth(0.5);
-    pdf.line(MARGIN, y + rowH, PAGE_W - MARGIN, y + rowH);
-    setText(10, label === "Purchase price" ? "bold" : "normal");
-    pdf.text(lines, MARGIN + labelW + pad, y + pad + 9);
-    setText(10, "bold");
-    pdf.text(label, MARGIN + pad, y + pad + 9);
-    y += rowH;
-  });
-  y += 12;
-
-  paragraph(fillPlaceholders(form.closingText, form), 10, 18);
-
-  // Signatures: the seller's on the left, the buyer's on the right.
-  const colW = CONTENT_W / 2;
-  const signerLines = [
-    [form.signerName.trim(), form.signerTitle.trim()]
-      .filter(Boolean)
-      .join(", "),
-    form.company.trim(),
-  ].filter(Boolean);
-  room(100);
-  setText(9.5, "bold");
-  pdf.text("AGREED AND ACCEPTED — SELLER:", MARGIN, y + 10);
-  pdf.text("BUYER:", MARGIN + colW, y + 10);
-  y += 42;
-  pdf.setDrawColor(...TEXT);
-  pdf.setLineWidth(0.6);
-  pdf.line(MARGIN, y, MARGIN + colW - 30, y);
-  pdf.line(MARGIN + colW, y, PAGE_W - MARGIN, y);
-  y += 2;
-  setText(10);
-  const sellerLines = [
-    form.sellerName.trim() ? `${form.sellerName.trim()}, Seller` : "Seller",
-    "Date: ______________",
-  ];
-  const buyerLines = [...signerLines, "Date: ______________"];
-  sellerLines.forEach((line, i) => pdf.text(line, MARGIN, y + 11 + i * 13));
-  buyerLines.forEach((line, i) =>
-    pdf.text(line, MARGIN + colW, y + 11 + i * 13),
-  );
-  y += Math.max(sellerLines.length, buyerLines.length) * 13 + 14;
-
-  const contact = [
-    form.company.trim(),
-    [form.signerName.trim(), form.signerTitle.trim()]
-      .filter(Boolean)
-      .join(", "),
-    form.signerPhone.trim(),
-    form.signerEmail.trim(),
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  if (contact) {
-    setText(9, "normal", MUTED);
-    room(14);
-    pdf.text(pdf.splitTextToSize(contact, CONTENT_W), MARGIN, y + 9);
-  }
-
-  // Footer on every page.
-  const pages = pdf.getNumberOfPages();
-  for (let page = 1; page <= pages; page += 1) {
-    pdf.setPage(page);
-    pdf.setDrawColor(...GOLD);
-    pdf.setLineWidth(0.5);
-    pdf.line(MARGIN, PAGE_H - MARGIN + 4, PAGE_W - MARGIN, PAGE_H - MARGIN + 4);
-    setText(8, "normal", MUTED);
-    pdf.text(
-      pdf.splitTextToSize(footerText, CONTENT_W - 60)[0] || "",
-      MARGIN,
-      PAGE_H - MARGIN + 16,
-    );
-    pdf.text(`Page ${page}`, PAGE_W - MARGIN, PAGE_H - MARGIN + 16, {
-      align: "right",
-    });
-  }
-  return pdf;
-}
-
-// The PDF as base64, for an email attachment.
-export async function loiPdfBase64(form) {
-  const pdf = await buildLoiPdf(form);
-  return pdf.output("datauristring").split(",")[1];
 }

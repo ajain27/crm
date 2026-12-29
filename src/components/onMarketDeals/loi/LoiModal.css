@@ -106,27 +106,6 @@
     color: var(--red, #dc2626);
   }
 
-  .loi-logo {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.6rem;
-    min-height: 2.4rem;
-  }
-
-  .loi-logo img {
-    max-width: 180px;
-    max-height: 48px;
-    border: 1px solid var(--line);
-    border-radius: 0.4rem;
-    background: #ffffff;
-    object-fit: contain;
-  }
-
-  .loi-upload {
-    cursor: pointer;
-  }
-
   .loi-check {
     display: flex;
     align-items: center;

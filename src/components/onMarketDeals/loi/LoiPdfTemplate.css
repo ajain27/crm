@@ -1,0 +1,15 @@
+@layer components {
+  /* What the letter of intent adds to the contracts' own styles
+     (OfferAgreementPdfTemplate.css). Paragraphs keep typed line breaks. */
+  .loi-pdf-text {
+    white-space: pre-line;
+  }
+
+  .loi-pdf-terms {
+    margin: 8px 0 4px;
+  }
+
+  .loi-pdf-signatures {
+    margin-top: 22px;
+  }
+}

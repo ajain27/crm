@@ -6,6 +6,7 @@ import "./OfferAgreementPdfTemplate.css";
 const SELLER = {
   name: "YOU WIN ESTATES",
   tagline: "REAL ESTATE INVESTMENT & ACQUISITIONS",
+  web: "https://www.uvinestates.com/",
   email: "youwinestates@gmail.com",
   phone: "+1 206-822-8019",
 };
@@ -85,6 +86,38 @@ export function BrandIcon() {
         strokeLinejoin="round"
       />
     </svg>
+  );
+}
+
+// The contracts' letterhead: brand on the left, contact details on the right.
+// White card with a blue top edge inside `oa-pdf-container--light-header`.
+export function AgreementHeader() {
+  return (
+    <div className="oa-pdf-header">
+      <div className="oa-pdf-brand">
+        <div className="oa-pdf-brand-icon">
+          <BrandIcon />
+        </div>
+        <div>
+          <p className="oa-pdf-company-name">{SELLER.name}</p>
+          <p className="oa-pdf-tagline">{SELLER.tagline}</p>
+        </div>
+      </div>
+      <div className="oa-pdf-contact">
+        <p>
+          <strong>Web: </strong>
+          {SELLER.web}
+        </p>
+        <p>
+          <strong>Email: </strong>
+          {SELLER.email}
+        </p>
+        <p>
+          <strong>Phone: </strong>
+          {SELLER.phone}
+        </p>
+      </div>
+    </div>
   );
 }
 
