@@ -24,6 +24,14 @@ export function hasSkipTraceContacts(record) {
   );
 }
 
+// True when a lead has already been skip traced (saved contacts or a finished
+// lookup). Failed/incomplete lookups without contacts can still be retried.
+export function isRecordSkipTraced(record) {
+  return (
+    hasSkipTraceContacts(record) || record?.skipTrace?.lookupFinished === true
+  );
+}
+
 export function getRecordPhones(record) {
   const phones = record?.skipTrace?.phones;
   if (!Array.isArray(phones)) return [];

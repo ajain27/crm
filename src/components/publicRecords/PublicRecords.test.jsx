@@ -469,12 +469,18 @@ describe("PublicRecords", () => {
     container
       .querySelectorAll("tbody td.buyer-checkbox-cell input[type=checkbox]")
       .forEach((box) => fireEvent.click(box));
-    fireEvent.click(screen.getByRole("button", { name: "Skip Trace (5)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Skip Trace (4)" }));
     expect(
       await screen.findByText(/saved 1 with phone numbers, deleted 1/),
-    ).toHaveTextContent("Kept 3");
+    ).toHaveTextContent("Kept 2");
+    expect(
+      screen.getByText(/Skipped 1 already skip traced/),
+    ).toBeInTheDocument();
     expect(storeMocks.deletePublicRecordById.mock.calls).toEqual([["dead"]]);
-    // The number it already had isn't overwritten.
+    // Already skip-traced lead is not looked up again during batch Skip Trace.
+    expect(
+      serviceMocks.requestSkipTraceRecord.mock.calls.map(([r]) => r.id),
+    ).not.toContain("hasphone");
     expect(
       storeMocks.updatePublicRecord.mock.calls.map(([id]) => id),
     ).not.toContain("hasphone");
@@ -507,5 +513,22 @@ describe("PublicRecords", () => {
       ]),
     );
     confirm.mockRestore();
+  });
+
+  it("shows skip trace status on mobile card summary aside", async () => {
+    const { container } = render(
+      <PublicRecords currentUser={{ id: "user-1" }} />,
+    );
+    await screen.findByText("1234 Oak St, Detroit, MI 48201");
+    expect(
+      container.querySelector(".acc-card-summary-aside")?.textContent,
+    ).toBe("Not skip traced");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /^Washington \(WA\)/i }),
+    );
+    expect(
+      container.querySelector(".acc-card-summary-aside")?.textContent,
+    ).toBe("Skip traced · 1 phone");
   });
 });

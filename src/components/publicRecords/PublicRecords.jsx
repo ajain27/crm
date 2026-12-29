@@ -90,6 +90,7 @@ import {
   getRecordPhones,
   hasSkipTraceContacts,
   isDeadNoNumberLead,
+  isRecordSkipTraced,
   isStateStale,
   parseCountyCsvToPublicRecords,
 } from "./publicRecordsHelpers";
@@ -379,6 +380,13 @@ export default function PublicRecords({
     [filteredRecords, listState.selectedIds],
   );
 
+  const untracedSelectedRecords = useMemo(
+    () => selectedRecords.filter((r) => !isRecordSkipTraced(r)),
+    [selectedRecords],
+  );
+  const alreadyTracedSelectedCount =
+    selectedRecords.length - untracedSelectedRecords.length;
+
   // Power dialer leads: selected ones, or every uncalled matching record.
   const selectedDialLeads = useMemo(
     () => selectedRecords.map(dialLeadOfPublicRecord),
@@ -632,7 +640,16 @@ export default function PublicRecords({
       return;
     }
 
-    const targets = [...selectedRecords];
+    const targets = selectedRecords.filter((r) => !isRecordSkipTraced(r));
+    const skippedAlreadyTraced = selectedRecords.length - targets.length;
+
+    if (targets.length === 0) {
+      setBanner({
+        kind: "info",
+        text: `All ${selectedRecords.length} selected lead${selectedRecords.length === 1 ? "" : "s"} are already skip traced. Use Re-trace on a lead to look it up again.`,
+      });
+      return;
+    }
 
     setBatchSkipping(true);
     setBatchProgress({ done: 0, total: targets.length });
@@ -677,6 +694,8 @@ export default function PublicRecords({
               : "info",
         text: [
           `Skip traced ${targets.length} lead${targets.length === 1 ? "" : "s"}: saved ${counts.found} with phone numbers, deleted ${counts.deleted} with no numbers.`,
+          skippedAlreadyTraced &&
+            `Skipped ${skippedAlreadyTraced} already skip traced (use Re-trace to look up again).`,
           counts.kept &&
             `Kept ${counts.kept} with no new number, because the lookup didn't finish (check your Serper and Firecrawl credits) or you've worked on them.`,
           counts.failed && `${counts.failed} couldn't be looked up; try again.`,
@@ -1136,11 +1155,15 @@ export default function PublicRecords({
               type="button"
               className="leads-export-btn"
               onClick={handleBatchSkipTrace}
-              disabled={batchSkipping || selectedRecords.length === 0}
+              disabled={batchSkipping || untracedSelectedRecords.length === 0}
               title={
                 selectedRecords.length === 0
                   ? "Select leads to skip trace"
-                  : `Skip trace ${selectedRecords.length} selected lead${selectedRecords.length === 1 ? "" : "s"}`
+                  : untracedSelectedRecords.length === 0
+                    ? "All selected leads are already skip traced — use Re-trace to look them up again"
+                    : alreadyTracedSelectedCount > 0
+                      ? `Skip trace ${untracedSelectedRecords.length} untraced lead${untracedSelectedRecords.length === 1 ? "" : "s"} (${alreadyTracedSelectedCount} already skip traced will be skipped)`
+                      : `Skip trace ${untracedSelectedRecords.length} selected lead${untracedSelectedRecords.length === 1 ? "" : "s"}`
               }
             >
               {batchSkipping ? (
@@ -1150,7 +1173,7 @@ export default function PublicRecords({
               )}
               {batchSkipping
                 ? `Tracing ${batchProgress.done}/${batchProgress.total}…`
-                : `Skip Trace (${selectedRecords.length})`}
+                : `Skip Trace (${untracedSelectedRecords.length})`}
             </button>
             {saveLead && (
               <button
@@ -1362,13 +1385,26 @@ export default function PublicRecords({
                       card={{
                         title: rec.address,
                         subtitle: ownerDisplay,
-                        badge:
+                        aside:
                           phones.length > 0 ? (
                             <span className="pr-badge pr-badge--green">
-                              {phones.length} phone
+                              Skip traced · {phones.length} phone
                               {phones.length === 1 ? "" : "s"}
                             </span>
-                          ) : undefined,
+                          ) : emails.length > 0 ? (
+                            <span className="pr-badge pr-badge--green">
+                              Skip traced · {emails.length} email
+                              {emails.length === 1 ? "" : "s"}
+                            </span>
+                          ) : rec.skipTrace?.lookupFinished === true ? (
+                            <span className="pr-badge pr-badge--orange">
+                              Skip traced · No numbers
+                            </span>
+                          ) : (
+                            <span className="pr-badge pr-badge--muted">
+                              Not skip traced
+                            </span>
+                          ),
                       }}
                     />
                     <td data-label="Distress">
