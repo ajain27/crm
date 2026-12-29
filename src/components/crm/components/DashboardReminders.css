@@ -235,6 +235,12 @@
     background: var(--bg-red-light);
   }
 
+  .dash-rem-icon-btn--edit:hover {
+    color: var(--blue);
+    border-color: var(--blue);
+    background: var(--blue-light);
+  }
+
   /* ── Expandable Upcoming List ── */
   .dash-rem-list {
     display: flex;
@@ -263,6 +269,12 @@
     flex-direction: column;
     gap: 0.1rem;
     min-width: 0;
+  }
+
+  .dash-rem-item-actions {
+    display: inline-flex;
+    gap: 0.4rem;
+    flex-shrink: 0;
   }
 
   .dash-rem-item-meta {

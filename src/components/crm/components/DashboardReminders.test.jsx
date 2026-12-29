@@ -123,6 +123,53 @@ describe("DashboardReminders", () => {
     });
   });
 
+  it("edits a reminder's text, date and notes, and Add starts empty after", async () => {
+    const saved = {
+      id: "r1",
+      userId: "u1",
+      text: "Call Ann",
+      date: "2099-01-15",
+      notes: "Offer",
+      done: false,
+      createdAt: "2026-12-01T00:00:00Z",
+    };
+    storeMocks.fetchReminders.mockResolvedValue([saved]);
+    render(<DashboardReminders currentUser={{ id: "u1" }} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Upcoming Reminders/ }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Edit reminder Call Ann" }),
+    );
+    const text = screen.getByPlaceholderText(/Call John Smith/i);
+    expect(text).toHaveValue("Call Ann");
+    expect(screen.getByPlaceholderText(/Extra details/)).toHaveValue("Offer");
+    fireEvent.change(text, { target: { value: "Call Ann back" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Pick reminder date/i }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Today$/i }));
+
+    // Not saved: the window stays open with the edits.
+    storeMocks.saveReminder.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    expect(await screen.findByText("offline")).toBeInTheDocument();
+    expect(text).toHaveValue("Call Ann back");
+
+    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    // Moved to today, once.
+    expect(await screen.findByText("Reminder Today")).toBeInTheDocument();
+    expect(screen.getAllByText("Call Ann back")).toHaveLength(1);
+    expect(storeMocks.saveReminder).toHaveBeenLastCalledWith({
+      ...saved,
+      text: "Call Ann back",
+      date: todayKey(),
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Add Reminder/i }));
+    expect(screen.getByPlaceholderText(/Call John Smith/i)).toHaveValue("");
+  });
+
   it("says so when the reminders can't load", async () => {
     storeMocks.fetchReminders.mockRejectedValue(new Error("offline"));
     render(<DashboardReminders currentUser={{ id: "u1" }} />);

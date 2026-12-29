@@ -6,6 +6,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Pencil,
   Plus,
   Trash2,
 } from "lucide-react";
@@ -180,6 +181,8 @@ function InlineCalendar({ value, todayKey, onChange }) {
 export default function DashboardReminders({ currentUser }) {
   const [reminders, setReminders] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
+  // The reminder being edited in the window; null when adding one.
+  const [editing, setEditing] = useState(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const [text, setText] = useState("");
@@ -226,6 +229,17 @@ export default function DashboardReminders({ currentUser }) {
     [reminders, todayKey],
   );
 
+  // Opens the window to edit `reminder`, or empty to add one.
+  function openForm(reminder = null) {
+    setEditing(reminder);
+    setText(reminder?.text || "");
+    setDate(reminder?.date || getLocalTodayKey());
+    setNotes(reminder?.notes || "");
+    setError("");
+    setCalendarOpen(false);
+    setModalOpen(true);
+  }
+
   async function handleSave(e) {
     e.preventDefault();
     if (!text.trim()) {
@@ -240,16 +254,16 @@ export default function DashboardReminders({ currentUser }) {
     setError("");
     try {
       const saved = await saveReminder({
-        userId: currentUser?.id || "",
+        ...(editing || { userId: currentUser?.id || "", done: false }),
         text: text.trim(),
         date,
         notes: notes.trim(),
-        done: false,
       });
-      setReminders((prev) => [saved, ...prev]);
-      setText("");
-      setNotes("");
-      setDate(getLocalTodayKey());
+      setReminders((prev) =>
+        editing
+          ? prev.map((r) => (r.id === saved.id ? saved : r))
+          : [saved, ...prev],
+      );
       setCalendarOpen(false);
       setModalOpen(false);
     } catch (err) {
@@ -327,6 +341,15 @@ export default function DashboardReminders({ currentUser }) {
                   </button>
                   <button
                     type="button"
+                    className="dash-rem-icon-btn dash-rem-icon-btn--edit"
+                    onClick={() => openForm(r)}
+                    aria-label={`Edit reminder ${r.text}`}
+                    title="Edit reminder"
+                  >
+                    <Pencil size={14} />
+                  </button>
+                  <button
+                    type="button"
                     className="dash-rem-icon-btn"
                     onClick={() => handleDelete(r)}
                     aria-label={`Delete reminder ${r.text}`}
@@ -369,12 +392,7 @@ export default function DashboardReminders({ currentUser }) {
           <button
             type="button"
             className="primary-btn dash-rem-add-btn"
-            onClick={() => {
-              setError("");
-              setDate(todayKey);
-              setCalendarOpen(false);
-              setModalOpen(true);
-            }}
+            onClick={() => openForm()}
           >
             <Plus size={16} />
             Add Reminder
@@ -400,15 +418,26 @@ export default function DashboardReminders({ currentUser }) {
                   {r.notes ? ` · ${r.notes}` : ""}
                 </span>
               </div>
-              <button
-                type="button"
-                className="dash-rem-icon-btn"
-                onClick={() => handleDelete(r)}
-                aria-label={`Delete reminder ${r.text}`}
-                title="Delete reminder"
-              >
-                <Trash2 size={14} />
-              </button>
+              <div className="dash-rem-item-actions">
+                <button
+                  type="button"
+                  className="dash-rem-icon-btn dash-rem-icon-btn--edit"
+                  onClick={() => openForm(r)}
+                  aria-label={`Edit reminder ${r.text}`}
+                  title="Edit reminder"
+                >
+                  <Pencil size={14} />
+                </button>
+                <button
+                  type="button"
+                  className="dash-rem-icon-btn"
+                  onClick={() => handleDelete(r)}
+                  aria-label={`Delete reminder ${r.text}`}
+                  title="Delete reminder"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -417,7 +446,7 @@ export default function DashboardReminders({ currentUser }) {
       {modalOpen && (
         <Modal
           isOpen
-          title="Add Reminder"
+          title={editing ? "Edit Reminder" : "Add Reminder"}
           onClose={() => {
             setCalendarOpen(false);
             setModalOpen(false);
@@ -443,7 +472,13 @@ export default function DashboardReminders({ currentUser }) {
                     type="submit"
                     form="dash-rem-form"
                     tone="primary"
-                    label={saving ? "Saving…" : "Save Reminder"}
+                    label={
+                      saving
+                        ? "Saving…"
+                        : editing
+                          ? "Save Changes"
+                          : "Save Reminder"
+                    }
                     busy={saving}
                     disabled={saving}
                   />
