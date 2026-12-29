@@ -5,9 +5,10 @@ import { historyToSave, leadHistory } from "./propertyHistory";
 import { PriceHistory, PropertyHistory } from "./PropertyHistoryViews";
 
 // The lead windows' Price History and Property History tabs. A lead's
-// history comes with its comps run. Opening a lead that has none looks it
-// up straight away, so it's always there; `onLoaded(leadId, history)`
-// saves it to the lead right then (without it, Save Changes keeps it).
+// history comes with its comps run, or is looked up with Load history: never
+// by itself, as each lookup costs up to 15 scraper credits.
+// `onLoaded(leadId, history)` saves it to the lead right then (without it,
+// Save Changes keeps it).
 export function useLeadHistory({ lead, draft, setDraft, onLoaded }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -15,8 +16,8 @@ export function useLeadHistory({ lead, draft, setDraft, onLoaded }) {
   // on to another lead is dropped.
   const leadIdRef = useRef(null);
 
-  async function load(address = draft.address) {
-    const where = String(address || "").trim();
+  async function load() {
+    const where = String(draft.address || "").trim();
     if (!where) return;
     const leadId = lead?.id ?? null;
     const current = () => leadIdRef.current === leadId;
@@ -45,14 +46,9 @@ export function useLeadHistory({ lead, draft, setDraft, onLoaded }) {
     leadIdRef.current = lead?.id ?? null;
     setError("");
     setLoading(false);
-    if (lead && !leadHistory(lead) && String(lead.address || "").trim()) {
-      load(lead.address);
-    }
-    // Only when the window opens on a lead.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lead]);
 
-  return { history: leadHistory(draft), loading, error, load: () => load() };
+  return { history: leadHistory(draft), loading, error, load };
 }
 
 const fetchedDate = (iso) =>

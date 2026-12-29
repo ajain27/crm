@@ -637,7 +637,7 @@ export default function OnMarketDeals({
       ? ` · total time ${duration(lastSearch.tookMs)}`
       : "";
   const statusLine = !cities.length
-    ? "Add a city or state to start. Each city takes about 1–2 minutes to search, a whole state a few more."
+    ? "Add a city or state to start. Each one takes about 1–2 minutes to search."
     : lastSearch
       ? `Last searched ${timeAgo(lastSearch.fetchedAt)}${tookNote} · results are kept for a day`
       : `Ready to search ${cities.length} ${cities.length === 1 ? "market" : "markets"} · about 1–2 minutes each`;

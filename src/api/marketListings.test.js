@@ -166,6 +166,22 @@ describe("Zillow search", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("reads 2 pages per keyword for a whole state too, to save credits", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      json: async () => ({
+        success: true,
+        data: { rawHtml: zillowPage([zillowResult()], 20) },
+      }),
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    await fetchMarketListings(
+      { city: "", state: "MI", keyword: "investor" },
+      { FIRECRAWL_API_KEY: "fc" },
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it("names the missing API key", async () => {
     await expect(
       fetchMarketListings({ city: "Pontiac", state: "MI", keyword: "x" }, {}),

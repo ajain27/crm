@@ -18,10 +18,9 @@ import { missingScraperKey, scrapeHtml } from "./scraper.js";
 
 // Zillow fills its results in after the page loads.
 const ZILLOW_WAIT_MS = 2000;
-// Pages of results per keyword (Zillow shows ~40 a page). A whole state
-// has many more homes than a city, so it reads more pages.
+// Pages of results per keyword (Zillow shows ~40 a page), for a city or a
+// whole state. Each page costs a scraper credit.
 const MAX_PAGES = 2;
-const MAX_STATE_PAGES = 5;
 
 // "Pontiac", "MI" → "pontiac-mi", Zillow's city path; no city → "mi",
 // the whole state's.
@@ -171,9 +170,8 @@ export async function fetchZillowKeyword(city, state, keyword, env) {
     zillowSearchUrl(city, state, keyword),
     env,
   );
-  const maxPages = city ? MAX_PAGES : MAX_STATE_PAGES;
   const more = await Promise.all(
-    Array.from({ length: Math.min(first.totalPages, maxPages) - 1 }, (_, i) =>
+    Array.from({ length: Math.min(first.totalPages, MAX_PAGES) - 1 }, (_, i) =>
       fetchZillowPage(zillowSearchUrl(city, state, keyword, i + 2), env)
         .then((p) => p.listings)
         .catch((err) => {

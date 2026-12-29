@@ -435,7 +435,8 @@ describe("LeadDetailModal PPC seller name", () => {
     expect(screen.getByText("$5,273")).toBeInTheDocument();
   });
 
-  it("looks up the history as soon as a lead without one opens, and saves it to the lead", async () => {
+  it("looks up the history only when asked, and saves it to the lead", async () => {
+    requestPropertyHistory.mockClear();
     requestPropertyHistory.mockResolvedValue({
       address: lead.address,
       ...HISTORY,
@@ -450,6 +451,10 @@ describe("LeadDetailModal PPC seller name", () => {
         onHistoryLoaded={onHistoryLoaded}
       />,
     );
+    // Each lookup costs scraper credits, so opening a lead doesn't.
+    fireEvent.click(screen.getByRole("tab", { name: "Price History" }));
+    expect(requestPropertyHistory).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Load history" }));
     expect(requestPropertyHistory).toHaveBeenCalledWith("1 Main St");
     await waitFor(() =>
       expect(onHistoryLoaded).toHaveBeenCalledWith(
@@ -460,7 +465,6 @@ describe("LeadDetailModal PPC seller name", () => {
         }),
       ),
     );
-    fireEvent.click(screen.getByRole("tab", { name: "Price History" }));
     expect(screen.getByText("Listed for sale")).toBeInTheDocument();
   });
 
