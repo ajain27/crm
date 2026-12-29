@@ -1,108 +1,70 @@
 import { useEffect, useState } from "react";
+import { fetchPrimeRate } from "../services/primeRateService";
 
-// Fallback used when no cached value and no FRED API key is configured.
-// Update when the Fed moves rates (Prime = upper bound of fed funds target + 3.00).
-// Set VITE_FRED_API_KEY in your env to fetch the live value from FRED (DPRIME).
-const FALLBACK_PRIME_RATE = 7;
-const FALLBACK_AS_OF = "2026-05-31";
+// Shown only until the first live rate arrives in this browser.
+const FALLBACK = { rate: 7.25, asOf: "2026-12-24" };
 
 const CACHE_KEY = "primeRate_cache_v1";
-const CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24h
+const CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
 function readCache() {
   try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (
-      typeof parsed?.rate !== "number" ||
-      typeof parsed?.fetchedAt !== "number"
-    ) {
-      return null;
-    }
-    if (Date.now() - parsed.fetchedAt > CACHE_MAX_AGE_MS) return null;
-    return parsed;
+    const cached = JSON.parse(localStorage.getItem(CACHE_KEY));
+    return typeof cached?.rate === "number" &&
+      typeof cached?.fetchedAt === "number"
+      ? cached
+      : null;
   } catch {
     return null;
   }
 }
 
-function writeCache(rate, asOf) {
+const isFresh = (cached) =>
+  Boolean(cached) && Date.now() - cached.fetchedAt < CACHE_MAX_AGE_MS;
+
+function writeCache(live) {
   try {
     localStorage.setItem(
       CACHE_KEY,
-      JSON.stringify({ rate, asOf, fetchedAt: Date.now() }),
+      JSON.stringify({ ...live, fetchedAt: Date.now() }),
     );
   } catch {
     /* localStorage unavailable or full — silently ignore */
   }
 }
 
+// The US prime rate, live: { rate, asOf, source, error }. Looked up again
+// every few hours, also while the page stays open. If that fails, the last
+// rate it got stays ("cache"), else the built-in one ("fallback").
 export function usePrimeRate() {
   const [state, setState] = useState(() => {
     const cached = readCache();
-    if (cached) {
-      return {
-        rate: cached.rate,
-        asOf: cached.asOf,
-        loading: false,
-        error: null,
-        source: "cache",
-      };
-    }
     return {
-      rate: FALLBACK_PRIME_RATE,
-      asOf: FALLBACK_AS_OF,
-      loading: false,
+      rate: cached?.rate ?? FALLBACK.rate,
+      asOf: cached ? cached.asOf : FALLBACK.asOf,
+      source: cached ? "cache" : "fallback",
       error: null,
-      source: "fallback",
     };
   });
 
   useEffect(() => {
-    if (readCache()) return; // fresh cached value — skip refetch
-    const apiKey = import.meta.env?.VITE_FRED_API_KEY;
-    if (!apiKey) return; // no key — stick with fallback
-
     let cancelled = false;
-    setState((prev) => ({ ...prev, loading: true }));
-    (async () => {
+    async function refresh() {
       try {
-        const url =
-          `https://api.stlouisfed.org/fred/series/observations` +
-          `?series_id=DPRIME&sort_order=desc&limit=1` +
-          `&api_key=${apiKey}&file_type=json`;
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const obs = data?.observations?.[0];
-        const rate = Number(obs?.value);
-        if (!obs?.date || !Number.isFinite(rate)) {
-          throw new Error("Malformed FRED response");
-        }
-        writeCache(rate, obs.date);
-        if (!cancelled) {
-          setState({
-            rate,
-            asOf: obs.date,
-            loading: false,
-            error: null,
-            source: "fred",
-          });
-        }
+        const live = await fetchPrimeRate();
+        writeCache(live);
+        if (!cancelled) setState({ ...live, source: "live", error: null });
       } catch (err) {
         if (!cancelled) {
-          setState((prev) => ({
-            ...prev,
-            loading: false,
-            error: err?.message || String(err),
-          }));
+          setState((prev) => ({ ...prev, error: err?.message || String(err) }));
         }
       }
-    })();
-
+    }
+    if (!isFresh(readCache())) refresh();
+    const timer = setInterval(refresh, CACHE_MAX_AGE_MS);
     return () => {
       cancelled = true;
+      clearInterval(timer);
     };
   }, []);
 

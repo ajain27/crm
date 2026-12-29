@@ -1,0 +1,478 @@
+@layer components {
+  .dash-rem-root {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    margin-bottom: 1rem;
+  }
+
+  /* ── Highlighted Today / Overdue Banner ── */
+  .dash-rem-alerts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .dash-rem-alert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    border: 1.5px solid color-mix(in srgb, var(--orange) 70%, var(--line));
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--orange) 18%, var(--panel)),
+      color-mix(in srgb, var(--orange) 8%, var(--panel))
+    );
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--orange) 18%, transparent);
+    animation: dashRemSlide 0.25s ease;
+  }
+
+  .dash-rem-alert.is-overdue {
+    border-color: color-mix(in srgb, var(--red) 70%, var(--line));
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--red) 18%, var(--panel)),
+      color-mix(in srgb, var(--red) 8%, var(--panel))
+    );
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--red) 18%, transparent);
+  }
+
+  @keyframes dashRemSlide {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .dash-rem-alert-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    min-width: 0;
+  }
+
+  .dash-rem-alert-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--orange);
+  }
+
+  .dash-rem-alert.is-overdue .dash-rem-alert-icon {
+    color: var(--red);
+  }
+
+  .dash-rem-alert-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .dash-rem-alert-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .dash-rem-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    background: var(--bg-orange-light);
+    color: var(--orange);
+  }
+
+  .dash-rem-alert.is-overdue .dash-rem-badge {
+    background: var(--bg-red-light);
+    color: var(--red);
+  }
+
+  .dash-rem-alert-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .dash-rem-alert-sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .dash-rem-alert-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+  }
+
+  /* ── Reminders Toolbar Card ── */
+  .dash-rem-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    box-shadow: var(--shadow);
+  }
+
+  .dash-rem-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+  }
+
+  .dash-rem-bar-icon {
+    flex-shrink: 0;
+    color: var(--blue);
+  }
+
+  .dash-rem-bar-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.08rem;
+  }
+
+  .dash-rem-bar-copy strong {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .dash-rem-bar-copy span {
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+
+  .dash-rem-bar-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem;
+  }
+
+  .dash-rem-add-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 2.45rem;
+    padding: 0 1.15rem;
+    font-size: 0.88rem;
+    font-weight: 700;
+    border-radius: 0.6rem;
+    white-space: nowrap;
+  }
+
+  .dash-rem-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2.45rem;
+    padding: 0 0.9rem;
+    border-radius: 0.6rem;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      background 0.15s,
+      color 0.15s;
+  }
+
+  .dash-rem-btn:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: var(--blue-light);
+  }
+
+  .dash-rem-btn--done {
+    color: var(--green);
+    border-color: color-mix(in srgb, var(--green) 40%, var(--line));
+    background: var(--bg-green-light);
+  }
+
+  .dash-rem-btn--done:hover {
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  .dash-rem-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.05rem;
+    height: 2.05rem;
+    border-radius: 0.55rem;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    cursor: pointer;
+  }
+
+  .dash-rem-icon-btn:hover {
+    color: var(--red);
+    border-color: var(--red);
+    background: var(--bg-red-light);
+  }
+
+  /* ── Expandable Upcoming List ── */
+  .dash-rem-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: 0.7rem;
+    border: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  .dash-rem-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.45rem 0.55rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    font-size: 0.82rem;
+  }
+
+  .dash-rem-item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    min-width: 0;
+  }
+
+  .dash-rem-item-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.73rem;
+    color: var(--muted);
+  }
+
+  /* ── Modal Form ── */
+  .dash-rem-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+    padding: 0.25rem 0;
+  }
+
+  .dash-rem-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .dash-rem-field input,
+  .dash-rem-field textarea {
+    padding: 0.55rem 0.7rem;
+    border-radius: 0.55rem;
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+    color: var(--input-text);
+    font: inherit;
+    font-size: 0.85rem;
+  }
+
+  .dash-rem-error {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--red);
+  }
+
+  /* ── Inline Calendar Picker ── */
+  .dash-cal-wrap {
+    position: relative;
+  }
+
+  .dash-cal-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    border-radius: 0.55rem;
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+    color: var(--input-text);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      box-shadow 0.15s;
+  }
+
+  .dash-cal-trigger:hover,
+  .dash-cal-trigger.is-open {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 16%, transparent);
+  }
+
+  .dash-cal-trigger-icon {
+    color: var(--blue);
+    flex-shrink: 0;
+  }
+
+  .dash-cal-popover {
+    margin-top: 0.35rem;
+    animation: dashRemSlide 0.16s ease;
+  }
+
+  .dash-cal {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.7rem;
+    border-radius: 0.65rem;
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+  }
+
+  .dash-cal-quick {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .dash-cal-pill {
+    padding: 0.24rem 0.6rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      background 0.15s,
+      color 0.15s;
+  }
+
+  .dash-cal-pill:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  .dash-cal-pill.is-active {
+    background: var(--blue-light);
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  .dash-cal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0.15rem;
+  }
+
+  .dash-cal-month {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .dash-cal-nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 0.45rem;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .dash-cal-nav:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  .dash-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.2rem;
+    text-align: center;
+  }
+
+  .dash-cal-weekday {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--muted);
+    padding: 0.2rem 0;
+  }
+
+  .dash-cal-day {
+    height: 30px;
+    border-radius: 0.45rem;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background 0.12s,
+      border-color 0.12s,
+      color 0.12s;
+  }
+
+  .dash-cal-day:hover {
+    background: var(--blue-light);
+    color: var(--blue);
+  }
+
+  .dash-cal-day.is-today {
+    border-color: color-mix(in srgb, var(--blue) 55%, var(--line));
+    color: var(--blue);
+  }
+
+  .dash-cal-day.is-selected {
+    background: var(--blue);
+    border-color: var(--blue);
+    color: #fff;
+  }
+
+  @media (max-width: 640px) {
+    .dash-rem-alert {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .dash-rem-alert-actions {
+      width: 100%;
+      justify-content: flex-end;
+    }
+  }
+}

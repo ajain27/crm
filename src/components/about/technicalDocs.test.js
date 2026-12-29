@@ -37,6 +37,7 @@ describe("technical documentation", () => {
       "src/firebase/museAnalysisStore.js",
       "src/firebase/publicRecordsStore.js",
       "src/firebase/hedgeFundsStore.js",
+      "src/firebase/remindersStore.js",
     ].map((p) => readFileSync(resolve(root, p), "utf8"));
     const collections = new Set();
     for (const source of sources) {

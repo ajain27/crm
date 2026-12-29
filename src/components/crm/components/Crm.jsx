@@ -80,6 +80,7 @@ import {
 } from "../../leads/leadUtils";
 import InvoiceGenerator from "../../invoiceGenerator/InvoiceGenerator";
 import StatsGrid from "../../stats/StatsGrid";
+import DashboardReminders from "./DashboardReminders";
 import YweSpinner from "../../loader/YweSpinner";
 import LoadingScreen from "../../loader/LoadingScreen";
 import AuthGate from "../../auth/AuthGate";
@@ -553,6 +554,8 @@ function Wholesale() {
                 {errorMessage}
               </div>
             )}
+
+            <DashboardReminders currentUser={currentUser} />
 
             <StatsGrid
               deals={deals}

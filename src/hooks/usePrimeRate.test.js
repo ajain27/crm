@@ -1,106 +1,74 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { usePrimeRate } from "./usePrimeRate";
+
+vi.unmock("../services/primeRateService");
+
+const HOUR = 60 * 60 * 1000;
+const answer = (targetRateTo, effectiveDate = "2026-12-24") => ({
+  ok: true,
+  json: async () => ({ refRates: [{ effectiveDate, targetRateTo }] }),
+});
+const cache = (rate, age) =>
+  localStorage.setItem(
+    "primeRate_cache_v1",
+    JSON.stringify({ rate, asOf: "2026-05-01", fetchedAt: Date.now() - age }),
+  );
 
 beforeEach(() => {
   localStorage.clear();
-  vi.unstubAllEnvs();
+  vi.spyOn(global, "fetch").mockResolvedValue(answer(4.5));
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
-  vi.unstubAllEnvs();
 });
 
-async function loadHook() {
-  vi.resetModules();
-  const mod = await import("./usePrimeRate");
-  return mod.usePrimeRate;
-}
-
 describe("usePrimeRate", () => {
-  it("returns the fallback rate when no cache and no API key", async () => {
-    const usePrimeRate = await loadHook();
+  it("is 3 points over the Fed's target, and remembered", async () => {
     const { result } = renderHook(() => usePrimeRate());
-    expect(result.current.rate).toBe(7);
-    expect(result.current.source).toBe("fallback");
-    expect(result.current.error).toBeNull();
-  });
-
-  it("reads from localStorage cache when fresh", async () => {
-    localStorage.setItem(
-      "primeRate_cache_v1",
-      JSON.stringify({
-        rate: 7.25,
-        asOf: "2026-05-01",
-        fetchedAt: Date.now() - 1000,
-      }),
+    await waitFor(() => expect(result.current.source).toBe("live"));
+    expect(result.current).toMatchObject({ rate: 7.5, asOf: "2026-12-24" });
+    expect(JSON.parse(localStorage.getItem("primeRate_cache_v1")).rate).toBe(
+      7.5,
     );
-    const usePrimeRate = await loadHook();
+  });
+
+  it("uses a rate from the last few hours without asking again", () => {
+    cache(6.5, HOUR);
     const { result } = renderHook(() => usePrimeRate());
-    expect(result.current.rate).toBe(7.25);
-    expect(result.current.source).toBe("cache");
+    expect(result.current).toMatchObject({ rate: 6.5, source: "cache" });
+    expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("ignores stale cache entries (older than 24h)", async () => {
-    localStorage.setItem(
-      "primeRate_cache_v1",
-      JSON.stringify({
-        rate: 6.0,
-        asOf: "2025-01-01",
-        fetchedAt: Date.now() - 25 * 60 * 60 * 1000,
-      }),
-    );
-    const usePrimeRate = await loadHook();
+  it("shows an older rate until the new one arrives", async () => {
+    cache(6.5, 25 * HOUR);
     const { result } = renderHook(() => usePrimeRate());
-    expect(result.current.rate).toBe(7); // falls back
-    expect(result.current.source).toBe("fallback");
+    expect(result.current.rate).toBe(6.5);
+    await waitFor(() => expect(result.current.rate).toBe(7.5));
   });
 
-  it("does not fetch when no FRED API key is set", async () => {
-    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue({
-      ok: true,
-      json: async () => ({}),
-    });
-    const usePrimeRate = await loadHook();
-    renderHook(() => usePrimeRate());
-    expect(fetchSpy).not.toHaveBeenCalled();
-  });
-
-  it("fetches from FRED and caches when API key is set", async () => {
-    vi.stubEnv("VITE_FRED_API_KEY", "test-key");
-    vi.spyOn(global, "fetch").mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        observations: [{ date: "2026-05-30", value: "7.00" }],
-      }),
-    });
-    const usePrimeRate = await loadHook();
+  it("keeps the last rate when the lookup fails", async () => {
+    cache(6.5, 25 * HOUR);
+    fetch.mockRejectedValue(new Error("network"));
     const { result } = renderHook(() => usePrimeRate());
-    await waitFor(() => expect(result.current.source).toBe("fred"));
-    expect(result.current.rate).toBe(7.0);
-    expect(result.current.asOf).toBe("2026-05-30");
-    const cached = JSON.parse(localStorage.getItem("primeRate_cache_v1"));
-    expect(cached.rate).toBe(7.0);
+    await waitFor(() => expect(result.current.error).toBe("network"));
+    expect(result.current).toMatchObject({ rate: 6.5, source: "cache" });
   });
 
-  it("falls back gracefully when FRED fetch errors", async () => {
-    vi.stubEnv("VITE_FRED_API_KEY", "test-key");
-    vi.spyOn(global, "fetch").mockRejectedValue(new Error("network"));
-    const usePrimeRate = await loadHook();
+  it("uses the built-in rate when there's nothing else", async () => {
+    fetch.mockResolvedValue({ ok: true, json: async () => ({}) });
     const { result } = renderHook(() => usePrimeRate());
     await waitFor(() => expect(result.current.error).not.toBeNull());
-    expect(result.current.rate).toBe(7); // still the fallback
+    expect(result.current).toMatchObject({ rate: 7.25, source: "fallback" });
   });
 
-  it("falls back when FRED returns malformed JSON", async () => {
-    vi.stubEnv("VITE_FRED_API_KEY", "test-key");
-    vi.spyOn(global, "fetch").mockResolvedValue({
-      ok: true,
-      json: async () => ({ observations: [{}] }),
-    });
-    const usePrimeRate = await loadHook();
+  it("looks again while the page stays open", async () => {
+    vi.useFakeTimers();
+    cache(6.5, 0);
     const { result } = renderHook(() => usePrimeRate());
-    await waitFor(() => expect(result.current.error).not.toBeNull());
-    expect(result.current.rate).toBe(7);
+    await act(() => vi.advanceTimersByTimeAsync(6 * HOUR));
+    expect(result.current).toMatchObject({ rate: 7.5, source: "live" });
   });
 });

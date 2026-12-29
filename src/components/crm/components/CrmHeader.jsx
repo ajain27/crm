@@ -110,8 +110,8 @@ function CrmHeader({
   const primeAriaLabel = `Prime rate ${primeRate.rate.toFixed(2)}%`;
   const primeTooltip = primeRate.asOf
     ? `US prime rate as of ${primeRate.asOf}${
-        primeRate.source === "fallback"
-          ? " (local fallback — set VITE_FRED_API_KEY for live data)"
+        primeRate.source === "fallback" && primeRate.error
+          ? " (couldn't load today's rate)"
           : ""
       }`
     : "US prime rate";
