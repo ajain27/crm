@@ -178,6 +178,7 @@ function Wholesale() {
   useEffect(() => {
     if (
       ppcOnly &&
+      activeView !== "home" &&
       activeView !== "dashboard" &&
       activeView !== "deal-analyzer"
     ) {
@@ -409,7 +410,12 @@ function Wholesale() {
   function handleAuthenticated(user) {
     sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(user));
     setCurrentUser(user);
-    if (user.role === "ppc") setActiveView("dashboard");
+    setShowLogin(false);
+    // From the home page, or a PPC user: the dashboard. Else the page the
+    // address asked for.
+    if (user.role === "ppc" || activeView === "home") {
+      setActiveView("dashboard");
+    }
     setProfileForm(createProfileForm(user));
   }
 
@@ -420,7 +426,7 @@ function Wholesale() {
     setLeads([]);
     resetForm();
     setFilters(createDefaultFilters());
-    setActiveView("dashboard");
+    setActiveView("home");
     setIsProfileModalOpen(false);
     setAboutOpen(false);
     setIsProfileMenuOpen(false);
@@ -432,18 +438,23 @@ function Wholesale() {
     onTimeout: () => {
       alert("You have been logged out after 30 minutes of inactivity.");
       handleSignOut();
+      setShowLogin(true);
     },
   });
 
-  if (!currentUser) {
+  // The home page is what "/" opens, even when signed in.
+  if (!currentUser || activeView === "home") {
     return (
       <>
         <HomePage
           theme={theme}
           onToggleTheme={toggleTheme}
-          onOpenLogin={() => setShowLogin(true)}
+          signedIn={Boolean(currentUser)}
+          onOpenLogin={() =>
+            currentUser ? setActiveView("dashboard") : setShowLogin(true)
+          }
         />
-        {showLogin && (
+        {showLogin && !currentUser && (
           <AuthGate
             inModal
             onAuthenticated={handleAuthenticated}

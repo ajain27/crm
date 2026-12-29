@@ -671,7 +671,14 @@ function HedgeFundsPreview() {
   );
 }
 
-export default function HomePage({ theme, onToggleTheme, onOpenLogin }) {
+// `signedIn`: the login buttons go to the dashboard instead (`onOpenLogin`
+// does either).
+export default function HomePage({
+  theme,
+  onToggleTheme,
+  onOpenLogin,
+  signedIn = false,
+}) {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [legalKey, setLegalKey] = useState(null);
 
@@ -747,7 +754,7 @@ export default function HomePage({ theme, onToggleTheme, onOpenLogin }) {
               onClick={onOpenLogin}
             >
               <LogIn size={16} />
-              Log In
+              {signedIn ? "Go to Dashboard" : "Log In"}
             </button>
           </div>
         </div>
@@ -780,7 +787,7 @@ export default function HomePage({ theme, onToggleTheme, onOpenLogin }) {
                   className="primary-btn hp-cta-primary"
                   onClick={onOpenLogin}
                 >
-                  Log In to Dashboard
+                  {signedIn ? "Go to Dashboard" : "Log In to Dashboard"}
                   <ArrowRight size={17} />
                 </button>
                 <a href="#preview" className="hp-cta-secondary">
@@ -960,7 +967,7 @@ export default function HomePage({ theme, onToggleTheme, onOpenLogin }) {
                 onClick={onOpenLogin}
               >
                 <LogIn size={17} />
-                Log In Now
+                {signedIn ? "Go to Dashboard" : "Log In Now"}
               </button>
             </div>
           </div>
@@ -1017,7 +1024,7 @@ export default function HomePage({ theme, onToggleTheme, onOpenLogin }) {
                 className="hp-footer-link-btn"
                 onClick={onOpenLogin}
               >
-                Sign In to CRM
+                {signedIn ? "Go to Dashboard" : "Sign In to CRM"}
               </button>
               <a href="mailto:support@youwinestates.com">
                 support@youwinestates.com

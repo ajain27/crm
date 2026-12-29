@@ -1,0 +1,44 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(lsof -i :5173 -sTCP:LISTEN)",
+      "Bash(command -v chromium-cli)",
+      "Read(//usr/local/bin/**)",
+      "Bash(NODE_PATH=/Users/mac/Desktop/ywe/node_modules node check_novation.mjs)",
+      "Bash(cp /private/tmp/claude-501/-Users-mac-Desktop-wholesale-dashboard-vite/9ef96ad1-5832-4eee-bf07-a6924ffe76ef/scratchpad/check_novation.mjs /Users/mac/Desktop/ywe/check_novation.mjs)",
+      "Bash(node check_novation.mjs)",
+      "Bash(git checkout *)",
+      "Bash(node check_decimal.mjs)",
+      "Bash(node check_calendar.mjs)",
+      "Bash(rm -f /Users/mac/Desktop/ywe/check_calendar.mjs)",
+      "Bash(node check_mobile.mjs)",
+      "Bash(node check_mid.mjs)",
+      "Bash(sed -i '' 's/await page.waitForTimeout\\(600\\);/await page.waitForTimeout\\(2500\\);/' check_combo.mjs)",
+      "Bash(node check_combo.mjs)",
+      "Bash(mv /Users/mac/Desktop/wholesale-dashboard-vite/check_ct.mjs /Users/mac/Desktop/ywe/check_ct.mjs)",
+      "Bash(node /Users/mac/Desktop/ywe/check_ct.mjs)",
+      "Bash(git -C /Users/mac/Desktop/wholesale-dashboard-vite status --porcelain)",
+      "Bash(node /Users/mac/Desktop/ywe/verify_leads.mjs)",
+      "Bash(rm -f /Users/mac/Desktop/ywe/verify_leads.mjs *)",
+      "Bash(node /Users/mac/Desktop/ywe/verify_ppc.mjs)",
+      "Bash(rm -f /Users/mac/Desktop/ywe/verify_ppc.mjs *)",
+      "Bash(git -C /Users/mac/Desktop/ywe status --porcelain)",
+      "Bash(node /Users/mac/Desktop/ywe/verify_inline.mjs)",
+      "Bash(node -e ' *)",
+      "Bash(node /Users/mac/Desktop/ywe/check_cs.mjs)",
+      "Bash(node /Users/mac/Desktop/ywe/check_box.mjs)",
+      "Bash(rm -f /Users/mac/Desktop/ywe/verify_inline.mjs /Users/mac/Desktop/ywe/verify_res.mjs /Users/mac/Desktop/ywe/check_box.mjs /Users/mac/Desktop/ywe/check_cs.mjs *)",
+      "Bash(node /Users/mac/Desktop/ywe/verify_ppc_date.mjs)",
+      "Bash(rm -f /Users/mac/Desktop/ywe/verify_ppc_date.mjs *)",
+      "Bash(grep -n 'href={`tel:\\\\|clickable-row\\\\|setDetailLead\\\\|setCommercialDetailLead' /Users/mac/Desktop/wholesale-dashboard-vite/src/components/leads/PotentialLeads.jsx)",
+      "Bash(node /Users/mac/Desktop/ywe/verify_phone.mjs)",
+      "Bash(rm -f /Users/mac/Desktop/ywe/verify_phone.mjs /Users/mac/Desktop/ywe/debug_phone.mjs /Users/mac/Desktop/ywe/debug_phone2.mjs *)",
+      "Bash(node /Users/mac/Desktop/ywe/verify_stack.mjs)",
+      "Bash(rm -f /Users/mac/Desktop/ywe/verify_inline_date.mjs *)",
+      "Bash(rm -f /Users/mac/Desktop/ywe/verify_font.mjs *)"
+    ],
+    "additionalDirectories": [
+      "/Users/mac/Desktop/ywe"
+    ]
+  }
+}

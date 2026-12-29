@@ -1,6 +1,7 @@
 // The page shown is kept in the address bar, so a refresh (or the back
-// button) lands on the same page: "/" is the dashboard, "/leads/ppl" the
-// Leads page on its PPL tab, "/buyers" Buyers, and so on.
+// button) lands on the same page: "/" is the public home page, signed in or
+// not, "/dashboard" the dashboard, "/leads/ppl" the Leads page on its PPL
+// tab, "/buyers" Buyers, and so on.
 
 export const VIEWS = [
   "dashboard",
@@ -33,6 +34,7 @@ export function routeFromPath(pathname) {
   const [view, tab] = String(pathname || "")
     .split("/")
     .filter(Boolean);
+  if (!view) return { view: "home", leadsTab: null };
   if (!VIEWS.includes(view)) return { view: "dashboard", leadsTab: null };
   return {
     view,
@@ -41,7 +43,7 @@ export function routeFromPath(pathname) {
 }
 
 export function pathForRoute(view, leadsTab) {
-  if (!view || view === "dashboard") return "/";
+  if (!view || view === "home") return "/";
   if (view === "leads" && leadsTab) return `/leads/${leadsTab}`;
   return `/${view}`;
 }

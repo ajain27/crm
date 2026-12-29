@@ -109,6 +109,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   sessionStorage.clear();
+  window.history.replaceState(null, "", "/");
 });
 
 afterEach(() => {
@@ -116,7 +117,38 @@ afterEach(() => {
 });
 
 describe("Crm", () => {
+  it("opens the home page at / even when signed in, a click from the dashboard", async () => {
+    sessionStorage.setItem(
+      "crmCurrentUser",
+      JSON.stringify({ id: "u1", firstName: "Ankit" }),
+    );
+    render(<Wholesale />);
+    expect(
+      screen.getByRole("heading", { name: /Off-Market Deals/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Log In$/i })).toBeNull();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Go to Dashboard" })[0],
+    );
+    expect(
+      await screen.findByRole("button", { name: "Add a lead" }),
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe("/dashboard");
+  });
+
+  it("goes back to the home page on signing out, without the login window", async () => {
+    render(<Wholesale />);
+    signIn();
+    expect(window.location.pathname).toBe("/dashboard");
+    fireEvent.click(screen.getByRole("button", { name: /Open profile menu/i }));
+    fireEvent.click(screen.getByText("Sign Out"));
+    expect(window.location.pathname).toBe("/");
+    expect(screen.getByRole("button", { name: /^Log In$/i })).toBeVisible();
+    expect(screen.queryByText("Sign in to your CRM")).toBeNull();
+  });
+
   it("restores the session from sessionStorage, so a page refresh doesn't log the user out", async () => {
+    window.history.replaceState(null, "", "/dashboard");
     sessionStorage.setItem(
       "crmCurrentUser",
       JSON.stringify({ id: "u1", firstName: "Ankit" }),

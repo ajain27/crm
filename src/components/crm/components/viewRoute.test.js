@@ -3,7 +3,11 @@ import { pathForRoute, routeFromPath } from "./viewRoute";
 
 describe("routeFromPath", () => {
   it("reads the page and Leads tab from the path", () => {
-    expect(routeFromPath("/")).toEqual({ view: "dashboard", leadsTab: null });
+    expect(routeFromPath("/")).toEqual({ view: "home", leadsTab: null });
+    expect(routeFromPath("/dashboard")).toEqual({
+      view: "dashboard",
+      leadsTab: null,
+    });
     expect(routeFromPath("/buyers")).toEqual({
       view: "buyers",
       leadsTab: null,
@@ -37,7 +41,8 @@ describe("routeFromPath", () => {
 
 describe("pathForRoute", () => {
   it("builds the path for a page and Leads tab", () => {
-    expect(pathForRoute("dashboard", null)).toBe("/");
+    expect(pathForRoute("home", null)).toBe("/");
+    expect(pathForRoute("dashboard", null)).toBe("/dashboard");
     expect(pathForRoute("rental-management", null)).toBe("/rental-management");
     expect(pathForRoute("leads", "coldcall")).toBe("/leads/coldcall");
     expect(pathForRoute("leads", null)).toBe("/leads");

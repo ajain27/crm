@@ -1282,13 +1282,31 @@
   }
 
   /* ── Responsive ── */
+  .hp-url {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hp-mock-table-wrap {
+    -webkit-overflow-scrolling: touch;
+  }
+
   @media (max-width: 1024px) {
     .hp-hero-inner,
     .hp-mock-split {
       grid-template-columns: 1fr;
     }
+    .hp-hero {
+      padding: 3rem 0 2.5rem;
+    }
     .hp-float-card {
       display: none;
+    }
+    .hp-hero-stats,
+    .hp-mock-kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .hp-features-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1300,14 +1318,40 @@
   }
 
   @media (max-width: 720px) {
+    .hp-container {
+      width: min(100%, calc(100vw - 1.5rem));
+    }
     .hp-nav-links {
       display: none;
     }
     .hp-hero {
-      padding: 2.5rem 0;
+      padding: 2rem 0 1.75rem;
     }
-    .hp-hero-stats,
-    .hp-mock-kpis,
+    .hp-section {
+      padding: 2.75rem 0;
+    }
+    .hp-section-head {
+      margin-bottom: 1.5rem;
+    }
+    .hp-tabs {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding-bottom: 0.3rem;
+      margin-left: -0.25rem;
+      margin-right: -0.25rem;
+      padding-left: 0.25rem;
+      padding-right: 0.25rem;
+    }
+    .hp-tabs::-webkit-scrollbar {
+      display: none;
+    }
+    .hp-tab-btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
     .hp-dialer-grid,
     .hp-analyzer-grid,
     .hp-funds-grid,
@@ -1316,8 +1360,72 @@
     .hp-footer-grid {
       grid-template-columns: 1fr;
     }
+    .hp-mock-body {
+      padding: 0.85rem;
+      gap: 0.75rem;
+    }
     .hp-cta-banner {
-      padding: 1.6rem;
+      padding: 1.5rem;
+      text-align: left;
+    }
+    .hp-cta-banner .hp-cta-primary {
+      width: 100%;
+      justify-content: center;
+    }
+    .hp-footer {
+      padding: 2.2rem 0 1.6rem;
+    }
+    .hp-footer-grid {
+      gap: 1.6rem;
+      padding-bottom: 1.6rem;
+    }
+    .hp-legal-modal {
+      max-height: 90dvh;
+      padding: 1.15rem 1.2rem;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .hp-hero-copy h1 {
+      font-size: 1.9rem;
+    }
+    .hp-hero-sub {
+      font-size: 0.94rem;
+    }
+    .hp-hero-ctas {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .hp-cta-primary,
+    .hp-cta-secondary {
+      width: 100%;
+      justify-content: center;
+    }
+    .hp-hero-stats,
+    .hp-mock-kpis {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+    .hp-kpi strong {
+      font-size: 1.05rem;
+    }
+    .hp-login-btn {
+      padding: 0 0.8rem;
+      font-size: 0.82rem;
+    }
+    .hp-brand-mark {
+      width: 46px;
+      height: 36px;
+    }
+  }
+
+  @media (max-width: 390px) {
+    .hp-brand-text span {
+      display: none;
+    }
+    .hp-hero-stats,
+    .hp-mock-kpis {
+      grid-template-columns: 1fr;
     }
   }
 }
