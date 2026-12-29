@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
+import LoadingScreen from "../../loader/LoadingScreen";
 import {
   fetchBuyers,
   saveBuyer,
@@ -38,6 +39,8 @@ function Buyers({ currentUser = { id: "" } }) {
   const [openBuyerId, setOpenBuyerId] = useState(null);
   const openBuyer = buyers.find((b) => b.id === openBuyerId) || null;
 
+  const [loading, setLoading] = useState(true);
+
   useEffect(() => {
     async function loadBuyers() {
       try {
@@ -45,6 +48,8 @@ function Buyers({ currentUser = { id: "" } }) {
         setBuyers(data);
       } catch (error) {
         console.error("Failed to load buyers", error);
+      } finally {
+        setLoading(false);
       }
     }
 
@@ -364,16 +369,18 @@ function Buyers({ currentUser = { id: "" } }) {
         onClearSelection={() => setSelectedIds(new Set())}
       />
 
-      <BuyerData
-        filteredBuyers={filteredBuyers}
-        buyers={buyers}
-        updateBuyer={updateBuyer}
-        selectedIds={selectedIds}
-        onToggleSelect={handleToggleSelect}
-        onSelectAll={handleSelectAll}
-        onOpenBuyer={setOpenBuyerId}
-        propertyTypes={PROPERTY_TYPES}
-      />
+      <LoadingScreen isLoading={loading} loadingContent="Loading buyers…">
+        <BuyerData
+          filteredBuyers={filteredBuyers}
+          buyers={buyers}
+          updateBuyer={updateBuyer}
+          selectedIds={selectedIds}
+          onToggleSelect={handleToggleSelect}
+          onSelectAll={handleSelectAll}
+          onOpenBuyer={setOpenBuyerId}
+          propertyTypes={PROPERTY_TYPES}
+        />
+      </LoadingScreen>
 
       <BuyerDetailModal
         buyer={openBuyer}

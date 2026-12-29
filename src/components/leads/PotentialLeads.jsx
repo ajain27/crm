@@ -64,6 +64,7 @@ import {
   findAddressDuplicates,
   sameAddress,
 } from "./leadDuplicates";
+import LoadingScreen from "../loader/LoadingScreen";
 import "./Leads.css";
 
 const ADD_LEAD_TITLES = {
@@ -77,6 +78,8 @@ const ADD_LEAD_TITLES = {
 export default function PotentialLeads({
   currentUser,
   leads,
+  // The leads are still on their way from the database.
+  leadsLoading = false,
   setLeads,
   saveLead,
   deleteLeadById,
@@ -931,102 +934,109 @@ export default function PotentialLeads({
 
       <LeadsTabBar tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
 
-      {activeTab === "residential" && (
-        <>
-          <ResidentialLeadList
-            leads={residentialLeads}
-            listState={residentialList}
-            onBulkDelete={handleBulkDelete}
-            onImport={handleResidentialImport}
-            onRemoveDuplicates={() => handleRemoveDuplicates(residentialLeads)}
-            onAddLead={() => setAddLeadTab("residential")}
+      <LoadingScreen
+        isLoading={leadsLoading && activeTab !== "county"}
+        loadingContent="Loading leads…"
+      >
+        {activeTab === "residential" && (
+          <>
+            <ResidentialLeadList
+              leads={residentialLeads}
+              listState={residentialList}
+              onBulkDelete={handleBulkDelete}
+              onImport={handleResidentialImport}
+              onRemoveDuplicates={() =>
+                handleRemoveDuplicates(residentialLeads)
+              }
+              onAddLead={() => setAddLeadTab("residential")}
+              {...leadActions}
+              onStartDialer={setDialerQueue}
+            />
+          </>
+        )}
+
+        {activeTab === "commercial" && (
+          <>
+            <CommercialLeadList
+              leads={commercialLeads}
+              listState={commercialList}
+              onBulkDelete={handleBulkDelete}
+              onImport={handleCommercialImport}
+              onRemoveDuplicates={() => handleRemoveDuplicates(commercialLeads)}
+              onAddLead={() => setAddLeadTab("commercial")}
+              onOpen={setCommercialDetailLead}
+              onDelete={handleDelete}
+              onSetCalls={handleSetCalls}
+              onSetLeadQuality={handleSetLeadQuality}
+              onStartDialer={setDialerQueue}
+            />
+          </>
+        )}
+
+        {activeTab === "ppc" && (
+          <CampaignLeadList
+            title="PPC Leads"
+            leads={ppcLeads}
+            listState={ppcList}
+            readOnly={ppcOnly}
+            statusMessage={wpSync.status}
+            noLeadsSubtitle="No PPC leads yet."
+            noLeadsMessage="Leads submitted through the website form will appear here."
+            onBulkDelete={handlePpcBulkDelete}
+            onSetQuality={handleSetQuality}
+            onAddLead={() => setAddLeadTab("ppc")}
+            {...leadActions}
+            onStartDialer={ppcOnly ? undefined : setDialerQueue}
+          />
+        )}
+
+        {activeTab === "ppl" && (
+          <CampaignLeadList
+            title="PPL Leads"
+            leads={pplLeads}
+            listState={pplList}
+            noLeadsSubtitle="No PPL leads yet."
+            noLeadsMessage="PPL leads will appear here."
+            onBulkDelete={handlePplBulkDelete}
+            onImport={handlePplImport}
+            onRemoveDuplicates={() => handleRemoveDuplicates(pplLeads)}
+            onAddLead={() => setAddLeadTab("ppl")}
             {...leadActions}
             onStartDialer={setDialerQueue}
           />
-        </>
-      )}
+        )}
 
-      {activeTab === "commercial" && (
-        <>
-          <CommercialLeadList
-            leads={commercialLeads}
-            listState={commercialList}
+        {activeTab === "coldcall" && !ppcOnly && (
+          <CampaignLeadList
+            title="Cold Calling"
+            leads={coldCallLeads}
+            badLeads={badLeads}
+            listState={coldCallList}
+            noLeadsSubtitle="No cold calling leads yet."
+            noLeadsMessage="Import a CSV of your call list, or add a lead."
             onBulkDelete={handleBulkDelete}
-            onImport={handleCommercialImport}
-            onRemoveDuplicates={() => handleRemoveDuplicates(commercialLeads)}
-            onAddLead={() => setAddLeadTab("commercial")}
-            onOpen={setCommercialDetailLead}
-            onDelete={handleDelete}
-            onSetCalls={handleSetCalls}
-            onSetLeadQuality={handleSetLeadQuality}
+            onImport={handleColdCallImport}
+            onRemoveDuplicates={() => handleRemoveDuplicates(coldCallLeads)}
+            onAddLead={() => setAddLeadTab("coldcall")}
+            {...leadActions}
+            onSetLeadQuality={handleSetSellerQuality}
             onStartDialer={setDialerQueue}
           />
-        </>
-      )}
+        )}
 
-      {activeTab === "ppc" && (
-        <CampaignLeadList
-          title="PPC Leads"
-          leads={ppcLeads}
-          listState={ppcList}
-          readOnly={ppcOnly}
-          statusMessage={wpSync.status}
-          noLeadsSubtitle="No PPC leads yet."
-          noLeadsMessage="Leads submitted through the website form will appear here."
-          onBulkDelete={handlePpcBulkDelete}
-          onSetQuality={handleSetQuality}
-          onAddLead={() => setAddLeadTab("ppc")}
-          {...leadActions}
-          onStartDialer={ppcOnly ? undefined : setDialerQueue}
-        />
-      )}
-
-      {activeTab === "ppl" && (
-        <CampaignLeadList
-          title="PPL Leads"
-          leads={pplLeads}
-          listState={pplList}
-          noLeadsSubtitle="No PPL leads yet."
-          noLeadsMessage="PPL leads will appear here."
-          onBulkDelete={handlePplBulkDelete}
-          onImport={handlePplImport}
-          onRemoveDuplicates={() => handleRemoveDuplicates(pplLeads)}
-          onAddLead={() => setAddLeadTab("ppl")}
-          {...leadActions}
-          onStartDialer={setDialerQueue}
-        />
-      )}
-
-      {activeTab === "coldcall" && !ppcOnly && (
-        <CampaignLeadList
-          title="Cold Calling"
-          leads={coldCallLeads}
-          badLeads={badLeads}
-          listState={coldCallList}
-          noLeadsSubtitle="No cold calling leads yet."
-          noLeadsMessage="Import a CSV of your call list, or add a lead."
-          onBulkDelete={handleBulkDelete}
-          onImport={handleColdCallImport}
-          onRemoveDuplicates={() => handleRemoveDuplicates(coldCallLeads)}
-          onAddLead={() => setAddLeadTab("coldcall")}
-          {...leadActions}
-          onSetLeadQuality={handleSetSellerQuality}
-          onStartDialer={setDialerQueue}
-        />
-      )}
-
-      {activeTab === "badleads" && !ppcOnly && (
-        <CampaignLeadList
-          title="Bad Leads"
-          leads={badLeads}
-          listState={badLeadsList}
-          noLeadsSubtitle="No bad leads."
-          noLeadsMessage="Cold calling leads you give a thumbs down move here. Clear the rating to send one back."
-          onBulkDelete={handleBulkDelete}
-          {...leadActions}
-          onSetLeadQuality={handleSetSellerQuality}
-        />
-      )}
+        {activeTab === "badleads" && !ppcOnly && (
+          <CampaignLeadList
+            title="Bad Leads"
+            leads={badLeads}
+            listState={badLeadsList}
+            noLeadsSubtitle="No bad leads."
+            noLeadsMessage="Cold calling leads you give a thumbs down move here. Clear the rating to send one back."
+            onBulkDelete={handleBulkDelete}
+            {...leadActions}
+            onSetLeadQuality={handleSetSellerQuality}
+          />
+        )}
+      </LoadingScreen>
 
       {dialerQueue && !ppcOnly && (
         <PowerDialer

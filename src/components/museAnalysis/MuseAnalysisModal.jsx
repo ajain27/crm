@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Sparkles, X } from "lucide-react";
 import Modal from "../modal/Modal";
 import ModalActions, { ActionButton } from "../elements/ModalActions";
-import Spinner from "../elements/Spinner";
+import YweSpinner from "../loader/YweSpinner";
 import {
   cancelMuseAnalysis,
   requestMuseAnalysis,
@@ -144,19 +144,16 @@ export default function MuseAnalysisModal({
       <div className="muse-analysis">
         {waiting ? (
           <>
-            <div className="muse-analysis-working" role="status">
-              <Spinner decorative />
-              <p className="muse-analysis-muted">
-                {STATUS_TEXT[analysis.status]} Asked {ago(analysis.requestedAt)}
-                .
-              </p>
+            <div className="muse-analysis-working">
+              <YweSpinner
+                label={`${STATUS_TEXT[analysis.status]} Asked ${ago(analysis.requestedAt)}.`}
+              />
             </div>
             {analysis.status === "pending" && <MuseCheckIn />}
           </>
         ) : asking || (analysis === undefined && !error) ? (
-          <div className="muse-analysis-working" role="status">
-            <Spinner decorative />
-            <p className="muse-analysis-muted">Sending this {kind} to Muse…</p>
+          <div className="muse-analysis-working">
+            <YweSpinner label={`Sending this ${kind} to Muse…`} />
           </div>
         ) : analysis?.status === "failed" ? (
           <p className="muse-analysis-error" role="alert">

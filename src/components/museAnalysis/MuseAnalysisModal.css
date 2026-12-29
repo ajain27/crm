@@ -14,8 +14,8 @@
   /* Spinner beside what Muse is doing. */
   .muse-analysis-working {
     display: flex;
-    align-items: center;
-    gap: 12px;
+    justify-content: center;
+    padding: 1rem 0;
   }
 
   .muse-analysis-when-row {

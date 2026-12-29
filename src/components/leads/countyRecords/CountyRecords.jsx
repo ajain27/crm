@@ -2,7 +2,8 @@ import TableRow from "../../elements/TableRow";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FileSpreadsheet, Pencil, Trash2, Upload, X } from "lucide-react";
 import Pagination from "../../pagination/Pagination";
-import LoadingScreen from "../../loader/LoadingScreen";
+import YweSpinner from "../../loader/YweSpinner";
+import useMinLoading from "../../loader/useMinLoading";
 import { LeadSearchInput } from "../components/LeadListPanel";
 import {
   deleteCountyRecordImportById,
@@ -395,8 +396,9 @@ export default function CountyRecords({
   const selected = visibleImports.find((i) => i.id === selectedId);
   // Imports not fetched yet, or the selected file's rows still on the way
   // (unless that failed — the error shows instead).
-  const isLoading =
-    !importsLoaded || (Boolean(selected) && !rowsById[selectedId] && !error);
+  const isLoading = useMinLoading(
+    !importsLoaded || (Boolean(selected) && !rowsById[selectedId] && !error),
+  );
   const columns = selected?.columns || [];
   const phoneColumns = columns.map((c) => PHONE_COLUMN.test(c));
   const amountDueColumns = columns.map(isAmountDueColumn);
@@ -817,11 +819,7 @@ export default function CountyRecords({
 
       {isLoading ? (
         <div className="county-records-loading">
-          <LoadingScreen
-            isLoading
-            minDuration={0}
-            loadingContent={<span>Loading county records…</span>}
-          />
+          <YweSpinner label="Loading county records…" block />
         </div>
       ) : !selected && hiddenImports.length > 0 ? (
         <div className="leads-empty county-records-empty">

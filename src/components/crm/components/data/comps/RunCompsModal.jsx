@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, ExternalLink, Loader } from "lucide-react";
+import { Check, ExternalLink } from "lucide-react";
 import Modal from "../../../../modal/Modal";
+import YweSpinner from "../../../../loader/YweSpinner";
 import { StreetViewButton } from "../../../../elements/StreetView";
 import { compDetailsText, formatCompsNote, pricePerSqft } from "./compsNote";
 import {
@@ -293,15 +294,18 @@ export default function RunCompsModal({
       <div className="run-comps-body">
         {loading && (
           <div className="run-comps-loading">
-            <Loader className="loading-spinner" size={22} />
-            <span>
-              {request?.status === "in-progress"
-                ? "Muse is finding comps… You can close this window; click Run comps again later to see them."
-                : waiting
-                  ? "Waiting for Muse to pick this up. Muse checks every few minutes. You can close this window; click Run comps again later to see the comps."
-                  : "Asking Muse for comps…"}
-              {waiting && ` Asked ${ago(request.requestedAt)}.`}
-            </span>
+            <YweSpinner
+              label={
+                <>
+                  {request?.status === "in-progress"
+                    ? "Muse is finding comps… You can close this window; click Run comps again later to see them."
+                    : waiting
+                      ? "Waiting for Muse to pick this up. Muse checks every few minutes. You can close this window; click Run comps again later to see the comps."
+                      : "Asking Muse for comps…"}
+                  {waiting && ` Asked ${ago(request.requestedAt)}.`}
+                </>
+              }
+            />
           </div>
         )}
         {loading && request?.status === "pending" && <MuseCheckIn />}

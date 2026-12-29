@@ -1,3 +1,5 @@
+import YweSpinner from "../../loader/YweSpinner";
+import useMinLoading from "../../loader/useMinLoading";
 import SearchBox from "../../elements/SearchBox";
 import ClearFiltersButton from "../../elements/ClearFiltersButton";
 import Pagination from "../../pagination/Pagination";
@@ -91,7 +93,8 @@ export function LeadClearFilters({ listState }) {
 // properties share a row). `selectAll` ({ ids, selectedLeads, idsOfRow })
 // adds the selection bar: "Select this page" (when there are more) and "Select
 // all" (the card layout has no header row for it), how many are selected, and
-// `selectionActions`, the buttons that act on them. `idsOfRow(lead)` gives
+// `selectionActions`, the buttons that act on them. While `loading`, the
+// spinner shows in place of the list, with `loadingLabel`. `idsOfRow(lead)` gives
 // the leads a row stands for, when it can be more than one.
 export default function LeadListPanel({
   title,
@@ -103,6 +106,8 @@ export default function LeadListPanel({
   actions,
   selectionActions,
   statusMessage,
+  loading = false,
+  loadingLabel,
   noLeadsSubtitle,
   noLeadsMessage,
   noMatchMessage = "No leads match the current search.",
@@ -116,6 +121,7 @@ export default function LeadListPanel({
     listState.page,
   );
 
+  const showLoading = useMinLoading(loading);
   const selectedCount = selectAll?.selectedLeads.length || 0;
   const pageIds = pageItems.flatMap((l) => selectAll?.idsOfRow?.(l) ?? [l.id]);
 
@@ -129,9 +135,11 @@ export default function LeadListPanel({
         <div>
           <h2>{title}</h2>
           <p>
-            {totalCount === 0
-              ? noLeadsSubtitle
-              : `${matchCount} of ${totalCount} ${pluralizeLeads(totalCount)}`}
+            {showLoading
+              ? loadingLabel
+              : totalCount === 0
+                ? noLeadsSubtitle
+                : `${matchCount} of ${totalCount} ${pluralizeLeads(totalCount)}`}
           </p>
         </div>
         {actions && <div className="leads-list-actions">{actions}</div>}
@@ -168,7 +176,9 @@ export default function LeadListPanel({
         </div>
       )}
 
-      {totalCount === 0 ? (
+      {showLoading ? (
+        <YweSpinner label={loadingLabel} block />
+      ) : totalCount === 0 ? (
         <div className="leads-empty">
           <p>{noLeadsMessage}</p>
         </div>

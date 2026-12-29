@@ -1050,16 +1050,12 @@ export default function PublicRecords({
         listState={listState}
         resizeKey={`public-records-v2-${activeState}`}
         statusMessage={statusText}
+        loading={loadingInitial}
+        loadingLabel={`Loading ${activeStateInfo.name} public records…`}
         noLeadsSubtitle={
-          loadingInitial
-            ? `Loading ${activeStateInfo.name} public records…`
-            : "No records pulled yet — click Pull Now or import a county CSV"
+          "No records pulled yet — click Pull Now or import a county CSV"
         }
-        noLeadsMessage={
-          loadingInitial
-            ? `Loading ${activeStateInfo.name} public records…`
-            : `No ${activeStateInfo.name} public records yet. Click "Pull ${activeStateInfo.name} Now" to fetch tax delinquent, probate, vacant, and distressed properties from official government sources, or import a county CSV.`
-        }
+        noLeadsMessage={`No ${activeStateInfo.name} public records yet. Click "Pull ${activeStateInfo.name} Now" to fetch tax delinquent, probate, vacant, and distressed properties from official government sources, or import a county CSV.`}
         noMatchMessage="No public records match the current search or filters."
         selectAll={{
           ids: filteredIds,

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader } from "lucide-react";
+import YweSpinner from "../../loader/YweSpinner";
+import useMinLoading from "../../loader/useMinLoading";
 import { loadGooglePlaces } from "../../../utils/googleMapsLoader";
 import { findPlaceLocation } from "../../elements/StreetView";
 import { shortPrice } from "./leadComps";
@@ -167,16 +168,17 @@ export default function CompsMap({
     }
   }, [selectedKey, status]);
 
+  const showLoading = useMinLoading(status === "loading");
+
   return (
     <div className="comps-map">
       <div ref={containerRef} className="comps-map-canvas" />
-      {status === "loading" && (
+      {showLoading && (
         <div className="comps-map-status">
-          <Loader className="loading-spinner" size={18} />
-          Loading map…
+          <YweSpinner size="sm" label="Loading map…" />
         </div>
       )}
-      {status === "error" && (
+      {!showLoading && status === "error" && (
         <div className="comps-map-status">
           {points.length === 1
             ? "Couldn't find this address on the map."

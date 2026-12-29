@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import LoadingScreen from "../loader/LoadingScreen";
 import ContractPreviewModal from "../crm/components/data/modals/ContractPreviewModal";
 import PMDealAddForm from "./PMDealAddForm";
 import PMDealsTable, { computeDeal } from "./PMDealsTable";
@@ -55,11 +56,16 @@ export default function PMDealsTab({
     return () => clearTimeout(timerId);
   }, []);
 
+  const [loading, setLoading] = useState(
+    Boolean(fetchPmDeals && currentUser?.id),
+  );
+
   useEffect(() => {
     if (!fetchPmDeals || !currentUser?.id) return;
     fetchPmDeals(currentUser.id)
       .then((loaded) => setDeals(loaded.map(normalizeDeal)))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, [currentUser?.id]);
 
   const add = usePMDealAdd({ setDeals, currentUser, savePmDeal, today });
@@ -105,16 +111,18 @@ export default function PMDealsTab({
         isFormComplete={add.isFormComplete}
       />
 
-      <PMDealsTable
-        deals={deals}
-        filteredDeals={filteredDeals}
-        today={today}
-        filterBorrower={filterBorrower}
-        setFilterBorrower={setFilterBorrower}
-        filterCompany={filterCompany}
-        setFilterCompany={setFilterCompany}
-        onRowClick={edit.handleRowClick}
-      />
+      <LoadingScreen isLoading={loading} loadingContent="Loading PML deals…">
+        <PMDealsTable
+          deals={deals}
+          filteredDeals={filteredDeals}
+          today={today}
+          filterBorrower={filterBorrower}
+          setFilterBorrower={setFilterBorrower}
+          filterCompany={filterCompany}
+          setFilterCompany={setFilterCompany}
+          onRowClick={edit.handleRowClick}
+        />
+      </LoadingScreen>
 
       <ContractPreviewModal
         isOpen={!!files.selectedDeal}

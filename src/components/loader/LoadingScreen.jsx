@@ -1,47 +1,16 @@
-import { useEffect, useState } from "react";
-import { Loader } from "lucide-react";
+import YweSpinner from "./YweSpinner";
+import useMinLoading from "./useMinLoading";
 
+// The YWE spinner in place of `children` while they load, for at least
+// `minDuration` (a second, unless given).
 export default function LoadingScreen({
   isLoading,
-  minDuration = 1000,
-  loadingContent,
+  minDuration,
+  loadingContent = "Loading data...",
   children,
 }) {
-  const [showLoading, setShowLoading] = useState(isLoading);
-  const [loadingStart, setLoadingStart] = useState(null);
-
-  useEffect(() => {
-    let timer;
-
-    if (isLoading) {
-      setShowLoading(true);
-      setLoadingStart(Date.now());
-      return () => clearTimeout(timer);
-    }
-
-    if (loadingStart !== null) {
-      const elapsed = Date.now() - loadingStart;
-      const remaining = Math.max(0, minDuration - elapsed);
-      timer = setTimeout(() => {
-        setShowLoading(false);
-      }, remaining);
-      return () => clearTimeout(timer);
-    }
-
-    setShowLoading(false);
-    return undefined;
-  }, [isLoading, minDuration, loadingStart]);
-
-  if (showLoading) {
-    return (
-      <div className="loading-screen">
-        <div className="loading-content">
-          <Loader className="loading-spinner" size={24} />
-          {loadingContent || <span>Loading data...</span>}
-        </div>
-      </div>
-    );
+  if (useMinLoading(isLoading, minDuration)) {
+    return <YweSpinner label={loadingContent} block />;
   }
-
   return children;
 }

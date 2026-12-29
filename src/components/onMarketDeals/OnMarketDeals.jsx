@@ -25,6 +25,7 @@ import {
 import { compsResultToSave } from "../leads/comps/leadComps";
 import { StreetViewButton } from "../elements/StreetView";
 import Spinner from "../elements/Spinner";
+import YweSpinner from "../loader/YweSpinner";
 import { findAddressConflict } from "../leads/leadDuplicates";
 import { buildDealFromListing } from "./listingDeal";
 import ListingDetailsModal from "./ListingDetailsModal";
@@ -830,8 +831,7 @@ export default function OnMarketDeals({
               className="omd-progress-bar"
               style={{ width: `${(progress.done / progress.total) * 100}%` }}
             />
-            <Spinner
-              size="sm"
+            <YweSpinner
               label={
                 `Searching Zillow and Redfin… ${progress.done} of ${progress.total} searches` +
                 (waitingUntil

@@ -23,6 +23,21 @@ describe("TitleCompanies", () => {
     expect(inputs.length).toBeGreaterThan(0);
   });
 
+  it("shows the spinner, not an empty list, while the companies load", async () => {
+    let finish;
+    const fetchTitleCompanies = vi.fn(
+      () => new Promise((resolve) => (finish = resolve)),
+    );
+    render(<TitleCompanies {...baseProps({ fetchTitleCompanies })} />);
+    expect(screen.getByText("Loading title companies…")).toBeInTheDocument();
+    expect(screen.queryByText("No title companies yet.")).toBeNull();
+    finish([]);
+    expect(
+      await screen.findByText("No title companies yet."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Loading title companies…")).toBeNull();
+  });
+
   it("loads existing companies from the fetch prop", async () => {
     const fetchTitleCompanies = vi.fn().mockResolvedValue([
       {

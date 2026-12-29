@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Download } from "lucide-react";
 import Modal from "../modal/Modal";
+import YweSpinner from "../loader/YweSpinner";
+import useMinLoading from "../loader/useMinLoading";
 import "./About.css";
 
 export const TECH_DOC_TITLE = "You Win Estates CRM — Technical Documentation";
@@ -67,6 +69,7 @@ export default function AboutModal({ isOpen, onClose }) {
     }
   }
 
+  const showLoading = useMinLoading(status === "loading");
   const downloadLabel = progress
     ? progress.total
       ? `Making PDF… ${progress.done}/${progress.total}`
@@ -99,9 +102,7 @@ export default function AboutModal({ isOpen, onClose }) {
             the PDF is made from what's shown here.
           </p>
         )}
-        {status === "loading" && (
-          <p className="about-status">Loading the documentation…</p>
-        )}
+        {showLoading && <YweSpinner label="Loading the documentation…" block />}
         {error && (
           <p className="about-status is-error" role="alert">
             {error}

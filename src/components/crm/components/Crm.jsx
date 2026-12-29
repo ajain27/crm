@@ -167,6 +167,7 @@ function Wholesale() {
     typeof window !== "undefined" && window.innerWidth >= 901,
   );
   const [leads, setLeadsState] = useState([]);
+  const [leadsLoading, setLeadsLoading] = useState(true);
   // Leads arrive from the live subscription and are also added to the list
   // right after saving (so they show at once). Both can land, so keep one
   // entry per id — the first, i.e. the freshly saved one.
@@ -180,8 +181,15 @@ function Wholesale() {
 
   useEffect(() => {
     if (!currentUser) return;
-    const unsub = subscribeToLeads(currentUser.id, setLeads);
-    return unsub;
+    setLeadsLoading(true);
+    return subscribeToLeads(
+      currentUser.id,
+      (loaded) => {
+        setLeads(loaded);
+        setLeadsLoading(false);
+      },
+      () => setLeadsLoading(false),
+    );
   }, [currentUser?.id]);
 
   useEffect(() => {
@@ -484,7 +492,7 @@ function Wholesale() {
   if (signingIn) {
     return (
       <div className="signing-in-screen">
-        <YweSpinner label="Signing you in…" />
+        <YweSpinner size="lg" label="Signing you in…" />
       </div>
     );
   }
@@ -588,13 +596,8 @@ function Wholesale() {
             />
             <LoadingScreen
               isLoading={isLoading || tableLoading}
-              minDuration={300}
               loadingContent={
-                <span>
-                  {isLoading
-                    ? "Loading deals from Firebase..."
-                    : "Loading updated deal data..."}
-                </span>
+                isLoading ? "Loading deals…" : "Loading updated deals…"
               }
             >
               <Wholesale_data
@@ -626,6 +629,7 @@ function Wholesale() {
           <PotentialLeads
             currentUser={currentUser}
             leads={leads}
+            leadsLoading={leadsLoading}
             setLeads={setLeads}
             saveLead={saveLead}
             deleteLeadById={deleteLeadById}
@@ -701,6 +705,7 @@ function Wholesale() {
           <PotentialLeads
             currentUser={currentUser}
             leads={leads}
+            leadsLoading={leadsLoading}
             setLeads={setLeads}
             saveLead={saveLead}
             deleteLeadById={deleteLeadById}

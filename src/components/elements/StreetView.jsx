@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { Eye, Loader } from "lucide-react";
+import { Eye } from "lucide-react";
 import Modal from "../modal/Modal";
 import { loadGooglePlaces } from "../../utils/googleMapsLoader";
+import YweSpinner from "../loader/YweSpinner";
+import useMinLoading from "../loader/useMinLoading";
 import "./StreetView.css";
 
 // Compass heading from one point to another, in degrees — used to turn the
@@ -109,21 +111,24 @@ export function StreetViewPane({ address, location, className = "" }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const showLoading = useMinLoading(status === "loading");
+
   return (
     <div className={`street-view-body ${className}`.trim()}>
       <div
         ref={containerRef}
         className="street-view-canvas"
         data-testid="street-view-canvas"
-        hidden={status === "error"}
+        hidden={!showLoading && status === "error"}
       />
-      {status === "loading" && (
+      {showLoading && (
         <div className="street-view-overlay">
-          <Loader className="loading-spinner" size={22} />
-          <span>Loading Street View…</span>
+          <YweSpinner label="Loading Street View…" />
         </div>
       )}
-      {status === "error" && <p className="street-view-error">{error}</p>}
+      {!showLoading && status === "error" && (
+        <p className="street-view-error">{error}</p>
+      )}
     </div>
   );
 }

@@ -33,6 +33,24 @@ describe("LoadingScreen", () => {
     expect(screen.getByText("Crunching numbers…")).toBeInTheDocument();
   });
 
+  it("keeps the spinner up for the whole second when loading is quick", () => {
+    const { rerender } = render(
+      <LoadingScreen isLoading minDuration={1000}>
+        <div>Data</div>
+      </LoadingScreen>,
+    );
+    act(() => vi.advanceTimersByTime(400));
+    rerender(
+      <LoadingScreen isLoading={false} minDuration={1000}>
+        <div>Data</div>
+      </LoadingScreen>,
+    );
+    act(() => vi.advanceTimersByTime(590));
+    expect(screen.queryByText("Data")).toBeNull();
+    act(() => vi.advanceTimersByTime(10));
+    expect(screen.getByText("Data")).toBeInTheDocument();
+  });
+
   it("shows children when isLoading=false from the start", () => {
     render(
       <LoadingScreen isLoading={false}>

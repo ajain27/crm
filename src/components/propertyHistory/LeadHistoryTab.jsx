@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import YweSpinner from "../loader/YweSpinner";
 import { requestPropertyHistory } from "../../services/propertyHistoryService";
 import { historyToSave, leadHistory } from "./propertyHistory";
 import { PriceHistory, PropertyHistory } from "./PropertyHistoryViews";
@@ -65,10 +66,10 @@ export function LeadHistoryTab({ view, historyState, address, disabled }) {
 
   if (loading) {
     return (
-      <div className="ldm-comps-empty">
-        Reading the property's history from Zillow, Redfin and Realtor.com… this
-        can take up to a minute.
-      </div>
+      <YweSpinner
+        block
+        label="Reading the property's history from Zillow, Redfin and Realtor.com… this can take up to a minute."
+      />
     );
   }
   if (!history) {

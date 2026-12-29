@@ -18,6 +18,9 @@ configure({
   ].join(", "),
 });
 
+// Loading spinners go as soon as the data is there.
+vi.mock("./components/loader/minLoading", () => ({ MIN_LOADING_MS: 0 }));
+
 vi.mock("./hooks/useCountUp", () => ({
   useCountUp: (target) => target,
 }));

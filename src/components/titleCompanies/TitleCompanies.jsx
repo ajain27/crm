@@ -16,6 +16,8 @@ import { PAGE_HEROES } from "../crm/components/pageHeroes";
 import ModalActions, { ActionButton } from "../elements/ModalActions";
 import { CopyButton } from "../leads/components/LeadTableCells";
 import Spinner from "../elements/Spinner";
+import YweSpinner from "../loader/YweSpinner";
+import useMinLoading from "../loader/useMinLoading";
 
 function createEmptyForm() {
   return {
@@ -93,11 +95,17 @@ export default function TitleCompanies({
   const [editNameError, setEditNameError] = useState("");
   const [editSaving, setEditSaving] = useState(false);
 
+  const [loading, setLoading] = useState(
+    Boolean(fetchTitleCompanies && currentUser?.id),
+  );
+  const showLoading = useMinLoading(loading);
+
   useEffect(() => {
     if (!fetchTitleCompanies || !currentUser?.id) return;
     fetchTitleCompanies(currentUser.id)
       .then(setCompanies)
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, [currentUser?.id]);
 
   function handleChange(e) {
@@ -494,11 +502,13 @@ export default function TitleCompanies({
           <div>
             <h2>Title Companies</h2>
             <p>
-              {companies.length === 0
-                ? "No companies yet."
-                : filtered.length === companies.length
-                  ? `${companies.length} compan${companies.length !== 1 ? "ies" : "y"}`
-                  : `${filtered.length} of ${companies.length} companies`}
+              {showLoading
+                ? "Loading…"
+                : companies.length === 0
+                  ? "No companies yet."
+                  : filtered.length === companies.length
+                    ? `${companies.length} compan${companies.length !== 1 ? "ies" : "y"}`
+                    : `${filtered.length} of ${companies.length} companies`}
             </p>
           </div>
           {companies.length > 0 && (
@@ -544,7 +554,9 @@ export default function TitleCompanies({
           )}
         </div>
 
-        {companies.length === 0 ? (
+        {showLoading ? (
+          <YweSpinner label="Loading title companies…" block />
+        ) : companies.length === 0 ? (
           <div className="tc-empty">
             <Building2 size={32} className="tc-empty-icon" />
             <p>No title companies yet.</p>

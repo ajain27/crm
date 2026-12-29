@@ -26,6 +26,8 @@ import {
 import RentalStatsGrid from "./RentalStatsGrid";
 import RentalAddForm from "./RentalAddForm";
 import RentalEditModal from "./RentalEditModal";
+import YweSpinner from "../loader/YweSpinner";
+import useMinLoading from "../loader/useMinLoading";
 import "./RentalManagement.css";
 import AccordionTable from "../elements/AccordionTable";
 import SearchBox from "../elements/SearchBox";
@@ -130,11 +132,17 @@ export default function RentalManagement({
   const [editForm, setEditForm] = useState(null);
   const [editSaving, setEditSaving] = useState(false);
 
+  const [loading, setLoading] = useState(
+    Boolean(fetchRentals && currentUser?.id),
+  );
+  const showLoading = useMinLoading(loading);
+
   useEffect(() => {
     if (!fetchRentals || !currentUser?.id) return;
     fetchRentals(currentUser.id)
       .then(setRentals)
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, [currentUser?.id]);
 
   function handleChange(e) {
@@ -472,11 +480,13 @@ export default function RentalManagement({
           <div>
             <h2>Properties</h2>
             <p>
-              {rentals.length === 0
-                ? "No properties yet."
-                : filtered.length === rentals.length
-                  ? `${rentals.length} propert${rentals.length !== 1 ? "ies" : "y"}`
-                  : `${filtered.length} of ${rentals.length} properties`}
+              {showLoading
+                ? "Loading…"
+                : rentals.length === 0
+                  ? "No properties yet."
+                  : filtered.length === rentals.length
+                    ? `${rentals.length} propert${rentals.length !== 1 ? "ies" : "y"}`
+                    : `${filtered.length} of ${rentals.length} properties`}
             </p>
           </div>
           {rentals.length > 0 && (
@@ -518,7 +528,9 @@ export default function RentalManagement({
           )}
         </div>
 
-        {rentals.length === 0 ? (
+        {showLoading ? (
+          <YweSpinner label="Loading properties…" block />
+        ) : rentals.length === 0 ? (
           <div className="rm-empty">
             <KeyRound size={32} className="rm-empty-icon" />
             <p>No rental properties yet.</p>

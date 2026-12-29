@@ -92,7 +92,9 @@ describe("Analyze with AI", () => {
       status: "pending",
       requestedAt: new Date().toISOString(),
     });
-    expect(document.querySelector(".muse-analysis .spinner")).not.toBeNull();
+    expect(
+      document.querySelector(".muse-analysis .ywe-spinner"),
+    ).not.toBeNull();
     expect(screen.getByRole("status")).toHaveTextContent(
       /Waiting for Muse.*Asked just now/,
     );

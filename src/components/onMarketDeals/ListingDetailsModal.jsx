@@ -15,7 +15,8 @@ import {
 } from "lucide-react";
 import Modal from "../modal/Modal";
 import FavoriteButton from "./FavoriteButton";
-import Spinner from "../elements/Spinner";
+import YweSpinner from "../loader/YweSpinner";
+import useMinLoading from "../loader/useMinLoading";
 import { StreetViewPane } from "../elements/StreetView";
 import DealAnalysisModal from "../dealAnalyzer/components/quickAnalysis/DealAnalysisModal";
 import { smsHref } from "../leads/components/LeadTableCells";
@@ -393,6 +394,7 @@ export default function ListingDetailsModal({
   // Photos or Street View in the media area; null = photos when there are
   // any, else Street View.
   const [mediaTab, setMediaTab] = useState(null);
+  const showLoading = useMinLoading(Boolean(detailsState?.loading));
   if (!l) return null;
   const { details, loading, error, retry } = detailsState;
   const aiRecord = listingRecord(l, details, compsState?.saved);
@@ -597,8 +599,8 @@ export default function ListingDetailsModal({
 
           <section>
             <h3 className="omd-modal-heading">Listing contacts</h3>
-            {loading ? (
-              <Spinner
+            {showLoading ? (
+              <YweSpinner
                 size="sm"
                 label="Loading the agent's details from Zillow…"
               />

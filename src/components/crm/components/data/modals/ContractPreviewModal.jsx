@@ -1,4 +1,6 @@
-import { Trash2, Loader2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
+import YweSpinner from "../../../../loader/YweSpinner";
+import useMinLoading from "../../../../loader/useMinLoading";
 import Modal from "../../../../modal/Modal";
 
 function ContractPreviewModal({
@@ -14,6 +16,7 @@ function ContractPreviewModal({
   isPdfContract,
   handleDeleteContractVersion,
 }) {
+  const showLoading = useMinLoading(Boolean(isFetchingContract));
   const contractPreviewTitle = selectedContractDeal?.address
     ? `Contract for ${selectedContractDeal.address}`
     : "Contract Preview";
@@ -75,9 +78,9 @@ function ContractPreviewModal({
             </div>
           ) : null}
 
-          {isFetchingContract ? (
+          {showLoading ? (
             <div className="contract-preview-fallback">
-              <Loader2 size={20} className="spin" /> Loading contract…
+              <YweSpinner label="Loading contract…" />
             </div>
           ) : selectedContractData ? (
             isImageContract ? (

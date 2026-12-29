@@ -356,15 +356,13 @@ export default function HedgeFunds({ currentUser }) {
         listState={listState}
         resizeKey={`hedge-funds-${activeState}`}
         statusMessage={banner || undefined}
+        loading={loading}
+        loadingLabel={"Loading hedge funds…"}
         noLeadsSubtitle={
-          loading
-            ? "Loading hedge funds directory…"
-            : "No hedge funds yet — add one or load the default directory"
+          "No hedge funds yet — add one or load the default directory"
         }
         noLeadsMessage={
-          loading
-            ? "Loading hedge funds directory…"
-            : "No hedge funds saved yet. Click Load Defaults to import MI, GA, WA, and OH real estate hedge funds."
+          "No hedge funds saved yet. Click Load Defaults to import MI, GA, WA, and OH real estate hedge funds."
         }
         noMatchMessage="No hedge funds match the current search or filters."
         actions={
