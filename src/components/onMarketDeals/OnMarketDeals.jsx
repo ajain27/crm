@@ -25,6 +25,8 @@ import {
 import { compsResultToSave } from "../leads/comps/leadComps";
 import { StreetViewButton } from "../elements/StreetView";
 import Spinner from "../elements/Spinner";
+import { findAddressConflict } from "../leads/leadDuplicates";
+import { buildDealFromListing } from "./listingDeal";
 import ListingDetailsModal from "./ListingDetailsModal";
 import FavoriteButton from "./FavoriteButton";
 import Pagination from "../pagination/Pagination";
@@ -288,7 +290,14 @@ function ListingCard({ listing: l, onOpen, favorite, onToggleFavorite }) {
   );
 }
 
-export default function OnMarketDeals({ currentUser }) {
+export default function OnMarketDeals({
+  currentUser,
+  deals = [],
+  leads = [],
+  saveDeal,
+  setDeals,
+  onOpenDeal,
+}) {
   const [saved] = useState(loadSaved);
   const [cities, setCities] = useState(saved.cities || []);
   const [keywords, setKeywords] = useState(saved.keywords || DEFAULT_KEYWORDS);
@@ -372,6 +381,18 @@ export default function OnMarketDeals({ currentUser }) {
     } catch (err) {
       console.error("Couldn't move this browser's comps to the account", err);
     }
+  }
+
+  // Adds the home to the Dashboard as a deal, with its saved comps.
+  async function addToCrm(listing) {
+    const deal = buildDealFromListing(listing, {
+      details: details[listing.id],
+      savedComps: comps[listing.id],
+      userId,
+    });
+    const saved = (await saveDeal(deal)) || deal;
+    // The live deals may have it already.
+    setDeals?.((prev) => [saved, ...prev.filter((d) => d.id !== saved.id)]);
   }
 
   // Saves the comps Muse found for the home. Use ARV also makes their ARV
@@ -970,6 +991,18 @@ export default function OnMarketDeals({ currentUser }) {
           loiSent={lois[openListing.id] || null}
           onLoiSent={(sent) => recordLoi(openListing, sent)}
           currentUserId={currentUser?.id}
+          crmState={
+            saveDeal && {
+              // The deal or lead already at this address, if any.
+              conflict: findAddressConflict({
+                address: openListing.address,
+                deals,
+                leads,
+              }),
+              add: () => addToCrm(openListing),
+              openDeal: onOpenDeal,
+            }
+          }
           onClose={() => setOpenId(null)}
         />
       )}

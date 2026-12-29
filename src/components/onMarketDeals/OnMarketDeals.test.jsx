@@ -129,8 +129,8 @@ const clickIn = (selector, name) =>
     );
   });
 
-async function searchPontiac() {
-  render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+async function searchPontiac(props = {}) {
+  render(<OnMarketDeals currentUser={{ id: "u1" }} {...props} />);
   act(() => pickCity.current({ city: "Pontiac", state: "MI" }));
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: /Find deals/ }));
@@ -367,6 +367,94 @@ describe("OnMarketDeals", () => {
     ).toBeInTheDocument();
     await clickIn(".omd-modal", "Use ARV");
     expect(account.comps[1].arv).toBe(210000);
+  });
+
+  describe("Add to CRM", () => {
+    const openHome = async (props) => {
+      requestListingDetails.mockResolvedValue({
+        description: "Sold as is.",
+        photos: [],
+        contacts: [
+          { role: "Brokerage", name: "KW Domain", phone: "248-590-0800" },
+          { role: "Listing agent", name: "Donna Eller", phone: "248-765-9901" },
+        ],
+      });
+      await searchPontiac(props);
+      await act(async () => {
+        fireEvent.click(screen.getByText("372 W Columbia Ave"));
+      });
+    };
+
+    it("makes a Dashboard deal with the agent, comps and ARV", async () => {
+      account.comps = {
+        1: {
+          result: {
+            method: "muse",
+            arvEstimate: 200000,
+            property: {},
+            topComps: [{ address: "1 Comp St, Pontiac, MI", price: 190000 }],
+          },
+          arv: 200000,
+        },
+      };
+      const saveDeal = vi.fn(async (deal) => deal);
+      const setDeals = vi.fn();
+      await openHome({ saveDeal, setDeals });
+      await clickIn(".omd-modal", "Add to CRM");
+      expect(saveDeal).toHaveBeenCalledTimes(1);
+      const deal = saveDeal.mock.calls[0][0];
+      expect(deal).toMatchObject({
+        userId: "u1",
+        address: "372 W Columbia Ave",
+        city: "Pontiac",
+        state: "MI",
+        zipCode: "48340",
+        onMarket: "Yes",
+        listedPrice: 112000,
+        agentName: "Donna Eller",
+        agentPhone: "248-765-9901",
+        squareFootage: 948,
+        arv: 200000,
+        compsResult: account.comps[1].result,
+      });
+      expect(deal.notes).toContain("Sold as is.");
+      expect(deal.notes).toContain("1 Comp St, Pontiac, MI");
+      // Firestore refuses undefined values.
+      expect(deal).toStrictEqual(JSON.parse(JSON.stringify(deal)));
+      expect(setDeals.mock.calls[0][0]([{ id: "old" }])).toEqual([
+        deal,
+        { id: "old" },
+      ]);
+    });
+
+    it("opens the deal instead when the home is on the Dashboard", async () => {
+      const deal = { id: "d1", address: "372 W Columbia Ave", city: "Pontiac" };
+      const onOpenDeal = vi.fn();
+      await openHome({ saveDeal: vi.fn(), deals: [deal], onOpenDeal });
+      expect(screen.queryByRole("button", { name: "Add to CRM" })).toBeNull();
+      await clickIn(".omd-modal", "In CRM: open");
+      expect(onOpenDeal).toHaveBeenCalledWith(deal);
+    });
+
+    it("doesn't add a home that's already a lead", async () => {
+      const lead = {
+        id: "l1",
+        leadType: "residential",
+        address: "372 W Columbia Ave, Pontiac, MI 48340",
+      };
+      await openHome({ saveDeal: vi.fn(), leads: [lead] });
+      expect(
+        screen.getByRole("button", { name: /^In .*Leads/ }),
+      ).toBeDisabled();
+    });
+
+    it("says when the deal couldn't be saved", async () => {
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      await openHome({ saveDeal: vi.fn().mockRejectedValue(new Error("no")) });
+      await clickIn(".omd-modal", "Add to CRM");
+      expect(screen.getByRole("alert")).toHaveTextContent("Couldn't add it");
+      error.mockRestore();
+    });
   });
 
   it("moves comps kept in this browser to the account", async () => {

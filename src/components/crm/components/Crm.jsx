@@ -597,7 +597,14 @@ function Wholesale() {
             deletePmDealFileById={deletePmDealFileById}
           />
         ) : !ppcOnly && activeView === "on-market-deals" ? (
-          <OnMarketDeals currentUser={currentUser} />
+          <OnMarketDeals
+            currentUser={currentUser}
+            deals={deals}
+            leads={leads}
+            saveDeal={saveDeal}
+            setDeals={setDeals}
+            onOpenDeal={openDealFromSearch}
+          />
         ) : !ppcOnly && activeView === "public-records" ? (
           <PublicRecords
             currentUser={currentUser}

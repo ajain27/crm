@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Calculator,
+  Check,
   ChartColumn,
   FileSignature,
   ChevronLeft,
@@ -10,6 +11,7 @@ import {
   Mail,
   MessageSquare,
   Phone,
+  Plus,
 } from "lucide-react";
 import Modal from "../modal/Modal";
 import FavoriteButton from "./FavoriteButton";
@@ -318,6 +320,57 @@ function CompsSection({ listing: l, compsState }) {
   );
 }
 
+// Adds the listing to the Dashboard, or says where the home already is: a
+// deal opens from here. `crmState`: { conflict, add, openDeal }.
+function CrmButton({ crmState, disabled }) {
+  const { conflict, add, openDeal } = crmState;
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState("");
+  async function handleAdd() {
+    setAdding(true);
+    setError("");
+    try {
+      await add();
+    } catch (err) {
+      console.error("Couldn't add the listing to the CRM", err);
+      setError("Couldn't add it to the CRM. Try again.");
+    } finally {
+      setAdding(false);
+    }
+  }
+  if (conflict?.where === "the CRM") {
+    return (
+      <ActionButton
+        icon={Check}
+        label="In CRM: open"
+        onClick={() => openDeal?.(conflict.record)}
+        title="This home is on the Dashboard. Click to see it there."
+      />
+    );
+  }
+  return (
+    <>
+      <ActionButton
+        icon={Plus}
+        label={conflict ? `In ${conflict.where}` : "Add to CRM"}
+        onClick={handleAdd}
+        busy={adding}
+        disabled={Boolean(conflict) || adding || disabled}
+        title={
+          conflict
+            ? `This home is already in ${conflict.where}. Add it to the CRM from there.`
+            : "Make a Dashboard deal from this listing, with its agent, comps and ARV"
+        }
+      />
+      {error && (
+        <span className="omd-over" role="alert">
+          {error}
+        </span>
+      )}
+    </>
+  );
+}
+
 // Everything about one listing. Its Zillow page's details (photos,
 // description, contacts) and its comps run are loaded by the page and
 // passed in `detailsState` ({ details, loading, error, retry }) and
@@ -331,6 +384,7 @@ export default function ListingDetailsModal({
   loiSent,
   onLoiSent,
   currentUserId,
+  crmState,
   onClose,
 }) {
   const [museOpen, setMuseOpen] = useState(false);
@@ -494,6 +548,8 @@ export default function ListingDetailsModal({
               onClick={() => setAnalyzeOpen(true)}
               title="Wholesale and novation numbers from the ARV, with a report"
             />
+            {/* The agent's details come with the Zillow ones. */}
+            {crmState && <CrmButton crmState={crmState} disabled={loading} />}
             {/* Once the Zillow details are in (or failed): Muse gets them. */}
             <AnalyzeWithAiButton
               record={aiRecord}

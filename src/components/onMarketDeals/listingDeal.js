@@ -1,0 +1,71 @@
+import { createEmptyDealForm } from "../crm/components/crmConfig";
+import { formatCompsNote } from "../crm/components/data/comps/compsNote";
+import { HOME_TYPES, keywordLabel, money } from "./marketDeals";
+
+// The property types a deal's window offers; the others count as houses,
+// with the listing's own type in the notes.
+const DEAL_TYPES = { MULTI_FAMILY: "Multi Family", LOT: "Land" };
+
+// "Listing agent: Donna Eller, 248-765-9901, donna@kw.com"
+const contactLine = (c) =>
+  `${c.role || "Contact"}: ${[c.name, c.phone, c.email].filter(Boolean).join(", ")}`;
+
+// The Dashboard deal for an On Market listing: its facts, the listing agent,
+// the ARV chosen with Use ARV, and its saved comps (`savedComps`, see
+// listingCompsStore), with the rest of what the listing says in the notes.
+export function buildDealFromListing(l, { details, savedComps, userId }) {
+  const contacts = details?.contacts || [];
+  const agent =
+    contacts.find((c) => /agent/i.test(c.role || "") && c.phone) ||
+    contacts.find((c) => c.phone) ||
+    contacts[0];
+  const type = HOME_TYPES[l.homeType] || l.propertyType;
+  const yearBuilt = details?.yearBuilt || l.yearBuilt;
+  const hoa = details?.hoa ?? l.hoa;
+  const mls = details?.mlsId || l.mls;
+  const facts = [
+    type,
+    l.beds != null && `${l.beds} bd`,
+    l.baths != null && `${l.baths} ba`,
+    yearBuilt && `built ${yearBuilt}`,
+    hoa > 0 && `HOA ${money(hoa)}/mo`,
+    l.zestimate > 0 && `Zestimate ${money(l.zestimate)}`,
+    l.daysOnMarket != null && `${l.daysOnMarket} days on market`,
+    mls && `MLS# ${mls}`,
+  ].filter(Boolean);
+  const result = savedComps?.result;
+  const notes = [
+    [
+      `From On Market Deals: ${facts.join(" · ")}`,
+      l.keywords?.length &&
+        `Matched keywords: ${l.keywords.map(keywordLabel).join(", ")}`,
+      ...contacts.map(contactLine),
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    details?.description?.trim(),
+    result && formatCompsNote(result, new Date(result.runAt || Date.now())),
+  ];
+  return {
+    ...createEmptyDealForm(),
+    id: crypto.randomUUID(),
+    userId,
+    address: l.street || String(l.address || "").split(",")[0],
+    city: l.city || "",
+    state: l.state || "",
+    zipCode: l.zip || "",
+    propertyType: DEAL_TYPES[l.homeType] || "Single Family",
+    onMarket: "Yes",
+    listedPrice: l.price || "",
+    askingPrice: l.price ? String(l.price) : "",
+    listingUrl: l.zillowUrl || l.redfinUrl || "",
+    agentName: agent?.name || "",
+    agentPhone: agent?.phone || "",
+    squareFootage: l.sqft || "",
+    lotSize: l.lotSqft ? String(l.lotSqft) : "",
+    arv: savedComps?.arv > 0 ? Math.round(savedComps.arv) : "",
+    source: "On Market Deals",
+    ...(result ? { compsResult: result } : {}),
+    notes: notes.filter(Boolean).join("\n\n"),
+  };
+}
