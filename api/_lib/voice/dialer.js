@@ -168,12 +168,17 @@ export function publicRecordAsLead(record, userId) {
   };
 }
 
+// A hedge fund as the checks above see a lead. Its address is often loose
+// ("Austin, TX (HQ)", "Ohio / Midwest"): when no state can be read from it,
+// the fund's first state gives the time zone.
 export function hedgeFundAsLead(fund, userId) {
   if (!fund) return null;
+  const address = String(fund.address || "").replace(/\s*\([^)]*\)\s*$/, "");
+  const state = (fund.states || [])[0];
   return {
     userId: fund.userId || userId,
     phones: hedgeFundPhones(fund),
-    address: fund.address || fund.markets || (fund.states || []).join(", "),
+    address: timezoneForAddress(address, "") || !state ? address : `, ${state}`,
     doNotCall: fund.doNotCall === true,
   };
 }

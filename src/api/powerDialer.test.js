@@ -9,6 +9,7 @@ import {
   dialerConfig,
   dialerToken,
   evaluateDial,
+  hedgeFundAsLead,
   isDialerConfigured,
   parseTwilioBody,
   twilioSignatureValid,
@@ -171,6 +172,30 @@ describe("CRM deals", () => {
       }).reasons,
     ).toContain("The number is on the Do Not Call list.");
     expect(dealAsLead(null)).toBeNull();
+  });
+});
+
+describe("calling hedge funds", () => {
+  const check = (fund) =>
+    evaluateDial({
+      config,
+      lead: hedgeFundAsLead({ phone: "404-555-0123", ...fund }, "u1"),
+      userId: "u1",
+      phone: "4045550123",
+      now: noon,
+    });
+
+  it("uses the address's time zone, or the fund's state when it has none", () => {
+    expect(check({ address: "Austin, TX (HQ)", states: ["GA"] })).toMatchObject(
+      { ok: true, timezone: "America/Chicago" },
+    );
+    expect(
+      check({ address: "", markets: "Atlanta, GA & Southeast", states: ["GA"] })
+        .timezone,
+    ).toBe("America/New_York");
+    expect(check({ address: "Ohio / Midwest", states: ["OH"] }).timezone).toBe(
+      "America/New_York",
+    );
   });
 });
 

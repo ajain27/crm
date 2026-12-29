@@ -16,7 +16,11 @@ import {
 import { useLeadListState } from "../leads/hooks/useLeadListState";
 import PowerDialButton from "../leads/dialer/PowerDialButton";
 import PowerDialer from "../leads/dialer/PowerDialer";
-import { callNoteLine, dialableNumbers } from "../leads/dialer/dialerQueue";
+import {
+  callNoteLine,
+  dialableNumbers,
+  DIAL_OUTCOMES,
+} from "../leads/dialer/dialerQueue";
 import { addNumbersToDoNotCall } from "../../firebase/doNotCallStore";
 import { parseHedgeFundDialId } from "../../utils/hedgeFundDialShared";
 import {
@@ -46,6 +50,11 @@ const ASSET_COLOR = {
   Commercial: "muted",
   "Distressed / Debt": "red",
 };
+
+// A fund is a buyer: it isn't added to the CRM as a deal, or rated.
+const FUND_DIAL_OUTCOMES = DIAL_OUTCOMES.filter(
+  (o) => !["crm", "bad"].includes(o.id),
+);
 
 const LOAD_ERROR =
   "Couldn't load the hedge funds. Check your connection and refresh the page.";
@@ -576,8 +585,9 @@ export default function HedgeFunds({ currentUser }) {
       {dialerQueue && (
         <PowerDialer
           queue={dialerQueue}
+          outcomes={FUND_DIAL_OUTCOMES}
+          currentUser={currentUser}
           getLead={dialerLead}
-          userId={currentUser?.id}
           onLog={handleDialerLog}
           onClose={() => setDialerQueue(null)}
         />
