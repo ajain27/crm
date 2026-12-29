@@ -16,6 +16,11 @@ export const DIAL_OUTCOMES = [
   { id: "crm", label: "Add to CRM", asksNotes: true },
 ];
 
+// For calls to people who aren't leads: no lead to rate or add to the CRM.
+export const CONTACT_OUTCOMES = DIAL_OUTCOMES.filter(
+  (o) => !["crm", "bad"].includes(o.id),
+);
+
 export const outcomeLabel = (id) =>
   DIAL_OUTCOMES.find((o) => o.id === id)?.label || id;
 
@@ -29,6 +34,28 @@ export function dialableNumbers(lead) {
         .filter(Boolean),
     ),
   ];
+}
+
+// The numbers in the order they're called: the one clicked (the queue
+// entry's `dialFirst`) before the lead's others.
+export function numbersToDial(entry, lead) {
+  const numbers = dialableNumbers(lead);
+  const first = toE164(entry?.dialFirst);
+  return numbers.includes(first)
+    ? [first, ...numbers.filter((n) => n !== first)]
+    : numbers;
+}
+
+// The dialer's queue for one lead, starting with `phone` when a number was
+// clicked: { queue }, or { problem } saying why it can't be called.
+export function dialOne(lead, phone) {
+  if (lead.doNotCall) return { problem: "This lead is marked Do Not Call." };
+  const numbers = dialableNumbers(lead);
+  if (!numbers.length || (phone && !numbers.includes(toE164(phone))))
+    return {
+      problem: `${phone || "This lead's number"} can't be dialed. Check that it's a US number saved on this lead.`,
+    };
+  return { queue: [phone ? { ...lead, dialFirst: phone } : lead] };
 }
 
 // Outcomes that finish the lead: the seller was reached, or asked not to be

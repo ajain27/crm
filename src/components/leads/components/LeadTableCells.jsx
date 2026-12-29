@@ -16,6 +16,7 @@ import { displayPhone, formatDate } from "../../../utils/utils";
 import { cashOfferText, redfinUrl, zillowUrl } from "../leadUtils";
 import { requestRedfinUrl } from "../../../services/compsService";
 import PhoneResult from "./PhoneResult";
+import DialLink from "../dialer/DialLink";
 import CompsNoteView from "../../crm/components/data/comps/CompsNoteView";
 
 const EMPTY = "—";
@@ -150,7 +151,7 @@ const currentUserAgent = () =>
   typeof navigator === "undefined" ? "" : navigator.userAgent || "";
 
 // "sms:+12146630735" — US numbers without a country code get +1, so the
-// Messages app matches them to the same contact as the tel: link.
+// Messages app matches them to the right contact.
 // `body` prefills the message, written the way the device reads it: Apple's
 // Messages (iPhone, iPad and Mac) wants "&body=" and drops the text with
 // anything else; Android wants "?body=".
@@ -163,8 +164,8 @@ export function smsHref(phone, body = "", userAgent = currentUserAgent()) {
   return `${to}${apple ? "&" : "?"}body=${encodeURIComponent(body)}`;
 }
 
-// Opens the device's Messages app, so the text goes out from the same
-// number that tel: links call from.
+// Opens the device's Messages app, so the text goes out from the user's own
+// number (calls don't: see DialLink).
 // `body` (optional) is written into the message, and copied too: a
 // Messages app that leaves it out (some versions do) can have it pasted.
 // Given a `lead` (any lead, deal or record with an address) instead, the
@@ -216,12 +217,19 @@ export function TextLink({ phone, body: bodyProp = "", lead }) {
   );
 }
 
-export function PhoneLink({ phone, textBody, lead, results }) {
+// Clicking the number calls it through the power dialer (see DialLink for
+// `onDial` and `contact`).
+export function PhoneLink({
+  phone,
+  textBody,
+  lead,
+  results,
+  onDial,
+  contact = { lead },
+}) {
   return phone ? (
     <span className="leads-phone">
-      <a href={`tel:${phone}`} className="leads-contact-link">
-        {displayPhone(phone)}
-      </a>
+      <DialLink phone={phone} contact={contact} onDial={onDial} />
       <PhoneResult phone={phone} results={results} />
       <TextLink phone={phone} body={textBody} lead={lead} />
       <CopyButton text={displayPhone(phone)} label={`Copy ${phone}`} />
@@ -243,8 +251,8 @@ export function EmailCell({ email, className }) {
 // `phones` lists any number of them instead. `lead` (the lead or deal the
 // numbers belong to) prefills the cash-offer text each number's Text button
 // opens; `textBody` sets a different message. `onDial`, optional, adds a
-// Call button that calls them through the power dialer (the Twilio number)
-// rather than from this device. `results`, the lead's own unless given, says
+// Call button that opens the page's power dialer; it's given the number when
+// that's what was clicked. `results`, the lead's own unless given, says
 // how the last call to each number went (`phoneResults`).
 export function PhoneCell({
   phone,
@@ -267,6 +275,7 @@ export function PhoneCell({
             textBody={textBody}
             lead={lead}
             results={results}
+            onDial={onDial}
           />
         ))}
       </span>
@@ -276,6 +285,7 @@ export function PhoneCell({
         textBody={textBody}
         lead={lead}
         results={results}
+        onDial={onDial}
       />
     );
   return (

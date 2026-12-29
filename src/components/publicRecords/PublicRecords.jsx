@@ -1441,7 +1441,13 @@ export default function PublicRecords({
                       lead={leadForText}
                       onDial={
                         phones.length
-                          ? () => setDialerQueue([dialLeadOfPublicRecord(rec)])
+                          ? (phone) =>
+                              setDialerQueue([
+                                {
+                                  ...dialLeadOfPublicRecord(rec),
+                                  dialFirst: phone,
+                                },
+                              ])
                           : undefined
                       }
                     />

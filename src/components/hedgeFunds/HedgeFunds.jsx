@@ -21,6 +21,7 @@ import {
   dialableNumbers,
   DIAL_OUTCOMES,
 } from "../leads/dialer/dialerQueue";
+import DialLink from "../leads/dialer/DialLink";
 import { addNumbersToDoNotCall } from "../../firebase/doNotCallStore";
 import { parseHedgeFundDialId } from "../../utils/hedgeFundDialShared";
 import {
@@ -513,12 +514,15 @@ export default function HedgeFunds({ currentUser }) {
                       {fund.phone ? (
                         <span className="leads-phone-dial">
                           <span className="hf-contact-cell">
-                            <a
+                            <DialLink
                               className="hf-link"
-                              href={`tel:${fund.phone.replace(/\D/g, "")}`}
+                              phone={fund.phone}
+                              onDial={() =>
+                                setDialerQueue([dialLeadOfHedgeFund(fund)])
+                              }
                             >
                               {fund.phone}
-                            </a>
+                            </DialLink>
                             <CopyButton text={fund.phone} label="phone" />
                           </span>
                           <button

@@ -41,7 +41,7 @@ function nextPhoneColumn(columns) {
 }
 
 // Call and text links for each number in a phone field.
-function PhoneFieldLinks({ value, textBody, results }) {
+function PhoneFieldLinks({ value, textBody, results, onDial }) {
   const numbers = phoneNumbers(value);
   if (numbers.length === 0) return null;
   return (
@@ -50,6 +50,7 @@ function PhoneFieldLinks({ value, textBody, results }) {
         value={numbers.join(" ")}
         textBody={textBody}
         results={results}
+        onDial={onDial}
       />
     </span>
   );
@@ -72,6 +73,8 @@ export default function CountyRecordModal({
   onClose,
   onDelete,
   phoneResults,
+  // Closes this window and calls the number, starting the dialer.
+  onDial,
   loadComps,
   saveComps,
 }) {
@@ -173,6 +176,12 @@ export default function CountyRecordModal({
 
   function setValue(index, value) {
     setDraft((prev) => prev.map((v, i) => (i === index ? value : v)));
+  }
+
+  // The call is logged on the saved record, so edits are saved first.
+  function handleDial(phone) {
+    if (dirty) setError("Save your changes first, then call.");
+    else onDial(phone);
   }
 
   async function save() {
@@ -339,6 +348,7 @@ export default function CountyRecordModal({
                       value={draft[i]}
                       textBody={textBody}
                       results={phoneResults}
+                      onDial={handleDial}
                     />
                   )}
                 </label>
@@ -370,6 +380,7 @@ export default function CountyRecordModal({
                         value={draft[i]}
                         textBody={textBody}
                         results={phoneResults}
+                        onDial={handleDial}
                       />
                     </>
                   ) : (

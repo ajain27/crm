@@ -38,4 +38,5 @@ export const COL = {
   properties: "properties",
   publicRecords: "publicRecords",
   hedgeFunds: "hedgeFunds",
+  dialContacts: "dialContacts",
 };

@@ -35,6 +35,11 @@ vi.mock("../../firebase/museAnalysisStore", () => ({
     return () => {};
   },
 }));
+const dial = vi.hoisted(() => vi.fn());
+vi.mock("../leads/dialer/dialContext", async (importOriginal) => ({
+  ...(await importOriginal()),
+  useDial: () => dial,
+}));
 // The account's saved comps: saving one shows it, as Firestore's listener does.
 const account = vi.hoisted(() => ({ comps: {}, listener: null, save: null }));
 vi.mock("../../firebase/listingCompsStore", () => ({
@@ -79,6 +84,7 @@ const home = (zpid, street, daysOnMarket, extra = {}) => ({
 });
 
 beforeEach(() => {
+  dial.mockClear();
   localStorage.clear();
   requestMarketListings.mockReset();
   muse.requestComps.mockClear();
@@ -244,11 +250,17 @@ describe("OnMarketDeals", () => {
       dialog.getByText("Investor opportunity! Sold as is."),
     ).toBeInTheDocument();
     expect(dialog.getByText("Donna Eller")).toBeInTheDocument();
-    const calls = dialog.getAllByRole("link", { name: /Call/ });
-    expect(calls.map((a) => a.getAttribute("href"))).toEqual([
-      "tel:+12487659901",
-      "tel:+12485900800",
+    // Calls go through the power dialer, never the user's own phone.
+    const calls = dialog.getAllByRole("button", { name: /Call/ });
+    calls.forEach((button) => fireEvent.click(button));
+    expect(dial.mock.calls.map(([c]) => c.phone.replace(/\D/g, ""))).toEqual([
+      "2487659901",
+      "2485900800",
     ]);
+    expect(dial.mock.calls[0][0]).toMatchObject({
+      name: expect.stringContaining("Donna Eller"),
+      address: expect.stringContaining("372 W Columbia Ave"),
+    });
     expect(dialog.getAllByRole("link", { name: /Text/ })[0]).toHaveAttribute(
       "href",
       "sms:+12487659901?body=" +

@@ -21,10 +21,10 @@ import {
   CALL_FAILED,
   DIAL_OUTCOMES,
   attemptsNote,
-  dialableNumbers,
   finishesLead,
   formatDialed as formatPhone,
   leadOutcome,
+  numbersToDial,
   outcomeLabel,
   phoneResultsOf,
 } from "./dialerQueue";
@@ -156,7 +156,7 @@ export default function PowerDialer({
 
   const entry = queue[index];
   const lead = entry ? getLead(entry.id) || entry : null;
-  const numbers = lead ? dialableNumbers(lead) : [];
+  const numbers = lead ? numbersToDial(entry, lead) : [];
   const phone = numbers[numberIndex] || "";
   // The number to try after this one: -1 when they've all been dialed.
   const nextNumberIndex = numbers.findIndex((n) => !triedRef.current.has(n));
@@ -194,7 +194,7 @@ export default function PowerDialer({
     const target = queue[leadIndex];
     if (!target || closedRef.current) return;
     const current = getLeadRef.current(target.id) || target;
-    const currentNumbers = dialableNumbers(current);
+    const currentNumbers = numbersToDial(target, current);
     const number = currentNumbers[numIndex];
     triedRef.current.add(number);
     dialRef.current += 1;

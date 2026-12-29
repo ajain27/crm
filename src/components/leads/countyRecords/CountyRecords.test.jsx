@@ -228,13 +228,10 @@ describe("CountyRecords", () => {
     ]);
     render(<CountyRecords currentUser={user} />);
 
-    expect(await findInTable("206-822-8019")).toHaveAttribute(
-      "href",
-      "tel:2068228019",
-    );
+    expect(await findInTable("206-822-8019")).toHaveAttribute("role", "button");
     expect(inTable().getByText("425-555-0100")).toHaveAttribute(
-      "href",
-      "tel:4255550100",
+      "role",
+      "button",
     );
     // A number-shaped value outside a phone column stays plain text.
     expect(inTable().getByText("2068228019").tagName).toBe("TD");
@@ -588,8 +585,8 @@ describe("CountyRecords", () => {
     expect(card).toHaveTextContent("Gordon Brandhagen");
     expect(card).toHaveTextContent("2619 156TH ST SW, Lynnwood");
     expect(within(card).getByText("206-795-9395")).toHaveAttribute(
-      "href",
-      "tel:2067959395",
+      "role",
+      "button",
     );
     fireEvent.click(card);
     expect(screen.getByLabelText("Phone 1", { selector: FIELD })).toHaveValue(
@@ -618,11 +615,11 @@ describe("CountyRecords", () => {
       within(modal).getByLabelText("Phone", { selector: FIELD }),
     ).toHaveValue("(313) 274-5192; (727) 785-9729");
     const links = modal.querySelectorAll(
-      ".county-record-phone-links a.leads-contact-link",
+      ".county-record-phone-links .leads-contact-link",
     );
-    expect([...links].map((a) => a.getAttribute("href"))).toEqual([
-      "tel:3132745192",
-      "tel:7277859729",
+    expect([...links].map((a) => a.textContent)).toEqual([
+      "313-274-5192",
+      "727-785-9729",
     ]);
     expect(
       within(modal).getByRole("button", { name: "Copy (727) 785-9729" }),

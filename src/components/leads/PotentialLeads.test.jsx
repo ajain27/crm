@@ -710,6 +710,30 @@ describe("PotentialLeads", () => {
     expect(screen.queryByText(/\d+ selected$/)).toBeNull();
   });
 
+  it("calls a clicked number through the power dialer, on the lead that has it", () => {
+    const leads = ["2065550100", "2065550177"].map((phone2, i) => ({
+      id: `p${i}`,
+      firstName: "Ronald",
+      lastName: "Price",
+      phone: "2065550123",
+      phone2,
+      address: `${i + 1} Main St, Seattle, WA 98101`,
+      source: "Cold Call",
+    }));
+    render(
+      <PotentialLeads {...baseProps({ leads, initialTab: "coldcall" })} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "206-555-0177" }));
+    const dialer = within(
+      screen.getByText("Power Dialer: 1 of 1").closest(".modal"),
+    );
+    // The seller's second property has that number.
+    expect(dialer.getByText("2 Main St, Seattle, WA 98101")).toBeVisible();
+    expect(
+      dialer.getByRole("list", { name: "This lead's numbers" }).firstChild,
+    ).toHaveTextContent("(206) 555-0177");
+  });
+
   it("selects the leads on this page, adding up across pages", () => {
     // The first seller has two properties, which share a row.
     const leads = Array.from({ length: 60 }, (_, i) => ({

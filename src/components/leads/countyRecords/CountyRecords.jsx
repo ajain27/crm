@@ -40,7 +40,7 @@ import { PAGE_SIZE } from "../../pagination/usePagination";
 import Spinner from "../../elements/Spinner";
 import PowerDialButton from "../dialer/PowerDialButton";
 import PowerDialer from "../dialer/PowerDialer";
-import { callNoteLine, dialableNumbers } from "../dialer/dialerQueue";
+import { callNoteLine, dialOne, dialableNumbers } from "../dialer/dialerQueue";
 import { addNumbersToDoNotCall } from "../../../firebase/doNotCallStore";
 import {
   CALL_LOG_COLUMN,
@@ -413,13 +413,14 @@ export default function CountyRecords({
   const textBody = (row) =>
     cashOfferText({ address: countyRecordFields(columns, row).address });
 
-  function renderCell(cell, columnIndex, row) {
+  function renderCell(cell, columnIndex, row, index) {
     if (phoneColumns[columnIndex])
       return (
         <PhoneLinks
           value={cell}
           textBody={textBody(row)}
           results={selected?.phoneResults}
+          onDial={(phone) => dialRecord(index, phone)}
         />
       );
     if (amountDueColumns[columnIndex])
@@ -480,6 +481,14 @@ export default function CountyRecords({
   // record's "Call Log" column (made when first needed); "Add to CRM" makes a
   // deal of it, call log included.
   const [dialerQueue, setDialerQueue] = useState(null);
+
+  // Calls a record, starting with the number clicked.
+  function dialRecord(index, phone) {
+    const lead = dialLeadOf(selectedId, columns, index, allRows[index]);
+    const { queue, problem } = dialOne(lead, phone);
+    if (problem) alert(problem);
+    else setDialerQueue(queue);
+  }
 
   function dialerLead(id) {
     const at = parseCountyDialId(id);
@@ -958,7 +967,7 @@ export default function CountyRecords({
                       </td>
                       {columnOrder.map((i) => (
                         <td key={selected.columns[i]} title={row[i]}>
-                          {row[i] ? renderCell(row[i], i, row) : "—"}
+                          {row[i] ? renderCell(row[i], i, row, index) : "—"}
                         </td>
                       ))}
                     </TableRow>
@@ -991,6 +1000,7 @@ export default function CountyRecords({
                         <span className="county-record-card-line">
                           <PhoneLinks
                             results={selected?.phoneResults}
+                            onDial={(phone) => dialRecord(index, phone)}
                             textBody={cashOfferText({
                               address: fields.address,
                             })}
@@ -1029,6 +1039,10 @@ export default function CountyRecords({
           inCrm={isInCrm(allRows[openRowIndex])}
           phoneResults={selected?.phoneResults}
           onAddToCrm={handleAddToCrm}
+          onDial={(phone) => {
+            setOpenRowIndex(null);
+            dialRecord(openRowIndex, phone);
+          }}
           onSave={(row, newColumns) =>
             handleSaveRecord(openRowIndex, row, newColumns)
           }

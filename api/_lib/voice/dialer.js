@@ -20,6 +20,7 @@ import {
   hedgeFundPhones,
   parseHedgeFundDialId,
 } from "../../../src/utils/hedgeFundDialShared.js";
+import { parseDialContactId } from "../../../src/utils/dialContactShared.js";
 
 // The power dialer: the CRM page calls leads (and county records, and the
 // Dashboard's deals) through Twilio from the
@@ -183,6 +184,19 @@ export function hedgeFundAsLead(fund, userId) {
   };
 }
 
+// Anyone else called from the CRM (a listing's agent, a buyer, a title
+// company) as the checks above see a lead: saved, with the number, by the
+// user calling. Their state gives the time zone when the address has none.
+export function dialContactAsLead(contact) {
+  if (!contact) return null;
+  const { address = "", state } = contact;
+  return {
+    userId: contact.userId,
+    phone: contact.phone,
+    address: timezoneForAddress(address, "") || !state ? address : `, ${state}`,
+  };
+}
+
 async function loadCountyRecord(db, { importId, rowIndex }) {
   const ref = db.collection(COL.countyRecordImports).doc(importId);
   const snap = await ref.get();
@@ -207,6 +221,7 @@ export async function checkDial(db, config, { leadId, userId, phone }) {
   const dealId = parseDealDialId(leadId);
   const publicRecordId = parsePublicRecordDialId(leadId);
   const hedgeFundId = parseHedgeFundDialId(leadId);
+  const contactId = parseDialContactId(leadId);
   let lead = null;
   if (county) {
     lead = await loadCountyRecord(db, county);
@@ -222,6 +237,9 @@ export async function checkDial(db, config, { leadId, userId, phone }) {
   } else if (hedgeFundId) {
     const snap = await db.collection(COL.hedgeFunds).doc(hedgeFundId).get();
     lead = snap.exists ? hedgeFundAsLead(snap.data(), userId) : null;
+  } else if (contactId) {
+    const snap = await db.collection(COL.dialContacts).doc(contactId).get();
+    lead = snap.exists ? dialContactAsLead(snap.data()) : null;
   } else if (leadId) {
     const snap = await db.collection(COL.leads).doc(String(leadId)).get();
     lead = snap.exists ? { id: snap.id, ...snap.data() } : null;

@@ -92,6 +92,7 @@ import CrmHeader from "./CrmHeader";
 import useAutocorrect from "../../../hooks/useAutocorrect";
 import useIdleLogout from "../../../hooks/useIdleLogout";
 import useScrollReveal from "../../../hooks/useScrollReveal";
+import DialProvider from "../../leads/dialer/DialProvider";
 import Page from "../../keepWorking/Page";
 import { useKeptPages } from "../../keepWorking/keepWorking";
 import useTheme from "../../../hooks/useTheme";
@@ -774,10 +775,10 @@ function Wholesale() {
 
   // Always this shape, so a hidden page isn't remounted.
   return (
-    <>
+    <DialProvider currentUser={currentUser} enabled={!ppcOnly}>
       {homePage}
       {shell}
-    </>
+    </DialProvider>
   );
 }
 

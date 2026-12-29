@@ -6,6 +6,7 @@ import {
   countyRecordAsLead,
   dealAsLead,
   dialTwiml,
+  dialContactAsLead,
   dialerConfig,
   dialerToken,
   evaluateDial,
@@ -195,6 +196,37 @@ describe("calling hedge funds", () => {
     ).toBe("America/New_York");
     expect(check({ address: "Ohio / Midwest", states: ["OH"] }).timezone).toBe(
       "America/New_York",
+    );
+  });
+});
+
+describe("contacts who aren't leads", () => {
+  const check = (contact, extra = {}) =>
+    evaluateDial({
+      config,
+      lead: dialContactAsLead(
+        contact && { userId: "u1", phone: "+17065636512", ...contact },
+      ),
+      userId: "u1",
+      phone: "706-563-6512",
+      now: new Date("2026-06-16T18:00:00Z"),
+      ...extra,
+    });
+
+  it("dials the saved number only, for the user who saved it", () => {
+    expect(check({ address: "123 Cedar St, Butler, GA 31006" })).toMatchObject({
+      ok: true,
+      timezone: "America/New_York",
+    });
+    expect(check({ address: "" }, { userId: "u2" }).ok).toBe(false);
+    expect(check({ address: "" }, { phone: "2065550123" }).ok).toBe(false);
+    expect(check({ address: "" }, { dncRecord: {} }).ok).toBe(false);
+    expect(check(null).ok).toBe(false);
+  });
+
+  it("uses the contact's state when the address has none", () => {
+    expect(check({ address: "", state: "TX" }).timezone).toBe(
+      "America/Chicago",
     );
   });
 });

@@ -1,4 +1,5 @@
 import TableRow from "../elements/TableRow";
+import DialLink from "../leads/dialer/DialLink";
 import { useKeepWorking } from "../keepWorking/keepWorking";
 import { useState, useEffect } from "react";
 import { Trash2, Plus, X, Building2, Download } from "lucide-react";
@@ -6,7 +7,6 @@ import Modal from "../modal/Modal";
 import Pagination from "../pagination/Pagination";
 import { Select, AccordionHeaderCell } from "../elements/elements";
 import { STATE_OPTIONS } from "../../constants/stateOptions";
-import { displayPhone } from "../../utils/utils";
 import { TITLE_COMPANY_DIRECTORY } from "./titleCompanyDirectory";
 import "./TitleCompanies.css";
 import DataTable from "../elements/DataTable";
@@ -621,13 +621,17 @@ export default function TitleCompanies({
                   </td>
                   <td className="tc-muted tc-phone" data-label="Phone">
                     {company.phone ? (
-                      <a
-                        href={`tel:${company.phone}`}
+                      <DialLink
+                        phone={company.phone}
                         className="tc-phone-link"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {displayPhone(company.phone)}
-                      </a>
+                        contact={{
+                          name: [company.name, company.contact]
+                            .filter(Boolean)
+                            .join(" · "),
+                          state: company.state,
+                          source: "Title company",
+                        }}
+                      />
                     ) : (
                       "—"
                     )}

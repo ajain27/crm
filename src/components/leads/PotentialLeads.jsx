@@ -55,7 +55,9 @@ import {
 } from "../../constants/emailSequence";
 import CallNotesModal from "./components/CallNotesModal";
 import PowerDialer from "./dialer/PowerDialer";
-import { callNoteLine } from "./dialer/dialerQueue";
+import { callNoteLine, dialOne, dialableNumbers } from "./dialer/dialerQueue";
+import { DialContext } from "./dialer/dialContext";
+import { toE164 } from "../../utils/voiceShared";
 import { withNoteAdded } from "../crm/components/data/comps/compsNote";
 import {
   addressConflictMessage,
@@ -694,6 +696,18 @@ export default function PotentialLeads({
     );
   }
 
+  // A number clicked in a list: calls the seller's lead that has it,
+  // starting with that number.
+  function dialLeadNumber({ phone, lead }) {
+    const target =
+      [lead, ...sellerGroupOf(lead)].find((l) =>
+        dialableNumbers(l).includes(toE164(phone)),
+      ) || lead;
+    const { queue, problem } = dialOne(target, phone);
+    if (problem) alert(problem);
+    else setDialerQueue(queue);
+  }
+
   // A power-dialer call: counted, noted with how it went, and for a bad
   // lead or Do Not Call, marked on all the seller's properties. Leads count
   // the call only here, once an outcome is picked (or on Skip / closing the
@@ -904,7 +918,7 @@ export default function PotentialLeads({
   ];
 
   return (
-    <>
+    <DialContext.Provider value={ppcOnly ? null : dialLeadNumber}>
       <LeadsStatsRow
         showTypeStats={!ppcOnly}
         residentialCount={residentialLeads.length}
@@ -1130,6 +1144,6 @@ export default function PotentialLeads({
         onHistoryLoaded={handleLeadHistoryLoaded}
         {...photoProps}
       />
-    </>
+    </DialContext.Provider>
   );
 }

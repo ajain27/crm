@@ -122,7 +122,7 @@ function DealRow({
           ...(deal.sellerPhones || []),
         ]}
         lead={deal}
-        onDial={onDial ? () => onDial(deal) : undefined}
+        onDial={onDial ? (phone) => onDial(deal, phone) : undefined}
       />
       {onSetCalls && (
         <CallCell

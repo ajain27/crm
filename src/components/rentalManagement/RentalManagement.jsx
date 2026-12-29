@@ -1,4 +1,5 @@
 import TableRow from "../elements/TableRow";
+import DialLink from "../leads/dialer/DialLink";
 import { useState, useEffect, useMemo } from "react";
 import { KeyRound } from "lucide-react";
 import { Select, AccordionHeaderCell } from "../elements/elements";
@@ -648,12 +649,20 @@ export default function RentalManagement({
                             <span>{rental.pmAgentName}</span>
                           )}
                           {rental.pmContactPhone && (
-                            <a
-                              href={`tel:${rental.pmContactPhone}`}
+                            <DialLink
+                              phone={rental.pmContactPhone}
                               className="rm-pm-link"
-                            >
-                              {rental.pmContactPhone}
-                            </a>
+                              contact={{
+                                name: [rental.pmAgentName, rental.pmCompanyName]
+                                  .filter(Boolean)
+                                  .join(" · "),
+                                address: [rental.address, rental.city]
+                                  .filter(Boolean)
+                                  .join(", "),
+                                state: rental.state,
+                                source: "Property manager",
+                              }}
+                            />
                           )}
                           {rental.pmContactEmail && (
                             <a

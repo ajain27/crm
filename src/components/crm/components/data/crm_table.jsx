@@ -253,8 +253,8 @@ function Wholesale_data({
   }
 
   // Calls the deal's seller through the power dialer, from the same Twilio
-  // number as the Leads page.
-  function handleDialDeal(deal) {
+  // number as the Leads page. `phone`: the number clicked, called first.
+  function handleDialDeal(deal, phone) {
     const { queue } = buildDialQueue([dealAsDialLead(deal)]);
     if (!queue.length) {
       alert(
@@ -264,7 +264,7 @@ function Wholesale_data({
       );
       return;
     }
-    setDialerQueue(queue);
+    setDialerQueue(queue.map((lead) => ({ ...lead, dialFirst: phone })));
   }
 
   const dealOfDialId = (id) => {

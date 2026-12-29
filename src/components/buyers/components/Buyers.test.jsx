@@ -6,6 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { DialContext } from "../../leads/dialer/dialContext";
 import Buyers from "./Buyers";
 
 vi.mock("../../../firebase/firestoreService", () => ({
@@ -52,11 +53,22 @@ describe("Buyers component", () => {
       },
     ]);
 
-    render(<Buyers theme="light" setTheme={vi.fn()} />);
+    const dial = vi.fn();
+    render(
+      <DialContext.Provider value={dial}>
+        <Buyers theme="light" setTheme={vi.fn()} />
+      </DialContext.Provider>,
+    );
     await screen.findByText("Van Wayne");
 
-    const call = screen.getByRole("link", { name: "216-534-9146" });
-    expect(call).toHaveAttribute("href", "tel:216-534-9146");
+    fireEvent.click(screen.getByRole("button", { name: "216-534-9146" }));
+    expect(dial).toHaveBeenCalledWith(
+      expect.objectContaining({
+        phone: "216-534-9146",
+        name: "Van Wayne",
+        source: "Buyer",
+      }),
+    );
     const text = screen.getByRole("link", { name: "Text 216-534-9146" });
     expect(text).toHaveAttribute("href", "sms:+12165349146");
 

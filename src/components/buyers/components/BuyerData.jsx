@@ -274,8 +274,16 @@ function BuyerData({
                   </div>
                 ) : (
                   <div className="field-with-action">
-                    {/* Tap the number to call; the speech bubble texts. */}
-                    <PhoneLink phone={buyer.phone} />
+                    {/* The number calls through the power dialer; the speech
+                        bubble texts. */}
+                    <PhoneLink
+                      phone={buyer.phone}
+                      contact={{
+                        name: buyer.fullName,
+                        state: buyer.state,
+                        source: "Buyer",
+                      }}
+                    />
                     <button
                       className="ghost-btn icon-button"
                       onClick={() => startEditingField(buyer, "phone")}

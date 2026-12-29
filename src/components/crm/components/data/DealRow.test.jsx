@@ -96,28 +96,26 @@ describe("DealRow", () => {
     expect(screen.getByText("Not Sent")).toBeInTheDocument();
   });
 
-  it("shows the seller phone as a tel: link that doesn't open the modal", () => {
+  it("calls the seller's number through the power dialer, without opening the modal", () => {
     const onRowDetailClick = vi.fn();
-    renderRow({
-      deal: {
-        ...deal,
-        sellerPhone: "512-555-0100",
-        agentPhone: "512-555-0199",
-      },
-      onRowDetailClick,
-    });
-    const link = screen.getByRole("link", { name: "512-555-0100" });
-    expect(link).toHaveAttribute("href", "tel:512-555-0100");
-    fireEvent.click(link);
+    const onDial = vi.fn();
+    const called = {
+      ...deal,
+      sellerPhone: "512-555-0100",
+      agentPhone: "512-555-0199",
+    };
+    renderRow({ deal: called, onRowDetailClick, onDial });
+    fireEvent.click(screen.getByRole("button", { name: "512-555-0100" }));
+    expect(onDial).toHaveBeenCalledWith(called, "512-555-0100");
     expect(onRowDetailClick).not.toHaveBeenCalled();
   });
 
   it("falls back to the agent phone when there is no seller phone", () => {
     renderRow({ deal: { ...deal, agentPhone: "512-555-0199" } });
-    expect(screen.getByRole("link", { name: "512-555-0199" })).toHaveAttribute(
-      "href",
-      "tel:512-555-0199",
-    );
+    // Plain text for users who can't dial: never a call from their phone.
+    expect(
+      screen.getByText("512-555-0199").closest("a, [role=button]"),
+    ).toBeNull();
   });
 
   it("calls the seller through the power dialer without opening the deal", () => {
@@ -126,7 +124,7 @@ describe("DealRow", () => {
     const withPhone = { ...deal, sellerPhone: "512-555-0100" };
     renderRow({ deal: withPhone, onRowDetailClick, onDial });
     fireEvent.click(screen.getByRole("button", { name: /call/i }));
-    expect(onDial).toHaveBeenCalledWith(withPhone);
+    expect(onDial).toHaveBeenCalledWith(withPhone, undefined);
     expect(onRowDetailClick).not.toHaveBeenCalled();
   });
 

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { DialContext } from "../dialer/dialContext";
 import CommercialLeadList from "./CommercialLeadList";
 
 const listState = {
@@ -145,21 +146,24 @@ describe("CommercialLeadList", () => {
 
   it("opens the lead from anywhere in the row except its controls", () => {
     const onOpen = vi.fn();
+    const dial = vi.fn();
     render(
-      <CommercialLeadList
-        leads={[
-          {
-            id: "c1",
-            name: "Yacht Haven",
-            address: "2323 W State Rd 84",
-            phone: "516-695-1008",
-          },
-        ]}
-        listState={listState}
-        onOpen={onOpen}
-        onDelete={vi.fn()}
-        onBulkDelete={vi.fn()}
-      />,
+      <DialContext.Provider value={dial}>
+        <CommercialLeadList
+          leads={[
+            {
+              id: "c1",
+              name: "Yacht Haven",
+              address: "2323 W State Rd 84",
+              phone: "516-695-1008",
+            },
+          ]}
+          listState={listState}
+          onOpen={onOpen}
+          onDelete={vi.fn()}
+          onBulkDelete={vi.fn()}
+        />
+      </DialContext.Provider>,
     );
     const row = screen.getByText("2323 W State Rd 84").closest("tr");
 
@@ -172,7 +176,13 @@ describe("CommercialLeadList", () => {
     expect(onOpen).toHaveBeenCalledTimes(2);
 
     // The phone link and the select checkbox don't.
-    fireEvent.click(screen.getByRole("link", { name: "516-695-1008" }));
+    fireEvent.click(screen.getByRole("button", { name: "516-695-1008" }));
+    expect(dial).toHaveBeenCalledWith(
+      expect.objectContaining({
+        phone: "516-695-1008",
+        lead: expect.objectContaining({ id: "c1" }),
+      }),
+    );
     fireEvent.click(row.querySelector(".buyer-checkbox-cell"));
     expect(onOpen).toHaveBeenCalledTimes(2);
   });

@@ -3,7 +3,9 @@ import {
   attemptsNote,
   buildDialQueue,
   callNoteLine,
+  dialOne,
   dialableNumbers,
+  numbersToDial,
   leadOutcome,
 } from "./dialerQueue";
 
@@ -82,5 +84,23 @@ describe("a lead called on several numbers", () => {
         { phone: "+12065550177", outcome: "talked", notes: "wants $150k" },
       ]),
     ).toBe("(206) 555-0123 wrong number; (206) 555-0177 talked: wants $150k");
+  });
+});
+
+describe("dialOne", () => {
+  const lead = { id: "a", phone: "206-555-0123", phone2: "509-555-0199" };
+
+  it("starts with the number clicked, then the lead's others", () => {
+    const { queue } = dialOne(lead, "509-555-0199");
+    expect(numbersToDial(queue[0], lead)).toEqual([
+      "+15095550199",
+      "+12065550123",
+    ]);
+    expect(numbersToDial(dialOne(lead).queue[0], lead)[0]).toBe("+12065550123");
+  });
+
+  it("never calls a different number than the one clicked, or Do Not Call", () => {
+    expect(dialOne(lead, "303-555-0100").problem).toMatch(/can't be dialed/);
+    expect(dialOne({ ...lead, doNotCall: true }).problem).toMatch(/Do Not/);
   });
 });

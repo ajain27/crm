@@ -580,6 +580,10 @@
     text-decoration: none;
   }
 
+  .dial-link {
+    cursor: pointer;
+  }
+
   .leads-contact-link:hover {
     text-decoration: underline;
   }

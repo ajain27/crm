@@ -20,6 +20,7 @@ import useMinLoading from "../loader/useMinLoading";
 import { StreetViewPane } from "../elements/StreetView";
 import DealAnalysisModal from "../dealAnalyzer/components/quickAnalysis/DealAnalysisModal";
 import { smsHref } from "../leads/components/LeadTableCells";
+import { useDial } from "../leads/dialer/dialContext";
 import LeadCompsPanel from "../leads/comps/LeadCompsPanel";
 import { leadComps, medianPricePerSqft } from "../leads/comps/leadComps";
 import { displayPhone } from "../../utils/utils";
@@ -36,13 +37,6 @@ import AnalyzeWithAiButton from "../museAnalysis/AnalyzeWithAiButton";
 import MuseAnalysisModal from "../museAnalysis/MuseAnalysisModal";
 import MuseAnalysisSection from "../museAnalysis/MuseAnalysisSection";
 import LoiModal from "./loi/LoiModal";
-
-// "248-765-9901" → "tel:+12487659901".
-function telHref(phone) {
-  const digits = String(phone || "").replace(/\D/g, "");
-  if (!digits) return "";
-  return digits.length === 10 ? `tel:+1${digits}` : `tel:+${digits}`;
-}
 
 function Gallery({ photos, alt }) {
   const [index, setIndex] = useState(0);
@@ -110,8 +104,10 @@ export function listingTextMessage(address) {
 }
 
 // Everyone the listing names, each with Call and Text (or Email) buttons.
-// Text opens Messages with `message` already written.
-function Contacts({ contacts, message }) {
+// Call opens the power dialer (about the home at `address`); Text opens
+// Messages with `message` already written.
+function Contacts({ contacts, message, address }) {
+  const dial = useDial();
   if (!contacts.length) {
     return <p className="omd-muted">Zillow doesn't list a contact.</p>;
   }
@@ -129,13 +125,21 @@ function Contacts({ contacts, message }) {
           <div className="omd-contact-actions">
             {c.phone && (
               <>
-                <a
-                  className="action-btn action-btn--default"
-                  href={telHref(c.phone)}
-                >
-                  <Phone size={14} />
-                  Call
-                </a>
+                {dial && (
+                  <ActionButton
+                    icon={Phone}
+                    label="Call"
+                    title="Call through the power dialer, from the business number"
+                    onClick={() =>
+                      dial({
+                        phone: c.phone,
+                        name: [c.name, c.role].filter(Boolean).join(" · "),
+                        address,
+                        source: "On Market Deals",
+                      })
+                    }
+                  />
+                )}
                 <a
                   className="action-btn action-btn--default"
                   href={smsHref(c.phone, message)}
@@ -607,6 +611,7 @@ export default function ListingDetailsModal({
             ) : details ? (
               <Contacts
                 contacts={details.contacts}
+                address={l.address}
                 message={listingTextMessage(l.street || l.address)}
               />
             ) : (
