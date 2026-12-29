@@ -2,6 +2,20 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import FindCompsTab, { toFindCompsResult } from "./FindCompsTab";
 
+// Muse, answering a comps request at once with the next of `answers`: comps,
+// or { error }. With none left it's still waiting.
+const muse = vi.hoisted(() => ({ answers: [], onData: null, request: null }));
+vi.mock("../../../../firebase/museAnalysisStore", () => ({
+  requestMuseComps: (...args) => muse.request(...args),
+  cancelMuseAnalysis: vi.fn(),
+  subscribeMuseCheckIn: () => () => {},
+  subscribeMuseComps: (_address, onData) => {
+    muse.onData = onData;
+    onData(null);
+    return () => {};
+  },
+}));
+
 // A form field, not the table header of the same name.
 const FIELD = "input, textarea, select";
 
@@ -15,69 +29,23 @@ const tab = {
 };
 
 const MOCK_ADDRESS = "5500 Grand Lake Dr, San Antonio, TX 78244";
-const CACHE_KEY = "findComps_cache_v4";
+const CACHE_KEY = "findComps_cache_v5";
 
-// What /api/run-comps returns (Serper → Firecrawl → Redfin, Claude optional).
+// Muse's comps, as the server saves them (api/_lib/museComps.js).
 const mockApiResponse = {
+  method: "muse",
   address: MOCK_ADDRESS,
-  listingUrls: {
-    zillow: "https://www.zillow.com/homedetails/5500-Grand-Lake-Dr/1_zpid/",
-    redfin: null,
-    realtor:
-      "https://www.realtor.com/realestateandhomes-detail/5500-Grand-Lake-Dr",
-  },
-  sourceErrors: { redfin: "No page found" },
-  location: { lat: 29.5, lng: -98.4, matchedAddress: "5500 GRAND LAKE DR" },
-  subjectSources: {
-    zillow: {
-      propertyType: "Single Family",
-      beds: 3,
-      baths: 2.5,
-      sqft: 1878,
-      yearBuilt: 1973,
-    },
-    realtor: {
-      propertyType: "Single Family",
-      beds: 3,
-      baths: 2,
-      sqft: 1878,
-      yearBuilt: 1973,
-    },
-  },
+  location: null,
+  valueEstimates: { zestimate: 247500, redfinEstimate: null, average: 247500 },
   property: {
     propertyType: "Single Family",
     beds: 3,
     baths: 2,
     sqft: 1878,
     yearBuilt: 1973,
-    valueEstimate: 247500,
-    rentEstimate: 1850,
-    annualTax: 3200,
   },
   arvEstimate: 250000,
   rentEstimate: 1850,
-  criteria: {
-    radiusMiles: 0.5,
-    soldWithinDays: 90,
-    beds: 3,
-    baths: 2,
-    yearBuiltFrom: 1968,
-    yearBuiltTo: 1978,
-    unknown: [],
-  },
-  stats: {
-    nearbySales: 9,
-    matched: 2,
-    excluded: {
-      distance: 3,
-      soldDate: 0,
-      beds: 2,
-      baths: 1,
-      yearBuilt: 1,
-      propertyType: 0,
-    },
-    removedByAi: [],
-  },
   topComps: [
     {
       address: "5207 Pine Lake Dr, San Antonio, TX 78244",
@@ -116,23 +84,26 @@ const mockResult = toFindCompsResult(mockApiResponse, MOCK_ADDRESS);
 
 beforeEach(() => {
   localStorage.clear();
-  globalThis.fetch = vi.fn();
+  let id = 0;
+  muse.answers = [];
+  muse.request = vi.fn(async () => {
+    const answer = muse.answers.shift();
+    if (answer instanceof Error) throw answer;
+    id += 1;
+    const status = !answer ? "pending" : answer.error ? "failed" : "done";
+    muse.onData({
+      id: `r${id}`,
+      status,
+      error: answer?.error,
+      comps: status === "done" ? answer : undefined,
+      requestedAt: new Date().toISOString(),
+      completedAt: new Date().toISOString(),
+    });
+  });
 });
 
-function mockFetchSuccess(data = mockApiResponse) {
-  globalThis.fetch.mockResolvedValueOnce({
-    ok: true,
-    json: async () => data,
-  });
-}
-
-function mockFetchError(message = "Address not found") {
-  globalThis.fetch.mockResolvedValueOnce({
-    ok: false,
-    status: 404,
-    json: async () => ({ error: message }),
-  });
-}
+const museFinds = (data = mockApiResponse) => muse.answers.push(data);
+const museFails = (error = "Address not found") => muse.answers.push({ error });
 
 function setCache(entries) {
   localStorage.setItem(CACHE_KEY, JSON.stringify(entries));
@@ -205,53 +176,29 @@ describe("Find Comps button", () => {
     fireEvent.change(input, { target: { value: "" } });
     expect(screen.getByRole("button", { name: /Find Comps/i })).toBeDisabled();
   });
-
-  it("shows Searching… text and is disabled while loading", async () => {
-    globalThis.fetch.mockReturnValue(new Promise(() => {})); // never resolves
-    render(<FindCompsTab tab={tab} />);
-    fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
-      target: { value: MOCK_ADDRESS },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Find Comps/i }));
-    await waitFor(() => {
-      expect(screen.getByText("Searching…")).toBeInTheDocument();
-    });
-    expect(screen.getByRole("button", { name: /Searching…/i })).toBeDisabled();
-  });
 });
 
 // ─── Loading state ────────────────────────────────────────────────────────────
 
-describe("loading state", () => {
-  it("shows spinner and loading message while fetching", async () => {
-    globalThis.fetch.mockReturnValue(new Promise(() => {}));
+describe("while Muse works", () => {
+  it("shows the Run comps window, which can be closed", async () => {
     render(<FindCompsTab tab={tab} />);
     fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
       target: { value: MOCK_ADDRESS },
     });
     fireEvent.click(screen.getByRole("button", { name: /Find Comps/i }));
-    await waitFor(() => {
-      expect(
-        screen.getByText(/Searching Zillow, Redfin and Realtor\.com/i),
-      ).toBeInTheDocument();
-    });
-  });
-
-  it("input is disabled while loading", async () => {
-    globalThis.fetch.mockReturnValue(new Promise(() => {}));
-    render(<FindCompsTab tab={tab} />);
-    const input = screen.getByPlaceholderText(/e\.g\./i);
-    fireEvent.change(input, { target: { value: MOCK_ADDRESS } });
-    fireEvent.click(screen.getByRole("button", { name: /Find Comps/i }));
-    await waitFor(() => expect(input).toBeDisabled());
+    expect(await screen.findByText(/Waiting for Muse/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByText(/Waiting for Muse/)).toBeNull();
+    expect(screen.getByRole("button", { name: /Find Comps/i })).toBeEnabled();
   });
 });
 
 // ─── Successful fetch ─────────────────────────────────────────────────────────
 
 describe("successful fetch", () => {
-  it("runs comps through /api/run-comps with the entered address", async () => {
-    mockFetchSuccess();
+  it("asks Muse for the entered address's comps", async () => {
+    museFinds();
     render(<FindCompsTab tab={tab} />);
     fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
       target: { value: MOCK_ADDRESS },
@@ -262,14 +209,13 @@ describe("successful fetch", () => {
       expect(screen.getByText("Estimated ARV")).toBeInTheDocument(),
     );
 
-    const [url, options] = globalThis.fetch.mock.calls[0];
-    expect(url).toBe("/api/run-comps");
-    expect(options.method).toBe("POST");
-    expect(JSON.parse(options.body)).toEqual({ address: MOCK_ADDRESS });
+    expect(muse.request.mock.calls[0][0]).toBe(MOCK_ADDRESS);
+    // The window closes once the comps are in.
+    expect(document.querySelector(".run-comps-modal")).toBeNull();
   });
 
   it("displays the estimated ARV, rent estimate and online value estimate", async () => {
-    mockFetchSuccess();
+    museFinds();
     render(<FindCompsTab tab={tab} />);
     fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
       target: { value: MOCK_ADDRESS },
@@ -289,7 +235,7 @@ describe("successful fetch", () => {
   });
 
   it("displays subject property details", async () => {
-    mockFetchSuccess();
+    museFinds();
     render(<FindCompsTab tab={tab} />);
     fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
       target: { value: MOCK_ADDRESS },
@@ -304,16 +250,6 @@ describe("successful fetch", () => {
       1878,
     );
     expect(screen.getByLabelText("Property type")).toHaveValue("Single Family");
-    expect(screen.getByText("$3,200")).toBeInTheDocument();
-    // The property's own pages join the View property row; Redfin wasn't found.
-    expect(
-      screen.getByRole("link", { name: "Open this property in Zillow" }),
-    ).toHaveAttribute("href", mockApiResponse.listingUrls.zillow);
-    expect(
-      screen.getByRole("link", { name: /^Realtor\.com$/ }),
-    ).toHaveAttribute("href", mockApiResponse.listingUrls.realtor);
-    expect(screen.queryByRole("link", { name: /^Redfin$/ })).toBeNull();
-    expect(screen.queryByText(/This property on/i)).not.toBeInTheDocument();
     // One Street View button for the property.
     expect(
       screen.getAllByRole("button", { name: /^Street View$/ }),
@@ -321,7 +257,7 @@ describe("successful fetch", () => {
   });
 
   it("renders a row in the comparables table for each comparable", async () => {
-    mockFetchSuccess();
+    museFinds();
     render(<FindCompsTab tab={tab} />);
     fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
       target: { value: MOCK_ADDRESS },
@@ -340,7 +276,7 @@ describe("successful fetch", () => {
   });
 
   it("shows each comp's price, sale date and listing link", async () => {
-    mockFetchSuccess();
+    museFinds();
     render(<FindCompsTab tab={tab} />);
     fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
       target: { value: MOCK_ADDRESS },
@@ -385,40 +321,8 @@ describe("successful fetch", () => {
     ).toBeInTheDocument();
   });
 
-  it("links straight to the property's Zillow page after results load", async () => {
-    mockFetchSuccess();
-    render(<FindCompsTab tab={tab} />);
-    fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
-      target: { value: MOCK_ADDRESS },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Find Comps/i }));
-
-    await waitFor(() =>
-      expect(screen.getByText("Estimated ARV")).toBeInTheDocument(),
-    );
-    expect(
-      screen.getByRole("link", { name: "Open this property in Zillow" }),
-    ).toHaveAttribute("href", mockApiResponse.listingUrls.zillow);
-  });
-
-  it("hides the loader once results are shown", async () => {
-    mockFetchSuccess();
-    render(<FindCompsTab tab={tab} />);
-    fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
-      target: { value: MOCK_ADDRESS },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Find Comps/i }));
-
-    await waitFor(() =>
-      expect(screen.getByText("Estimated ARV")).toBeInTheDocument(),
-    );
-    expect(
-      screen.queryByText(/Fetching value estimate/i),
-    ).not.toBeInTheDocument();
-  });
-
   it("triggers search on Enter key press", async () => {
-    mockFetchSuccess();
+    museFinds();
     render(<FindCompsTab tab={tab} />);
     fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
       target: { value: MOCK_ADDRESS },
@@ -428,15 +332,15 @@ describe("successful fetch", () => {
     await waitFor(() =>
       expect(screen.getByText("Estimated ARV")).toBeInTheDocument(),
     );
-    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    expect(muse.request).toHaveBeenCalledTimes(1);
   });
 });
 
 // ─── Error handling ───────────────────────────────────────────────────────────
 
 describe("error handling", () => {
-  it("shows API error message when fetch returns non-ok", async () => {
-    mockFetchError("Invalid address format");
+  it("shows why Muse couldn't find comps", async () => {
+    museFails("Invalid address format");
     render(<FindCompsTab tab={tab} />);
     fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
       target: { value: MOCK_ADDRESS },
@@ -448,8 +352,8 @@ describe("error handling", () => {
     );
   });
 
-  it("shows fallback error message when fetch rejects", async () => {
-    globalThis.fetch.mockRejectedValueOnce(new Error("Network error"));
+  it("says when the request couldn't be sent", async () => {
+    muse.answers.push(new Error("Network error"));
     render(<FindCompsTab tab={tab} />);
     fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
       target: { value: MOCK_ADDRESS },
@@ -457,12 +361,14 @@ describe("error handling", () => {
     fireEvent.click(screen.getByRole("button", { name: /Find Comps/i }));
 
     await waitFor(() =>
-      expect(screen.getByText("Network error")).toBeInTheDocument(),
+      expect(
+        screen.getByText("Couldn't send the request to Muse."),
+      ).toBeInTheDocument(),
     );
   });
 
   it("does not show results when an error occurs", async () => {
-    mockFetchError();
+    museFails();
     render(<FindCompsTab tab={tab} />);
     fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
       target: { value: MOCK_ADDRESS },
@@ -474,31 +380,13 @@ describe("error handling", () => {
     );
     expect(screen.queryByText("Estimated ARV")).not.toBeInTheDocument();
   });
-
-  it("resets error state when address is changed after an error", async () => {
-    mockFetchError();
-    render(<FindCompsTab tab={tab} />);
-    fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
-      target: { value: MOCK_ADDRESS },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Find Comps/i }));
-
-    await waitFor(() =>
-      expect(screen.getByText("Address not found")).toBeInTheDocument(),
-    );
-
-    fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
-      target: { value: "New address" },
-    });
-    expect(screen.queryByText("Address not found")).not.toBeInTheDocument();
-  });
 });
 
 // ─── New search / reset ───────────────────────────────────────────────────────
 
 describe("new search reset", () => {
   it("clicking ← New search hides results and clears the input", async () => {
-    mockFetchSuccess();
+    museFinds();
     render(<FindCompsTab tab={tab} />);
     fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
       target: { value: MOCK_ADDRESS },
@@ -516,7 +404,7 @@ describe("new search reset", () => {
   });
 
   it("Find Comps button is disabled after reset", async () => {
-    mockFetchSuccess();
+    museFinds();
     render(<FindCompsTab tab={tab} />);
     fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
       target: { value: MOCK_ADDRESS },
@@ -536,7 +424,7 @@ describe("new search reset", () => {
 
 describe("localStorage cache", () => {
   it("saves result to localStorage after a successful fetch", async () => {
-    mockFetchSuccess();
+    museFinds();
     render(<FindCompsTab tab={tab} />);
     fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
       target: { value: MOCK_ADDRESS },
@@ -570,7 +458,7 @@ describe("localStorage cache", () => {
     await waitFor(() =>
       expect(screen.getByText("Estimated ARV")).toBeInTheDocument(),
     );
-    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(muse.request).not.toHaveBeenCalled();
   });
 
   it("cache lookup is case-insensitive", async () => {
@@ -590,7 +478,7 @@ describe("localStorage cache", () => {
     await waitFor(() =>
       expect(screen.getByText("Estimated ARV")).toBeInTheDocument(),
     );
-    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(muse.request).not.toHaveBeenCalled();
   });
 
   it("caps cache at 100 entries, dropping the oldest", async () => {
@@ -601,7 +489,7 @@ describe("localStorage cache", () => {
     }));
     setCache(existing);
 
-    mockFetchSuccess();
+    museFinds();
     render(<FindCompsTab tab={tab} />);
     fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
       target: { value: MOCK_ADDRESS },
@@ -665,7 +553,7 @@ describe("auto-search from cache on typing", () => {
     });
 
     expect(screen.getByText(MOCK_ADDRESS)).toBeInTheDocument();
-    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(muse.request).not.toHaveBeenCalled();
   });
 
   it("selecting a suggestion loads cached result without an API call", async () => {
@@ -686,7 +574,7 @@ describe("auto-search from cache on typing", () => {
     await waitFor(() =>
       expect(screen.getByText("Estimated ARV")).toBeInTheDocument(),
     );
-    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(muse.request).not.toHaveBeenCalled();
   });
 
   it("disables Find Comps button after a suggestion is selected", async () => {
@@ -745,30 +633,9 @@ describe("auto-search from cache on typing", () => {
   });
 });
 
-describe("comp rules", () => {
-  it("shows the rules applied and how many nearby sales each excluded", async () => {
-    mockFetchSuccess();
-    render(<FindCompsTab tab={tab} />);
-    fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
-      target: { value: MOCK_ADDRESS },
-    });
-    fireEvent.click(screen.getByRole("button", { name: /Find Comps/i }));
-    await waitFor(() =>
-      expect(screen.getByText("Estimated ARV")).toBeInTheDocument(),
-    );
-    const rules = screen.getByText(/^Rules:/).closest("p");
-    expect(rules).toHaveTextContent(
-      "Sold within 0.5 mi in the last 90 days · 3 bd · 2 ba · built 1968–1978",
-    );
-    expect(rules).toHaveTextContent(
-      "9 homes sold nearby; 2 meet every rule (others: 3 too far, 2 different beds, 1 different baths, 1 built outside the range).",
-    );
-  });
-});
-
 describe("adjusting the subject property", () => {
   async function search() {
-    mockFetchSuccess();
+    museFinds();
     render(<FindCompsTab tab={tab} />);
     fireEvent.change(screen.getByPlaceholderText(/e\.g\./i), {
       target: { value: MOCK_ADDRESS },
@@ -779,102 +646,53 @@ describe("adjusting the subject property", () => {
     );
   }
 
-  it("shows what each site said and flags where they disagree", async () => {
+  it("asks Muse again with the corrected values, and keeps them", async () => {
     await search();
-    const baths = screen
-      .getByLabelText("Baths", { selector: FIELD })
-      .closest("label");
-    expect(baths).toHaveTextContent("Zillow 2.5 · Realtor.com 2");
-    expect(baths).toHaveClass("find-comps-adjust-field--conflict");
-    const beds = screen
-      .getByLabelText("Beds", { selector: FIELD })
-      .closest("label");
-    expect(beds).not.toHaveClass("find-comps-adjust-field--conflict");
-    expect(screen.getByText(/don't agree on everything/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Re-run comps/ })).toBeDisabled();
-  });
-
-  it("re-runs comps with corrected values at the same location", async () => {
-    await search();
-    globalThis.fetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({
-        ...mockApiResponse,
-        listingUrls: null,
-        subjectSources: {},
-        property: { ...mockApiResponse.property, baths: 2.5 },
-        topComps: [mockApiResponse.topComps[1]],
-        arvEstimate: 245000,
-        adjusted: true,
-      }),
+    museFinds({
+      ...mockApiResponse,
+      topComps: [mockApiResponse.topComps[1]],
+      arvEstimate: 245000,
     });
-
     fireEvent.change(screen.getByLabelText("Baths", { selector: FIELD }), {
       target: { value: "2.5" },
     });
-    // Click only once the change has enabled the button; a click on the
-    // still-disabled button sends nothing.
     const rerun = screen.getByRole("button", { name: /Re-run comps/ });
     await waitFor(() => expect(rerun).toBeEnabled());
     fireEvent.click(rerun);
-
-    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalledTimes(2), {
-      timeout: 3000,
-    });
-    const body = JSON.parse(globalThis.fetch.mock.calls[1][1].body);
-    expect(body).toMatchObject({
-      address: MOCK_ADDRESS,
-      location: mockApiResponse.location,
-      subject: {
+    await waitFor(() =>
+      expect(screen.getByText(/Comparable Sales \(1\)/)).toBeInTheDocument(),
+    );
+    expect(muse.request).toHaveBeenCalledTimes(2);
+    expect(muse.request.mock.calls[1]).toEqual([
+      MOCK_ADDRESS,
+      expect.objectContaining({
         beds: 3,
         baths: 2.5,
         sqft: 1878,
         yearBuilt: 1973,
         propertyType: "Single Family",
-      },
-    });
-
-    await waitFor(() =>
-      expect(screen.getByText(/Comparable Sales \(1\)/)).toBeInTheDocument(),
-    );
+      }),
+    ]);
     expect(screen.getByLabelText("Baths", { selector: FIELD })).toHaveValue(
       2.5,
     );
-    // The sites' pages and their values carry over from the search.
-    expect(
-      screen.getByRole("link", { name: "Open this property in Zillow" }),
-    ).toHaveAttribute("href", mockApiResponse.listingUrls.zillow);
-    expect(
-      screen.getByLabelText("Baths", { selector: FIELD }).closest("label"),
-    ).toHaveTextContent("Zillow 2.5 · Realtor.com 2");
   });
 
-  it("shows the error if the re-run fails, keeping the results", async () => {
+  it("keeps the results when the re-run fails", async () => {
     await search();
-    globalThis.fetch.mockResolvedValueOnce({
-      ok: false,
-      status: 502,
-      json: async () => ({
-        error: "Couldn't load recent sales from Redfin (403).",
-      }),
-    });
+    museFails("No sales found");
     fireEvent.change(screen.getByLabelText("Beds", { selector: FIELD }), {
       target: { value: "4" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Re-run comps/ }));
-    // A full test run can be slow: give the re-run longer than 1s.
-    expect(
-      await screen.findByText(
-        /Couldn't load recent sales from Redfin/,
-        {},
-        { timeout: 3000 },
-      ),
-    ).toBeInTheDocument();
+    const rerun = screen.getByRole("button", { name: /Re-run comps/ });
+    await waitFor(() => expect(rerun).toBeEnabled());
+    fireEvent.click(rerun);
+    expect(await screen.findByText("No sales found")).toBeInTheDocument();
     expect(screen.getByText("Estimated ARV")).toBeInTheDocument();
   });
 
   it("shows the property's sales, taxes and price history from the comps run", async () => {
-    mockFetchSuccess({
+    museFinds({
       ...mockApiResponse,
       history: {
         timeline: [

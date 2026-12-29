@@ -130,6 +130,32 @@ describe("Muse analysis endpoint", () => {
     expect(again.body.requests).toEqual([]);
   });
 
+  it("hands over an On Market listing from the request itself", async () => {
+    const record = { id: "listing:9", address: "9 Elm St", askingPrice: 90000 };
+    const db = fakeDb({
+      analysisRequests: {
+        r1: {
+          kind: "listing",
+          recordId: "listing:9",
+          record,
+          status: "pending",
+          requestedAt: "2026-12-28T10:00:00.000Z",
+        },
+      },
+    });
+    const res = await call(db, { muse: "pending" });
+    expect(res.body.requests[0]).toMatchObject({ kind: "listing", record });
+    expect(res.body.requests[0].task).toMatch(/listed for sale/);
+    expect(db.store.analysisRequests.r1.status).toBe("in-progress");
+    const done = await call(db, {
+      method: "POST",
+      muse: "result",
+      body: { id: "r1", summary: "Offer $60K", result: "Numbers" },
+    });
+    expect(done.code).toBe(200);
+    expect(db.store.analysisRequests.r1.summary).toBe("Offer $60K");
+  });
+
   it("notes when Muse checked in, without offering the note as a request", async () => {
     const db = fakeDb(base);
     await call(db, { muse: "pending", secret: "nope" });

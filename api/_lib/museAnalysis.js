@@ -21,12 +21,18 @@ import { COMPS_GUIDE, cleanComps, compsTask } from "./museComps.js";
 // request has its own `task` and `respondWith` (see museComps.js); Muse
 // answers { id, comps }.
 //
+// An On Market Deals home is kind "listing": it isn't in Firestore, so the
+// request carries it (`record`), with its own `task`. Muse answers it like a
+// lead or deal.
+//
 // Both need the header x-muse-secret: MUSE_ANALYSIS_SECRET.
 
 export const MUSE_COLLECTION = "analysisRequests";
 export const MUSE_STATUS_ID = "muse-status";
 // Where each kind of record lives.
 export const MUSE_SOURCES = { lead: "leads", deal: "properties" };
+export const LISTING_TASK =
+  "Analyze record, a home listed for sale on the open market, as a wholesale or investment purchase. The seller is represented by a listing agent and record.askingPrice is the list price. Cover the comps and ARV (record.comps, when there, are ones the CRM already found: check them), the spread against the asking price, what the days on market and the listing's wording say about how motivated the seller is, buyer fit, the best exit strategy, the best number to offer, the walk-away number and the next step with the agent. Answer with verdict, summary and result, as for a lead or deal.";
 const BATCH = 10;
 // A request Muse claimed but never answered is offered again after this.
 export const CLAIM_TIMEOUT_MS = 30 * 60 * 1000;
@@ -121,6 +127,18 @@ async function pending(db, res) {
         task: compsTask(request.property),
         respondWith: COMPS_GUIDE,
         record: { ...request.property, address: request.address },
+      });
+      continue;
+    }
+    if (request.kind === "listing" && request.record) {
+      await ref.update(claim);
+      requests.push({
+        id: request.id,
+        kind: "listing",
+        recordId: request.recordId,
+        requestedAt: request.requestedAt,
+        task: LISTING_TASK,
+        record: request.record,
       });
       continue;
     }

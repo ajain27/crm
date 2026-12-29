@@ -27,7 +27,11 @@ import {
   money,
   pricePerSqft,
 } from "./marketDeals";
+import { listingRecord } from "./listingRecord";
 import { ActionButton } from "../elements/ModalActions";
+import AnalyzeWithAiButton from "../museAnalysis/AnalyzeWithAiButton";
+import MuseAnalysisModal from "../museAnalysis/MuseAnalysisModal";
+import MuseAnalysisSection from "../museAnalysis/MuseAnalysisSection";
 import LoiModal from "./loi/LoiModal";
 
 // "248-765-9901" → "tel:+12487659901".
@@ -174,7 +178,7 @@ function DealSnapshot({ price, comps }) {
   return (
     <div className="omd-snapshot">
       <div className="omd-snapshot-arv">
-        <span>After repair value</span>
+        <span>{comps.lot ? "Lot value" : "After repair value"}</span>
         <strong>{money(arv)}</strong>
         {verdict && (
           <span className={`omd-verdict ${verdict[0]}`}>{verdict[1]}</span>
@@ -215,21 +219,13 @@ function DealSnapshot({ price, comps }) {
   );
 }
 
-// The comps run for the listing, once asked for with Run comps: ARV
+// Muse's comps for the listing, once asked for with Run comps: ARV
 // snapshot, then the comps table and map (the lead windows' comps panel).
 function CompsSection({ listing: l, compsState }) {
-  const { saved, loading, error, run } = compsState;
+  const { saved, run } = compsState;
   let body;
   let action = null;
-  if (loading) {
-    body = (
-      <Spinner
-        size="lg"
-        stacked
-        label="Running comps on Zillow, Redfin and Realtor.com… this can take up to a minute."
-      />
-    );
-  } else if (saved) {
+  if (saved) {
     const comps = leadComps({ address: l.address, compsResult: saved.result });
     action = (
       <button type="button" className="omd-open-btn" onClick={run}>
@@ -252,19 +248,12 @@ function CompsSection({ listing: l, compsState }) {
         )}
       </>
     );
-  } else if (error) {
-    body = (
-      <div className="omd-details-error">
-        <span>{error}</span>
-        <ActionButton label="Try again" onClick={run} />
-      </div>
-    );
   } else {
     body = (
       <div className="omd-comps-empty">
         <span className="omd-muted">
-          Run comps to see this home's after repair value and the comparable
-          sales nearby.
+          Muse finds the comps. Run comps to see this home's after repair value
+          and the comparable sales nearby.
         </span>
         <ActionButton
           icon={ChartColumn}
@@ -289,7 +278,7 @@ function CompsSection({ listing: l, compsState }) {
 // Everything about one listing. Its Zillow page's details (photos,
 // description, contacts) and its comps run are loaded by the page and
 // passed in `detailsState` ({ details, loading, error, retry }) and
-// `compsState` ({ saved, loading, error, run }).
+// `compsState` ({ saved, run }).
 export default function ListingDetailsModal({
   listing: l,
   detailsState,
@@ -298,8 +287,10 @@ export default function ListingDetailsModal({
   onToggleFavorite,
   loiSent,
   onLoiSent,
+  currentUserId,
   onClose,
 }) {
+  const [museOpen, setMuseOpen] = useState(false);
   const [loiOpen, setLoiOpen] = useState(false);
   const [analyzeOpen, setAnalyzeOpen] = useState(false);
   // Photos or Street View in the media area; null = photos when there are
@@ -307,6 +298,7 @@ export default function ListingDetailsModal({
   const [mediaTab, setMediaTab] = useState(null);
   if (!l) return null;
   const { details, loading, error, retry } = detailsState;
+  const aiRecord = listingRecord(l, details, compsState?.saved);
   const under = belowZestimate(l);
   const ppsf = pricePerSqft(l);
   const yearBuilt = details?.yearBuilt || l.yearBuilt;
@@ -331,6 +323,8 @@ export default function ListingDetailsModal({
     askingPrice: l.price ? String(l.price) : "",
     squareFootage: l.sqft ? String(l.sqft) : "",
     arv: compsArv > 0 ? String(Math.round(compsArv)) : "",
+    // Says when it was valued as a vacant lot.
+    compsResult: compsState?.saved?.result,
   };
   const facts = [
     ["Beds", l.beds ?? "—"],
@@ -460,6 +454,13 @@ export default function ListingDetailsModal({
               onClick={() => setAnalyzeOpen(true)}
               title="Wholesale and novation numbers from the ARV, with a report"
             />
+            {/* Once the Zillow details are in (or failed): Muse gets them. */}
+            <AnalyzeWithAiButton
+              record={aiRecord}
+              kind="listing"
+              onClick={() => setMuseOpen(true)}
+              disabled={loading}
+            />
             <ActionButton
               icon={FileSignature}
               label={loiSent ? "Send LOI again" : "Send LOI"}
@@ -491,6 +492,12 @@ export default function ListingDetailsModal({
               )}
             </div>
           )}
+
+          <MuseAnalysisSection
+            recordId={aiRecord.id}
+            sectionClass="omd-ai-analysis"
+            labelClass="omd-modal-heading"
+          />
 
           <section>
             <h3 className="omd-modal-heading">Listing contacts</h3>
@@ -543,6 +550,13 @@ export default function ListingDetailsModal({
           address={l.address}
         />
       )}
+      <MuseAnalysisModal
+        isOpen={museOpen}
+        onClose={() => setMuseOpen(false)}
+        record={aiRecord}
+        kind="listing"
+        userId={currentUserId}
+      />
       {loiOpen && (
         <LoiModal
           listing={l}

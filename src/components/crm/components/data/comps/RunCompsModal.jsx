@@ -23,13 +23,29 @@ const num = (n) =>
 // Muse anew, for this long.
 const REUSE_MS = 24 * 60 * 60 * 1000;
 
+// The facts Find Comps lets the user correct.
+const CORRECTABLE = [
+  "propertyType",
+  "beds",
+  "baths",
+  "sqft",
+  "lotSqft",
+  "yearBuilt",
+];
+
 // Whether opening the window picks up `request` (the address's latest)
 // instead of sending a new one: Muse is still on it, or its answer landed
 // while the window was closed.
-function canResume(request, savedRequestId, facts) {
+function canResume(request, savedRequestId, facts, matchFacts) {
   if (!request) return false;
   // Asked before the property type was changed, e.g. to Land.
-  if ((request.property?.propertyType || "") !== (facts?.propertyType || "")) {
+  const compared = matchFacts ? CORRECTABLE : ["propertyType"];
+  if (
+    compared.some(
+      (key) =>
+        String(request.property?.[key] ?? "") !== String(facts?.[key] ?? ""),
+    )
+  ) {
     return false;
   }
   if (["pending", "in-progress"].includes(request.status)) return true;
@@ -51,11 +67,14 @@ function canResume(request, savedRequestId, facts) {
 // `lotSize` (as typed: sq ft or acres) is the property's own, used over
 // what the sites say; `facts` is anything else known about it, for Muse.
 // `savedRequestId` is the Muse request the saved comps came from.
+// `matchFacts`: only pick up a request made with these very facts (for ones
+// the user corrected).
 export default function RunCompsModal({
   address,
   lotSize,
   facts,
   savedRequestId,
+  matchFacts = false,
   onSaveNote,
   onApply,
   onClose,
@@ -136,7 +155,7 @@ export default function RunCompsModal({
   function resumeOrAsk() {
     settled.current = false;
     setError("");
-    if (canResume(latestRef.current, savedRequestId, facts)) {
+    if (canResume(latestRef.current, savedRequestId, facts, matchFacts)) {
       follow(latestRef.current);
     } else {
       skipId.current = latestRef.current?.id ?? null;

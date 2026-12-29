@@ -801,7 +801,7 @@ function DealDetailModal({
                     label="Run comps"
                     onClick={compsState.openRun}
                     disabled={saving || !formatFullAddress(draft)}
-                    title="Pull comps from Zillow, Redfin and Realtor.com"
+                    title="Muse finds comparable sales and the ARV"
                   />
                 )}
                 {!isRental && (

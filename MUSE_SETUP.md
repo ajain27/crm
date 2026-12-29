@@ -1,8 +1,8 @@
 # Analyze with AI and Run comps (Muse): setup
 
-Every lead window and every deal window in the CRM has an **Analyze with AI** button. Clicking it leaves a request for Muse right away. Muse checks for requests every few minutes, analyzes the lead or deal, and writes its analysis back. The window shows the analysis as soon as it arrives, even if it was closed and opened again.
+Every lead window, deal window and On Market Deals listing window in the CRM has an **Analyze with AI** button. Clicking it leaves a request for Muse right away. Muse checks for requests every few minutes, analyzes the lead, deal or listing, and writes its analysis back. The window shows the analysis as soon as it arrives, even if it was closed and opened again.
 
-**Run comps** works the same way: it leaves Muse a comps request, and the comps window shows Muse's comps when they arrive.
+**Run comps** (and **Find Comps** in the Deal Analyzer) works the same way: it leaves Muse a comps request, and the comps window shows Muse's comps when they arrive.
 
 Muse never gets the Firebase service account. It reaches the CRM only through one endpoint, protected by a shared secret.
 
@@ -41,7 +41,8 @@ x-muse-secret: <secret>
 ```
 
 - `respondWith` describes the answer to send back for each request (see below).
-- `kind` is `lead`, `deal` or `comps`. For `lead` and `deal`, `record` is the lead or deal itself, with every field the CRM stores.
+- `kind` is `lead`, `deal`, `listing` or `comps`. For `lead` and `deal`, `record` is the lead or deal itself, with every field the CRM stores.
+- A `listing` request is a home for sale from On Market Deals. `record` holds the listing (`askingPrice`, facts, description, links, and `comps` when they've been run), and `task` says what to cover. Answer it exactly like a lead or deal: `verdict`, `summary` and `result`.
 - A `comps` request is different: it has its own `task` and `respondWith`, which replace the ones at the top. See "Answer a comps request" below.
 - The endpoint returns at most 10 requests, oldest first.
 - Every request returned is marked as being worked on. If Muse doesn't answer one within 30 minutes, it's offered again.
@@ -158,6 +159,6 @@ Cover the comps and ARV, the spread against the asking price, buyer fit, the bes
 
 ## Notes
 
-- Requests are kept in the `analysisRequests` collection in Firestore. Each one holds `kind`, `recordId`, `status` (`pending`, `in-progress`, `done`, `failed` or `cancelled`), `verdict`, `summary`, `result` and `error`; a comps request holds `address`, `property` and `comps` instead of the analysis.
+- Requests are kept in the `analysisRequests` collection in Firestore. Each one holds `kind`, `recordId`, `status` (`pending`, `in-progress`, `done`, `failed` or `cancelled`), `verdict`, `summary`, `result` and `error`; a comps request holds `address`, `property` and `comps` instead of the analysis, and a listing request also holds the listing as `record`.
 - The browser writes requests straight to Firestore, like the rest of the app. If your Firestore rules only allow certain collections, allow `analysisRequests` as well.
 - If the secret leaks, change it in both Vercel and Muse.

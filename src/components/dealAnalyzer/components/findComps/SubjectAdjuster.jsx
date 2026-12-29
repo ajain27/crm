@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
-import Spinner from "../../../elements/Spinner";
 
 const fmt = (n) => (n != null ? `$${Math.round(n).toLocaleString()}` : "—");
 
@@ -9,7 +8,13 @@ const SITE_LABELS = {
   redfin: "Redfin",
   realtor: "Realtor.com",
 };
-const PROPERTY_TYPES = ["Single Family", "Condo", "Townhouse", "Multi-Family"];
+const PROPERTY_TYPES = [
+  "Single Family",
+  "Condo",
+  "Townhouse",
+  "Multi-Family",
+  "Land",
+];
 
 // Editable facts: the displayed subject's key, the per-site key, label.
 const FIELDS = [
@@ -45,15 +50,9 @@ function siteValues(sources, field, format = (v) => v) {
 }
 
 // The subject property's facts as editable fields, with what each site
-// said underneath. Zillow, Redfin and Realtor.com often disagree; fixing
-// the facts and re-running applies the comp rules to the corrected values.
-export default function SubjectAdjuster({
-  subject,
-  sources,
-  busy,
-  error,
-  onRerun,
-}) {
+// said underneath when known. Fixing the facts and re-running asks Muse
+// for comps again with the corrected values.
+export default function SubjectAdjuster({ subject, sources, onRerun }) {
   const [form, setForm] = useState(() => toForm(subject));
 
   // A new result (search or re-run) resets the fields to its values.
@@ -68,7 +67,7 @@ export default function SubjectAdjuster({
 
   function handleSubmit(e) {
     e.preventDefault();
-    if (!changed || busy) return;
+    if (!changed) return;
     const number = (v) => (v === "" ? null : Number(v));
     onRerun({
       propertyType: form.propertyType || null,
@@ -121,7 +120,6 @@ export default function SubjectAdjuster({
                   setForm((p) => ({ ...p, [key]: e.target.value }))
                 }
                 aria-label={label}
-                disabled={busy}
               />
               {sites.text && <small>{sites.text}</small>}
             </label>
@@ -137,7 +135,6 @@ export default function SubjectAdjuster({
               setForm((p) => ({ ...p, propertyType: e.target.value }))
             }
             aria-label="Property type"
-            disabled={busy}
           >
             <option value="">Any</option>
             {typeOptions.map((type) => (
@@ -162,16 +159,12 @@ export default function SubjectAdjuster({
         <button
           type="submit"
           className="secondary-btn find-comps-rerun-btn"
-          disabled={!changed || busy}
+          disabled={!changed}
         >
-          {busy ? (
-            <Spinner size={14} decorative className="spinner--current" />
-          ) : (
-            <RefreshCw size={14} />
-          )}
-          {busy ? "Re-running…" : "Re-run comps with these values"}
+          <RefreshCw size={14} />
+          Re-run comps with these values
         </button>
-        {changed && !busy && (
+        {changed && (
           <button
             type="button"
             className="find-comps-adjust-reset"
@@ -180,7 +173,6 @@ export default function SubjectAdjuster({
             Undo changes
           </button>
         )}
-        {error && <span className="find-comps-adjust-error">{error}</span>}
       </div>
     </form>
   );

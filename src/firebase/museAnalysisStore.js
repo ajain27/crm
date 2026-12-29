@@ -14,12 +14,14 @@ import { museFingerprint } from "../components/museAnalysis/museFingerprint";
 // (Meta's AI agent) picks pending requests up from the server
 // (api/_lib/museAnalysis.js), analyzes the lead or deal and writes the
 // result back onto the same document. `kind` is "lead" (leads) or "deal"
-// (properties); `recordId` is the lead's or deal's id.
+// (properties); `recordId` is the lead's or deal's id. An On Market Deals
+// home is kind "listing": it isn't in Firestore, so the request carries it
+// (`record`, see onMarketDeals/listingRecord.js).
 //   status: pending → in-progress → done (summary, result) | failed (error)
 //   A waiting request can be cancelled (status cancelled): Muse is no
 //   longer offered it, and a result it sends for it anyway is refused.
 
-// Asks Muse to analyze `record`, a lead or a deal (`kind`).
+// Asks Muse to analyze `record`, a lead, a deal or a listing (`kind`).
 export function requestMuseAnalysis(record, kind, userId) {
   return addDoc(collection(db, "analysisRequests"), {
     kind,
@@ -30,6 +32,7 @@ export function requestMuseAnalysis(record, kind, userId) {
     requestedBy: userId || null,
     // The record as it was asked about: see museFingerprint.
     fingerprint: museFingerprint(record),
+    ...(kind === "listing" ? { record } : {}),
     status: "pending",
     requestedAt: new Date().toISOString(),
   });

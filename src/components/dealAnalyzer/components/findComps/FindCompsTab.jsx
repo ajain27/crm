@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { ExternalLink, Search, MapPin, Trash2 } from "lucide-react";
 import Pagination from "../../../pagination/Pagination";
 import { useAddressAutocomplete } from "../../../../hooks/useAddressAutocomplete";
-import { requestComps } from "../../../../services/compsService";
+import RunCompsModal from "../../../crm/components/data/comps/RunCompsModal";
 import { zillowUrl } from "../../../leads/leadUtils";
 import { StreetViewButton } from "../../../elements/StreetView";
 import SubjectAdjuster from "./SubjectAdjuster";
@@ -12,7 +12,6 @@ import {
   compsStatsText,
 } from "../../../crm/components/data/comps/compsNote";
 import ResizableTable from "../../../elements/ResizableTable";
-import Spinner from "../../../elements/Spinner";
 import {
   PriceHistory,
   PropertyHistory,
@@ -20,10 +19,9 @@ import {
 import { historyToSave } from "../../../propertyHistory/propertyHistory";
 import TabReport from "../pdfExport/TabReport";
 
-// v4: the upper-quartile ARV, distressed sales left out, and the
-// property's history. Searches saved under older keys (looser comps, the
-// median ARV, no history) are no longer read.
-const CACHE_KEY = "findComps_cache_v4";
+// v5: comps found by Muse. Searches saved under older keys (the app's own
+// search) are no longer read.
+const CACHE_KEY = "findComps_cache_v5";
 const MAX_CACHE = 100;
 const COMPS_PER_PAGE = 5;
 const MAX_SUGGESTIONS = 8;
@@ -46,6 +44,8 @@ function slimResult(data) {
     adjusted: data.adjusted,
     stats: data.stats,
     method: data.method,
+    lot: data.lot,
+    museRequestId: data.museRequestId,
     listingUrls: data.listingUrls,
     history: data.history,
     subjectProperty: sp
@@ -81,13 +81,13 @@ function slimResult(data) {
   };
 }
 
-// /api/run-comps result → the shape this tab shows (and caches).
+// Muse's comps (see api/_lib/museComps.js) → the shape this tab shows (and caches).
 export function toFindCompsResult(api, address) {
   const p = api.property || {};
   return {
     price: api.arvEstimate,
     rentEstimate: api.rentEstimate ?? p.rentEstimate,
-    valueEstimate: p.valueEstimate,
+    valueEstimate: api.valueEstimates?.average,
     valueEstimates: api.valueEstimates,
     summary: api.summary,
     criteria: api.criteria,
@@ -96,6 +96,8 @@ export function toFindCompsResult(api, address) {
     adjusted: api.adjusted,
     stats: api.stats,
     method: api.method,
+    lot: api.lot,
+    museRequestId: api.museRequestId,
     listingUrls: api.listingUrls,
     history: historyToSave(api.history),
     subjectProperty: {
@@ -111,13 +113,14 @@ export function toFindCompsResult(api, address) {
     comparables: (api.topComps || []).map((c, i) => ({
       id: `${i}-${c.address}`,
       formattedAddress: c.address,
-      status: "Sold",
+      // "Sold", "Pending" or "Active", with the date it did.
+      status: (c.status || "sold").replace(/^./, (l) => l.toUpperCase()),
       price: c.price,
       bedrooms: c.beds,
       bathrooms: c.baths,
       squareFootage: c.sqft,
       lotSqft: c.lotSqft,
-      soldDate: c.soldDate,
+      soldDate: c.soldDate || c.statusDate,
       distance: c.distance,
       yearBuilt: c.yearBuilt,
       differs: c.differs,
@@ -207,7 +210,7 @@ export function compsReportProps(result, subject, address) {
     filename: "comps-report",
     tagline: "Comparable Sales Report",
     verdict: {
-      label: "Estimated ARV",
+      label: result.lot ? "Lot value" : "Estimated ARV",
       value: fmt(result.price),
       positive: result.price > 0,
     },
@@ -282,20 +285,19 @@ function FindCompsTab({ tab }) {
   const [address, setAddress] = useState("");
   const [status, setStatus] = useState("idle");
   const [result, setResult] = useState(null);
-  const [errorMsg, setErrorMsg] = useState("");
+  // What Muse is being asked for, while its window is open: { address,
+  // facts, savedRequestId, onResult }.
+  const [asking, setAsking] = useState(null);
   const [suggestions, setSuggestions] = useState([]);
   const [compsPage, setCompsPage] = useState(1);
-  const [rerunning, setRerunning] = useState(false);
-  const [rerunError, setRerunError] = useState("");
 
   const addressInputRef = useRef(null);
   useAddressAutocomplete(addressInputRef, ({ formatted }) => {
     setAddress(formatted);
     setSuggestions([]);
-    if (status === "done" || status === "error") {
+    if (status === "done") {
       setResult(null);
       setStatus("idle");
-      setErrorMsg("");
     }
   });
 
@@ -322,10 +324,9 @@ function FindCompsTab({ tab }) {
     setAddress(value);
 
     // Clear any displayed result when the user edits the address
-    if (status === "done" || status === "error") {
+    if (status === "done") {
       setResult(null);
       setStatus("idle");
-      setErrorMsg("");
     }
 
     const trimmed = value.trim();
@@ -350,13 +351,13 @@ function FindCompsTab({ tab }) {
     setCompsPage(1);
   }
 
-  async function handleFindComps() {
+  function handleFindComps() {
     const trimmed = address.trim();
     if (!trimmed) return;
 
     setSuggestions([]);
 
-    // Check cache for exact match before hitting the API
+    // Check cache for exact match before asking Muse
     const cached = readCache().find(
       (entry) => entry.address.toLowerCase() === trimmed.toLowerCase(),
     );
@@ -368,63 +369,47 @@ function FindCompsTab({ tab }) {
       return;
     }
 
-    setStatus("loading");
-    setResult(null);
-    setErrorMsg("");
-
-    try {
-      const data = toFindCompsResult(await requestComps(trimmed), trimmed);
-      saveToCache(trimmed, data);
-      setResult(data);
-      setStatus("done");
-      setCompsPage(1);
-    } catch (err) {
-      setErrorMsg(err.message || "Failed to fetch comps.");
-      setStatus("error");
-    }
+    setAsking({
+      address: trimmed,
+      onResult: (api) => showResult(trimmed, toFindCompsResult(api, trimmed)),
+    });
   }
 
-  // Re-applies the comp rules with corrected subject facts. The location,
-  // the sites' pages and what each site said carry over from the search.
-  async function handleAdjust(facts) {
-    setRerunning(true);
-    setRerunError("");
-    try {
-      const sp = result.subjectProperty || {};
-      const api = await requestComps(address.trim(), {
-        location: result.location,
-        // A re-run doesn't read the sites, so their estimates carry over.
-        estimates: result.valueEstimates,
-        subject: {
-          ...facts,
-          valueEstimate: result.valueEstimate,
-          rentEstimate: result.rentEstimate,
-          annualTax: sp.annualTax,
-        },
-      });
-      const next = {
-        ...toFindCompsResult(api, address.trim()),
-        listingUrls: result.listingUrls,
-        subjectSources: result.subjectSources,
-        // A re-run doesn't scrape, so the history carries over.
-        history: result.history,
-      };
-      next.subjectProperty.formattedAddress = sp.formattedAddress;
-      saveToCache(address.trim(), next);
-      setResult(next);
-      setCompsPage(1);
-    } catch (err) {
-      setRerunError(err.message || "Couldn't re-run comps.");
-    } finally {
-      setRerunning(false);
-    }
+  function showResult(searchAddress, data) {
+    saveToCache(searchAddress, data);
+    setResult(data);
+    setStatus("done");
+    setCompsPage(1);
+    setAsking(null);
+  }
+
+  // Asks Muse again with the subject facts the user corrected.
+  function handleAdjust(facts) {
+    const searched = address.trim();
+    setAsking({
+      address: searched,
+      facts: {
+        ...facts,
+        note: "The user corrected these facts: use them over what the sites say.",
+      },
+      savedRequestId: result.museRequestId,
+      onResult: (api) => {
+        const next = toFindCompsResult(
+          { ...api, property: { ...api.property, ...facts } },
+          searched,
+        );
+        showResult(searched, {
+          ...next,
+          history: next.history || result.history,
+        });
+      },
+    });
   }
 
   function handleReset() {
     setStatus("idle");
     setResult(null);
     setAddress("");
-    setErrorMsg("");
     setCompsPage(1);
     setSuggestions([]);
   }
@@ -469,8 +454,9 @@ function FindCompsTab({ tab }) {
           <div>
             <h2>Find Comparable Properties</h2>
             <p>
-              Enter the full property address to get an ARV estimate and the
-              best comparable sales from Zillow, Redfin and Realtor.com.
+              Enter the full property address and Muse finds the best comparable
+              sales and the ARV. It takes a few minutes; you can close the
+              window and come back.
             </p>
           </div>
         </div>
@@ -494,7 +480,6 @@ function FindCompsTab({ tab }) {
                       handleFindComps();
                   }}
                   placeholder="e.g. 5500 Grand Lake Dr, San Antonio, TX 78244"
-                  disabled={status === "loading"}
                 />
               </div>
 
@@ -540,16 +525,10 @@ function FindCompsTab({ tab }) {
               className="primary-btn find-comps-btn"
               type="button"
               onClick={handleFindComps}
-              disabled={
-                !address.trim() || status === "loading" || status === "done"
-              }
+              disabled={!address.trim() || status === "done"}
             >
-              {status === "loading" ? (
-                <Spinner size={16} decorative className="spinner--current" />
-              ) : (
-                <Search size={16} />
-              )}
-              {status === "loading" ? "Searching…" : "Find Comps"}
+              <Search size={16} />
+              Find Comps
             </button>
           </div>
         </div>
@@ -591,22 +570,6 @@ function FindCompsTab({ tab }) {
           </div>
         )}
 
-        {status === "loading" && (
-          <div className="find-comps-loader">
-            <Spinner
-              size="lg"
-              stacked
-              label="Searching Zillow, Redfin and Realtor.com and picking the best comps… this can take up to a minute."
-            />
-          </div>
-        )}
-
-        {status === "error" && (
-          <div className="find-comps-error">
-            <p>{errorMsg}</p>
-          </div>
-        )}
-
         {status === "done" && result && (
           <div className="find-comps-results">
             <div className="find-comps-results-header">
@@ -622,7 +585,7 @@ function FindCompsTab({ tab }) {
 
             <div className="find-comps-arv-row">
               <div className="find-comps-arv-card find-comps-arv-main">
-                <span>Estimated ARV</span>
+                <span>{result.lot ? "Lot value" : "Estimated ARV"}</span>
                 <strong>{fmt(result.price)}</strong>
               </div>
               <div className="find-comps-arv-card">
@@ -645,20 +608,8 @@ function FindCompsTab({ tab }) {
               <SubjectAdjuster
                 subject={sp}
                 sources={result.subjectSources}
-                busy={rerunning}
-                error={rerunError}
                 onRerun={handleAdjust}
               />
-            )}
-
-            {rerunning && (
-              <div className="find-comps-loader">
-                <Spinner
-                  size="lg"
-                  stacked
-                  label="Re-running the comps with your changes…"
-                />
-              </div>
             )}
 
             {result.summary && (
@@ -666,9 +617,7 @@ function FindCompsTab({ tab }) {
                 {result.summary}{" "}
                 {comparables.length > 0 && (
                   <span className="find-comps-muted">
-                    {result.method === "claude"
-                      ? "(Comps reviewed and picked by Claude.)"
-                      : "(Closest comps first.)"}
+                    (Comps found by Muse.)
                   </span>
                 )}
               </p>
@@ -788,8 +737,7 @@ function FindCompsTab({ tab }) {
                 (undefined); null means none of the sites had any. */}
             {result.history === null && (
               <p className="find-comps-history find-comps-rules">
-                No price history found — Zillow, Redfin and Realtor.com had no
-                page for this property.
+                Muse found no price history for this property.
               </p>
             )}
             {result.history && (
@@ -803,6 +751,17 @@ function FindCompsTab({ tab }) {
           </div>
         )}
       </section>
+
+      {asking && (
+        <RunCompsModal
+          address={asking.address}
+          facts={asking.facts}
+          matchFacts
+          savedRequestId={asking.savedRequestId}
+          onSaveNote={(_note, api) => asking.onResult(api)}
+          onClose={() => setAsking(null)}
+        />
+      )}
     </>
   );
 }

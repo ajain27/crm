@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import OnMarketDeals from "./OnMarketDeals";
-import { requestComps } from "../../services/compsService";
 import {
   requestListingDetails,
   requestMarketListings,
@@ -15,8 +14,26 @@ vi.mock("../../hooks/useAddressAutocomplete", () => ({
     pickCity.current = onSelect;
   },
 }));
-vi.mock("../../services/compsService", () => ({
-  requestComps: vi.fn(),
+const muse = vi.hoisted(() => ({
+  request: vi.fn().mockResolvedValue({ id: "r1" }),
+  latest: null,
+  requestComps: vi.fn().mockResolvedValue({ id: "c1" }),
+  onComps: null,
+}));
+vi.mock("../../firebase/museAnalysisStore", () => ({
+  requestMuseAnalysis: muse.request,
+  requestMuseComps: muse.requestComps,
+  subscribeMuseComps: (address, onData) => {
+    muse.onComps = onData;
+    onData(null);
+    return () => {};
+  },
+  cancelMuseAnalysis: vi.fn(),
+  subscribeMuseCheckIn: () => () => {},
+  subscribeLatestMuseAnalysis: (id, onData) => {
+    onData(muse.latest, muse.latest);
+    return () => {};
+  },
 }));
 vi.mock("../leads/comps/CompsMap", () => ({ default: () => null }));
 // Street View needs Google Maps; the pane just names its address here.
@@ -54,7 +71,8 @@ const home = (zpid, street, daysOnMarket, extra = {}) => ({
 beforeEach(() => {
   localStorage.clear();
   requestMarketListings.mockReset();
-  requestComps.mockReset();
+  muse.requestComps.mockClear();
+  muse.onComps = null;
   requestMarketListings.mockImplementation(async ({ keyword, redfin }) => {
     if (redfin) {
       return [
@@ -78,8 +96,19 @@ beforeEach(() => {
   });
 });
 
+// Muse's answer to the open comps request.
+const museFinds = (comps) =>
+  act(async () =>
+    muse.onComps({
+      id: "c1",
+      status: "done",
+      comps: { method: "muse", ...comps },
+      completedAt: new Date().toISOString(),
+    }),
+  );
+
 async function searchPontiac() {
-  render(<OnMarketDeals />);
+  render(<OnMarketDeals currentUser={{ id: "u1" }} />);
   act(() => pickCity.current({ city: "Pontiac", state: "MI" }));
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: /Find deals/ }));
@@ -241,7 +270,7 @@ describe("OnMarketDeals", () => {
       photos: [],
       facts: [],
     });
-    requestComps.mockResolvedValue({
+    const found = {
       address: "372 W Columbia Ave, Pontiac, MI 48340",
       arvEstimate: 200000,
       rentEstimate: 1400,
@@ -263,24 +292,23 @@ describe("OnMarketDeals", () => {
           baths: 1,
         },
       ],
-    });
+    };
     await searchPontiac();
     await act(async () => {
       fireEvent.click(screen.getByText("372 W Columbia Ave"));
     });
     // Nothing runs until asked.
-    expect(requestComps).not.toHaveBeenCalled();
+    expect(muse.requestComps).not.toHaveBeenCalled();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Run comps" }));
     });
-    // The listing's own facts and map position, so the API doesn't scrape.
-    expect(requestComps).toHaveBeenCalledWith(
+    await museFinds(found);
+    expect(muse.requestComps).toHaveBeenCalledWith(
       "372 W Columbia Ave, Pontiac, MI 48340",
-      {
-        location: { lat: 42.67, lng: -83.31 },
-        subject: expect.objectContaining({ beds: 3, baths: 1, sqft: 948 }),
-      },
+      expect.objectContaining({ beds: 3, baths: 1, sqft: 948 }),
     );
+    // Muse's window closes: the comps show in the listing's.
+    expect(document.querySelector(".run-comps-modal")).toBeNull();
     const dialog = within(document.querySelector(".omd-modal"));
     const snapshot = within(document.querySelector(".omd-snapshot"));
     expect(snapshot.getByText("$200,000")).toBeInTheDocument();
@@ -293,20 +321,42 @@ describe("OnMarketDeals", () => {
     expect(dialog.getByText("2 Comp St")).toBeInTheDocument();
   });
 
+  it("doesn't show comps saved by the app's own search", async () => {
+    requestListingDetails.mockResolvedValue({ contacts: [], photos: [] });
+    localStorage.setItem(
+      "onMarketDeals_v1",
+      JSON.stringify({
+        comps: {
+          1: {
+            result: { method: "claude", arvEstimate: 158327, topComps: [] },
+          },
+        },
+      }),
+    );
+    await searchPontiac();
+    await act(async () => {
+      fireEvent.click(screen.getByText("372 W Columbia Ave"));
+    });
+    expect(screen.queryByText("$158,327")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Run comps" }),
+    ).toBeInTheDocument();
+  });
+
   it("Analyze opens the analysis with the list price and the comps' ARV", async () => {
     requestListingDetails.mockResolvedValue({
       contacts: [],
       photos: [],
       facts: [],
     });
-    requestComps.mockResolvedValue({
+    const found = {
       address: "372 W Columbia Ave, Pontiac, MI 48340",
       arvEstimate: 200000,
       property: { beds: 3, baths: 1, sqft: 948 },
       topComps: [
         { address: "1 Comp St, Pontiac, MI", price: 190000, sqft: 900 },
       ],
-    });
+    };
     await searchPontiac();
     await act(async () => {
       fireEvent.click(screen.getByText("372 W Columbia Ave"));
@@ -314,6 +364,7 @@ describe("OnMarketDeals", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Run comps" }));
     });
+    await museFinds(found);
     fireEvent.click(screen.getByRole("button", { name: "Analyze" }));
     expect(screen.getByLabelText("ARV")).toHaveValue("$200,000");
     // Numbers show once the work is picked; the list price is the asking price.
@@ -321,6 +372,55 @@ describe("OnMarketDeals", () => {
     expect(screen.getAllByText(/Seller asks \$112,000/).length).toBeGreaterThan(
       0,
     );
+  });
+
+  it("Analyze with AI sends Muse the listing with its details", async () => {
+    requestListingDetails.mockResolvedValue({
+      description: "Investor opportunity!",
+      photos: [],
+      contacts: [],
+      facts: [{ label: "Roof", value: undefined }],
+    });
+    await searchPontiac();
+    await act(async () => {
+      fireEvent.click(screen.getByText("372 W Columbia Ave"));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Analyze with AI" }));
+    });
+    expect(muse.request).toHaveBeenCalledTimes(1);
+    const [record, kind, userId] = muse.request.mock.calls[0];
+    expect([kind, userId]).toEqual(["listing", "u1"]);
+    expect(record).toMatchObject({
+      id: "listing:1",
+      address: "372 W Columbia Ave, Pontiac, MI 48340",
+      askingPrice: 112000,
+      yearBuilt: 1964,
+      description: "Investor opportunity!",
+      matchedKeywords: ["investor", "tlc"],
+    });
+    // Firestore refuses undefined values.
+    expect(record).toStrictEqual(JSON.parse(JSON.stringify(record)));
+  });
+
+  it("shows Muse's analysis in the listing's window", async () => {
+    requestListingDetails.mockResolvedValue({ photos: [], contacts: [] });
+    muse.latest = {
+      id: "r1",
+      status: "done",
+      summary: "Worth an offer",
+      result: "Numbers",
+      completedAt: "2026-12-28T10:00:00.000Z",
+    };
+    try {
+      await searchPontiac();
+      await act(async () => {
+        fireEvent.click(screen.getByText("372 W Columbia Ave"));
+      });
+      expect(screen.getByText("Worth an offer")).toBeInTheDocument();
+    } finally {
+      muse.latest = null;
+    }
   });
 
   it("shows Street View in the window, opening on it when there are no photos", async () => {

@@ -31,7 +31,8 @@ function when(iso) {
 }
 
 // "Analyze with AI": opening it asks Muse (Meta's AI agent) to analyze a
-// lead or a deal (`kind`: "lead" | "deal"), unless a request is already
+// lead, a deal or an On Market listing (`kind`: "lead" | "deal" |
+// "listing"), unless a request is already
 // waiting. Muse's analysis shows,
 // live, as soon as it lands. See src/firebase/museAnalysisStore.js and
 // api/_lib/museAnalysis.js.

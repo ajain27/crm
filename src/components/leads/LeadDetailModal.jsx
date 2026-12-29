@@ -283,7 +283,7 @@ export default function LeadDetailModal({
                     label="Run comps"
                     onClick={compsState.openRun}
                     disabled={saving || !String(draft.address || "").trim()}
-                    title="Pull comps from Zillow, Redfin and Realtor.com"
+                    title="Muse finds comparable sales and the ARV"
                   />
                 )}
               </>

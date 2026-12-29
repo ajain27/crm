@@ -265,7 +265,7 @@ export default function CountyRecordModal({
                     label="Run comps"
                     onClick={compsState.openRun}
                     disabled={busy || !String(address || "").trim()}
-                    title="Pull comps from Zillow, Redfin and Realtor.com"
+                    title="Muse finds comparable sales and the ARV"
                   />
                 )}
                 <ActionButton

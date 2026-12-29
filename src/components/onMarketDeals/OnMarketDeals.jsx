@@ -17,7 +17,7 @@ import {
   requestListingDetails,
   requestMarketListings,
 } from "../../services/marketListingsService";
-import { requestComps } from "../../services/compsService";
+import RunCompsModal from "../crm/components/data/comps/RunCompsModal";
 import { compsResultToSave } from "../leads/comps/leadComps";
 import { StreetViewButton } from "../elements/StreetView";
 import Spinner from "../elements/Spinner";
@@ -128,20 +128,27 @@ const COMPS_TYPES = {
   MULTI_FAMILY: "Multi-Family",
   CONDO: "Condo",
   TOWNHOUSE: "Townhouse",
+  LOT: "Land",
 };
 
-// A listing's facts as the comps API takes them.
-function compsSubject(l) {
+// Saved comps from the app's own search, before Muse ran them, aren't shown.
+const museComps = (saved) =>
+  Object.fromEntries(
+    Object.entries(saved || {}).filter(([, c]) => c?.result?.method === "muse"),
+  );
+
+// What Muse is told of a listing when it's asked for comps.
+function compsFacts(l, details) {
   return {
-    propertyType: COMPS_TYPES[l.homeType] || null,
-    beds: l.beds ?? null,
-    baths: l.baths ?? null,
-    sqft: l.sqft ?? null,
-    lotSqft: l.lotSqft ?? null,
-    yearBuilt: l.yearBuilt ?? null,
-    valueEstimate: l.zestimate ?? null,
-    rentEstimate: l.rentZestimate ?? null,
-    annualTax: null,
+    propertyType: COMPS_TYPES[l.homeType],
+    beds: l.beds,
+    baths: l.baths,
+    sqft: l.sqft,
+    lotSqft: l.lotSqft,
+    yearBuilt: details?.yearBuilt || l.yearBuilt,
+    askingPrice: l.price,
+    zestimate: l.zestimate,
+    description: details?.description?.slice(0, 3000),
   };
 }
 
@@ -277,7 +284,7 @@ function ListingCard({ listing: l, onOpen, favorite, onToggleFavorite }) {
   );
 }
 
-export default function OnMarketDeals() {
+export default function OnMarketDeals({ currentUser }) {
   const [saved] = useState(loadSaved);
   const [cities, setCities] = useState(saved.cities || []);
   const [keywords, setKeywords] = useState(saved.keywords || DEFAULT_KEYWORDS);
@@ -301,9 +308,9 @@ export default function OnMarketDeals() {
   const [details, setDetails] = useState(saved.details || {});
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState("");
-  const [comps, setComps] = useState(saved.comps || {});
-  const [compsLoadingId, setCompsLoadingId] = useState(null);
-  const [compsError, setCompsError] = useState("");
+  const [comps, setComps] = useState(() => museComps(saved.comps));
+  // Whether the open home's Run comps window is showing.
+  const [compsOpen, setCompsOpen] = useState(false);
   // Letters of intent sent, by listing: { id: { sentAt, toEmail, price } }.
   const [lois, setLois] = useState(saved.lois || {});
 
@@ -328,43 +335,24 @@ export default function OnMarketDeals() {
     persist({ lois: next });
   }
 
-  // Runs comps on the home (the Find Comps API) for its ARV and
-  // comparable sales. The listing already has the home's facts and map
-  // position, so they're passed in and the API skips reading its pages —
-  // faster, no scraper requests, and the same answer each time.
-  async function loadComps(listing) {
-    if (!listing?.address) return;
-    setCompsLoadingId(listing.id);
-    setCompsError("");
-    try {
-      const result = await requestComps(
-        listing.address,
-        listing.lat != null && listing.lng != null
-          ? {
-              location: { lat: listing.lat, lng: listing.lng },
-              subject: compsSubject(listing),
-            }
-          : null,
+  // Keeps the comps Muse found for the home (see RunCompsModal), and closes
+  // the Run comps window: they show in the listing's window.
+  function saveComps(listing, result) {
+    const entry = {
+      // The history isn't shown here; leave it out of what's saved.
+      result: { ...compsResultToSave(result), history: null },
+      summary: result.summary || "",
+    };
+    setComps((prev) => {
+      const next = Object.fromEntries(
+        Object.entries({ ...prev, [listing.id]: entry }).slice(
+          -MAX_SAVED_COMPS,
+        ),
       );
-      const entry = {
-        // The history isn't shown here; leave it out of what's saved.
-        result: { ...compsResultToSave(result), history: null },
-        summary: result.summary || "",
-      };
-      setComps((prev) => {
-        const next = Object.fromEntries(
-          Object.entries({ ...prev, [listing.id]: entry }).slice(
-            -MAX_SAVED_COMPS,
-          ),
-        );
-        persist({ comps: next });
-        return next;
-      });
-    } catch (err) {
-      setCompsError(err.message || "Couldn't run comps for this home.");
-    } finally {
-      setCompsLoadingId((id) => (id === listing.id ? null : id));
-    }
+      persist({ comps: next });
+      return next;
+    });
+    setCompsOpen(false);
   }
 
   async function loadDetails(listing) {
@@ -571,7 +559,7 @@ export default function OnMarketDeals() {
   function openDetails(listing) {
     setOpenId(listing.id);
     setDetailsError("");
-    setCompsError("");
+    setCompsOpen(false);
     if (!details[listing.id]) loadDetails(listing);
     // Comps run only when asked (Run comps in the window).
   }
@@ -936,15 +924,23 @@ export default function OnMarketDeals() {
           }}
           compsState={{
             saved: comps[openListing.id] || null,
-            loading: compsLoadingId === openListing.id,
-            error: compsError,
-            run: () => loadComps(openListing),
+            run: () => setCompsOpen(true),
           }}
           favorite={Boolean(favorites[openListing.id])}
           onToggleFavorite={() => toggleFavorite(openListing)}
           loiSent={lois[openListing.id] || null}
           onLoiSent={(sent) => recordLoi(openListing, sent)}
+          currentUserId={currentUser?.id}
           onClose={() => setOpenId(null)}
+        />
+      )}
+      {openListing && compsOpen && (
+        <RunCompsModal
+          address={openListing.address}
+          facts={compsFacts(openListing, details[openListing.id])}
+          savedRequestId={comps[openListing.id]?.result.museRequestId}
+          onSaveNote={(_note, result) => saveComps(openListing, result)}
+          onClose={() => setCompsOpen(false)}
         />
       )}
     </>
