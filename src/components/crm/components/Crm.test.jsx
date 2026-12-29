@@ -102,7 +102,12 @@ const { subscribeToDeals } = await import("../../../firebase/firestoreService");
 function signIn() {
   const logInBtn = screen.queryByRole("button", { name: /^Log In$/i });
   if (logInBtn) fireEvent.click(logInBtn);
+  // Skips the spinner shown after signing in.
+  const alreadyFake = vi.isFakeTimers();
+  if (!alreadyFake) vi.useFakeTimers();
   fireEvent.click(screen.getByRole("button", { name: "Mock Sign In" }));
+  act(() => vi.advanceTimersByTime(2000));
+  if (!alreadyFake) vi.useRealTimers();
 }
 
 beforeEach(() => {
@@ -134,6 +139,21 @@ describe("Crm", () => {
       await screen.findByRole("button", { name: "Add a lead" }),
     ).toBeInTheDocument();
     expect(window.location.pathname).toBe("/dashboard");
+  });
+
+  it("shows a spinner for 2 seconds after signing in", () => {
+    vi.useFakeTimers();
+    render(<Wholesale />);
+    fireEvent.click(screen.getByRole("button", { name: /^Log In$/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Mock Sign In" }));
+    act(() => vi.advanceTimersByTime(1900));
+    expect(screen.getByText("Signing you in…")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add a lead" })).toBeNull();
+    act(() => vi.advanceTimersByTime(100));
+    expect(screen.queryByText("Signing you in…")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Add a lead" }),
+    ).toBeInTheDocument();
   });
 
   it("goes back to the home page on signing out, without the login window", async () => {

@@ -8,6 +8,8 @@ import {
 export const SESSION_STORAGE_KEY = "crmCurrentUser";
 export const MAX_PROFILE_IMAGE_SIZE = 600 * 1024;
 export const IDLE_LOGOUT_MS = 30 * 60 * 1000;
+// How long the spinner shows after signing in, while the data loads.
+export const SIGN_IN_SPINNER_MS = 2000;
 
 export const DEAL_TYPES = ["Wholesale", "Potential Rental"];
 

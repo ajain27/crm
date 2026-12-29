@@ -1,0 +1,82 @@
+@layer components {
+  .ywe-spinner {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .ywe-spinner-letters {
+    display: flex;
+    gap: 0.35rem;
+    font-size: clamp(3.2rem, 12vw, 4.5rem);
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .ywe-spinner-letters span {
+    color: var(--blue);
+    animation: ywe-spinner-bob 1.2s ease-in-out infinite;
+  }
+
+  .ywe-spinner-letters span:nth-child(2) {
+    color: var(--purple);
+    animation-delay: 0.16s;
+  }
+
+  .ywe-spinner-letters span:nth-child(3) {
+    color: var(--green);
+    animation-delay: 0.32s;
+  }
+
+  .ywe-spinner-wave {
+    width: clamp(9rem, 34vw, 12.5rem);
+    overflow: hidden;
+  }
+
+  .ywe-spinner-wave path {
+    fill: none;
+    stroke: white;
+    stroke-width: 3;
+    animation: ywe-spinner-slide 1.2s linear infinite;
+  }
+
+  .ywe-spinner-label {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  @keyframes ywe-spinner-bob {
+    0%,
+    60%,
+    100% {
+      transform: translateY(0);
+    }
+    30% {
+      transform: translateY(-0.32em);
+    }
+  }
+
+  @keyframes ywe-spinner-slide {
+    to {
+      transform: translateX(40px);
+    }
+  }
+
+  /* No movement for people who ask for less: the letters fade instead. */
+  @media (prefers-reduced-motion: reduce) {
+    .ywe-spinner-letters span {
+      animation-name: ywe-spinner-fade;
+    }
+
+    .ywe-spinner-wave path {
+      animation: none;
+    }
+  }
+
+  @keyframes ywe-spinner-fade {
+    50% {
+      opacity: 0.45;
+    }
+  }
+}

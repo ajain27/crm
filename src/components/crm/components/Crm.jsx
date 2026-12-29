@@ -80,6 +80,7 @@ import {
 } from "../../leads/leadUtils";
 import InvoiceGenerator from "../../invoiceGenerator/InvoiceGenerator";
 import StatsGrid from "../../stats/StatsGrid";
+import YweSpinner from "../../loader/YweSpinner";
 import LoadingScreen from "../../loader/LoadingScreen";
 import AuthGate from "../../auth/AuthGate";
 import HomePage from "../../home/HomePage";
@@ -94,6 +95,7 @@ import useTheme from "../../../hooks/useTheme";
 import {
   SESSION_STORAGE_KEY,
   IDLE_LOGOUT_MS,
+  SIGN_IN_SPINNER_MS,
   months,
   createDefaultFilters,
   createProfileForm,
@@ -128,6 +130,13 @@ function Wholesale() {
       ? Boolean(new URLSearchParams(window.location.search).get("activate"))
       : false,
   );
+  // Just signed in: a spinner shows before the page does.
+  const [signingIn, setSigningIn] = useState(false);
+  useEffect(() => {
+    if (!signingIn) return undefined;
+    const timer = setTimeout(() => setSigningIn(false), SIGN_IN_SPINNER_MS);
+    return () => clearTimeout(timer);
+  }, [signingIn]);
   useAutocorrect();
   // Use sessionStorage (not localStorage) so a page refresh keeps the user
   // logged in, but the session doesn't survive the tab/app actually closing
@@ -377,7 +386,13 @@ function Wholesale() {
     sessionStorageKey: SESSION_STORAGE_KEY,
   });
 
-  useScrollReveal([activeView, isLoading, tableLoading, deals.length]);
+  useScrollReveal([
+    activeView,
+    signingIn,
+    isLoading,
+    tableLoading,
+    deals.length,
+  ]);
 
   // Keeps the address bar on the page shown. Going to another page adds a
   // history entry (so Back returns to it); switching Leads tabs doesn't.
@@ -411,6 +426,7 @@ function Wholesale() {
     sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(user));
     setCurrentUser(user);
     setShowLogin(false);
+    setSigningIn(true);
     // From the home page, or a PPC user: the dashboard. Else the page the
     // address asked for.
     if (user.role === "ppc" || activeView === "home") {
@@ -462,6 +478,14 @@ function Wholesale() {
           />
         )}
       </>
+    );
+  }
+
+  if (signingIn) {
+    return (
+      <div className="signing-in-screen">
+        <YweSpinner label="Signing you in…" />
+      </div>
     );
   }
 
