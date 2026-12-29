@@ -6,6 +6,7 @@ import {
   deleteDoc,
   doc,
   getDocs,
+  getDocsFromServer,
   setDoc,
   writeBatch,
 } from "firebase/firestore";
@@ -36,7 +37,11 @@ export async function deleteHedgeFundById(id) {
 }
 
 // Seeds any built-in directory entries that are not already in Firestore.
-export async function seedMissingHedgeFunds(directoryFunds, existingIds) {
+// Asks the server which are there (offline, this fails instead of answering
+// "none"), so a saved fund, with its edits and call notes, is never replaced.
+export async function seedMissingHedgeFunds(directoryFunds) {
+  const snap = await getDocsFromServer(hedgeFundsCol());
+  const existingIds = new Set(snap.docs.map((d) => d.id));
   const missing = directoryFunds.filter((f) => !existingIds.has(f.id));
   if (!missing.length) return [];
 

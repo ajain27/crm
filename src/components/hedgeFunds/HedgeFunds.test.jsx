@@ -60,6 +60,18 @@ describe("HedgeFunds", () => {
     });
   });
 
+  it("doesn't add the built-in list when the saved funds can't be loaded", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    storeMocks.fetchAllHedgeFunds.mockRejectedValue(new Error("offline"));
+    render(<HedgeFunds currentUser={{ id: "user-1" }} />);
+    expect(
+      await screen.findByText(/Couldn't load the hedge funds/),
+    ).toBeInTheDocument();
+    expect(storeMocks.seedMissingHedgeFunds).not.toHaveBeenCalled();
+    expect(screen.queryByText("GSH Group")).toBeNull();
+    error.mockRestore();
+  });
+
   it("filters by state tab and asset type", async () => {
     storeMocks.fetchAllHedgeFunds.mockResolvedValue(HEDGE_FUND_DIRECTORY);
     render(<HedgeFunds currentUser={{ id: "user-1" }} />);

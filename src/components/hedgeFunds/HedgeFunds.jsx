@@ -47,6 +47,9 @@ const ASSET_COLOR = {
   "Distressed / Debt": "red",
 };
 
+const LOAD_ERROR =
+  "Couldn't load the hedge funds. Check your connection and refresh the page.";
+
 const DEFAULT_FILTERS = {
   assetType: "",
 };
@@ -105,18 +108,15 @@ export default function HedgeFunds({ currentUser }) {
     async function load() {
       setLoading(true);
       try {
-        const existing = await fetchAllHedgeFunds().catch(() => []);
-        if (!alive) return;
-        if (existing.length > 0) {
-          setFunds(existing);
-        } else {
+        let saved = await fetchAllHedgeFunds();
+        if (saved.length === 0) {
           // Automatically seed the built-in MI/GA/WA/OH directory on first visit.
-          const seeded = await seedMissingHedgeFunds(
-            HEDGE_FUND_DIRECTORY,
-            new Set(),
-          ).catch(() => HEDGE_FUND_DIRECTORY);
-          if (alive) setFunds(seeded);
+          saved = await seedMissingHedgeFunds(HEDGE_FUND_DIRECTORY);
         }
+        if (alive) setFunds(saved);
+      } catch (err) {
+        console.error("Couldn't load the hedge funds", err);
+        if (alive) setBanner(LOAD_ERROR);
       } finally {
         if (alive) setLoading(false);
       }
@@ -265,21 +265,21 @@ export default function HedgeFunds({ currentUser }) {
     setSeeding(true);
     setBanner("");
     try {
-      const existingIds = new Set(funds.map((f) => f.id));
-      const added = await seedMissingHedgeFunds(
-        HEDGE_FUND_DIRECTORY,
-        existingIds,
-      );
+      const added = await seedMissingHedgeFunds(HEDGE_FUND_DIRECTORY);
+      // Read again: the page may have opened without the saved ones.
+      setFunds(await fetchAllHedgeFunds());
       if (added.length === 0) {
         setBanner(
           "All default MI, GA, WA, and OH hedge funds are already loaded.",
         );
       } else {
-        setFunds((prev) => [...prev, ...added]);
         setBanner(
           `Added ${added.length} hedge fund${added.length === 1 ? "" : "s"} from the default directory.`,
         );
       }
+    } catch (err) {
+      console.error("Couldn't load the default hedge funds", err);
+      setBanner(LOAD_ERROR);
     } finally {
       setSeeding(false);
     }
