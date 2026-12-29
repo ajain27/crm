@@ -467,7 +467,7 @@ describe("PublicRecords", () => {
     );
     await screen.findByText("dead Oak St, Detroit, MI 48201");
     container
-      .querySelectorAll("tbody input[type=checkbox]")
+      .querySelectorAll("tbody td.buyer-checkbox-cell input[type=checkbox]")
       .forEach((box) => fireEvent.click(box));
     fireEvent.click(screen.getByRole("button", { name: "Skip Trace (5)" }));
     expect(
@@ -492,7 +492,7 @@ describe("PublicRecords", () => {
     );
     await screen.findByText("9 Elm St, Detroit, MI 48201");
     container
-      .querySelectorAll("tbody input[type=checkbox]")
+      .querySelectorAll("tbody td.buyer-checkbox-cell input[type=checkbox]")
       .forEach((box) => fireEvent.click(box));
     expect(
       screen.getByRole("button", { name: "Delete (2)" }),

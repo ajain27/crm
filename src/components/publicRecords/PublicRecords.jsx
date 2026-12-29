@@ -17,7 +17,7 @@ import {
 import Spinner from "../elements/Spinner";
 import Modal from "../modal/Modal";
 import TableRow from "../elements/TableRow";
-import { SimpleStat } from "../elements/elements";
+import { AccordionHeaderCell, SimpleStat } from "../elements/elements";
 import { StreetViewButton } from "../elements/StreetView";
 import { STATE_OPTIONS } from "../../constants/stateOptions";
 import LeadListPanel, {
@@ -29,6 +29,7 @@ import LeadListPanel, {
 import {
   ActionCell,
   CallCell,
+  CardSelectCheckbox,
   CrmCell,
   DeleteCell,
   EmailCell,
@@ -1326,27 +1327,50 @@ export default function PublicRecords({
                       checked={listState.selectedIds.has(rec.id)}
                       onToggle={() => listState.toggleSelected(rec.id)}
                     />
-                    <td data-label="Property">
-                      <div className="pr-prop-cell">
-                        <div className="pr-prop-addr">
-                          <strong>{rec.address}</strong>
-                          {isNew && (
+                    <AccordionHeaderCell
+                      leading={
+                        <CardSelectCheckbox
+                          checked={listState.selectedIds.has(rec.id)}
+                          onToggle={() => listState.toggleSelected(rec.id)}
+                        />
+                      }
+                      id={rec.id}
+                      label="Property"
+                      value={
+                        <div className="pr-prop-cell">
+                          <div className="pr-prop-addr">
+                            <strong>{rec.address}</strong>
+                            {isNew && (
+                              <span className="pr-badge pr-badge--green">
+                                NEW
+                              </span>
+                            )}
+                          </div>
+                          <div className="pr-prop-sub">
+                            {rec.county && <span>{rec.county} County</span>}
+                            {rec.parcelId && (
+                              <span>Parcel: {rec.parcelId}</span>
+                            )}
+                          </div>
+                          <div className="pr-prop-links">
+                            <ZillowLink address={rec.address} />
+                            <RedfinLink address={rec.address} />
+                            <StreetViewButton address={rec.address} compact />
+                          </div>
+                        </div>
+                      }
+                      card={{
+                        title: rec.address,
+                        subtitle: ownerDisplay,
+                        badge:
+                          phones.length > 0 ? (
                             <span className="pr-badge pr-badge--green">
-                              NEW
+                              {phones.length} phone
+                              {phones.length === 1 ? "" : "s"}
                             </span>
-                          )}
-                        </div>
-                        <div className="pr-prop-sub">
-                          {rec.county && <span>{rec.county} County</span>}
-                          {rec.parcelId && <span>Parcel: {rec.parcelId}</span>}
-                        </div>
-                        <div className="pr-prop-links">
-                          <ZillowLink address={rec.address} />
-                          <RedfinLink address={rec.address} />
-                          <StreetViewButton address={rec.address} compact />
-                        </div>
-                      </div>
-                    </td>
+                          ) : undefined,
+                      }}
+                    />
                     <td data-label="Distress">
                       <div className="pr-badges-col">
                         {cats.map((catId) => {
