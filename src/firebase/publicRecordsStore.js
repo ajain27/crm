@@ -18,6 +18,7 @@ import { db } from "./firestoreService";
 import {
   TARGET_STATE_CODES,
   getIsoWeekKey,
+  newPublicRecords,
 } from "../utils/publicRecordsShared";
 
 const recordsCol = () => collection(db, "publicRecords");
@@ -46,7 +47,7 @@ export async function fetchPublicRecordsMeta() {
   return byId;
 }
 
-// Upserts pulled or CSV-imported records into Firestore client-side,
+// Upserts CSV-imported records into Firestore client-side,
 // preserving existing firstSeenAt, skipTrace, notes, and CRM flags.
 export async function upsertPublicRecords(
   stateCode,
@@ -114,6 +115,16 @@ export async function upsertPublicRecords(
   }
 
   return { merged, newCount, updatedCount };
+}
+
+// Saves the pulled records that aren't saved yet; the ones that are stay
+// exactly as they are.
+export async function addNewPublicRecords(stateCode, incoming, existing) {
+  const { merged } = await upsertPublicRecords(
+    stateCode,
+    newPublicRecords(existing, incoming),
+  );
+  return merged;
 }
 
 export async function savePublicRecordsStateMeta(stateCode, meta) {

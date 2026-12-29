@@ -9,8 +9,8 @@ import {
   AUTOMATION_SENDER_EMAIL,
 } from "../src/constants/emailSequence.js";
 import {
-  isWeeklySyncDue,
   runWeeklyPublicRecordsSync,
+  statesDueForSync,
 } from "./_lib/publicRecords/weeklySync.js";
 import { hasCronSecret } from "./_lib/publicRecords/access.js";
 
@@ -22,7 +22,8 @@ function computeNextSendAt(startedAt, nextStepIndex) {
   const testIntervalSeconds = Number(process.env.LOCAL_TEST_INTERVAL_SECONDS);
   if (testIntervalSeconds > 0) {
     return new Date(
-      new Date(startedAt).getTime() + nextStepIndex * testIntervalSeconds * 1000,
+      new Date(startedAt).getTime() +
+        nextStepIndex * testIntervalSeconds * 1000,
     ).toISOString();
   }
   return addDays(startedAt, EMAIL_SEQUENCE[nextStepIndex].dayOffset);
@@ -108,14 +109,15 @@ export default async function handler(req, res) {
     .where("emailSequence.nextSendAt", "<=", now)
     .get();
 
-  // Piggyback the weekly Public Records pull (MI, GA, OH, OK, WA) once
-  // every 7 days so Vercel Hobby stays within its 2-cron limit.
+  // Piggyback the weekly Public Records pull (MI, GA, OH, OK, WA): each state
+  // nobody has refreshed for 7 days, so Vercel Hobby stays within its 2-cron limit.
   async function maybeRunWeeklyPublicRecords() {
     // Writes to Firestore, so it only runs for a caller with the cron secret.
     if (!hasCronSecret(req)) return { ran: false, reason: "no_cron_secret" };
     try {
-      if (!(await isWeeklySyncDue())) return { ran: false, reason: "not_due" };
-      const summary = await runWeeklyPublicRecordsSync();
+      const states = await statesDueForSync();
+      if (!states.length) return { ran: false, reason: "not_due" };
+      const summary = await runWeeklyPublicRecordsSync({ states });
       return {
         ran: true,
         pullWeek: summary.pullWeek,

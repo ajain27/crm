@@ -53,6 +53,7 @@ const storeMocks = vi.hoisted(() => ({
   fetchPublicRecordsByState: vi.fn(),
   fetchPublicRecordsSettings: vi.fn(),
   upsertPublicRecords: vi.fn(),
+  addNewPublicRecords: vi.fn(),
   savePublicRecordsStateMeta: vi.fn(),
   savePublicRecordsGlobalMeta: vi.fn(),
   savePublicRecordsSettings: vi.fn(),
@@ -84,11 +85,22 @@ vi.mock("../leads/dialer/PowerDialer", () => ({
 
 const { default: PublicRecords } = await import("./PublicRecords");
 
+// Every state pulled today, so nothing is due.
+const allFresh = () =>
+  Object.fromEntries(
+    ["MI", "GA", "OH", "OK", "WA", "AL"].map((code) => [
+      code,
+      { lastRunAt: new Date().toISOString() },
+    ]),
+  );
+
 describe("PublicRecords", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     storeMocks.fetchAllPublicRecords.mockResolvedValue(mockRecords);
-    storeMocks.fetchPublicRecordsMeta.mockResolvedValue({});
+    storeMocks.fetchPublicRecordsMeta.mockResolvedValue(allFresh());
+    storeMocks.fetchPublicRecordsByState.mockResolvedValue([]);
+    storeMocks.addNewPublicRecords.mockResolvedValue([]);
     storeMocks.fetchPublicRecordsSettings.mockResolvedValue({
       customFeeds: [],
       autoPullWeekly: true,
@@ -355,14 +367,16 @@ describe("PublicRecords", () => {
     });
   });
 
-  it("saves a pull itself, merging with what's saved now", async () => {
+  it("Refresh adds the new records and leaves the saved ones alone", async () => {
     const saved = [{ ...mockRecords[0], notes: "Call Monday" }];
-    const pulled = [{ ...mockRecords[0], amountDue: 5000 }];
+    const fresh = {
+      ...mockRecords[0],
+      id: "MI_9",
+      address: "9 New St, Detroit, MI 48201",
+    };
+    const pulled = [{ ...mockRecords[0], amountDue: 5000 }, fresh];
     storeMocks.fetchPublicRecordsByState.mockResolvedValue(saved);
-    storeMocks.upsertPublicRecords.mockResolvedValue({
-      merged: saved,
-      newCount: 0,
-    });
+    storeMocks.addNewPublicRecords.mockResolvedValue([fresh]);
     storeMocks.savePublicRecordsStateMeta.mockResolvedValue({});
     serviceMocks.requestStatePublicRecordsPull.mockResolvedValue({
       records: pulled,
@@ -370,20 +384,40 @@ describe("PublicRecords", () => {
     });
     render(<PublicRecords currentUser={{ id: "user-1" }} />);
     await screen.findByText("1234 Oak St, Detroit, MI 48201");
-    fireEvent.click(
-      screen.getByRole("button", { name: /^Pull (MI|Michigan)/i }),
-    );
-    await waitFor(() =>
-      expect(storeMocks.upsertPublicRecords).toHaveBeenCalledWith(
-        "MI",
-        pulled,
-        saved,
+    // Pulled today: opening the page doesn't pull again.
+    expect(serviceMocks.requestStatePublicRecordsPull).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+    expect(
+      await screen.findByText(
+        /1 new Michigan record added. 1 already on your list was skipped/,
       ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("9 New St, Detroit, MI 48201")).toBeInTheDocument();
+    expect(storeMocks.addNewPublicRecords).toHaveBeenCalledWith(
+      "MI",
+      pulled,
+      saved,
     );
     expect(serviceMocks.requestStatePublicRecordsPull).toHaveBeenCalledWith(
       "MI",
       { customFeeds: [], userId: "user-1" },
     );
+  });
+
+  it("pulls the states nobody refreshed for a week when the page opens", async () => {
+    storeMocks.fetchPublicRecordsMeta.mockResolvedValue({
+      ...allFresh(),
+      GA: { lastRunAt: new Date(Date.now() - 8 * 86400000).toISOString() },
+      OH: undefined,
+    });
+    storeMocks.savePublicRecordsStateMeta.mockResolvedValue({});
+    const pull = serviceMocks.requestStatePublicRecordsPull;
+    pull.mockResolvedValue({ records: [], persisted: false });
+    render(<PublicRecords currentUser={{ id: "user-1" }} />);
+    expect(
+      await screen.findByText(/Refreshed 2 of 2 states/),
+    ).toBeInTheDocument();
+    expect(pull.mock.calls.map(([code]) => code)).toEqual(["GA", "OH"]);
   });
 
   it("deletes only leads whose lookup finished with no number, and nobody worked", async () => {
@@ -420,7 +454,7 @@ describe("PublicRecords", () => {
     confirm.mockRestore();
   });
 
-  it("Pull All pulls every tab, added ones too, and names any that fail", async () => {
+  it("Refresh All pulls every tab, added ones too, and names any that fail", async () => {
     const states = ["MI", "GA", "OH", "OK", "WA", "AL"];
     storeMocks.fetchPublicRecordsSettings.mockResolvedValue({
       customFeeds: [],
@@ -434,10 +468,12 @@ describe("PublicRecords", () => {
       return { records: [], persisted: false };
     });
     render(<PublicRecords currentUser={{ id: "user-1" }} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Pull All 6" }));
-    expect(await screen.findByText(/Pulled 5 of 6 states/)).toHaveTextContent(
-      "Couldn't pull GA: Timed out",
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Refresh All 6" }),
     );
+    expect(
+      await screen.findByText(/Refreshed 5 of 6 states/),
+    ).toHaveTextContent("Couldn't refresh GA: Timed out");
     expect(pull.mock.calls.map(([code]) => code)).toEqual(states);
     // GA is still due, so the weekly job must not skip its run.
     expect(storeMocks.savePublicRecordsGlobalMeta).not.toHaveBeenCalled();

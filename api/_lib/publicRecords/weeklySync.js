@@ -7,6 +7,8 @@ import { getFirestore } from "firebase-admin/firestore";
 import {
   TARGET_STATE_CODES,
   getIsoWeekKey,
+  isStateStale,
+  newPublicRecords,
 } from "../../../src/utils/publicRecordsShared.js";
 import { pullStatePublicRecords } from "./fetcher.js";
 
@@ -52,84 +54,40 @@ export function nextWeeklyRunIso(fromIso = new Date().toISOString()) {
   return new Date(Date.parse(fromIso) + WEEKLY_INTERVAL_MS).toISOString();
 }
 
-// Checks whether the automated weekly sync is due (>= 7 days since last run
-// or never run). Used by the daily cron hook to run automatically once a week.
-export async function isWeeklySyncDue(now = new Date()) {
-  const db = tryInitAdmin();
-  if (!db) return false;
-  const globalSnap = await db.collection(META_COLLECTION).doc("global").get();
-  if (!globalSnap.exists) return true;
-  const lastRunAt = globalSnap.data()?.lastRunAt;
-  if (!lastRunAt) return true;
-  const elapsed = now.getTime() - Date.parse(lastRunAt);
-  return !Number.isFinite(elapsed) || elapsed >= WEEKLY_INTERVAL_MS;
+// The states last pulled a week ago or never, for the daily cron. A refresh on
+// the page counts as that state's pull.
+export async function statesDueForSync(now = new Date(), db = tryInitAdmin()) {
+  if (!db) return [];
+  const snap = await db.collection(META_COLLECTION).get();
+  const meta = Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]));
+  return TARGET_STATE_CODES.filter((code) => isStateStale(meta[code], now));
 }
 
-// Persists pulled records for a single state to Firestore Admin, preserving
-// existing firstSeenAt / skipTrace / userNotes / sentToLeads fields and
-// counting genuinely new properties discovered this week.
-async function persistStateRecordsAdmin(db, pullResult) {
+// Saves the records of one state's pull that aren't saved yet. The ones that
+// are stay exactly as they are, with their notes, phones and calls.
+export async function persistStateRecordsAdmin(db, pullResult) {
   const { state, pulledAt, pullWeek, records, sources } = pullResult;
   const existingSnap = await db
     .collection(RECORDS_COLLECTION)
     .where("state", "==", state)
     .get();
+  const existing = existingSnap.docs.map((d) => ({ ...d.data(), id: d.id }));
 
-  const existingById = new Map();
-  existingSnap.forEach((docSnap) => {
-    existingById.set(docSnap.id, docSnap.data());
-  });
-
-  let newCount = 0;
-  let updatedCount = 0;
+  const added = newPublicRecords(existing, records).map((rec) => ({
+    ...rec,
+    firstSeenAt: pulledAt,
+    lastSeenAt: pulledAt,
+    pullWeek,
+    notes: "",
+    sentToLeads: false,
+    sentToCrm: false,
+  }));
   const batchSize = 400;
-  const mergedOut = [];
-
-  for (let i = 0; i < records.length; i += batchSize) {
-    const slice = records.slice(i, i + batchSize);
+  for (let i = 0; i < added.length; i += batchSize) {
     const batch = db.batch();
-
-    for (const rec of slice) {
-      const prev = existingById.get(rec.id);
-      let docData;
-      if (prev) {
-        updatedCount += 1;
-        const mergedCategories = Array.from(
-          new Set([...(prev.categories || [prev.category]), ...(rec.categories || [rec.category])]),
-        );
-        docData = {
-          ...prev,
-          ...rec,
-          // Preserve historical discovery timestamp & user/skip-trace edits
-          firstSeenAt: prev.firstSeenAt || rec.firstSeenAt,
-          pullWeek: prev.pullWeek || rec.pullWeek,
-          lastSeenAt: pulledAt,
-          categories: mergedCategories,
-          ownerName: prev.ownerName || rec.ownerName,
-          mailingAddress: prev.mailingAddress || rec.mailingAddress,
-          skipTrace: prev.skipTrace || rec.skipTrace || null,
-          notes: prev.notes || "",
-          sentToLeads: Boolean(prev.sentToLeads),
-          sentToCrm: Boolean(prev.sentToCrm),
-        };
-      } else {
-        newCount += 1;
-        docData = {
-          ...rec,
-          firstSeenAt: pulledAt,
-          lastSeenAt: pulledAt,
-          pullWeek,
-          notes: "",
-          sentToLeads: false,
-          sentToCrm: false,
-        };
-      }
-      batch.set(db.collection(RECORDS_COLLECTION).doc(rec.id), docData, {
-        merge: true,
-      });
-      mergedOut.push(docData);
+    for (const rec of added.slice(i, i + batchSize)) {
+      batch.set(db.collection(RECORDS_COLLECTION).doc(rec.id), rec);
     }
-
     await batch.commit();
   }
 
@@ -139,7 +97,7 @@ async function persistStateRecordsAdmin(db, pullResult) {
     vacant: 0,
     distressed: 0,
   };
-  for (const r of mergedOut) {
+  for (const r of records) {
     for (const cat of r.categories || [r.category]) {
       if (cat in byCategory) byCategory[cat] += 1;
     }
@@ -151,8 +109,7 @@ async function persistStateRecordsAdmin(db, pullResult) {
     nextScheduledRunAt: nextWeeklyRunIso(pulledAt),
     pullWeek,
     fetchedCount: records.length,
-    newThisPull: newCount,
-    updatedCount,
+    newThisPull: added.length,
     byCategory,
     sources,
   };
@@ -164,9 +121,7 @@ async function persistStateRecordsAdmin(db, pullResult) {
 
   return {
     ...pullResult,
-    records: mergedOut,
-    newCount,
-    updatedCount,
+    newCount: added.length,
     persisted: true,
     meta: stateMeta,
   };
@@ -192,7 +147,6 @@ export async function syncStatePublicRecords(
   return {
     ...result,
     newCount: result.records.length,
-    updatedCount: 0,
     persisted: false,
     meta: {
       state: result.state,

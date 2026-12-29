@@ -284,12 +284,6 @@ export function formatShortDate(iso) {
   });
 }
 
-export function isStateStale(meta, now = new Date()) {
-  if (!meta?.lastRunAt) return true;
-  const elapsed = now.getTime() - Date.parse(meta.lastRunAt);
-  return !Number.isFinite(elapsed) || elapsed >= 7 * 24 * 60 * 60 * 1000;
-}
-
 // Parses a county CSV upload (e.g. probate court docket or delinquent tax list)
 // into normalized PublicRecord items for the active state.
 export function parseCountyCsvToPublicRecords(

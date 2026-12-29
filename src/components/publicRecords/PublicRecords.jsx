@@ -54,6 +54,7 @@ import {
   buildSkipTraceUrls,
   cleanViolationReason,
   isRecordNewThisWeek,
+  isStateStale,
   parsePublicRecordDialId,
 } from "../../utils/publicRecordsShared";
 import {
@@ -67,6 +68,7 @@ import {
   savePublicRecordsSettings,
   savePublicRecordsStateMeta,
   updatePublicRecord,
+  addNewPublicRecords,
   upsertPublicRecords,
 } from "../../firebase/publicRecordsStore";
 import {
@@ -91,7 +93,6 @@ import {
   hasSkipTraceContacts,
   isDeadNoNumberLead,
   isRecordSkipTraced,
-  isStateStale,
   parseCountyCsvToPublicRecords,
 } from "./publicRecordsHelpers";
 import SkipTraceModal from "./SkipTraceModal";
@@ -118,6 +119,9 @@ function downloadTextFile(filename, content) {
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
+
+const refreshSummary = (name, fetched, added) =>
+  `${added || "No"} new ${name} record${added === 1 ? "" : "s"} added. ${fetched - added} already on your list ${fetched - added === 1 ? "was" : "were"} skipped.`;
 
 const DEFAULT_FILTERS = {
   category: "",
@@ -183,6 +187,15 @@ export default function PublicRecords({
   const [batchProgress, setBatchProgress] = useState({ done: 0, total: 0 });
   const [skippingRowId, setSkippingRowId] = useState("");
   const [banner, setBanner] = useState(null);
+  // State tabs nobody has refreshed for a week, found when the page loads.
+  const [dueStates, setDueStates] = useState([]);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Power dialer queue (array of dialLead objects) while open.
   const [dialerQueue, setDialerQueue] = useState(null);
@@ -208,7 +221,7 @@ export default function PublicRecords({
       try {
         const [allRecords, meta, settings, srcResp] = await Promise.all([
           fetchAllPublicRecords().catch(() => []),
-          fetchPublicRecordsMeta().catch(() => ({})),
+          fetchPublicRecordsMeta().catch(() => null),
           fetchPublicRecordsSettings(currentUser?.id).catch(() => ({
             customFeeds: [],
             autoPullWeekly: true,
@@ -238,6 +251,10 @@ export default function PublicRecords({
         setCustomFeeds(settings.customFeeds || []);
         setAutoPullWeekly(settings.autoPullWeekly !== false);
         setSourcesCatalog(srcResp?.sources || {});
+        // Without the dates (`meta` didn't load) nothing is known to be due.
+        if (meta && settings.autoPullWeekly !== false) {
+          setDueStates(loadedStates.filter((c) => isStateStale(meta[c])));
+        }
       } finally {
         if (alive) setLoadingInitial(false);
       }
@@ -409,30 +426,14 @@ export default function PublicRecords({
     return rec ? dialLeadOfPublicRecord(rec) : null;
   };
 
-  // Merge newly pulled records into local state + Firestore (if server didn't persist)
+  // Adds the pulled records that aren't on the list yet, and skips the rest.
   async function applyPulledStateResult(stateCode, result) {
     const incoming = Array.isArray(result.records) ? result.records : [];
-    // Read what's saved now, not the page's copy: a stale or unloaded copy
-    // would overwrite notes, phone numbers and "sent" flags.
-    const existing =
-      !result.persisted && incoming.length > 0
-        ? await fetchPublicRecordsByState(stateCode)
-        : recordsByState[stateCode] || [];
-
-    let newCount = result.newCount ?? 0;
-    let finalList;
-
-    if (!result.persisted && incoming.length > 0) {
-      const saved = await upsertPublicRecords(stateCode, incoming, existing);
-      newCount = saved.newCount;
-      const byId = new Map(existing.map((r) => [r.id, r]));
-      saved.merged.forEach((r) => byId.set(r.id, r));
-      finalList = [...byId.values()];
-    } else {
-      const byId = new Map(existing.map((r) => [r.id, r]));
-      incoming.forEach((r) => byId.set(r.id, r));
-      finalList = [...byId.values()];
-    }
+    // Compare with what's saved now, not the page's copy, which may be old.
+    const existing = await fetchPublicRecordsByState(stateCode);
+    const added = await addNewPublicRecords(stateCode, incoming, existing);
+    const newCount = added.length;
+    const finalList = [...existing, ...added];
 
     const nextMeta = await savePublicRecordsStateMeta(stateCode, {
       ...(result.meta || {}),
@@ -470,23 +471,23 @@ export default function PublicRecords({
         kind: fetched > 0 ? "success" : "warn",
         text:
           fetched > 0
-            ? `Pulled ${fetched} government records for ${stName} (${newCount} new this week).`
+            ? refreshSummary(stName, fetched, newCount)
             : `Checked live government endpoints for ${stName}, but 0 matching records were returned right now. Add custom county endpoints or import county CSVs under Sources & Portals.`,
       });
     } catch (err) {
       setBanner({
         kind: "error",
-        text: err.message || `Failed to pull public records for ${stateCode}.`,
+        text:
+          err.message || `Failed to refresh public records for ${stateCode}.`,
       });
     } finally {
       setPullingState("");
     }
   }
 
-  // Every state tab, one request each: the server has 60 seconds per request,
+  // Every state tab (or just `states`), one request each: the server has 60 seconds per request,
   // and one state failing doesn't lose the others.
-  async function handlePullAllStates() {
-    const states = [...enabledStates];
+  async function handlePullAllStates(states = enabledStates) {
     setPullingAll(true);
     setBanner(null);
     let totalFetched = 0;
@@ -495,6 +496,7 @@ export default function PublicRecords({
     const failed = [];
     try {
       for (const [i, code] of states.entries()) {
+        if (!mountedRef.current) return;
         setPullAllProgress(`${i + 1} of ${states.length}`);
         try {
           const result = await requestStatePublicRecordsPull(code, {
@@ -534,9 +536,9 @@ export default function PublicRecords({
             ? "warn"
             : "success",
         text: [
-          `Pulled ${count}: ${totalFetched} records loaded (${totalNew} new this week).`,
+          `Refreshed ${count}: ${totalNew} new added, ${totalFetched - totalNew} already on your lists skipped.`,
           failed.length &&
-            `Couldn't pull ${failed.map((f) => f.code).join(", ")}: ${failed[0].message || "the request failed"}`,
+            `Couldn't refresh ${failed.map((f) => f.code).join(", ")}: ${failed[0].message || "the request failed"}`,
         ]
           .filter(Boolean)
           .join(" "),
@@ -546,6 +548,13 @@ export default function PublicRecords({
       setPullAllProgress("");
     }
   }
+
+  // The weekly pull, when the scheduled job hasn't done it.
+  useEffect(() => {
+    if (!dueStates.length) return;
+    setDueStates([]);
+    handlePullAllStates(dueStates);
+  }, [dueStates]);
 
   async function handlePatchRecord(recordId, patch) {
     await updatePublicRecord(recordId, patch);
@@ -1053,9 +1062,9 @@ export default function PublicRecords({
         loading={loadingInitial}
         loadingLabel={`Loading ${activeStateInfo.name} public records…`}
         noLeadsSubtitle={
-          "No records pulled yet — click Pull Now or import a county CSV"
+          "No records pulled yet — click Refresh or import a county CSV"
         }
-        noLeadsMessage={`No ${activeStateInfo.name} public records yet. Click "Pull ${activeStateInfo.name} Now" to fetch tax delinquent, probate, vacant, and distressed properties from official government sources, or import a county CSV.`}
+        noLeadsMessage={`No ${activeStateInfo.name} public records yet. Click Refresh to fetch tax delinquent, probate, vacant, and distressed properties from official government sources, or import a county CSV.`}
         noMatchMessage="No public records match the current search or filters."
         selectAll={{
           ids: filteredIds,
@@ -1107,6 +1116,7 @@ export default function PublicRecords({
               type="button"
               className="leads-export-btn"
               onClick={() => handlePullState(activeState)}
+              title={`Get the latest ${activeStateInfo.name} records and add the new ones`}
               disabled={Boolean(pullingState) || pullingAll}
             >
               {pullingState === activeState ? (
@@ -1114,14 +1124,12 @@ export default function PublicRecords({
               ) : (
                 <RefreshCw size={13} />
               )}
-              {pullingState === activeState
-                ? `Pulling ${activeState}…`
-                : `Pull ${activeStateInfo.name} Now`}
+              {pullingState === activeState ? "Refreshing…" : "Refresh"}
             </button>
             <button
               type="button"
               className="primary-btn pr-btn-sm"
-              onClick={handlePullAllStates}
+              onClick={() => handlePullAllStates()}
               disabled={Boolean(pullingState) || pullingAll}
             >
               {pullingAll ? (
@@ -1130,8 +1138,8 @@ export default function PublicRecords({
                 <RefreshCw size={13} />
               )}
               {pullingAll
-                ? `Pulling ${pullAllProgress}…`
-                : `Pull All ${enabledStates.length}`}
+                ? `Refreshing ${pullAllProgress}…`
+                : `Refresh All ${enabledStates.length}`}
             </button>
           </>
         }
@@ -1708,7 +1716,7 @@ export default function PublicRecords({
           <p className="pr-muted-note">
             Choose a US state to add a new tab. Public Records will
             automatically search public government open-data portals when you
-            click Pull Now.
+            click Refresh.
           </p>
           <label className="pr-field">
             <span>State</span>

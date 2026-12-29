@@ -171,6 +171,37 @@ export function buildPublicRecordId({
   return `${st}_${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
 }
 
+// The pulled records that aren't saved yet: a pull adds these and leaves the
+// saved ones alone. The same property has the same id, or the same street and
+// parcel number (a feed may leave out or change the city, which is in the id).
+export function newPublicRecords(existing, incoming) {
+  const parcelKey = (r) => {
+    const street = normalizeKeyPart(r.street);
+    const parcel = normalizeKeyPart(r.parcelId);
+    return street && parcel ? `${street}|${parcel}` : "";
+  };
+  const ids = new Set(existing.map((r) => r.id));
+  const parcels = new Set(existing.map(parcelKey).filter(Boolean));
+  return incoming.filter((r) => {
+    const key = parcelKey(r);
+    if (!r.id || ids.has(r.id) || (key && parcels.has(key))) return false;
+    ids.add(r.id);
+    if (key) parcels.add(key);
+    return true;
+  });
+}
+
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+// The daily job doesn't start at the same second each day; without some slack
+// a weekly pull would slip a day every week.
+const WEEKLY_SLACK_MS = 12 * 60 * 60 * 1000;
+
+// Whether a state was last pulled (by anyone, or the weekly job) a week ago.
+export function isStateStale(meta, now = new Date()) {
+  const elapsed = now.getTime() - Date.parse(meta?.lastRunAt || "");
+  return !Number.isFinite(elapsed) || elapsed >= WEEK_MS - WEEKLY_SLACK_MS;
+}
+
 export function slugifyForUrl(value) {
   return String(value || "")
     .toLowerCase()

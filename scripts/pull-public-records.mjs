@@ -28,6 +28,14 @@ async function main() {
       `  ${state}: ${info.ok ? `${info.fetchedCount} fetched (${info.newCount} new)` : `ERROR: ${info.error}`}`,
     );
   }
+
+  const results = Object.values(summary.results);
+  if (results.some((r) => r.ok && !r.persisted)) {
+    throw new Error(
+      "Nothing was saved: set the FIREBASE_SERVICE_ACCOUNT_BASE64 secret.",
+    );
+  }
+  if (results.some((r) => !r.ok)) throw new Error("Some states failed.");
 }
 
 main().catch((err) => {
