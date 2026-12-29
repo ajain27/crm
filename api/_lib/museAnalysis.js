@@ -101,6 +101,24 @@ async function noteCheckIn(db) {
   }
 }
 
+// The lead or deal a request is about (null when it's gone). Adding a lead
+// to the CRM deletes the lead, so its request goes on with the deal.
+async function requestedRecord(db, { kind, recordId }) {
+  const source = MUSE_SOURCES[kind];
+  if (!source) return null;
+  const snap = await db.collection(source).doc(String(recordId)).get();
+  if (snap.exists) return { kind, record: { id: snap.id, ...snap.data() } };
+  if (kind !== "lead") return null;
+  const { docs } = await db
+    .collection(MUSE_SOURCES.deal)
+    .where("fromLead.id", "==", String(recordId))
+    .limit(1)
+    .get();
+  return docs[0]
+    ? { kind: "deal", record: { id: docs[0].id, ...docs[0].data() } }
+    : null;
+}
+
 async function pending(db, res) {
   await noteCheckIn(db);
   const snap = await db
@@ -142,14 +160,11 @@ async function pending(db, res) {
       });
       continue;
     }
-    const source = MUSE_SOURCES[request.kind];
-    const recordSnap = source
-      ? await db.collection(source).doc(String(request.recordId)).get()
-      : null;
-    if (!recordSnap?.exists) {
+    const found = await requestedRecord(db, request);
+    if (!found) {
       await ref.update({
         status: "failed",
-        error: source
+        error: MUSE_SOURCES[request.kind]
           ? `The ${request.kind} was deleted.`
           : "Unknown kind of record.",
         completedAt: new Date().toISOString(),
@@ -159,10 +174,10 @@ async function pending(db, res) {
     await ref.update(claim);
     requests.push({
       id: request.id,
-      kind: request.kind,
-      recordId: request.recordId,
+      kind: found.kind,
+      recordId: found.record.id,
       requestedAt: request.requestedAt,
-      record: { id: recordSnap.id, ...recordSnap.data() },
+      record: found.record,
     });
   }
   return res.status(200).json({

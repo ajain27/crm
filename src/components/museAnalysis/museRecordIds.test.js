@@ -17,6 +17,13 @@ describe("museRecordIds", () => {
     ).toEqual(["d1", "listing:123"]);
   });
 
+  it("adds the lead a deal was made from", () => {
+    expect(museRecordIds({ id: "d1", fromLead: { id: "l1" } })).toEqual([
+      "d1",
+      "l1",
+    ]);
+  });
+
   it("is only the record's own id otherwise", () => {
     expect(museRecordIds({ id: "d1", listingUrl })).toEqual(["d1"]);
     expect(museRecordIds(null)).toEqual([]);

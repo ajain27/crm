@@ -1,6 +1,6 @@
 // The ids a record's Muse analyses are kept under: its own and, for a deal
-// added from On Market Deals, its listing's, so what Muse said there (or is
-// still working on) shows on the deal too.
+// made from a lead or an On Market listing, that one's, so what Muse said
+// there (or is still working on) shows on the deal too.
 export const listingRecordId = (listingId) => `listing:${listingId}`;
 
 export function museRecordIds(record) {
@@ -10,5 +10,9 @@ export function museRecordIds(record) {
     record.listingId ||
     (record.source === "On Market Deals" &&
       String(record.listingUrl || "").match(/(\d+)_zpid/)?.[1]);
-  return listingId ? [record.id, listingRecordId(listingId)] : [record.id];
+  return [
+    record.id,
+    listingId && listingRecordId(listingId),
+    record.fromLead?.id,
+  ].filter(Boolean);
 }

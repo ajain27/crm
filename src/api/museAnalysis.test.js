@@ -13,7 +13,7 @@ import {
 const SECRET = "s3cret-value";
 
 // Just enough of Firestore for the endpoint: get, update, and
-// where("status", "in", [...]).limit().get().
+// where(field, "in" | "==", …).limit().get().
 function fakeDb(data) {
   const store = structuredClone(data);
   const docRef = (col, id) => ({
@@ -38,7 +38,11 @@ function fakeDb(data) {
             limit: () => ({
               async get() {
                 const docs = Object.entries(store[col] || {})
-                  .filter(([, v]) => values.includes(v[field]))
+                  .filter(([, v]) =>
+                    [values]
+                      .flat()
+                      .includes(field.split(".").reduce((o, k) => o?.[k], v)),
+                  )
                   .map(([id, v]) => ({ id, data: () => v }));
                 return { docs };
               },
@@ -180,6 +184,23 @@ describe("Muse analysis endpoint", () => {
       now,
     );
     expect(offered.map((r) => r.id)).toEqual(["a"]);
+  });
+
+  it("goes on with the deal when the lead was added to the CRM", async () => {
+    const db = fakeDb({
+      ...base,
+      leads: {},
+      properties: { d7: { address: "1 Oak St", fromLead: { id: "l1" } } },
+      analysisRequests: { r1: base.analysisRequests.r1 },
+    });
+    const res = await call(db, { muse: "pending" });
+    expect(res.body.requests[0]).toMatchObject({
+      id: "r1",
+      kind: "deal",
+      recordId: "d7",
+      record: { id: "d7", address: "1 Oak St" },
+    });
+    expect(db.store.analysisRequests.r1.status).toBe("in-progress");
   });
 
   it("fails a request whose lead or deal is gone", async () => {
