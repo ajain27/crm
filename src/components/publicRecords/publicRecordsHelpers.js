@@ -155,30 +155,72 @@ export function filterAndSortPublicRecords(
     }
 
     if (q) {
-      const phones = getRecordPhones(rec)
-        .map((p) => p.number)
-        .join(" ");
+      const phoneList = getRecordPhones(rec).map((p) => p.number);
+      const phoneDigits = phoneList.map((p) => String(p).replace(/\D/g, ""));
       const emails = getRecordEmails(rec).join(" ");
+      const catLabels = (
+        rec.categories?.length ? rec.categories : [rec.category]
+      )
+        .map((id) => CATEGORY_BY_ID[id]?.label || id)
+        .join(" ");
       const haystack = [
         rec.address,
         rec.street,
         rec.city,
         rec.county,
+        rec.state,
         rec.zip,
         rec.parcelId,
         rec.ownerName,
         rec.skipTrace?.ownerName,
+        rec.mailingAddress,
+        rec.skipTrace?.mailingAddress,
         rec.violationOrReason,
+        rec.status,
+        catLabels,
         rec.sourceName,
         rec.caseNumber,
-        phones,
+        rec.filedDate,
+        rec.amountDue,
+        rec.assessedValue,
+        formatPullDateLabel(getPullDateKey(rec)),
+        phoneList.join(" "),
+        phoneDigits.join(" "),
         emails,
         rec.notes,
       ]
-        .filter(Boolean)
+        .filter((v) => v !== null && v !== undefined && v !== "")
         .join(" ")
         .toLowerCase();
-      if (!haystack.includes(q)) return false;
+
+      const haystackDigits = haystack.replace(/\D/g, "");
+      const qTokens = q.split(/\s+/).filter(Boolean);
+      const matchesAllTokens = qTokens.every((token) => {
+        if (haystack.includes(token)) return true;
+        // Digits-only match for phone numbers, parcel IDs, ZIPs, and amounts
+        // (e.g. "912856" matches "(313) 912-8560", "09002243" matches "09-002243").
+        const tokenDigits = token.replace(/\D/g, "");
+        if (
+          tokenDigits.length >= 3 &&
+          tokenDigits === token.replace(/[\s()\-+.]/g, "")
+        ) {
+          return (
+            phoneDigits.some((d) => d.includes(tokenDigits)) ||
+            String(rec.parcelId || "")
+              .replace(/\D/g, "")
+              .includes(tokenDigits) ||
+            haystackDigits.includes(tokenDigits)
+          );
+        }
+        // Ignore punctuation differences in multi-char text tokens.
+        const cleanToken = token.replace(/[^a-z0-9]/g, "");
+        return (
+          cleanToken &&
+          haystack.replace(/[^a-z0-9\s]/g, "").includes(cleanToken)
+        );
+      });
+
+      if (!matchesAllTokens) return false;
     }
 
     return true;

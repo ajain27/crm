@@ -15,9 +15,10 @@ import {
 } from "../utils/publicRecordsShared";
 import { publicRecordAsLead } from "../../api/_lib/voice/dialer";
 import {
-  mergePublicRecords,
   normalizeGovernmentRow,
+  mergePublicRecords,
 } from "../../api/_lib/publicRecords/fetcher";
+import { filterAndSortPublicRecords } from "../components/publicRecords/publicRecordsHelpers";
 import { isChallengeResponse } from "../../api/_lib/publicRecords/skipTrace";
 
 describe("publicRecordsShared", () => {
@@ -361,5 +362,55 @@ describe("government data fetcher & skipTrace challenge detection", () => {
         { state: "MI", category: "distressed" },
       ),
     ).toBeNull();
+  });
+
+  it("searches across phone digits, email, name, address, parcel, and multi-word queries", () => {
+    const records = [
+      {
+        id: "MI_1",
+        state: "MI",
+        county: "Wayne",
+        city: "Detroit",
+        street: "2127 E Canfield",
+        address: "2127 E Canfield, Detroit, MI 48207",
+        zip: "48207",
+        parcelId: "09-002243",
+        ownerName: "Willie J Smith JR",
+        mailingAddress: "14667 Collingham Dr, Detroit, MI 48205",
+        category: "distressed",
+        categories: ["distressed"],
+        notes: "Spoke Tuesday",
+        skipTrace: {
+          ownerName: "Willie J Smith JR",
+          phones: [{ number: "(313) 912-8560", type: "Wireless" }],
+          emails: ["willie.smith@gmail.com"],
+        },
+      },
+    ];
+
+    expect(
+      filterAndSortPublicRecords(records, { search: "912856" }),
+    ).toHaveLength(1);
+    expect(
+      filterAndSortPublicRecords(records, { search: "313-912-8560" }),
+    ).toHaveLength(1);
+    expect(
+      filterAndSortPublicRecords(records, { search: "willie.smith@gmail.com" }),
+    ).toHaveLength(1);
+    expect(
+      filterAndSortPublicRecords(records, { search: "willie detroit" }),
+    ).toHaveLength(1);
+    expect(
+      filterAndSortPublicRecords(records, { search: "09002243" }),
+    ).toHaveLength(1);
+    expect(
+      filterAndSortPublicRecords(records, { search: "collingham" }),
+    ).toHaveLength(1);
+    expect(
+      filterAndSortPublicRecords(records, { search: "tuesday" }),
+    ).toHaveLength(1);
+    expect(
+      filterAndSortPublicRecords(records, { search: "no-such-value" }),
+    ).toHaveLength(0);
   });
 });
