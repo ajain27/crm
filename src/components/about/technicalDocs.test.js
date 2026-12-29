@@ -33,6 +33,7 @@ describe("technical documentation", () => {
     const sources = [
       "src/firebase/firestoreService.js",
       "src/firebase/doNotCallStore.js",
+      "src/firebase/listingCompsStore.js",
       "src/firebase/museAnalysisStore.js",
       "src/firebase/publicRecordsStore.js",
     ].map((p) => readFileSync(resolve(root, p), "utf8"));

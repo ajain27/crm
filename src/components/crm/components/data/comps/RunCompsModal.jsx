@@ -67,6 +67,8 @@ function canResume(request, savedRequestId, facts, matchFacts) {
 // `lotSize` (as typed: sq ft or acres) is the property's own, used over
 // what the sites say; `facts` is anything else known about it, for Muse.
 // `savedRequestId` is the Muse request the saved comps came from.
+// `manualSave`: nothing is saved until the user picks Save comps or Use ARV;
+// `onSaveNote` then gets a third argument, { useArv }.
 // `matchFacts`: only pick up a request made with these very facts (for ones
 // the user corrected).
 export default function RunCompsModal({
@@ -75,6 +77,7 @@ export default function RunCompsModal({
   facts,
   savedRequestId,
   matchFacts = false,
+  manualSave = false,
   onSaveNote,
   onApply,
   onClose,
@@ -84,6 +87,7 @@ export default function RunCompsModal({
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   const [noteSaved, setNoteSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [applied, setApplied] = useState(false);
   const [request, setRequest] = useState(null);
   const [cancelling, setCancelling] = useState(false);
@@ -102,11 +106,28 @@ export default function RunCompsModal({
 
   async function finish(data) {
     setResult(data);
+    if (manualSave) return;
     try {
       await saveNote.current(formatCompsNote(data), data);
       setNoteSaved(true);
     } catch {
       setError("Comps ran, but the note couldn't be saved.");
+    }
+  }
+
+  // Save comps, or Use ARV, which saves them too (`manualSave`).
+  async function saveChosen(useArv) {
+    setSaving(true);
+    setError("");
+    try {
+      await saveNote.current(formatCompsNote(result), result, { useArv });
+      setNoteSaved(true);
+      if (useArv) setApplied(true);
+    } catch (err) {
+      console.error("Couldn't save the comps", err);
+      setError("Couldn't save the comps. Try again.");
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -218,6 +239,29 @@ export default function RunCompsModal({
               )}
               {!result && error && !waiting && (
                 <ActionButton label="Ask Muse again" onClick={resumeOrAsk} />
+              )}
+              {manualSave && result && (
+                <>
+                  <ActionButton
+                    label={noteSaved ? "Saved" : "Save comps"}
+                    disabled={saving || noteSaved}
+                    onClick={() => saveChosen(false)}
+                  />
+                  {result.arvEstimate > 0 && (
+                    <ActionButton
+                      label={
+                        applied
+                          ? "In use"
+                          : result.lot
+                            ? "Use lot value"
+                            : "Use ARV"
+                      }
+                      disabled={saving || applied}
+                      onClick={() => saveChosen(true)}
+                      title="Saves the comps and fills this value in Analyze"
+                    />
+                  )}
+                </>
               )}
               {onApply && result && (result.arvEstimate || p.sqft) && (
                 <ActionButton

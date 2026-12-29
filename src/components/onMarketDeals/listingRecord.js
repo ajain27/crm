@@ -15,6 +15,7 @@ export function listingRecord(l, details, savedComps) {
     id: `listing:${l.id}`,
     address: l.address,
     askingPrice: l.price,
+    arv: savedComps?.arv,
     propertyType: HOME_TYPES[l.homeType] || l.propertyType,
     beds: l.beds,
     baths: l.baths,

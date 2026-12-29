@@ -1042,6 +1042,14 @@
     font-size: 0.75rem;
   }
 
+  .omd-arv-use {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.8125rem;
+  }
+
   .omd-comps-summary {
     margin: 0;
     font-size: 0.8125rem;

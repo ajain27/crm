@@ -222,7 +222,21 @@ function DealSnapshot({ price, comps }) {
 // Muse's comps for the listing, once asked for with Run comps: ARV
 // snapshot, then the comps table and map (the lead windows' comps panel).
 function CompsSection({ listing: l, compsState }) {
-  const { saved, run } = compsState;
+  const { saved, run, useArv } = compsState;
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  async function handleUseArv() {
+    setSaving(true);
+    setError("");
+    try {
+      await useArv();
+    } catch (err) {
+      console.error("Couldn't use the ARV", err);
+      setError("Couldn't save the ARV. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
   let body;
   let action = null;
   if (saved) {
@@ -235,6 +249,35 @@ function CompsSection({ listing: l, compsState }) {
     body = (
       <>
         <DealSnapshot price={l.price} comps={comps} />
+        {comps?.arv > 0 && (
+          <div className="omd-arv-use">
+            {saved.arv === comps.arv ? (
+              <span className="omd-muted">
+                {money(saved.arv)} is the {comps.lot ? "lot value" : "ARV"} in
+                use: it fills Analyze.
+              </span>
+            ) : (
+              <>
+                <ActionButton
+                  label={comps.lot ? "Use lot value" : "Use ARV"}
+                  onClick={handleUseArv}
+                  busy={saving}
+                  disabled={saving}
+                />
+                <span className="omd-muted">
+                  {saved.arv > 0
+                    ? `Analyze still uses ${money(saved.arv)}.`
+                    : "Fills it in Analyze."}
+                </span>
+              </>
+            )}
+            {error && (
+              <span className="omd-over" role="alert">
+                {error}
+              </span>
+            )}
+          </div>
+        )}
         {saved.summary && (
           <p className="omd-muted omd-comps-summary">{saved.summary}</p>
         )}
@@ -278,7 +321,7 @@ function CompsSection({ listing: l, compsState }) {
 // Everything about one listing. Its Zillow page's details (photos,
 // description, contacts) and its comps run are loaded by the page and
 // passed in `detailsState` ({ details, loading, error, retry }) and
-// `compsState` ({ saved, run }).
+// `compsState` ({ saved, run, useArv }).
 export default function ListingDetailsModal({
   listing: l,
   detailsState,
@@ -311,12 +354,9 @@ export default function ListingDetailsModal({
   const media = mediaTab || (photos.length ? "photos" : "street");
   const location =
     l.lat != null && l.lng != null ? { lat: l.lat, lng: l.lng } : undefined;
-  // The Analyze window's inputs: list price as the asking price, the ARV
-  // from this listing's comps when they've been run.
-  const compsArv = compsState?.saved?.result
-    ? leadComps({ address: l.address, compsResult: compsState.saved.result })
-        ?.arv
-    : null;
+  // The Analyze window's inputs: list price as the asking price, and the ARV
+  // the user chose with Use ARV.
+  const compsArv = compsState?.saved?.arv;
   const analysisItem = {
     address: l.address,
     state: l.state,

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ExternalLink,
   ImageOff,
@@ -18,6 +18,10 @@ import {
   requestMarketListings,
 } from "../../services/marketListingsService";
 import RunCompsModal from "../crm/components/data/comps/RunCompsModal";
+import {
+  saveListingComps,
+  subscribeListingComps,
+} from "../../firebase/listingCompsStore";
 import { compsResultToSave } from "../leads/comps/leadComps";
 import { StreetViewButton } from "../elements/StreetView";
 import Spinner from "../elements/Spinner";
@@ -119,9 +123,6 @@ async function runLimited(tasks, limit, onDone) {
 // A home's Zillow page details (photos, description, contacts) loaded when
 // its window opens; kept for the most recent homes so reopening is free.
 const MAX_SAVED_DETAILS = 80;
-// The same for each home's comps run.
-const MAX_SAVED_COMPS = 40;
-
 // Zillow's home types as the comps rules name them.
 const COMPS_TYPES = {
   SINGLE_FAMILY: "Single Family",
@@ -131,10 +132,13 @@ const COMPS_TYPES = {
   LOT: "Land",
 };
 
-// Saved comps from the app's own search, before Muse ran them, aren't shown.
+// Comps this browser saved before they went to the account, with their ARV in
+// use. Ones from the app's own search, before Muse ran them, are left out.
 const museComps = (saved) =>
   Object.fromEntries(
-    Object.entries(saved || {}).filter(([, c]) => c?.result?.method === "muse"),
+    Object.entries(saved || {})
+      .filter(([, c]) => c?.result?.method === "muse")
+      .map(([id, c]) => [id, { arv: c.result.arvEstimate, ...c }]),
   );
 
 // What Muse is told of a listing when it's asked for comps.
@@ -308,7 +312,12 @@ export default function OnMarketDeals({ currentUser }) {
   const [details, setDetails] = useState(saved.details || {});
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState("");
-  const [comps, setComps] = useState(() => museComps(saved.comps));
+  const userId = currentUser?.id;
+  const browserComps = useRef(null);
+  browserComps.current ??= museComps(saved.comps);
+  // The user's saved comps by listing id (see listingCompsStore).
+  const [accountComps, setAccountComps] = useState({});
+  const comps = { ...browserComps.current, ...accountComps };
   // Whether the open home's Run comps window is showing.
   const [compsOpen, setCompsOpen] = useState(false);
   // Letters of intent sent, by listing: { id: { sentAt, toEmail, price } }.
@@ -322,7 +331,7 @@ export default function OnMarketDeals({ currentUser }) {
       sort,
       results,
       details,
-      comps,
+      comps: browserComps.current,
       favorites,
       lois,
       ...next,
@@ -335,24 +344,46 @@ export default function OnMarketDeals({ currentUser }) {
     persist({ lois: next });
   }
 
-  // Keeps the comps Muse found for the home (see RunCompsModal), and closes
-  // the Run comps window: they show in the listing's window.
-  function saveComps(listing, result) {
-    const entry = {
+  useEffect(() => {
+    let first = true;
+    return subscribeListingComps(userId, (loaded) => {
+      setAccountComps(loaded);
+      if (first) moveBrowserComps(loaded);
+      first = false;
+    });
+    // Once per user.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
+  // Comps used to be kept in this browser: moves them to the account.
+  async function moveBrowserComps(loaded) {
+    const entries = Object.entries(browserComps.current);
+    if (!entries.length) return;
+    try {
+      await Promise.all(
+        entries
+          .filter(([id]) => !loaded[id])
+          .map(([id, c]) =>
+            saveListingComps(userId, id, { address: c.result.address, ...c }),
+          ),
+      );
+      browserComps.current = {};
+      save({ ...loadSaved(), comps: {} });
+    } catch (err) {
+      console.error("Couldn't move this browser's comps to the account", err);
+    }
+  }
+
+  // Saves the comps Muse found for the home. Use ARV also makes their ARV
+  // the home's; Save comps leaves the one in use as it was.
+  function saveComps(listing, result, useArv) {
+    return saveListingComps(userId, listing.id, {
+      address: listing.address,
       // The history isn't shown here; leave it out of what's saved.
       result: { ...compsResultToSave(result), history: null },
-      summary: result.summary || "",
-    };
-    setComps((prev) => {
-      const next = Object.fromEntries(
-        Object.entries({ ...prev, [listing.id]: entry }).slice(
-          -MAX_SAVED_COMPS,
-        ),
-      );
-      persist({ comps: next });
-      return next;
+      summary: result.summary,
+      arv: useArv ? result.arvEstimate : comps[listing.id]?.arv,
     });
-    setCompsOpen(false);
   }
 
   async function loadDetails(listing) {
@@ -925,6 +956,14 @@ export default function OnMarketDeals({ currentUser }) {
           compsState={{
             saved: comps[openListing.id] || null,
             run: () => setCompsOpen(true),
+            useArv: () => {
+              const entry = comps[openListing.id];
+              return saveListingComps(userId, openListing.id, {
+                ...entry,
+                address: openListing.address,
+                arv: entry.result.arvEstimate,
+              });
+            },
           }}
           favorite={Boolean(favorites[openListing.id])}
           onToggleFavorite={() => toggleFavorite(openListing)}
@@ -939,7 +978,11 @@ export default function OnMarketDeals({ currentUser }) {
           address={openListing.address}
           facts={compsFacts(openListing, details[openListing.id])}
           savedRequestId={comps[openListing.id]?.result.museRequestId}
-          onSaveNote={(_note, result) => saveComps(openListing, result)}
+          manualSave
+          noteSavedLabel="Comps saved"
+          onSaveNote={(_note, result, { useArv }) =>
+            saveComps(openListing, result, useArv)
+          }
           onClose={() => setCompsOpen(false)}
         />
       )}

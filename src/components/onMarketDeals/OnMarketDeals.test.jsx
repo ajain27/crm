@@ -35,6 +35,16 @@ vi.mock("../../firebase/museAnalysisStore", () => ({
     return () => {};
   },
 }));
+// The account's saved comps: saving one shows it, as Firestore's listener does.
+const account = vi.hoisted(() => ({ comps: {}, listener: null, save: null }));
+vi.mock("../../firebase/listingCompsStore", () => ({
+  subscribeListingComps: (userId, onData) => {
+    account.listener = onData;
+    if (userId) onData(account.comps);
+    return () => {};
+  },
+  saveListingComps: (...args) => account.save(...args),
+}));
 vi.mock("../leads/comps/CompsMap", () => ({ default: () => null }));
 // Street View needs Google Maps; the pane just names its address here.
 vi.mock("../elements/StreetView", () => ({
@@ -73,6 +83,11 @@ beforeEach(() => {
   requestMarketListings.mockReset();
   muse.requestComps.mockClear();
   muse.onComps = null;
+  account.comps = {};
+  account.save = vi.fn(async (userId, id, entry) => {
+    account.comps = { ...account.comps, [id]: { arv: null, ...entry } };
+    account.listener(account.comps);
+  });
   requestMarketListings.mockImplementation(async ({ keyword, redfin }) => {
     if (redfin) {
       return [
@@ -106,6 +121,13 @@ const museFinds = (comps) =>
       completedAt: new Date().toISOString(),
     }),
   );
+
+const clickIn = (selector, name) =>
+  act(async () => {
+    fireEvent.click(
+      within(document.querySelector(selector)).getByRole("button", { name }),
+    );
+  });
 
 async function searchPontiac() {
   render(<OnMarketDeals currentUser={{ id: "u1" }} />);
@@ -307,8 +329,15 @@ describe("OnMarketDeals", () => {
       "372 W Columbia Ave, Pontiac, MI 48340",
       expect.objectContaining({ beds: 3, baths: 1, sqft: 948 }),
     );
-    // Muse's window closes: the comps show in the listing's.
-    expect(document.querySelector(".run-comps-modal")).toBeNull();
+    // Nothing is saved until the user says so.
+    expect(account.save).not.toHaveBeenCalled();
+    await clickIn(".run-comps-modal", "Save comps");
+    expect(account.save).toHaveBeenCalledWith(
+      "u1",
+      "1",
+      expect.objectContaining({ arv: undefined }),
+    );
+    await clickIn(".run-comps-modal", "Close");
     const dialog = within(document.querySelector(".omd-modal"));
     const snapshot = within(document.querySelector(".omd-snapshot"));
     expect(snapshot.getByText("$200,000")).toBeInTheDocument();
@@ -319,6 +348,43 @@ describe("OnMarketDeals", () => {
     expect(dialog.getByText(/upper-quartile \$211\/sq ft/)).toBeInTheDocument();
     expect(dialog.getByText("1 Comp St")).toBeInTheDocument();
     expect(dialog.getByText("2 Comp St")).toBeInTheDocument();
+  });
+
+  it("shows comps saved on another device, whose ARV can then be used", async () => {
+    requestListingDetails.mockResolvedValue({ contacts: [], photos: [] });
+    account.comps = {
+      1: {
+        result: { method: "muse", arvEstimate: 210000, topComps: [] },
+        arv: 180000,
+      },
+    };
+    await searchPontiac();
+    await act(async () => {
+      fireEvent.click(screen.getByText("372 W Columbia Ave"));
+    });
+    expect(
+      screen.getByText("Analyze still uses $180,000."),
+    ).toBeInTheDocument();
+    await clickIn(".omd-modal", "Use ARV");
+    expect(account.comps[1].arv).toBe(210000);
+  });
+
+  it("moves comps kept in this browser to the account", async () => {
+    localStorage.setItem(
+      "onMarketDeals_v1",
+      JSON.stringify({
+        comps: {
+          7: { result: { method: "muse", arvEstimate: 90000, topComps: [] } },
+        },
+      }),
+    );
+    await act(async () => {
+      render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+    });
+    expect(account.comps[7].arv).toBe(90000);
+    expect(JSON.parse(localStorage.getItem("onMarketDeals_v1")).comps).toEqual(
+      {},
+    );
   });
 
   it("doesn't show comps saved by the app's own search", async () => {
@@ -343,7 +409,7 @@ describe("OnMarketDeals", () => {
     ).toBeInTheDocument();
   });
 
-  it("Analyze opens the analysis with the list price and the comps' ARV", async () => {
+  it("Use ARV saves the comps and fills their ARV in Analyze", async () => {
     requestListingDetails.mockResolvedValue({
       contacts: [],
       photos: [],
@@ -365,6 +431,10 @@ describe("OnMarketDeals", () => {
       fireEvent.click(screen.getByRole("button", { name: "Run comps" }));
     });
     await museFinds(found);
+    await clickIn(".run-comps-modal", "Use ARV");
+    expect(account.comps[1].arv).toBe(200000);
+    await clickIn(".run-comps-modal", "Close");
+    expect(screen.getByText(/is the ARV in use/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Analyze" }));
     expect(screen.getByLabelText("ARV")).toHaveValue("$200,000");
     // Numbers show once the work is picked; the list price is the asking price.
