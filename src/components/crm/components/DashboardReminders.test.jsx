@@ -122,4 +122,49 @@ describe("DashboardReminders", () => {
       );
     });
   });
+
+  it("says so when the reminders can't load", async () => {
+    storeMocks.fetchReminders.mockRejectedValue(new Error("offline"));
+    render(<DashboardReminders currentUser={{ id: "u1" }} />);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Couldn't load your reminders/,
+    );
+  });
+
+  it("keeps a reminder on screen when Done or delete doesn't save", async () => {
+    storeMocks.fetchReminders.mockResolvedValue([
+      {
+        id: "r1",
+        userId: "u1",
+        text: "Call Ann",
+        date: todayKey(),
+        done: false,
+      },
+    ]);
+    storeMocks.saveReminder.mockRejectedValue(new Error("offline"));
+    storeMocks.deleteReminderById.mockRejectedValueOnce(new Error("offline"));
+    render(<DashboardReminders currentUser={{ id: "u1" }} />);
+
+    fireEvent.click(await screen.findByRole("button", { name: /^Done$/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Couldn't mark "Call Ann" as done/,
+    );
+    expect(screen.getByText("Call Ann")).toBeInTheDocument();
+
+    const remove = screen.getByRole("button", { name: /Delete reminder/ });
+    fireEvent.click(remove);
+    await waitFor(() =>
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        /Couldn't delete "Call Ann"/,
+      ),
+    );
+    expect(screen.getByText("Call Ann")).toBeInTheDocument();
+
+    // Trying again works, and clears the message.
+    fireEvent.click(remove);
+    await waitFor(() =>
+      expect(screen.queryByText("Call Ann")).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
 });

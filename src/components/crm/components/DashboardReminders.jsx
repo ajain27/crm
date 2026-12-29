@@ -187,6 +187,8 @@ export default function DashboardReminders({ currentUser }) {
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  // Loading, Done and delete problems show on the bar; `error` is the form's.
+  const [barError, setBarError] = useState("");
 
   const todayKey = getLocalTodayKey();
 
@@ -196,7 +198,12 @@ export default function DashboardReminders({ currentUser }) {
       .then((rows) => {
         if (alive) setReminders(rows);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (alive)
+          setBarError(
+            "Couldn't load your reminders. Check your connection and refresh the page.",
+          );
+      });
     return () => {
       alive = false;
     };
@@ -254,14 +261,26 @@ export default function DashboardReminders({ currentUser }) {
 
   async function handleComplete(reminder) {
     const updated = { ...reminder, done: true };
-    await saveReminder(updated).catch(() => {});
+    setBarError("");
+    try {
+      await saveReminder(updated);
+    } catch {
+      setBarError(`Couldn't mark "${reminder.text}" as done. Try again.`);
+      return;
+    }
     setReminders((prev) =>
       prev.map((r) => (r.id === reminder.id ? updated : r)),
     );
   }
 
   async function handleDelete(reminder) {
-    await deleteReminderById(reminder.id).catch(() => {});
+    setBarError("");
+    try {
+      await deleteReminderById(reminder.id);
+    } catch {
+      setBarError(`Couldn't delete "${reminder.text}". Try again.`);
+      return;
+    }
     setReminders((prev) => prev.filter((r) => r.id !== reminder.id));
   }
 
@@ -362,6 +381,12 @@ export default function DashboardReminders({ currentUser }) {
           </button>
         </div>
       </div>
+
+      {barError && (
+        <p className="dash-rem-error" role="alert">
+          {barError}
+        </p>
+      )}
 
       {listOpen && upcomingReminders.length > 0 && (
         <div className="dash-rem-list">
