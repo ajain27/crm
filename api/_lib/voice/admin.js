@@ -37,4 +37,5 @@ export const COL = {
   countyRecordImports: "countyRecordImports",
   properties: "properties",
   publicRecords: "publicRecords",
+  hedgeFunds: "hedgeFunds",
 };

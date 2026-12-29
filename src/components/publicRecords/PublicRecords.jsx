@@ -1294,7 +1294,6 @@ export default function PublicRecords({
                 <th>Source</th>
                 <th>Pulled</th>
                 <th>Skip Trace</th>
-                <th>Leads</th>
                 <th>CRM</th>
                 <th></th>
               </TableRow>
@@ -1577,27 +1576,6 @@ export default function PublicRecords({
                         )}
                       </div>
                     </ActionCell>
-                    <ActionCell className="acc-col-action-mobile">
-                      {saveLead && (
-                        <button
-                          type="button"
-                          className="leads-export-btn pr-compact-btn"
-                          onClick={() => handleSendToLeads(rec)}
-                          disabled={rec.sentToLeads}
-                          title="Send to Leads → Cold Calling"
-                        >
-                          {rec.sentToLeads ? (
-                            <>
-                              <CheckCircle2 size={12} /> In Leads
-                            </>
-                          ) : (
-                            <>
-                              <Send size={12} /> To Leads
-                            </>
-                          )}
-                        </button>
-                      )}
-                    </ActionCell>
                     {saveDeal ? (
                       <CrmCell
                         isBad={rec.quality === "bad" || rec.sentToCrm}
@@ -1617,7 +1595,7 @@ export default function PublicRecords({
                     className="pr-date-divider-row"
                     aria-label={`Pulled ${formatPullDateLabel(pullKey)}`}
                   >
-                    <td colSpan={16}>
+                    <td colSpan={15}>
                       <span className="pr-date-divider-label">
                         <CalendarClock size={12} />
                         Pulled {formatPullDateLabel(pullKey)}

@@ -16,6 +16,10 @@ import {
   parsePublicRecordDialId,
   publicRecordPhones,
 } from "../../../src/utils/publicRecordsShared.js";
+import {
+  hedgeFundPhones,
+  parseHedgeFundDialId,
+} from "../../../src/utils/hedgeFundDialShared.js";
 
 // The power dialer: the CRM page calls leads (and county records, and the
 // Dashboard's deals) through Twilio from the
@@ -164,6 +168,16 @@ export function publicRecordAsLead(record, userId) {
   };
 }
 
+export function hedgeFundAsLead(fund, userId) {
+  if (!fund) return null;
+  return {
+    userId: fund.userId || userId,
+    phones: hedgeFundPhones(fund),
+    address: fund.address || fund.markets || (fund.states || []).join(", "),
+    doNotCall: fund.doNotCall === true,
+  };
+}
+
 async function loadCountyRecord(db, { importId, rowIndex }) {
   const ref = db.collection(COL.countyRecordImports).doc(importId);
   const snap = await ref.get();
@@ -187,6 +201,7 @@ export async function checkDial(db, config, { leadId, userId, phone }) {
   const county = parseCountyDialId(leadId);
   const dealId = parseDealDialId(leadId);
   const publicRecordId = parsePublicRecordDialId(leadId);
+  const hedgeFundId = parseHedgeFundDialId(leadId);
   let lead = null;
   if (county) {
     lead = await loadCountyRecord(db, county);
@@ -199,6 +214,9 @@ export async function checkDial(db, config, { leadId, userId, phone }) {
       .doc(publicRecordId)
       .get();
     lead = snap.exists ? publicRecordAsLead(snap.data(), userId) : null;
+  } else if (hedgeFundId) {
+    const snap = await db.collection(COL.hedgeFunds).doc(hedgeFundId).get();
+    lead = snap.exists ? hedgeFundAsLead(snap.data(), userId) : null;
   } else if (leadId) {
     const snap = await db.collection(COL.leads).doc(String(leadId)).get();
     lead = snap.exists ? { id: snap.id, ...snap.data() } : null;

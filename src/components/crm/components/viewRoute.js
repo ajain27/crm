@@ -9,6 +9,7 @@ export const VIEWS = [
   "pm-deals",
   "on-market-deals",
   "public-records",
+  "hedge-funds",
   "title-companies",
   "rental-management",
   "buyers",

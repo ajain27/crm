@@ -260,11 +260,11 @@ describe("PublicRecords", () => {
     });
   });
 
-  it("sends a public record to Leads → Cold Calling when clicking To Leads", async () => {
+  it("sends a selected public record to Leads → Cold Calling via bulk button", async () => {
     const saveLead = vi.fn().mockResolvedValue();
     const setLeads = vi.fn();
 
-    render(
+    const { container } = render(
       <PublicRecords
         currentUser={{ id: "user-1" }}
         saveLead={saveLead}
@@ -278,7 +278,13 @@ describe("PublicRecords", () => {
       ).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /To Leads/i }));
+    const checkbox = container.querySelector(
+      "tbody td.buyer-checkbox-cell input[type=checkbox]",
+    );
+    fireEvent.click(checkbox);
+    fireEvent.click(
+      screen.getByRole("button", { name: /To Cold Calling \(1\)/i }),
+    );
 
     await waitFor(() => {
       expect(saveLead).toHaveBeenCalledWith(

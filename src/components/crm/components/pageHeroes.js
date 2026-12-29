@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  Briefcase,
   Building2,
   Calculator,
   Crosshair,
@@ -56,6 +57,12 @@ export const PAGE_HEROES = {
     "Public Records",
     ["Off-market ", "government leads", ", weekly."],
     "Tax delinquent, probate, vacant, and distressed properties across Michigan, Georgia, Ohio, Oklahoma, and Washington — refreshed weekly with free skip tracing.",
+  ),
+  "hedge-funds": hero(
+    Briefcase,
+    "Hedge Funds",
+    ["Institutional buyers ", "ready to close."],
+    "Single-family, multifamily, land, and commercial real estate hedge funds and institutional buyers across Michigan, Georgia, Washington, and Ohio.",
   ),
   "pm-deals": hero(
     Landmark,

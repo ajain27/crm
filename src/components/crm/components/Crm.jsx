@@ -45,6 +45,7 @@ import PMDealsTab from "../../pmDeals/PMDealsTab";
 import TitleCompanies from "../../titleCompanies/TitleCompanies";
 import OnMarketDeals from "../../onMarketDeals/OnMarketDeals.jsx";
 import PublicRecords from "../../publicRecords/PublicRecords.jsx";
+import HedgeFunds from "../../hedgeFunds/HedgeFunds.jsx";
 import PageHero from "../../elements/PageHero";
 import { PAGE_HEROES } from "./pageHeroes";
 
@@ -616,6 +617,8 @@ function Wholesale() {
             setDeals={setDeals}
             setActiveView={setActiveView}
           />
+        ) : !ppcOnly && activeView === "hedge-funds" ? (
+          <HedgeFunds currentUser={currentUser} />
         ) : !ppcOnly && activeView === "title-companies" ? (
           <TitleCompanies
             currentUser={currentUser}
