@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  ArrowLeft,
   Calculator,
   Check,
   ChartColumn,
@@ -12,7 +13,9 @@ import {
   MessageSquare,
   Phone,
   Plus,
+  X,
 } from "lucide-react";
+import { createPortal } from "react-dom";
 import Modal from "../modal/Modal";
 import FavoriteButton from "./FavoriteButton";
 import YweSpinner from "../loader/YweSpinner";
@@ -37,6 +40,7 @@ import AnalyzeWithAiButton from "../museAnalysis/AnalyzeWithAiButton";
 import MuseAnalysisModal from "../museAnalysis/MuseAnalysisModal";
 import MuseAnalysisSection from "../museAnalysis/MuseAnalysisSection";
 import LoiModal from "./loi/LoiModal";
+import SmsChatPanel from "../sms/SmsChatPanel";
 
 function Gallery({ photos, alt }) {
   const [index, setIndex] = useState(0);
@@ -106,7 +110,7 @@ export function listingTextMessage(address) {
 // Everyone the listing names, each with Call and Text (or Email) buttons.
 // Call opens the power dialer (about the home at `address`); Text opens
 // Messages with `message` already written.
-function Contacts({ contacts, message, address }) {
+function Contacts({ contacts, message, address, onChat }) {
   const dial = useDial();
   if (!contacts.length) {
     return <p className="omd-muted">Zillow doesn't list a contact.</p>;
@@ -138,6 +142,15 @@ function Contacts({ contacts, message, address }) {
                         source: "On Market Deals",
                       })
                     }
+                  />
+                )}
+                {onChat && (
+                  <ActionButton
+                    icon={MessageSquare}
+                    tone="primary"
+                    label="Chat"
+                    title="Text inside the CRM from (218) 400-7188"
+                    onClick={() => onChat(c)}
                   />
                 )}
                 <a
@@ -394,6 +407,7 @@ export default function ListingDetailsModal({
 }) {
   const [museOpen, setMuseOpen] = useState(false);
   const [loiOpen, setLoiOpen] = useState(false);
+  const [chatContact, setChatContact] = useState(null);
   const [analyzeOpen, setAnalyzeOpen] = useState(false);
   // Photos or Street View in the media area; null = photos when there are
   // any, else Street View.
@@ -453,6 +467,98 @@ export default function ListingDetailsModal({
     ],
   ];
   const saleType = details?.saleType || l.saleType;
+
+  if (chatContact) {
+    const heroPhoto = photos?.[0] || l.photo || "";
+    return createPortal(
+      <div
+        className="sms-split-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Chat about ${l.address}`}
+      >
+        <div className="sms-split-topbar">
+          <div className="sms-split-topbar-left">
+            <button
+              type="button"
+              className="action-btn action-btn--default"
+              onClick={() => setChatContact(null)}
+            >
+              <ArrowLeft size={14} />
+              Back to Listing
+            </button>
+            <div className="sms-split-heading">
+              <strong>
+                {chatContact.name || displayPhone(chatContact.phone)}
+              </strong>
+              <span>
+                {l.address} · {displayPhone(chatContact.phone)}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="sms-drawer-close"
+            onClick={onClose}
+            aria-label="Close chat view"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="sms-split-body">
+          <div className="sms-split-left">
+            {heroPhoto && (
+              <img
+                src={heroPhoto}
+                alt={l.address}
+                className="sms-split-photo"
+              />
+            )}
+            <div className="sms-split-price-row">
+              <span className="sms-split-price">{money(l.price)}</span>
+              {details?.contacts && (
+                <Contacts
+                  contacts={[chatContact]}
+                  address={l.address}
+                  message={listingTextMessage(l.street || l.address)}
+                />
+              )}
+            </div>
+            <div className="sms-split-card">
+              <h4>Property Details</h4>
+              <div className="sms-split-facts">
+                {facts.slice(0, 9).map(([label, value]) => (
+                  <div key={label} className="sms-split-fact">
+                    <span>{label}</span>
+                    <strong>{value}</strong>
+                  </div>
+                ))}
+              </div>
+            </div>
+            {details?.description && (
+              <div className="sms-split-card">
+                <h4>Description</h4>
+                <p className="sms-split-desc">{details.description}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="sms-split-right">
+            <SmsChatPanel
+              phones={[chatContact.phone]}
+              userId={currentUserId}
+              recordType="on-market"
+              recordId={l.zpid || l.id || ""}
+              address={l.address || ""}
+              contactName={chatContact.name || ""}
+            />
+          </div>
+        </div>
+      </div>,
+      document.body,
+    );
+  }
 
   return (
     <Modal
@@ -613,6 +719,7 @@ export default function ListingDetailsModal({
                 contacts={details.contacts}
                 address={l.address}
                 message={listingTextMessage(l.street || l.address)}
+                onChat={(c) => setChatContact(c)}
               />
             ) : (
               <div className="omd-details-error">

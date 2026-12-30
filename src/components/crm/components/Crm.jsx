@@ -86,6 +86,7 @@ import LoadingScreen from "../../loader/LoadingScreen";
 import AuthGate from "../../auth/AuthGate";
 import HomePage from "../../home/HomePage";
 import ProfileModal from "./ProfileModal";
+import SmsToastNotifier from "../../sms/SmsToastNotifier";
 // The About window (technical documentation): loaded only when opened.
 const AboutModal = lazy(() => import("../../about/AboutModal"));
 import CrmHeader from "./CrmHeader";
@@ -761,6 +762,15 @@ function Wholesale() {
           <span>Proprietary CRM</span>
         </footer>
       </main>
+      {!ppcOnly && (
+        <SmsToastNotifier
+          currentUserId={currentUser?.id}
+          deals={deals}
+          leads={leads}
+          onOpenDeal={openDealFromSearch}
+          onOpenLead={() => setActiveView("leads")}
+        />
+      )}
       <ProfileModal
         currentUser={currentUser}
         isOpen={isProfileModalOpen}

@@ -39,4 +39,5 @@ export const COL = {
   publicRecords: "publicRecords",
   hedgeFunds: "hedgeFunds",
   dialContacts: "dialContacts",
+  smsMessages: "smsMessages",
 };

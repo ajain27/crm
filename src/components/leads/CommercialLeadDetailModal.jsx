@@ -14,6 +14,7 @@ import { COMMERCIAL_PROPERTY_TYPES } from "./leadsConfig";
 import { SOURCES, joinName, splitName } from "./leadUtils";
 import CompsMap from "./comps/CompsMap";
 import { HISTORY_TABS, LeadTabBar } from "./comps/LeadCompsTabs";
+import SmsChatPanel from "../sms/SmsChatPanel";
 import {
   LeadHistoryTab,
   useLeadHistory,
@@ -169,11 +170,32 @@ export default function CommercialLeadDetailModal({
         }
       >
         <LeadTabBar
-          tabs={[{ id: "details", label: "Details" }, ...HISTORY_TABS]}
+          tabs={[
+            { id: "details", label: "Details" },
+            ...HISTORY_TABS,
+            { id: "messages", label: "Messages" },
+          ]}
           tab={tab}
           setTab={setTab}
         />
-        {tab !== "details" ? (
+        {tab === "messages" ? (
+          <SmsChatPanel
+            phones={[
+              draft.phone,
+              draft.phone2,
+              ...(Array.isArray(draft.phones) ? draft.phones : []),
+            ]}
+            userId={currentUserId}
+            recordType="commercial-lead"
+            recordId={lead?.id || ""}
+            address={draft.address || ""}
+            contactName={
+              draft.sellerName ||
+              draft.companyName ||
+              [draft.firstName, draft.lastName].filter(Boolean).join(" ")
+            }
+          />
+        ) : tab !== "details" ? (
           <LeadHistoryTab
             view={tab === "price-history" ? "price" : "property"}
             historyState={historyState}

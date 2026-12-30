@@ -27,6 +27,7 @@ import {
   LeadCompsTabBar,
   LeadRunCompsModal,
 } from "./comps/LeadCompsTabs";
+import SmsChatPanel from "../sms/SmsChatPanel";
 import { LEAD_SOURCES } from "./leadsConfig";
 import SellerDetailsFields, {
   OptionSelect,
@@ -330,7 +331,28 @@ export default function LeadDetailModal({
               ))}
             </div>
           )}
-          <LeadCompsTabBar compsState={compsState} extraTabs={HISTORY_TABS} />
+          <LeadCompsTabBar
+            compsState={compsState}
+            extraTabs={[...HISTORY_TABS, { id: "messages", label: "Messages" }]}
+          />
+
+          {activeTab === "messages" && (
+            <SmsChatPanel
+              phones={[
+                draft.phone,
+                draft.phone2,
+                ...(Array.isArray(draft.phones) ? draft.phones : []),
+              ]}
+              userId={currentUserId}
+              recordType="lead"
+              recordId={lead?.id || ""}
+              address={draft.address || ""}
+              contactName={
+                draft.sellerName ||
+                [draft.firstName, draft.lastName].filter(Boolean).join(" ")
+              }
+            />
+          )}
 
           {activeTab === "comps" && (
             <LeadCompsTab

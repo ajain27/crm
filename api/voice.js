@@ -10,12 +10,21 @@ import {
   twilioSignatureValid,
   userIdFromClient,
 } from "./_lib/voice/dialer.js";
+import {
+  isSmsConfigured,
+  recordIncomingSms,
+  sendSmsMessage,
+  smsConfig,
+  smsSignatureValid,
+} from "./_lib/voice/sms.js";
 
-// The power dialer's server, routed by ?action=:
-//   status          CRM → is the dialer set up
+// The power dialer & SMS chat server, routed by ?action=:
+//   status          CRM → is the dialer / SMS set up
 //   dialer-token    CRM → Twilio token for the power dialer (person talks)
 //   dialer-check    CRM → may this lead be dialed at this number now
 //   dialer-twiml    Twilio → what to do with a power-dialer call
+//   sms-send        CRM → send an outbound SMS via Twilio
+//   sms-incoming    Twilio → webhook for inbound SMS replies
 
 // Raw body, needed for Twilio's signature check. The dev server keeps it as
 // req.rawBody; on Vercel the stream is read before req.body is touched.
@@ -71,15 +80,56 @@ async function handleDialerTwiml(db, dialer, req, raw, res) {
   return res.status(200).send(dialTwiml(dialer, check));
 }
 
+// ── Twilio → incoming SMS reply webhook ──
+async function handleSmsIncoming(db, sms, req, raw, res) {
+  const params = parseTwilioBody(raw, req.body);
+  res.setHeader("Content-Type", "text/xml");
+  if (!smsSignatureValid(sms, req.headers["x-twilio-signature"], params)) {
+    return res.status(403).send("<Response></Response>");
+  }
+  await recordIncomingSms(db, params);
+  return res.status(200).send("<Response></Response>");
+}
+
+// ── CRM → send outbound SMS ──
+async function handleSmsSend(db, sms, body, res) {
+  if (!isSmsConfigured(sms)) {
+    return res.status(500).json({
+      error: "SMS is not configured yet (check TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_MESSAGING_SERVICE_SID or TWILIO_SMS_FROM).",
+    });
+  }
+  const { userId } = body;
+  if (!(await crmUserCanCall(db, userId))) {
+    return res.status(403).json({ error: "This account can't send messages." });
+  }
+  const result = await sendSmsMessage(db, sms, body);
+  if (!result.ok) {
+    return res.status(result.status || 400).json({ error: result.error });
+  }
+  return res.status(200).json({ message: result.message });
+}
+
 export default async function handler(req, res) {
   const action = String(req.query?.action || "");
   const dialer = dialerConfig();
+  const sms = smsConfig();
 
   if (req.method === "GET" && action === "status") {
-    return res.status(200).json({ dialerConfigured: isDialerConfigured(dialer) });
+    return res.status(200).json({
+      dialerConfigured: isDialerConfigured(dialer),
+      smsConfigured: isSmsConfigured(sms),
+    });
   }
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
-  if (!["dialer-token", "dialer-check", "dialer-twiml"].includes(action)) {
+  if (
+    ![
+      "dialer-token",
+      "dialer-check",
+      "dialer-twiml",
+      "sms-send",
+      "sms-incoming",
+    ].includes(action)
+  ) {
     return res.status(404).json({ error: `Unknown action "${action}"` });
   }
 
@@ -90,6 +140,7 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error("voice: Firebase Admin not configured:", err);
     if (action === "dialer-twiml") return res.status(500).send("<Response><Hangup/></Response>");
+    if (action === "sms-incoming") return res.status(500).send("<Response></Response>");
     return res.status(500).json({ error: "Firebase Admin is not configured." });
   }
 
@@ -102,6 +153,15 @@ export default async function handler(req, res) {
     }
   }
 
+  if (action === "sms-incoming") {
+    try {
+      return await handleSmsIncoming(db, sms, req, raw, res);
+    } catch (err) {
+      console.error("voice sms-incoming failed:", err);
+      return res.status(500).send("<Response></Response>");
+    }
+  }
+
   let body = {};
   try {
     body = raw ? JSON.parse(raw) : {};
@@ -109,6 +169,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Invalid JSON" });
   }
   try {
+    if (action === "sms-send") return await handleSmsSend(db, sms, body, res);
     return await handleDialer(db, dialer, action, body, res);
   } catch (err) {
     console.error(`voice ${action} failed:`, err);

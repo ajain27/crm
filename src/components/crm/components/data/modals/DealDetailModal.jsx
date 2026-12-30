@@ -67,6 +67,7 @@ import {
   LeadCompsTab,
   LeadCompsTabBar,
 } from "../../../../leads/comps/LeadCompsTabs";
+import SmsChatPanel from "../../../../sms/SmsChatPanel";
 import {
   LeadHistoryTab,
   useLeadHistory,
@@ -911,7 +912,30 @@ function DealDetailModal({
               ))}
             </div>
           )}
-          <LeadCompsTabBar compsState={compsState} extraTabs={HISTORY_TABS} />
+          <LeadCompsTabBar
+            compsState={compsState}
+            extraTabs={[...HISTORY_TABS, { id: "messages", label: "Messages" }]}
+          />
+
+          {activeTab === "messages" && (
+            <SmsChatPanel
+              phones={[
+                tabsDraft.phone,
+                tabsDraft.phone2,
+                ...(Array.isArray(tabsDraft.phones) ? tabsDraft.phones : []),
+              ]}
+              userId={currentUserId}
+              recordType="deal"
+              recordId={deal?.id || ""}
+              address={tabsDraft.address || ""}
+              contactName={
+                tabsDraft.sellerName ||
+                [tabsDraft.firstName, tabsDraft.lastName]
+                  .filter(Boolean)
+                  .join(" ")
+              }
+            />
+          )}
 
           {activeTab === "comps" && (
             <LeadCompsTab

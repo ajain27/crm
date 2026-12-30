@@ -1,0 +1,587 @@
+@layer components {
+  .sms-chat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    min-height: 320px;
+    max-height: 460px;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+    background: var(--bg);
+    padding: 0.85rem;
+  }
+
+  .sms-chat-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .sms-chat-from {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  .sms-chat-phones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .sms-phone-pill {
+    padding: 0.25rem 0.62rem;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      background 0.15s,
+      color 0.15s;
+  }
+
+  .sms-phone-pill.is-active {
+    border-color: var(--blue);
+    background: var(--blue-light);
+    color: var(--blue);
+  }
+
+  .sms-chat-thread {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.25rem 0.15rem;
+  }
+
+  .sms-chat-empty {
+    margin: auto;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.84rem;
+    padding: 1.5rem 0.75rem;
+  }
+
+  .sms-msg {
+    max-width: 78%;
+    padding: 0.55rem 0.8rem;
+    border-radius: 0.85rem;
+    font-size: 0.85rem;
+    line-height: 1.45;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+
+  .sms-msg--outbound {
+    align-self: flex-end;
+    background: var(--blue);
+    color: #fff;
+    border-bottom-right-radius: 0.2rem;
+  }
+
+  .sms-msg--inbound {
+    align-self: flex-start;
+    background: var(--panel);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-bottom-left-radius: 0.2rem;
+  }
+
+  .sms-msg-meta {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    margin-top: 0.25rem;
+    font-size: 0.67rem;
+    opacity: 0.78;
+  }
+
+  .sms-chat-error {
+    margin: 0;
+    padding: 0.45rem 0.65rem;
+    border-radius: 0.5rem;
+    background: var(--bg-red-light);
+    color: var(--red);
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+
+  .sms-chat-composer {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.55rem;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .sms-chat-input {
+    flex: 1;
+    resize: none;
+    padding: 0.55rem 0.72rem;
+    border-radius: 0.6rem;
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+    color: var(--input-text);
+    font: inherit;
+    font-size: 0.85rem;
+    line-height: 1.4;
+    min-height: 40px;
+    max-height: 110px;
+  }
+
+  .sms-chat-send {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    height: 40px;
+    padding: 0 0.95rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    border-radius: 0.6rem;
+    white-space: nowrap;
+  }
+
+  /* ── Right-side Slide-Over Chat Drawer ── */
+  .sms-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 10050;
+    width: min(410px, 96vw);
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    border-left: 1px solid var(--line);
+    box-shadow: -12px 0 36px rgba(0, 0, 0, 0.32);
+    animation: smsDrawerIn 0.22s cubic-bezier(0.2, 0.85, 0.3, 1);
+  }
+
+  @keyframes smsDrawerIn {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  .sms-drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.95rem 1.05rem;
+    border-bottom: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  .sms-drawer-title {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    min-width: 0;
+  }
+
+  .sms-drawer-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 0.65rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--blue-light);
+    color: var(--blue);
+    flex-shrink: 0;
+  }
+
+  .sms-drawer-title strong {
+    display: block;
+    font-size: 0.94rem;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sms-drawer-title span {
+    display: block;
+    font-size: 0.74rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sms-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 0.55rem;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--muted);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .sms-drawer-close:hover {
+    color: var(--text);
+    border-color: var(--blue);
+  }
+
+  .sms-drawer-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0.75rem;
+  }
+
+  .sms-drawer-body .sms-chat {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+
+  /* ── Global Incoming SMS Toast Notifications ── */
+  .sms-toast-stack {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 10100;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    width: min(340px, calc(100vw - 2rem));
+  }
+
+  .sms-toast {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 0.85rem 0.95rem;
+    border-radius: 0.85rem;
+    border: 1px solid color-mix(in srgb, var(--blue) 55%, var(--line));
+    background: var(--panel);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    animation: smsToastIn 0.22s ease;
+  }
+
+  @keyframes smsToastIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .sms-toast-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .sms-toast-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--blue);
+  }
+
+  .sms-toast-close {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 0.15rem;
+    display: inline-flex;
+  }
+
+  .sms-toast-body {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--text);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .sms-toast-sub {
+    font-size: 0.72rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sms-toast-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.45rem;
+  }
+
+  .sms-toast-link-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    height: 30px;
+    padding: 0 0.65rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .sms-toast-link-btn:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+
+  .sms-toast-inline-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.4rem;
+  }
+
+  .sms-toast-input {
+    flex: 1;
+    resize: none;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--input-border);
+    background: var(--input-bg);
+    color: var(--input-text);
+    font: inherit;
+    font-size: 0.8rem;
+    line-height: 1.35;
+  }
+
+  .sms-toast-send {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .sms-toast-sent {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--green);
+  }
+
+  .sms-toast-error {
+    margin: 0;
+    font-size: 0.74rem;
+    color: var(--red);
+  }
+
+  .sms-toast-reply {
+    height: 30px;
+    padding: 0 0.8rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    border-radius: 0.5rem;
+  }
+
+  /* ── Full-Screen Split Chat View (Listing + Live SMS) ── */
+  .sms-split-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10040;
+    display: flex;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--text);
+    animation: smsFadeIn 0.18s ease;
+  }
+
+  @keyframes smsFadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .sms-split-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 1.25rem;
+    background: var(--panel);
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+
+  .sms-split-topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    min-width: 0;
+  }
+
+  .sms-split-heading {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .sms-split-heading strong {
+    font-size: 0.96rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sms-split-heading span {
+    font-size: 0.76rem;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sms-split-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
+    overflow: hidden;
+  }
+
+  .sms-split-left {
+    overflow-y: auto;
+    padding: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    border-right: 1px solid var(--line);
+  }
+
+  .sms-split-photo {
+    width: 100%;
+    max-height: 300px;
+    object-fit: cover;
+    border-radius: 0.85rem;
+    border: 1px solid var(--line);
+  }
+
+  .sms-split-price-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .sms-split-price {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .sms-split-card {
+    padding: 0.95rem 1rem;
+    border-radius: 0.8rem;
+    border: 1px solid var(--line);
+    background: var(--panel);
+  }
+
+  .sms-split-card h4 {
+    margin: 0 0 0.55rem;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+
+  .sms-split-facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .sms-split-fact span {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  .sms-split-fact strong {
+    font-size: 0.88rem;
+    color: var(--text);
+  }
+
+  .sms-split-desc {
+    margin: 0;
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--text);
+  }
+
+  .sms-split-right {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 1rem;
+    background: var(--panel);
+  }
+
+  .sms-split-right .sms-chat {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+
+  @media (max-width: 900px) {
+    .sms-split-body {
+      grid-template-columns: 1fr;
+      overflow-y: auto;
+    }
+    .sms-split-left {
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+      overflow-y: visible;
+    }
+    .sms-split-right {
+      min-height: 460px;
+    }
+  }
+}
