@@ -14,6 +14,7 @@ import { pullStatePublicRecords } from "./fetcher.js";
 
 const WEEKLY_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 const RECORDS_COLLECTION = "publicRecords";
+const DELETED_COLLECTION = "publicRecordsDeleted";
 const META_COLLECTION = "publicRecordsMeta";
 
 function tryInitAdmin() {
@@ -63,25 +64,29 @@ export async function statesDueForSync(now = new Date(), db = tryInitAdmin()) {
   return TARGET_STATE_CODES.filter((code) => isStateStale(meta[code], now));
 }
 
-// Saves the records of one state's pull that aren't saved yet. The ones that
-// are stay exactly as they are, with their notes, phones and calls.
+// Saves the records of one state's pull that aren't saved yet and that nobody
+// deleted. The saved ones stay as they are, with their notes, phones and calls.
 export async function persistStateRecordsAdmin(db, pullResult) {
   const { state, pulledAt, pullWeek, records, sources } = pullResult;
-  const existingSnap = await db
-    .collection(RECORDS_COLLECTION)
-    .where("state", "==", state)
-    .get();
-  const existing = existingSnap.docs.map((d) => ({ ...d.data(), id: d.id }));
+  const ofState = async (name) => {
+    const snap = await db.collection(name).where("state", "==", state).get();
+    return snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+  };
+  // In this order: one deleted in between is then in at least one of them.
+  const existing = await ofState(RECORDS_COLLECTION);
+  const deleted = await ofState(DELETED_COLLECTION);
 
-  const added = newPublicRecords(existing, records).map((rec) => ({
-    ...rec,
-    firstSeenAt: pulledAt,
-    lastSeenAt: pulledAt,
-    pullWeek,
-    notes: "",
-    sentToLeads: false,
-    sentToCrm: false,
-  }));
+  const added = newPublicRecords([...existing, ...deleted], records).map(
+    (rec) => ({
+      ...rec,
+      firstSeenAt: pulledAt,
+      lastSeenAt: pulledAt,
+      pullWeek,
+      notes: "",
+      sentToLeads: false,
+      sentToCrm: false,
+    }),
+  );
   const batchSize = 400;
   for (let i = 0; i < added.length; i += batchSize) {
     const batch = db.batch();

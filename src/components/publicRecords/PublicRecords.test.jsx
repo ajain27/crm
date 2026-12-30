@@ -58,8 +58,7 @@ const storeMocks = vi.hoisted(() => ({
   savePublicRecordsGlobalMeta: vi.fn(),
   savePublicRecordsSettings: vi.fn(),
   updatePublicRecord: vi.fn(),
-  deletePublicRecordById: vi.fn(),
-  deletePublicRecordsByIds: vi.fn(),
+  deletePublicRecords: vi.fn(),
 }));
 
 const serviceMocks = vi.hoisted(() => ({
@@ -107,7 +106,7 @@ describe("PublicRecords", () => {
     });
     storeMocks.updatePublicRecord.mockResolvedValue();
     storeMocks.savePublicRecordsSettings.mockResolvedValue();
-    storeMocks.deletePublicRecordsByIds.mockResolvedValue();
+    storeMocks.deletePublicRecords.mockResolvedValue();
     serviceMocks.requestPublicRecordSources.mockResolvedValue({ sources: {} });
   });
 
@@ -389,7 +388,7 @@ describe("PublicRecords", () => {
     fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
     expect(
       await screen.findByText(
-        /1 new Michigan record added. 1 already on your list was skipped/,
+        /1 new Michigan record added. 1 skipped \(already on your list, or deleted before\)/,
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("9 New St, Detroit, MI 48201")).toBeInTheDocument();
@@ -429,7 +428,6 @@ describe("PublicRecords", () => {
       ...extra,
     });
     const done = { checkedAt: "2026-12-27", phones: [], lookupFinished: true };
-    storeMocks.deletePublicRecordsByIds.mockResolvedValue();
     storeMocks.fetchAllPublicRecords.mockResolvedValue([
       lead("dead", { skipTrace: done }),
       lead("untraced", {}),
@@ -446,8 +444,8 @@ describe("PublicRecords", () => {
       }),
     );
     await waitFor(() =>
-      expect(storeMocks.deletePublicRecordsByIds).toHaveBeenCalledWith([
-        "dead",
+      expect(storeMocks.deletePublicRecords).toHaveBeenCalledWith([
+        expect.objectContaining({ id: "dead" }),
       ]),
     );
     expect(confirm.mock.calls[0][0]).toMatch(/5 more with no number/);
@@ -487,7 +485,6 @@ describe("PublicRecords", () => {
       address: `${id} Oak St, Detroit, MI 48201`,
       ...extra,
     });
-    storeMocks.deletePublicRecordById.mockResolvedValue();
     storeMocks.fetchAllPublicRecords.mockResolvedValue([
       lead("dead"),
       lead("nocredits"),
@@ -518,7 +515,11 @@ describe("PublicRecords", () => {
     expect(
       screen.getByText(/Skipped 1 already skip traced/),
     ).toBeInTheDocument();
-    expect(storeMocks.deletePublicRecordById.mock.calls).toEqual([["dead"]]);
+    expect(
+      storeMocks.deletePublicRecords.mock.calls.map(([list]) =>
+        list.map((r) => r.id),
+      ),
+    ).toEqual([["dead"]]);
     // Already skip-traced lead is not looked up again during batch Skip Trace.
     expect(
       serviceMocks.requestSkipTraceRecord.mock.calls.map(([r]) => r.id),
@@ -548,12 +549,23 @@ describe("PublicRecords", () => {
     fireEvent.change(screen.getByPlaceholderText(/search/i), {
       target: { value: "9 Elm" },
     });
+    // A delete that fails says so and keeps the record.
+    storeMocks.deletePublicRecords.mockRejectedValueOnce(new Error("offline"));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     fireEvent.click(await screen.findByRole("button", { name: "Delete (1)" }));
+    expect(
+      await screen.findByText(/Couldn't delete 9 Elm St/),
+    ).toBeInTheDocument();
+    log.mockRestore();
+    fireEvent.click(screen.getByRole("button", { name: "Delete (1)" }));
     await waitFor(() =>
-      expect(storeMocks.deletePublicRecordsByIds).toHaveBeenCalledWith([
-        "MI_2",
-      ]),
+      expect(
+        screen.queryByText("9 Elm St, Detroit, MI 48201"),
+      ).not.toBeInTheDocument(),
     );
+    expect(storeMocks.deletePublicRecords).toHaveBeenLastCalledWith([
+      expect.objectContaining({ id: "MI_2" }),
+    ]);
     confirm.mockRestore();
   });
 

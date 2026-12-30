@@ -71,6 +71,27 @@ it("the weekly job adds new records and doesn't touch saved ones", async () => {
   });
 });
 
+it("the weekly job doesn't add back deleted records", async () => {
+  const data = {
+    publicRecordsDeleted: {
+      MI_1: { state: "MI", street: "1 Oak St", parcelId: "77" },
+    },
+  };
+  const result = await persistStateRecordsAdmin(fakeDb(data), {
+    state: "MI",
+    pulledAt: "2026-12-29T14:00:00.000Z",
+    pullWeek: "2026-W53",
+    records: [
+      oak,
+      { ...oak, id: "MI_2", city: "" },
+      { id: "MI_5", street: "5 Ash St" },
+    ],
+    sources: [],
+  });
+  expect(result.newCount).toBe(1);
+  expect(Object.keys(data.publicRecords)).toEqual(["MI_5"]);
+});
+
 it("pulls only the states not pulled for a week", async () => {
   const now = new Date("2026-12-29T14:00:10Z");
   const db = fakeDb({

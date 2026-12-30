@@ -59,8 +59,7 @@ import {
   parsePublicRecordDialId,
 } from "../../utils/publicRecordsShared";
 import {
-  deletePublicRecordById,
-  deletePublicRecordsByIds,
+  deletePublicRecords,
   fetchAllPublicRecords,
   fetchPublicRecordsByState,
   fetchPublicRecordsMeta,
@@ -122,7 +121,7 @@ function downloadTextFile(filename, content) {
 }
 
 const refreshSummary = (name, fetched, added) =>
-  `${added || "No"} new ${name} record${added === 1 ? "" : "s"} added. ${fetched - added} already on your list ${fetched - added === 1 ? "was" : "were"} skipped.`;
+  `${added || "No"} new ${name} record${added === 1 ? "" : "s"} added. ${fetched - added} skipped (already on your list, or deleted before).`;
 
 const DEFAULT_FILTERS = {
   category: "",
@@ -543,7 +542,7 @@ export default function PublicRecords({
             ? "warn"
             : "success",
         text: [
-          `Refreshed ${count}: ${totalNew} new added, ${totalFetched - totalNew} already on your lists skipped.`,
+          `Refreshed ${count}: ${totalNew} new added, ${totalFetched - totalNew} skipped (already on your lists, or deleted before).`,
           failed.length &&
             `Couldn't refresh ${failed.map((f) => f.code).join(", ")}: ${failed[0].message || "the request failed"}`,
         ]
@@ -580,6 +579,36 @@ export default function PublicRecords({
     return updatedRecord;
   }
 
+  // Deletes records for good: later pulls skip them.
+  async function removeRecords(records) {
+    await deletePublicRecords(records);
+    const ids = new Set(records.map((r) => r.id));
+    setRecordsByState((prev) =>
+      Object.fromEntries(
+        Object.entries(prev).map(([code, list]) => [
+          code,
+          list.filter((r) => !ids.has(r.id)),
+        ]),
+      ),
+    );
+  }
+
+  // The same for the delete buttons, which say so when it fails.
+  async function tryRemoveRecords(records) {
+    setBanner(null);
+    try {
+      await removeRecords(records);
+      return true;
+    } catch (err) {
+      console.error("Couldn't delete public records", err);
+      setBanner({
+        kind: "error",
+        text: `Couldn't delete ${records.length === 1 ? records[0].address : "all of the records"}. Check your connection and try again.`,
+      });
+      return false;
+    }
+  }
+
   // Saves a skip trace. A lead it finds no number for is deleted, but only
   // when the lookup really finished and nobody has worked the lead (see
   // isDeadNoNumberLead): a failed lookup, e.g. without credits, finds none
@@ -589,15 +618,7 @@ export default function PublicRecords({
     // Finding nothing now doesn't undo the numbers it already has.
     if (!found && getRecordPhones(record).length > 0) return "kept";
     if (!found && isDeadNoNumberLead({ ...record, skipTrace: st })) {
-      await deletePublicRecordById(record.id);
-      setRecordsByState((prev) =>
-        Object.fromEntries(
-          Object.entries(prev).map(([code, list]) => [
-            code,
-            list.filter((r) => r.id !== record.id),
-          ]),
-        ),
-      );
+      await removeRecords([record]);
       return "deleted";
     }
     await handlePatchRecord(record.id, {
@@ -772,13 +793,7 @@ export default function PublicRecords({
     ) {
       return;
     }
-    await deletePublicRecordById(record.id);
-    setRecordsByState((prev) => ({
-      ...prev,
-      [activeState]: (prev[activeState] || []).filter(
-        (r) => r.id !== record.id,
-      ),
-    }));
+    await tryRemoveRecords([record]);
   }
 
   // Leads in the active state the "no numbers" button deletes. The rest with
@@ -795,49 +810,38 @@ export default function PublicRecords({
   );
 
   async function handleDeleteNoNumberLeads() {
-    const ids = deadLeads.map((r) => r.id);
-    if (!ids.length) return;
+    const count = deadLeads.length;
+    if (!count) return;
     const kept = keptNoNumberCount
       ? `\n\n${keptNoNumberCount} more with no number will be kept: they haven't been skip traced, their lookup didn't finish, or you've worked on them.`
       : "";
     if (
       !window.confirm(
-        `Delete ${ids.length} ${activeStateInfo.name} lead${ids.length === 1 ? "" : "s"} whose skip trace found no phone number? This can't be undone.${kept}`,
+        `Delete ${count} ${activeStateInfo.name} lead${count === 1 ? "" : "s"} whose skip trace found no phone number? This can't be undone.${kept}`,
       )
     ) {
       return;
     }
-    await deletePublicRecordsByIds(ids);
-    const idSet = new Set(ids);
-    setRecordsByState((prev) => ({
-      ...prev,
-      [activeState]: (prev[activeState] || []).filter((r) => !idSet.has(r.id)),
-    }));
+    if (!(await tryRemoveRecords(deadLeads))) return;
     listState.clearSelection();
     setBanner({
       kind: "success",
-      text: `Deleted ${ids.length} lead${ids.length === 1 ? "" : "s"} with no phone numbers.`,
+      text: `Deleted ${count} lead${count === 1 ? "" : "s"} with no phone numbers.`,
     });
   }
 
   async function handleBulkDelete() {
     // Only the ones the filters show, as counted on the button.
-    const ids = selectedRecords.map((r) => r.id);
-    if (!ids.length) return;
+    const count = selectedRecords.length;
+    if (!count) return;
     if (
       !window.confirm(
-        `Delete ${ids.length} selected public record${ids.length === 1 ? "" : "s"}?`,
+        `Delete ${count} selected public record${count === 1 ? "" : "s"}?`,
       )
     ) {
       return;
     }
-    await deletePublicRecordsByIds(ids);
-    const idSet = new Set(ids);
-    setRecordsByState((prev) => ({
-      ...prev,
-      [activeState]: (prev[activeState] || []).filter((r) => !idSet.has(r.id)),
-    }));
-    listState.clearSelection();
+    if (await tryRemoveRecords(selectedRecords)) listState.clearSelection();
   }
 
   // Logs a completed Power Dialer call back onto the public record (notes,

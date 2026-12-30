@@ -1,10 +1,10 @@
 // Firestore client store for Public Records (MI, GA, OH, OK, WA).
 // Records live in `publicRecords` (one doc per property, keyed deterministically
 // by state + address/parcel) and weekly sync state lives in `publicRecordsMeta`.
+// `publicRecordsDeleted` remembers the deleted ones, so no pull adds them again.
 
 import {
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -22,6 +22,7 @@ import {
 } from "../utils/publicRecordsShared";
 
 const recordsCol = () => collection(db, "publicRecords");
+const deletedCol = () => collection(db, "publicRecordsDeleted");
 const metaCol = () => collection(db, "publicRecordsMeta");
 const settingsCol = () => collection(db, "publicRecordsSettings");
 
@@ -117,12 +118,15 @@ export async function upsertPublicRecords(
   return { merged, newCount, updatedCount };
 }
 
-// Saves the pulled records that aren't saved yet; the ones that are stay
-// exactly as they are.
+// Saves the pulled records that aren't saved yet and weren't deleted before;
+// the saved ones stay exactly as they are.
 export async function addNewPublicRecords(stateCode, incoming, existing) {
+  const state = String(stateCode || "").toUpperCase();
+  const snap = await getDocs(query(deletedCol(), where("state", "==", state)));
+  const deleted = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
   const { merged } = await upsertPublicRecords(
     stateCode,
-    newPublicRecords(existing, incoming),
+    newPublicRecords([...existing, ...deleted], incoming),
   );
   return merged;
 }
@@ -159,15 +163,21 @@ export async function updatePublicRecord(recordId, patch) {
   await updateDoc(doc(recordsCol(), recordId), patch);
 }
 
-export async function deletePublicRecordById(recordId) {
-  await deleteDoc(doc(recordsCol(), recordId));
-}
-
-export async function deletePublicRecordsByIds(recordIds) {
-  for (let i = 0; i < recordIds.length; i += 400) {
-    const slice = recordIds.slice(i, i + 400);
+// Deletes records and remembers them, together, so a pull can't add them back.
+export async function deletePublicRecords(records) {
+  const deletedAt = new Date().toISOString();
+  // Two writes per record; Firestore takes 500 per batch.
+  for (let i = 0; i < records.length; i += 200) {
     const batch = writeBatch(db);
-    slice.forEach((id) => batch.delete(doc(recordsCol(), id)));
+    for (const r of records.slice(i, i + 200)) {
+      batch.delete(doc(recordsCol(), r.id));
+      batch.set(doc(deletedCol(), r.id), {
+        state: String(r.state || "").toUpperCase(),
+        street: r.street || "",
+        parcelId: r.parcelId || "",
+        deletedAt,
+      });
+    }
     await batch.commit();
   }
 }
