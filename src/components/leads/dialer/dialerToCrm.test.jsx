@@ -110,18 +110,15 @@ describe("power dialer on the Cold Calling tab", () => {
     vi.restoreAllMocks();
   });
 
-  it.each(["Bad lead", "Wrong number"])(
-    "%s rates the lead thumbs down (bad), so it moves to Bad Leads",
-    async (button) => {
-      const { updateLeadPatch } = renderLeads();
-      fireEvent.click(screen.getByRole("button", { name: "Power dial (2)" }));
-      await screen.findByText(/Ringing \(206\) 555-0123/);
-      fireEvent.click(screen.getByRole("button", { name: button }));
-      await waitFor(() =>
-        expect(updateLeadPatch).toHaveBeenCalledWith("a", { quality: "bad" }),
-      );
-    },
-  );
+  it("Wrong number rates the lead thumbs down (bad), so it moves to Bad Leads", async () => {
+    const { updateLeadPatch } = renderLeads();
+    fireEvent.click(screen.getByRole("button", { name: "Power dial (2)" }));
+    await screen.findByText(/Ringing \(206\) 555-0123/);
+    fireEvent.click(screen.getByRole("button", { name: "Wrong number" }));
+    await waitFor(() =>
+      expect(updateLeadPatch).toHaveBeenCalledWith("a", { quality: "bad" }),
+    );
+  });
 
   it("tags the number with how the call went, in the list and on the lead", async () => {
     const { updateLeadPatch } = renderLeads();
@@ -303,11 +300,11 @@ describe("power dialer on the Cold Calling tab", () => {
     }
     fireEvent.click(screen.getByRole("button", { name: "Power dial (1)" }));
     await screen.findByText(/Ringing \(206\) 555-0103/);
-    fireEvent.click(screen.getByRole("button", { name: "Bad lead" }));
+    fireEvent.click(screen.getByRole("button", { name: "Wrong number" }));
     await waitFor(() =>
       expect(updateLeadPatch).toHaveBeenCalledWith("p", {
         ppcQuality: "bad",
-        ppcBadReason: "Marked in the power dialer",
+        ppcBadReason: "Wrong number (power dialer)",
       }),
     );
   });

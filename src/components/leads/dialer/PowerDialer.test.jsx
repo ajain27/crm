@@ -270,13 +270,13 @@ describe("PowerDialer", () => {
     const { onLog } = renderDialer();
     await waitFor(() => expect(calls).toHaveLength(1));
     act(() => calls[0].emit("accept"));
-    fireEvent.click(screen.getByRole("button", { name: "Bad lead" }));
+    fireEvent.click(screen.getByRole("button", { name: "Wrong number" }));
     expect(calls[0].disconnect).toHaveBeenCalled();
     await waitFor(() =>
       expect(onLog).toHaveBeenCalledWith(
         leads[0],
         expect.objectContaining({
-          outcome: "bad",
+          outcome: "wrong_number",
           notes: "",
           counted: true,
         }),
@@ -505,7 +505,7 @@ describe("PowerDialer", () => {
       expect(numbers[1]).toHaveClass("is-current");
       expect(numbers[2]).toHaveTextContent(/^\(206\) 555-0103$/);
       act(() => calls[1].emit("disconnect"));
-      pick("Bad lead");
+      pick("Wrong number");
       await waitFor(() => expect(calls).toHaveLength(3));
       expect(onLog).not.toHaveBeenCalled();
       act(() => calls[2].emit("accept"));
@@ -521,30 +521,29 @@ describe("PowerDialer", () => {
         expect.objectContaining({
           outcome: "talked",
           notes:
-            "(206) 555-0101 wrong number; (206) 555-0102 bad lead; (206) 555-0103 talked: Wants $150k",
+            "(206) 555-0101 wrong number; (206) 555-0102 wrong number; (206) 555-0103 talked: Wants $150k",
           counted: true,
         }),
       );
     });
 
-    it.each(["Talked", "Call back"])(
-      "leaves the other numbers after %s",
-      async (name) => {
-        const { onLog } = await start();
-        act(() => calls[0].emit("accept"));
-        fireEvent.change(screen.getByLabelText("Notes for this call"), {
-          target: { value: "x" },
-        });
-        pick(name);
-        await waitFor(() => expect(calls).toHaveLength(2));
-        expect(dialed()).toEqual(["0101", "0199"]);
-        expect(onLog).toHaveBeenCalledTimes(1);
-      },
-    );
+    it("leaves the other numbers after Talked", async () => {
+      const { onLog } = await start();
+      act(() => calls[0].emit("accept"));
+      fireEvent.change(screen.getByLabelText("Notes for this call"), {
+        target: { value: "x" },
+      });
+      pick("Talked");
+      await waitFor(() => expect(calls).toHaveLength(2));
+      expect(dialed()).toEqual(["0101", "0199"]);
+      expect(onLog).toHaveBeenCalledTimes(1);
+    });
 
     it("Did not connect tries the next number, and isn't a bad lead", async () => {
       const { onLog } = await start();
       expect(screen.queryByRole("button", { name: "Do not call" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Call back" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Bad lead" })).toBeNull();
       act(() => calls[0].emit("accept"));
       pick("Did not connect");
       await waitFor(() => expect(calls).toHaveLength(2));

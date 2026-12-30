@@ -9,9 +9,9 @@ export const DIAL_OUTCOMES = [
   { id: "no_connect", label: "Did not connect" },
   { id: "voicemail", label: "Left voicemail" },
   { id: "talked", label: "Talked", asksNotes: true },
-  { id: "callback", label: "Call back", asksNotes: true },
+  { id: "callback", label: "Call back", asksNotes: true, retired: true },
   { id: "wrong_number", label: "Wrong number" },
-  { id: "bad", label: "Bad lead" },
+  { id: "bad", label: "Bad lead", retired: true },
   { id: "dnc", label: "Do not call", retired: true },
   { id: "crm", label: "Add to CRM", asksNotes: true },
 ];
