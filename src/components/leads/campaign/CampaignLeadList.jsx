@@ -81,6 +81,7 @@ export default function CampaignLeadList({
   onRemoveDuplicates,
   onAddLead,
   onStartDialer,
+  onChat,
 }) {
   const [badModalLead, setBadModalLead] = useState(null);
   const { selectedIds } = listState;
@@ -267,6 +268,15 @@ export default function CampaignLeadList({
                       phones={sellerGroupPhones(group)}
                       results={sellerGroupPhoneResults(group)}
                       lead={lead}
+                      onChat={
+                        onChat && !readOnly
+                          ? () =>
+                              onChat({
+                                lead,
+                                phones: sellerGroupPhones(group),
+                              })
+                          : undefined
+                      }
                     />
                     <td className="leads-address-cell" data-label="Address">
                       <SellerAddresses leads={group} />

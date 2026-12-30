@@ -1542,6 +1542,37 @@
     border-color: var(--blue);
   }
 
+  .leads-phone-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.32rem;
+    width: 100%;
+  }
+
+  .lead-chat-btn {
+    color: var(--accent, #22c55e);
+    flex: 1;
+    height: 1.7rem;
+    min-height: 0;
+    justify-content: center;
+    padding: 0 0.65rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1;
+    border-radius: 0.45rem;
+    border-color: color-mix(in srgb, var(--accent, #22c55e) 40%, var(--line));
+    background: color-mix(in srgb, var(--accent, #22c55e) 10%, transparent);
+    transition:
+      background 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .lead-chat-btn:hover {
+    color: var(--accent, #22c55e);
+    background: color-mix(in srgb, var(--accent, #22c55e) 18%, transparent);
+    border-color: var(--accent, #22c55e);
+  }
+
   .lead-call-stepper {
     border-color: color-mix(in srgb, #16a34a 40%, transparent 60%);
     background: color-mix(in srgb, #16a34a 10%, var(--panel) 90%);

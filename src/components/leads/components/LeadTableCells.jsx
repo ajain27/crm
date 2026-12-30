@@ -262,6 +262,7 @@ export function PhoneCell({
   textBody,
   lead,
   onDial,
+  onChat,
   results = lead?.phoneResults,
 }) {
   const all = (phones || [phone, phone2]).filter(Boolean);
@@ -288,23 +289,42 @@ export function PhoneCell({
         onDial={onDial}
       />
     );
+  const hasActions = (onDial || onChat) && all.length > 0;
   return (
     <ActionCell className={className} data-label="Phone">
-      {onDial && all.length ? (
+      {hasActions ? (
         <span className="leads-phone-dial">
           {links}
-          <button
-            type="button"
-            className="lead-call-btn lead-dial-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDial();
-            }}
-            title="Call through the power dialer, from the business number"
-          >
-            <Phone size={13} />
-            Call
-          </button>
+          <span className="leads-phone-actions">
+            {onDial && (
+              <button
+                type="button"
+                className="lead-call-btn lead-dial-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDial();
+                }}
+                title="Call through the power dialer, from the business number"
+              >
+                <Phone size={13} />
+                Call
+              </button>
+            )}
+            {onChat && (
+              <button
+                type="button"
+                className="lead-call-btn lead-chat-btn"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onChat();
+                }}
+                title="Open live SMS chat with this lead"
+              >
+                <MessageSquare size={13} />
+                Chat
+              </button>
+            )}
+          </span>
         </span>
       ) : (
         links

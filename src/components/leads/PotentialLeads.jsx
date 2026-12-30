@@ -42,6 +42,7 @@ import {
   todayStr,
   leadMatchesAnyKey,
   pluralizeLeads,
+  sellerNameOf,
   uniqueById,
   sortNewestFirst,
 } from "./leadUtils";
@@ -55,6 +56,7 @@ import {
 } from "../../constants/emailSequence";
 import CallNotesModal from "./components/CallNotesModal";
 import PowerDialer from "./dialer/PowerDialer";
+import SmsChatDrawer from "../sms/SmsChatDrawer";
 import { callNoteLine, dialOne, dialableNumbers } from "./dialer/dialerQueue";
 import { DialContext } from "./dialer/dialContext";
 import { toE164 } from "../../utils/voiceShared";
@@ -116,6 +118,8 @@ export default function PotentialLeads({
   const [callNotes, setCallNotes] = useState(null);
   // The leads the power dialer is calling, while it's open.
   const [dialerQueue, setDialerQueue] = useState(null);
+  // The lead open in the right-side SMS chat drawer, if any.
+  const [chatTarget, setChatTarget] = useState(null);
 
   const residentialList = useLeadListState(RESIDENTIAL_FILTERS);
   const commercialList = useLeadListState();
@@ -1040,6 +1044,7 @@ export default function PotentialLeads({
             {...leadActions}
             onSetLeadQuality={handleSetSellerQuality}
             onStartDialer={setDialerQueue}
+            onChat={setChatTarget}
           />
         )}
 
@@ -1053,6 +1058,7 @@ export default function PotentialLeads({
             onBulkDelete={handleBulkDelete}
             {...leadActions}
             onSetLeadQuality={handleSetSellerQuality}
+            onChat={setChatTarget}
           />
         )}
       </LoadingScreen>
@@ -1148,6 +1154,17 @@ export default function PotentialLeads({
         }
         onHistoryLoaded={handleLeadHistoryLoaded}
         {...photoProps}
+      />
+
+      <SmsChatDrawer
+        isOpen={Boolean(chatTarget)}
+        onClose={() => setChatTarget(null)}
+        phones={chatTarget?.phones || []}
+        userId={currentUser?.id || ""}
+        recordType="lead"
+        recordId={chatTarget?.lead?.id || ""}
+        address={chatTarget?.lead?.address || ""}
+        contactName={sellerNameOf(chatTarget?.lead || {})}
       />
     </DialContext.Provider>
   );
