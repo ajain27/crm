@@ -22,6 +22,7 @@ import {
   fetchScheduledPayments,
   deleteScheduledPaymentById,
 } from "../../firebase/firestoreService";
+import { keepPageStyles } from "../../utils/keepPageStyles";
 import "./InvoiceGenerator.css";
 import CurrencyInput from "../elements/CurrencyInput";
 import ResizableTable from "../elements/ResizableTable";
@@ -401,6 +402,7 @@ export default function InvoiceGenerator({ currentUser }) {
       scale: 1.5,
       useCORS: true,
       logging: false,
+      onclone: keepPageStyles,
     });
     const imgData = canvas.toDataURL("image/jpeg", 0.82);
     const pdf = new jsPDF({

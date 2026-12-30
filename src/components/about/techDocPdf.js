@@ -4,6 +4,8 @@
 // with what follows it. Each page is drawn with html2canvas and placed in
 // the PDF with jsPDF, with a footer giving the page and the document date.
 
+import { keepPageStyles } from "../../utils/keepPageStyles";
+
 // A4 in points, and the layout inside it.
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -298,6 +300,7 @@ export async function downloadTechDocPdf(
         logging: false,
         useCORS: true,
         onclone: (clonedDoc) => {
+          keepPageStyles(clonedDoc);
           const copy = clonedDoc.querySelector(`[data-tech-doc-page="${i}"]`);
           if (copy) plainColors(copy);
         },

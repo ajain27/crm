@@ -1,5 +1,6 @@
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
+import { keepPageStyles } from "./keepPageStyles";
 
 // Renders `element` to a JPEG and drops it into a single-page PDF sized to
 // match the content (A4 width, variable height) so the report never gets
@@ -24,6 +25,7 @@ export async function renderElementToPdfAssets(element) {
     scale: 2,
     useCORS: true,
     logging: false,
+    onclone: keepPageStyles,
   });
   const imgDataUrl = canvas.toDataURL("image/jpeg", 0.92);
   const pageW = 595.28;
