@@ -7,6 +7,7 @@ import {
   classifyDistressCategories,
   getIsoWeekKey,
   inferCityFromSource,
+  realPropertyCity,
   isApartmentRecord,
 } from "../../../src/utils/publicRecordsShared.js";
 import { getStateSources } from "./sources.js";
@@ -129,21 +130,23 @@ export function normalizeGovernmentRow(rawAttrs, meta = {}) {
 
   // Avoid obviously non-address rows (like coordinates only or empty placeholders)
   const street = streetRaw.replace(/\s+/g, " ").trim();
-  const city =
+  const city = realPropertyCity(
+    meta.sourceName,
     pickField(attrs, [
       /^(originalcity|site_?city|situs_?city|property_?city|city|municipality|muni|jurisdiction)$/i,
-      /(?<!mail_?)city/i,
+      // Not the owner's city: they may live elsewhere.
+      /^(?!.*(mail|owner|taxpayer|violator)).*city/i,
     ]) ||
-    meta.city ||
-    inferCityFromSource(meta.sourceName) ||
-    "";
+      meta.city ||
+      inferCityFromSource(meta.sourceName),
+  );
 
   const county =
     pickField(attrs, [/^(county|county_?name)$/i]) || meta.county || "";
 
   const zip = pickField(attrs, [
     /^(originalzip|site_?zip|situs_?zip|property_?zip|zip_?code|zipcode|zip|postal)$/i,
-    /(?<!mail_?)zip/i,
+    /^(?!.*(mail|owner|taxpayer|violator)).*zip/i,
   ]).slice(0, 5);
 
   const ownerName = extractOwner(attrs);

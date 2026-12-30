@@ -171,16 +171,67 @@ export function buildPublicRecordId({
   return `${st}_${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
 }
 
+// Cincinnati's feed covers Hamilton County and shortens each city. Townships
+// aren't listed: their mail, and people-search sites, mostly say Cincinnati.
+const CINCINNATI_FEED_CITIES = {
+  AMBR: "Amberley",
+  BLUE: "Blue Ash",
+  CHEV: "Cheviot",
+  CLVS: "Cleves",
+  FRST: "Forest Park",
+  INDN: "Indian Hill",
+  LOCK: "Lockland",
+  LOVE: "Loveland",
+  MADE: "Madeira",
+  MNTG: "Montgomery",
+  NOR: "Norwood",
+  READ: "Reading",
+  SHRN: "Sharonville",
+  SILV: "Silverton",
+  WYOM: "Wyoming",
+};
+
+// The property's real city, for feeds that give a short code (Cincinnati) or
+// only the owner's city (Detroit, whose feeds hold Detroit properties only).
+export function realPropertyCity(sourceName, city) {
+  const source = String(sourceName || "");
+  const given = String(city || "").trim();
+  if (/^City of Detroit\b/i.test(source)) return "Detroit";
+  if (/^City of Cincinnati\b/i.test(source) && /^[A-Z]{3,4}$/.test(given)) {
+    return CINCINNATI_FEED_CITIES[given] || "Cincinnati";
+  }
+  return given;
+}
+
+// A saved record with its real city. A skip trace that found nothing under
+// the wrong city doesn't count, so the record can be looked up again.
+export function withRealCity(record) {
+  const old = String(record.city || "").trim();
+  const city = realPropertyCity(record.sourceName, old);
+  if (!old || city.toLowerCase() === old.toLowerCase()) return record;
+  const st = record.skipTrace;
+  const found = st?.phones?.length > 0 || st?.emails?.length > 0;
+  return {
+    ...record,
+    city,
+    address: String(record.address || "").replace(`, ${old},`, `, ${city},`),
+    skipTrace: found ? st : null,
+  };
+}
+
 // The pulled records that aren't saved yet: a pull adds these and leaves the
-// saved ones alone. The same property has the same id, or the same street and
-// parcel number (a feed may leave out or change the city, which is in the id).
+// saved ones alone. The same property has the same id (also when it was saved
+// under a wrong city, which is in the id), or the same street and parcel
+// number (a feed may leave out or change the city).
 export function newPublicRecords(existing, incoming) {
   const parcelKey = (r) => {
     const street = normalizeKeyPart(r.street);
     const parcel = normalizeKeyPart(r.parcelId);
     return street && parcel ? `${street}|${parcel}` : "";
   };
-  const ids = new Set(existing.map((r) => r.id));
+  const ids = new Set(
+    existing.flatMap((r) => [r.id, buildPublicRecordId(withRealCity(r))]),
+  );
   const parcels = new Set(existing.map(parcelKey).filter(Boolean));
   return incoming.filter((r) => {
     const key = parcelKey(r);

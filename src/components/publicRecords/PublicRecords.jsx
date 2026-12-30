@@ -562,7 +562,12 @@ export default function PublicRecords({
     handlePullAllStates(dueStates);
   }, [dueStates]);
 
-  async function handlePatchRecord(recordId, patch) {
+  async function handlePatchRecord(recordId, changes) {
+    // A skip trace is saved with the city it used (see withRealCity).
+    const rec = changes.skipTrace && latestRecord(recordId);
+    const patch = rec
+      ? { ...changes, city: rec.city || "", address: rec.address || "" }
+      : changes;
     await updatePublicRecord(recordId, patch);
     let updatedRecord = null;
     setRecordsByState((prev) => {

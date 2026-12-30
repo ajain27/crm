@@ -224,6 +224,36 @@ describe("government data fetcher & skipTrace challenge detection", () => {
     });
   });
 
+  it("uses the property's city, not a short code or the owner's city", () => {
+    const cityOf = (attrs, meta) => normalizeGovernmentRow(attrs, meta).city;
+    const cincinnati = {
+      state: "OH",
+      city: "Cincinnati",
+      sourceName: "City of Cincinnati Code Enforcement Violations",
+    };
+    const cities = ["CINC", "NOR", "COLE"].map((city_id) =>
+      cityOf({ full_address: "2323 ROHS ST", city_id }, cincinnati),
+    );
+    expect(cities).toEqual(["Cincinnati", "Norwood", "Cincinnati"]);
+
+    const attrs = {
+      address: "1 Oak St",
+      property_owner_city: "BOSTON",
+      property_owner_zip_code: "02108",
+    };
+    const detroit = {
+      state: "MI",
+      city: "Detroit",
+      sourceName: "City of Detroit Blight Violations (BSEED)",
+    };
+    expect(cityOf(attrs, detroit)).toBe("Detroit");
+    const other = normalizeGovernmentRow(attrs, {
+      state: "MI",
+      sourceName: "Wayne County Blight",
+    });
+    expect([other.city, other.zip]).toEqual(["", ""]);
+  });
+
   it("ignores Street_Type fields when building violationOrReason", () => {
     const row = normalizeGovernmentRow(
       {

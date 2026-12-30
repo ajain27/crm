@@ -19,6 +19,7 @@ import {
   TARGET_STATE_CODES,
   getIsoWeekKey,
   newPublicRecords,
+  withRealCity,
 } from "../utils/publicRecordsShared";
 
 const recordsCol = () => collection(db, "publicRecords");
@@ -31,12 +32,12 @@ const WEEKLY_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 export async function fetchPublicRecordsByState(stateCode) {
   const state = String(stateCode || "").toUpperCase();
   const snap = await getDocs(query(recordsCol(), where("state", "==", state)));
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  return snap.docs.map((d) => withRealCity({ id: d.id, ...d.data() }));
 }
 
 export async function fetchAllPublicRecords() {
   const snap = await getDocs(recordsCol());
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  return snap.docs.map((d) => withRealCity({ id: d.id, ...d.data() }));
 }
 
 export async function fetchPublicRecordsMeta() {
@@ -174,6 +175,7 @@ export async function deletePublicRecords(records) {
       batch.set(doc(deletedCol(), r.id), {
         state: String(r.state || "").toUpperCase(),
         street: r.street || "",
+        city: r.city || "",
         parcelId: r.parcelId || "",
         deletedAt,
       });

@@ -25,6 +25,7 @@ vi.mock("firebase/firestore", () => ({
 }));
 vi.mock("./firestoreService", () => ({ db: {} }));
 
+import { buildPublicRecordId } from "../utils/publicRecordsShared";
 import {
   addNewPublicRecords,
   deletePublicRecords,
@@ -44,4 +45,39 @@ it("a refresh skips records that were deleted", async () => {
   const added = await addNewPublicRecords("MI", pulled, left);
   expect(added.map((r) => r.id)).toEqual(["MI_3"]);
   expect(saved["publicRecords/MI_1"]).toBeUndefined();
+});
+
+it("records saved under a short city show the real one and aren't added twice", async () => {
+  const sourceName = "City of Cincinnati Code Enforcement Violations";
+  const old = (id, street, phones) => ({
+    id,
+    street,
+    sourceName,
+    city: "CINC",
+    address: `${street}, CINC, OH`,
+    skipTrace: { phones, lookupFinished: true },
+  });
+  await addNewPublicRecords(
+    "OH",
+    [old("OH_1", "2323 ROHS ST", []), old("OH_2", "9 ELM ST", ["x"])],
+    [],
+  );
+  const shown = await fetchPublicRecordsByState("OH");
+  expect(shown[0]).toMatchObject({
+    city: "Cincinnati",
+    address: "2323 ROHS ST, Cincinnati, OH",
+    skipTrace: null,
+  });
+  expect(shown[1].skipTrace.phones).toEqual(["x"]);
+
+  await deletePublicRecords([shown[1]]);
+  const pulled = ["2323 ROHS ST", "9 ELM ST", "5 ASH ST"].map((street) => ({
+    id: buildPublicRecordId({ state: "OH", street, city: "Cincinnati" }),
+    state: "OH",
+    street,
+    city: "Cincinnati",
+  }));
+  const left = await fetchPublicRecordsByState("OH");
+  const added = await addNewPublicRecords("OH", pulled, left);
+  expect(added.map((r) => r.street)).toEqual(["5 ASH ST"]);
 });
