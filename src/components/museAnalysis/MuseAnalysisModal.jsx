@@ -12,8 +12,8 @@ import MuseAnalysisText from "./MuseAnalysisText";
 import SpeakButton from "../elements/SpeakButton";
 import MuseVerdict from "./MuseVerdict";
 import MuseCheckIn from "./MuseCheckIn";
+import MuseStopwatch from "./MuseStopwatch";
 import { museRecordIds } from "./museRecordIds";
-import { ago } from "./ago";
 import { readable } from "./verdictAnswers";
 import "./MuseAnalysisModal.css";
 
@@ -145,10 +145,9 @@ export default function MuseAnalysisModal({
         {waiting ? (
           <>
             <div className="muse-analysis-working">
-              <YweSpinner
-                label={`${STATUS_TEXT[analysis.status]} Asked ${ago(analysis.requestedAt)}.`}
-              />
+              <YweSpinner label={STATUS_TEXT[analysis.status]} />
             </div>
+            <MuseStopwatch since={analysis.requestedAt} />
             {analysis.status === "pending" && <MuseCheckIn />}
           </>
         ) : asking || (analysis === undefined && !error) ? (

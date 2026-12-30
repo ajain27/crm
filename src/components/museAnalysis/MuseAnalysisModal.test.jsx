@@ -95,9 +95,8 @@ describe("Analyze with AI", () => {
     expect(
       document.querySelector(".muse-analysis .ywe-spinner"),
     ).not.toBeNull();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      /Waiting for Muse.*Asked just now/,
-    );
+    expect(screen.getByRole("status")).toHaveTextContent(/Waiting for Muse/);
+    expect(screen.getByRole("timer")).toHaveTextContent(/^00:0\d$/);
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Cancel request" }));

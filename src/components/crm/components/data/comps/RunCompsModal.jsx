@@ -10,6 +10,8 @@ import {
   subscribeMuseComps,
 } from "../../../../../firebase/museAnalysisStore";
 import MuseCheckIn from "../../../../museAnalysis/MuseCheckIn";
+import MuseStopwatch from "../../../../museAnalysis/MuseStopwatch";
+import { duration } from "../../../../onMarketDeals/marketDeals";
 import { ago } from "../../../../museAnalysis/ago";
 import ModalActions, { ActionButton } from "../../../../elements/ModalActions";
 
@@ -206,6 +208,10 @@ export default function RunCompsModal({
   const loading = !result && !error;
   const waiting = ["pending", "in-progress"].includes(request?.status);
   const p = result?.property || {};
+  // How long Muse took, from asking to its answer.
+  const took =
+    Date.parse(request?.completedAt || "") -
+    Date.parse(request?.requestedAt || "");
 
   return (
     <Modal
@@ -296,18 +302,16 @@ export default function RunCompsModal({
           <div className="run-comps-loading">
             <YweSpinner
               label={
-                <>
-                  {request?.status === "in-progress"
-                    ? "Muse is finding comps… You can close this window; click Run comps again later to see them."
-                    : waiting
-                      ? "Waiting for Muse to pick this up. Muse checks every few minutes. You can close this window; click Run comps again later to see the comps."
-                      : "Asking Muse for comps…"}
-                  {waiting && ` Asked ${ago(request.requestedAt)}.`}
-                </>
+                request?.status === "in-progress"
+                  ? "Muse is finding comps… You can close this window; click Run comps again later to see them."
+                  : waiting
+                    ? "Waiting for Muse to pick this up. Muse checks every few minutes. You can close this window; click Run comps again later to see the comps."
+                    : "Asking Muse for comps…"
               }
             />
           </div>
         )}
+        {loading && waiting && <MuseStopwatch since={request.requestedAt} />}
         {loading && request?.status === "pending" && <MuseCheckIn />}
         {loading && waiting && request.refused?.error && (
           <p className="run-comps-error">
@@ -374,7 +378,10 @@ export default function RunCompsModal({
                 ? "No comps"
                 : `Top ${result.topComps.length} comp${result.topComps.length === 1 ? "" : "s"}`}
               {result.topComps.length > 0 && (
-                <span className="run-comps-method">{" · found by Muse"}</span>
+                <span className="run-comps-method">
+                  {" · found by Muse"}
+                  {took > 0 && ` in ${duration(took)}`}
+                </span>
               )}
             </h3>
             {result.topComps.length === 0 ? (

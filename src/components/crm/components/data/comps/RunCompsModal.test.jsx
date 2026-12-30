@@ -142,7 +142,7 @@ describe("RunCompsModal", () => {
     store.checkIn = minutesAgo(4);
     open();
     await send(waiting);
-    expect(screen.getByText(/Asked 3 minutes ago/)).toBeInTheDocument();
+    expect(screen.getByRole("timer")).toHaveTextContent(/^03:0\d$/);
     expect(
       screen.getByText("Muse last checked in 4 minutes ago."),
     ).toBeInTheDocument();
@@ -156,6 +156,27 @@ describe("RunCompsModal", () => {
         /checked in 2 hours ago\. Its schedule may have stopped/,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("runs a stopwatch while Muse looks, then says how long it took", async () => {
+    vi.useFakeTimers();
+    try {
+      const requestedAt = new Date().toISOString();
+      open();
+      await send({ id: "r1", status: "in-progress", requestedAt });
+      expect(screen.getByRole("timer")).toHaveTextContent("00:00");
+      await act(async () => vi.advanceTimersByTime(65 * 1000));
+      expect(screen.getByRole("timer")).toHaveTextContent("01:05");
+      await act(async () => vi.advanceTimersByTime(3600 * 1000));
+      expect(screen.getByRole("timer")).toHaveTextContent("1:01:05");
+      await send({ ...done(), requestedAt });
+      expect(screen.queryByRole("timer")).not.toBeInTheDocument();
+      expect(
+        screen.getByText(/found by Muse in 1h 01m 05s/),
+      ).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("shows why Muse's answer was sent back", async () => {
