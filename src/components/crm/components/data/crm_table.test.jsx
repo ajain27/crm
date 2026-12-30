@@ -327,6 +327,47 @@ describe("Wholesale_data", () => {
     ).toBeInTheDocument();
   });
 
+  it("moves an active deal to Potential Deals and back", async () => {
+    const saveDeal = vi.fn().mockResolvedValue(undefined);
+    const show = (d) => (
+      <Wholesale_data
+        filteredDeals={[d]}
+        deals={[d]}
+        deleteDeal={vi.fn()}
+        persist={vi.fn()}
+        saveDeal={saveDeal}
+      />
+    );
+    const { rerender, container } = render(show(deal));
+    fireEvent.click(screen.getAllByRole("row")[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Add to Potential" }));
+    await waitFor(() =>
+      expect(saveDeal).toHaveBeenCalledWith(
+        expect.objectContaining({ id: "d1", potential: true }),
+      ),
+    );
+
+    rerender(show({ ...deal, potential: true }));
+    expect(getRenderedDealIds(container)).toEqual([]);
+    const tab = screen.getByRole("button", { name: /Potential Deals/ });
+    expect(tab).toHaveTextContent("Potential Deals1");
+    fireEvent.click(tab);
+    expect(getRenderedDealIds(container)).toEqual(["d1"]);
+    fireEvent.click(screen.getAllByRole("row")[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Move to Active" }));
+    await waitFor(() =>
+      expect(saveDeal).toHaveBeenLastCalledWith(
+        expect.objectContaining({ id: "d1", potential: false }),
+      ),
+    );
+
+    // An assigned deal belongs in In Progress, whatever it was before.
+    rerender(show({ ...deal, potential: true, assigned: "Yes" }));
+    expect(getRenderedDealIds(container)).toEqual([]);
+    fireEvent.click(screen.getByRole("button", { name: /In Progress/ }));
+    expect(getRenderedDealIds(container)).toEqual(["d1"]);
+  });
+
   it("moves an assigned deal from Active to the In Progress tab", () => {
     const assigned = {
       ...deal,

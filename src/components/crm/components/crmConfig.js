@@ -160,6 +160,17 @@ export function isDealInProgress(deal) {
   );
 }
 
+// A deal picked by hand for the dashboard's Potential Deals tab. Once it's
+// assigned, inactive or closed it shows in that tab instead.
+export function isDealPotential(deal) {
+  return (
+    deal.potential === true &&
+    (deal.closed || "No") !== "Yes" &&
+    !isDealInactive(deal) &&
+    !isDealInProgress(deal)
+  );
+}
+
 export function createContractVersion({
   name,
   type,

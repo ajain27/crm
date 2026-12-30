@@ -7,6 +7,7 @@ import {
   getContractVersions,
   isDealInactive,
   isDealInProgress,
+  isDealPotential,
   isDealRejected,
   isDealWithdrawn,
   months,
@@ -168,7 +169,13 @@ function Wholesale_data({
     if (t === "closed") return isClosed(d);
     if (t === "inactive") return isInactive(d) && !isClosed(d);
     if (t === "inProgress") return isDealInProgress(d);
-    return !isInactive(d) && !isClosed(d) && !isDealInProgress(d);
+    if (t === "potential") return isDealPotential(d);
+    return (
+      !isInactive(d) &&
+      !isClosed(d) &&
+      !isDealInProgress(d) &&
+      !isDealPotential(d)
+    );
   };
   // A seller's properties on this tab share one row (the first listed);
   // the deal window opens with a tab for each of their properties.
@@ -311,7 +318,7 @@ function Wholesale_data({
   }
 
   function reactivateDeal(deal) {
-    const patch = { inactive: false };
+    const patch = { inactive: false, potential: false };
     if (isDealRejected(deal)) patch.sellerAccepted = "Waiting";
     if (isDealWithdrawn(deal)) {
       patch.offerStatus = "Offer Sent";
@@ -323,6 +330,11 @@ function Wholesale_data({
   // Moves an active deal to the Inactive tab; Make Active brings it back.
   function makeDealInactive(deal) {
     updateDealPatch(deal.id, { inactive: true });
+  }
+
+  // Moves a deal between the Active and Potential Deals tabs.
+  function setDealPotential(deal, potential) {
+    updateDealPatch(deal.id, { potential });
   }
 
   const selectedContractDeal = deals.find(
@@ -343,6 +355,7 @@ function Wholesale_data({
 
   // Each tab counts its rows: sellers, not properties.
   const activeCount = sellerGroupsOn("active").length;
+  const potentialCount = sellerGroupsOn("potential").length;
   const inProgressCount = sellerGroupsOn("inProgress").length;
   const inactiveCount = sellerGroupsOn("inactive").length;
   const closedCount = sellerGroupsOn("closed").length;
@@ -370,6 +383,16 @@ function Wholesale_data({
           >
             Active
             <span className="deal-tab-count">{activeCount}</span>
+          </button>
+          <button
+            className={`deal-tab-btn${tab === "potential" ? " deal-tab-btn--active" : ""}`}
+            onClick={() => {
+              setTab("potential");
+              setCurrentPage(1);
+            }}
+          >
+            Potential Deals
+            <span className="deal-tab-count">{potentialCount}</span>
           </button>
           <button
             className={`deal-tab-btn${tab === "inProgress" ? " deal-tab-btn--active" : ""}`}
@@ -497,6 +520,16 @@ function Wholesale_data({
           detailDeal && isInactive(detailDeal)
             ? () => {
                 reactivateDeal(detailDeal);
+                setDetailDealId(null);
+              }
+            : undefined
+        }
+        onSetPotential={
+          detailDeal &&
+          !detailDeal.isNewProperty &&
+          (inTab(detailDeal, "active") || isDealPotential(detailDeal))
+            ? (potential) => {
+                setDealPotential(detailDeal, potential);
                 setDetailDealId(null);
               }
             : undefined

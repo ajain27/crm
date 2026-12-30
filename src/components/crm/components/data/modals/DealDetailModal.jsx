@@ -10,6 +10,7 @@ import {
   Loader2,
   Plus,
   RotateCcw,
+  Star,
   Trash2,
   Upload,
   X,
@@ -262,6 +263,8 @@ function DealDetailModal({
   uploadingDealId,
   onReactivate,
   onMakeInactive,
+  // Moves the deal to (true) or out of (false) the Potential Deals tab.
+  onSetPotential,
   photoStore,
   currentUserId,
   existingDeals = [],
@@ -828,6 +831,23 @@ function DealDetailModal({
                       canCancel
                         ? "Generate the Mutual Release & Cancellation Agreement for the seller to sign"
                         : "Available once the offer is sent and the seller has accepted"
+                    }
+                  />
+                )}
+                {onSetPotential && (
+                  <ActionButton
+                    icon={deal.potential ? RotateCcw : Star}
+                    label={
+                      deal.potential ? "Move to Active" : "Add to Potential"
+                    }
+                    onClick={() => onSetPotential(!deal.potential)}
+                    disabled={saving || hasChanges}
+                    title={
+                      hasChanges
+                        ? "Save your changes first"
+                        : deal.potential
+                          ? "Moves it back to the Active tab"
+                          : "Moves it to the Potential Deals tab"
                     }
                   />
                 )}
