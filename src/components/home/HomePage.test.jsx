@@ -39,6 +39,10 @@ describe("HomePage", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Power Dialer/i }));
     expect(screen.getByText(/Live Demo Call/i)).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("tab", { name: /SMS Chat/i }));
+    expect(screen.getByText(/Two-Way SMS · Demo Thread/i)).toBeInTheDocument();
+    expect(screen.getByText(/Live Reply Notification/i)).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("tab", { name: /Deal Analyzer/i }));
     expect(screen.getByText(/AI Verdict \(Demo\)/i)).toBeInTheDocument();
 

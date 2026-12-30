@@ -12,9 +12,11 @@ import {
   KeyRound,
   Landmark,
   LogIn,
+  MessageSquare,
   Moon,
   Phone,
   Receipt,
+  Send,
   ShieldCheck,
   Sparkles,
   Store,
@@ -178,6 +180,7 @@ const SHOWCASE_TABS = [
   { id: "dashboard", label: "Dashboard", icon: Home },
   { id: "public-records", label: "Public Records", icon: FileSearch },
   { id: "dialer", label: "Power Dialer", icon: Phone },
+  { id: "sms-chat", label: "SMS Chat", icon: MessageSquare },
   { id: "analyzer", label: "Deal Analyzer", icon: BarChart3 },
   { id: "hedge-funds", label: "Hedge Funds", icon: Briefcase },
 ];
@@ -302,8 +305,8 @@ const FEATURES = [
   },
   {
     icon: Phone,
-    title: "Built-In Power Dialer",
-    text: "Call through entire queues directly from your browser via Twilio with keypad support, call outcomes, DNC checks, and notes.",
+    title: "Power Dialer & Two-Way SMS",
+    text: "Call queues or chat live with sellers and agents via Twilio directly inside every lead, deal, and listing — with inline reply toasts and STOP → DNC protection.",
     tone: "purple",
   },
   {
@@ -580,6 +583,69 @@ function DialerPreview() {
               <span className="hp-mono">{ph}</span>
             </div>
           ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SmsChatPreview() {
+  return (
+    <div className="hp-mock-body hp-dialer-grid">
+      <div className="hp-mock-card hp-sms-card">
+        <div className="hp-mock-card-head">
+          <span className="hp-pill hp-pill--blue">
+            <MessageSquare size={12} /> Two-Way SMS · Demo Thread
+          </span>
+          <span className="hp-mono">(555) 010-2000</span>
+        </div>
+        <div className="hp-sms-thread">
+          <div className="hp-sms-bubble hp-sms-bubble--out">
+            Hi Marcus, reaching out about 914 Birchwood Ave — are you open to a
+            cash offer this week?
+            <span>9:42 AM · sent</span>
+          </div>
+          <div className="hp-sms-bubble hp-sms-bubble--in">
+            Hey! Yes, the owner is flexible around $108k if you can close in 14
+            days.
+            <span>9:45 AM</span>
+          </div>
+          <div className="hp-sms-bubble hp-sms-bubble--out">
+            Great, I will review comps and send our written offer today.
+            <span>9:46 AM · sent</span>
+          </div>
+        </div>
+        <div className="hp-sms-composer">
+          <span>Type a message… (Enter to send)</span>
+          <span className="hp-sms-send-pill">
+            <Send size={12} /> Send
+          </span>
+        </div>
+      </div>
+
+      <div className="hp-mock-card hp-sms-toast-card">
+        <div className="hp-mock-card-head">
+          <span className="hp-pill hp-pill--green">
+            <span className="hp-live-dot" /> Live Reply Notification
+          </span>
+        </div>
+        <p className="hp-muted">
+          When a seller or agent texts back, a popup appears in the corner so
+          you can reply immediately without leaving your current screen.
+        </p>
+        <div className="hp-sms-demo-toast">
+          <div className="hp-sms-demo-toast-head">
+            <strong>New SMS · Sandra K. Benson</strong>
+            <span>(555) 019-3402</span>
+          </div>
+          <p>Can we move our call to 3:00 PM today?</p>
+          <div className="hp-sms-demo-toast-input">
+            Sounds good, talk at 3 PM!
+          </div>
+          <div className="hp-sms-demo-toast-actions">
+            <span className="hp-outcome">↗ Take me to the lead</span>
+            <span className="hp-pill hp-pill--blue">Send Reply</span>
+          </div>
         </div>
       </div>
     </div>
@@ -898,6 +964,7 @@ export default function HomePage({
                 {activeTab === "dashboard" && <DashboardPreview />}
                 {activeTab === "public-records" && <PublicRecordsPreview />}
                 {activeTab === "dialer" && <DialerPreview />}
+                {activeTab === "sms-chat" && <SmsChatPreview />}
                 {activeTab === "analyzer" && <AnalyzerPreview />}
                 {activeTab === "hedge-funds" && <HedgeFundsPreview />}
               </div>

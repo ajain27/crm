@@ -907,6 +907,128 @@
     color: var(--muted);
   }
 
+  /* ── SMS Chat Preview ── */
+  .hp-sms-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+
+  .hp-sms-thread {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .hp-sms-bubble {
+    max-width: 82%;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.75rem;
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+
+  .hp-sms-bubble span {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: 0.65rem;
+    opacity: 0.72;
+    text-align: right;
+  }
+
+  .hp-sms-bubble--out {
+    align-self: flex-end;
+    background: var(--blue);
+    color: #fff;
+    border-bottom-right-radius: 0.2rem;
+  }
+
+  .hp-sms-bubble--in {
+    align-self: flex-start;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-bottom-left-radius: 0.2rem;
+  }
+
+  .hp-sms-composer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.45rem 0.55rem 0.45rem 0.75rem;
+    border-radius: 0.6rem;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+
+  .hp-sms-send-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.65rem;
+    border-radius: 0.45rem;
+    background: var(--blue);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .hp-sms-toast-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .hp-sms-demo-toast {
+    padding: 0.85rem;
+    border-radius: 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--blue) 50%, var(--line));
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .hp-sms-demo-toast-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.76rem;
+    color: var(--blue);
+  }
+
+  .hp-sms-demo-toast-head span {
+    color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.7rem;
+  }
+
+  .hp-sms-demo-toast p {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--text);
+  }
+
+  .hp-sms-demo-toast-input {
+    padding: 0.42rem 0.6rem;
+    border-radius: 0.45rem;
+    border: 1px solid var(--input-border);
+    background: var(--panel);
+    font-size: 0.74rem;
+    color: var(--text);
+  }
+
+  .hp-sms-demo-toast-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+
   /* ── Analyzer Preview ── */
   .hp-metric-bars {
     display: flex;
