@@ -87,8 +87,13 @@ import AuthGate from "../../auth/AuthGate";
 import HomePage from "../../home/HomePage";
 import ProfileModal from "./ProfileModal";
 import SmsToastNotifier from "../../sms/SmsToastNotifier";
+import NewVersionNotice from "../../newVersion/NewVersionNotice";
 // The About window (technical documentation): loaded only when opened.
-const AboutModal = lazy(() => import("../../about/AboutModal"));
+// When its file is gone (a new version is live), nothing opens rather than
+// the whole app failing; NewVersionNotice says to refresh.
+const AboutModal = lazy(() =>
+  import("../../about/AboutModal").catch(() => ({ default: () => null })),
+);
 import CrmHeader from "./CrmHeader";
 import useAutocorrect from "../../../hooks/useAutocorrect";
 import useIdleLogout from "../../../hooks/useIdleLogout";
@@ -762,6 +767,7 @@ function Wholesale() {
           <span>Proprietary CRM</span>
         </footer>
       </main>
+      <NewVersionNotice />
       {!ppcOnly && (
         <SmsToastNotifier
           currentUserId={currentUser?.id}

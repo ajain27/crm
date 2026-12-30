@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MessageSquare, Send } from "lucide-react";
 import { subscribeToSmsThread } from "../../firebase/smsStore";
 import { requestSendSms } from "../../services/smsService";
-import { normalizeSmsPhones } from "../../utils/smsShared";
+import {
+  buildIntroSmsMessage,
+  normalizeSmsPhones,
+} from "../../utils/smsShared";
 import { displayPhone } from "../../utils/utils";
 import "./SmsChatPanel.css";
 
@@ -33,6 +36,8 @@ export default function SmsChatPanel({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const bottomRef = useRef(null);
+  const prefilledKeysRef = useRef(new Set());
+  const draftDirtyRef = useRef(false);
 
   useEffect(() => {
     if (!options.some((o) => o.key === selectedKey)) {
@@ -48,12 +53,23 @@ export default function SmsChatPanel({
       setMessages([]);
       return undefined;
     }
+    draftDirtyRef.current = false;
     return subscribeToSmsThread(
       [activeOption.number],
-      (items) => setMessages(items),
+      (items) => {
+        setMessages(items);
+        if (
+          items.length === 0 &&
+          !draftDirtyRef.current &&
+          !prefilledKeysRef.current.has(activeOption.key)
+        ) {
+          prefilledKeysRef.current.add(activeOption.key);
+          setDraft(buildIntroSmsMessage({ contactName, address }));
+        }
+      },
       () => {},
     );
-  }, [activeOption?.key]);
+  }, [activeOption?.key, contactName, address]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView?.({ behavior: "smooth" });
@@ -83,6 +99,7 @@ export default function SmsChatPanel({
         );
       }
       setDraft("");
+      draftDirtyRef.current = false;
     } catch (err) {
       setError(err.message || "Could not send message.");
     } finally {
@@ -175,7 +192,10 @@ export default function SmsChatPanel({
           className="sms-chat-input"
           rows={2}
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => {
+            draftDirtyRef.current = true;
+            setDraft(e.target.value);
+          }}
           onKeyDown={handleKeyDown}
           placeholder={`Text ${displayPhone(activeOption.number) || activeOption.number}… (Enter to send)`}
           maxLength={1600}

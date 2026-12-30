@@ -85,6 +85,22 @@ describe("PowerDialer", () => {
   });
   afterEach(() => vi.clearAllMocks());
 
+  it("asks for a refresh when a new version removed the calling files", async () => {
+    fetchDialerToken.mockRejectedValueOnce(
+      new TypeError(
+        "Failed to fetch dynamically imported module: https://crm.test/assets/twilio-old.js",
+      ),
+    );
+    renderDialer();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /new version of the CRM is out\. Refresh the page/,
+    );
+    expect(
+      screen.getByRole("button", { name: "Refresh page" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+
   it("dials each lead in turn and logs how the call went", async () => {
     const { onLog } = renderDialer();
     await waitFor(() => expect(calls).toHaveLength(1));

@@ -79,4 +79,25 @@ describe("SmsChatPanel", () => {
       screen.getByText(/Add a phone number to this record/i),
     ).toBeInTheDocument();
   });
+
+  it("prefills an intro message asking if the property is available on a new thread", () => {
+    storeMocks.subscribeToSmsThread.mockImplementation((_phones, onChange) => {
+      onChange([]);
+      return () => {};
+    });
+    render(
+      <SmsChatPanel
+        phones={["(626) 823-2616"]}
+        userId="u1"
+        recordType="lead"
+        recordId="lead-2"
+        address="17593 Miller Ave, Fontana, CA 92336"
+        contactName="Keith Tanh"
+      />,
+    );
+    const input = screen.getByPlaceholderText(/Text 626-823-2616/i);
+    expect(input).toHaveValue(
+      "Hi Keith, I'm reaching out about your property at 17593 Miller Ave, Fontana, CA 92336. Is it still available?",
+    );
+  });
 });

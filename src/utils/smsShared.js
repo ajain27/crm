@@ -38,3 +38,16 @@ export function isStopMessage(body) {
     .replace(/[.!?,]/g, "");
   return STOP_KEYWORDS.has(clean);
 }
+
+// First-time intro text prefilled in the SMS composer when a thread is empty.
+export function buildIntroSmsMessage({ contactName = "", address = "" } = {}) {
+  const firstName = String(contactName || "")
+    .trim()
+    .split(/\s+/)[0];
+  const cleanAddress = String(address || "").trim();
+  const greeting = firstName ? `Hi ${firstName},` : "Hi,";
+  const subject = cleanAddress
+    ? `your property at ${cleanAddress}`
+    : "your property";
+  return `${greeting} I'm reaching out about ${subject}. Is it still available?`;
+}

@@ -29,6 +29,7 @@ import {
   phoneResultsOf,
 } from "./dialerQueue";
 import DialerKeypad from "./DialerKeypad";
+import { isMissingFileError } from "../../newVersion/newVersion";
 import PhoneResult from "../components/PhoneResult";
 
 // Seconds before the next step happens on its own: logging "No answer"
@@ -96,6 +97,9 @@ export default function PowerDialer({
   // done | error
   const [phase, setPhase] = useState("connecting");
   const [error, setError] = useState("");
+  // The calling files are gone, e.g. a new version went live: trying again
+  // can't help, refreshing the page does.
+  const [needsRefresh, setNeedsRefresh] = useState(false);
   const [blockedReasons, setBlockedReasons] = useState([]);
   const [numberIndex, setNumberIndex] = useState(0);
   const [answered, setAnswered] = useState(false);
@@ -495,7 +499,13 @@ export default function PowerDialer({
         dial(leadIndex, numIndex);
       } catch (err) {
         if (cancelled) return;
-        setError(err?.message || "Couldn't start the dialer.");
+        const missing = isMissingFileError(err);
+        setNeedsRefresh(missing);
+        setError(
+          missing
+            ? "Couldn't load the calling tools, most likely because a new version of the CRM is out. Refresh the page, then call again."
+            : err?.message || "Couldn't start the dialer.",
+        );
         setPhase("error");
       }
     })();
@@ -630,9 +640,11 @@ export default function PowerDialer({
           <div className="dialer-call-controls">
             <ActionButton
               icon={RotateCcw}
-              label="Try again"
+              label={needsRefresh ? "Refresh page" : "Try again"}
               tone="primary"
-              onClick={() => callAgain(0)}
+              onClick={() =>
+                needsRefresh ? window.location.reload() : callAgain(0)
+              }
             />
           </div>
         </div>
