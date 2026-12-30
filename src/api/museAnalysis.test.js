@@ -272,6 +272,61 @@ describe("Muse analysis endpoint", () => {
     });
   });
 
+  describe("the analysis's ARV", () => {
+    const answer = async (db, id, body) => {
+      const res = await call(db, {
+        method: "POST",
+        muse: "result",
+        body: { id, result: "Numbers", ...body },
+      });
+      expect(res.code).toBe(200);
+    };
+
+    it("is saved on a lead, new or in place of a different one", async () => {
+      const db = fakeDb(base);
+      await answer(db, "r1", { verdict: { arv: "$95K-$100K" } });
+      expect(db.store.leads.l1).toEqual({ ...base.leads.l1, arv: "$95,000" });
+      await answer(db, "r1", { verdict: { arv: 120000 } });
+      expect(db.store.leads.l1.arv).toBe("$120,000");
+      // No ARV this time: the one there stays.
+      await answer(db, "r1", { verdict: { arv: "Unknown" } });
+      expect(db.store.leads.l1.arv).toBe("$120,000");
+    });
+
+    it("is saved on a deal as a number, leaving the same one alone", async () => {
+      const db = fakeDb(base);
+      await answer(db, "r2", { verdict: { arv: "$250K" } });
+      expect(db.store.properties.d1).toEqual(base.properties.d1);
+      await answer(db, "r2", { verdict: { arv: "$260K" } });
+      expect(db.store.properties.d1.arv).toBe(260000);
+    });
+
+    it("moves a deal's calculated MAO, not one typed in", async () => {
+      const deal = { arv: 200000, rehabCost: 30000, desiredProfit: 10000 };
+      for (const [mao, expected] of [
+        [100000, 135000],
+        [90000, 90000],
+      ]) {
+        const db = fakeDb({ ...base, properties: { d1: { ...deal, mao } } });
+        await answer(db, "r2", { verdict: { arv: "$250K" } });
+        expect(db.store.properties.d1).toMatchObject({
+          arv: 250000,
+          mao: expected,
+        });
+      }
+    });
+
+    it("goes to the deal a lead became", async () => {
+      const db = fakeDb({
+        ...base,
+        leads: {},
+        properties: { d7: { fromLead: { id: "l1" } } },
+      });
+      await answer(db, "r1", { verdict: { arv: "$80K" } });
+      expect(db.store.properties.d7.arv).toBe(80000);
+    });
+  });
+
   it("refuses a result for a request cancelled in the CRM", async () => {
     const db = fakeDb({
       ...base,

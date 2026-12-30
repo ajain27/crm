@@ -1,4 +1,7 @@
 import { BEST_OPTION, parseMuseText } from "./MuseAnalysisText";
+import { MONEY } from "../../utils/museArvShared";
+
+export { museArv } from "../../utils/museArvShared";
 
 // The three answers an analysis comes down to, as Muse sends them
 // (`verdict` on the request, see api/_lib/museAnalysis.js).
@@ -7,9 +10,6 @@ export const VERDICT_FIELDS = [
   { key: "bestExit", label: "Best exit strategy" },
   { key: "walkAway", label: "Walk-away number" },
 ];
-
-const AMOUNT = "\\$\\d[\\d,]*(?:\\.\\d+)?\\s?[KkMm]?\\b";
-const MONEY = `${AMOUNT}(?:\\s?(?:-|–|to)\\s?${AMOUNT})?`;
 
 const BEST_NUMBER = new RegExp(
   `\\bbest (?:number|offer|price)(?: is)?\\s*[:=]?\\s*(${MONEY})`,
@@ -46,21 +46,6 @@ export function museVerdict(analysis) {
     ]),
   );
   return Object.values(verdict).some(Boolean) ? verdict : null;
-}
-
-// "ARV: $95K", "ARV ~$95K-$100K", "ARV (as-is) is $95–100K"; not
-// "70% of ARV = $70K" or a price per sq ft.
-const ARV = new RegExp(
-  `(?<!%\\s?(?:of\\s)?)\\bARV(?:\\s?\\([^)\\n]*\\))?(?:\\s|:|=|~|≈|-|–|\\b(?:is|of|at|around|about|estimate|range)\\b)*(\\$[\\d,.]+\\s?[-–]\\s?\\d[\\d,.]*\\s?[KkMm]\\b|${MONEY})(?!\\s?/|[-–]\\d)`,
-  "i",
-);
-
-// The ARV Muse sent, else the one its write-up says outright; "" without
-// either.
-export function museArv(analysis) {
-  const sent = String(analysis?.verdict?.arv || "").trim();
-  const text = String(analysis?.result || "").replaceAll("**", "");
-  return sent || text.match(ARV)?.[1].trim() || "";
 }
 
 // The analysis as read aloud: the verdict, the summary, the full write-up.

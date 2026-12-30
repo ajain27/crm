@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { museArv } from "./verdictAnswers";
+import { museArvNumber } from "../../utils/museArvShared";
 
 describe("museArv", () => {
   it("uses the ARV Muse sent", () => {
@@ -22,5 +23,23 @@ describe("museArv", () => {
 
   it("is blank without an analysis", () => {
     expect(museArv(null)).toBe("");
+  });
+});
+
+describe("museArvNumber", () => {
+  it.each([
+    ["$250K", 250000],
+    ["~$1.2M", 1200000],
+    ["$95K-$100K", 95000],
+    ["$95–100K", 95000],
+    ["$95,000 to $100,000", 95000],
+    ["$250,000 (as-is $180K)", 250000],
+    ["250000", 250000],
+    ["$210/sqft, so $250K", 250000],
+    ["$210/sqft", null],
+    ["Unknown", null],
+    ["", null],
+  ])("%s", (arv, expected) => {
+    expect(museArvNumber({ verdict: { arv } })).toBe(expected);
   });
 });

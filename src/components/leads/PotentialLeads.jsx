@@ -1139,6 +1139,7 @@ export default function PotentialLeads({
           onAddPropertyForSeller={addPropertyTab}
           sellerProperties={sellerPropertiesOf(detailLead)}
           onSwitchProperty={setDetailLead}
+          liveArv={leads.find((l) => l.id === detailLead?.id)?.arv}
           {...photoProps}
         />
       )}

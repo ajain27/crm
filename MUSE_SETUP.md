@@ -69,7 +69,7 @@ Content-Type: application/json
 ```
 
 - **Always send `verdict`.** The window highlights the last three answers at the top. Each is short text, up to 160 characters:
-  - `arv`: the after-repair value (for a vacant lot, the lot's value). It shows under the photo until comps are run.
+  - `arv`: the after-repair value (for a vacant lot, the lot's value). One number, not a range: the CRM saves it as the lead's or deal's ARV, in place of a different one (of a range, it saves the low end).
   - `bestNumber`: the price to put the property under contract at.
   - `bestExit`: the one best exit strategy, in a few words.
   - `walkAway`: the most to pay the seller. One number; above it, walk away.

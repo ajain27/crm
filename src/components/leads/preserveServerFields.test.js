@@ -58,4 +58,14 @@ describe("preserveServerFields", () => {
       "My new edited note",
     );
   });
+  it("keeps an ARV saved while the window was open, unless one was typed", () => {
+    const loaded = { id: "L1", arv: "$90,000" };
+    const live = { id: "L1", arv: "$120,000" };
+    expect(preserveServerFields({ ...loaded }, live, loaded).arv).toBe(
+      "$120,000",
+    );
+    expect(
+      preserveServerFields({ id: "L1", arv: "$99,000" }, live, loaded).arv,
+    ).toBe("$99,000");
+  });
 });

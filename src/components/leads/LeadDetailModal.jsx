@@ -70,6 +70,8 @@ export default function LeadDetailModal({
   onAddPropertyForSeller,
   sellerProperties = [],
   onSwitchProperty,
+  // The ARV saved on the lead now: an AI analysis sets it while this is open.
+  liveArv,
 }) {
   // A property added from this window that isn't saved yet: no photos or
   // comps until it's a lead.
@@ -129,6 +131,17 @@ export default function LeadDetailModal({
     }
     setEditingNotes(false);
   }, [lead, isPpc, isPpl]);
+
+  // Shows an ARV saved while the window is open, unless one was typed in.
+  useEffect(() => {
+    const loaded = loadedRef.current;
+    if (!liveArv || !loaded || liveArv === loaded.arv) return;
+    const before = loaded.arv ?? "";
+    loadedRef.current = { ...loaded, arv: liveArv };
+    setDraft((prev) =>
+      (prev.arv ?? "") === before ? { ...prev, arv: liveArv } : prev,
+    );
+  }, [liveArv, lead]);
 
   if (!lead) return null;
 

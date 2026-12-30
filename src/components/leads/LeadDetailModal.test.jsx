@@ -112,6 +112,27 @@ describe("LeadDetailModal", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("shows an ARV saved while it's open, keeping unsaved edits", () => {
+    const props = { isOpen: true, onClose: vi.fn(), onSave: vi.fn() };
+    const withArv = { ...lead, arv: "$90,000" };
+    const { rerender } = render(
+      <LeadDetailModal {...props} lead={withArv} liveArv="$90,000" />,
+    );
+    fireEvent.change(screen.getByDisplayValue("1 Main St"), {
+      target: { value: "2 Oak Ave" },
+    });
+    rerender(<LeadDetailModal {...props} lead={withArv} liveArv="$120,000" />);
+    expect(screen.getByDisplayValue("$120,000")).toBeInTheDocument();
+    expect(screen.getByDisplayValue("2 Oak Ave")).toBeInTheDocument();
+
+    // One typed in and not saved yet stays.
+    fireEvent.change(screen.getByDisplayValue("$120,000"), {
+      target: { value: "99000" },
+    });
+    rerender(<LeadDetailModal {...props} lead={withArv} liveArv="$130,000" />);
+    expect(screen.getByDisplayValue("$99,000")).toBeInTheDocument();
+  });
+
   it("address can be edited", () => {
     render(
       <LeadDetailModal

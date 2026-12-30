@@ -1,9 +1,9 @@
-import { isVacantLot } from "../../../utils/vacantLot";
+import { isVacantLot } from "../../../utils/vacantLot.js";
 import {
   getAutoRehabCost,
   getRehabMultiplier,
   parseCurrency,
-} from "../../dealAnalyzer/components/fixAndFlip/fixAndFlipConfig";
+} from "../../dealAnalyzer/components/fixAndFlip/fixAndFlipConfig.js";
 
 export const SESSION_STORAGE_KEY = "crmCurrentUser";
 export const MAX_PROFILE_IMAGE_SIZE = 600 * 1024;

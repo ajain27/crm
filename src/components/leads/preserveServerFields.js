@@ -54,5 +54,14 @@ export function preserveServerFields(updated, live, loaded) {
     merged.notes = live.notes;
   }
 
+  // The same for the ARV, which an AI analysis finished meanwhile sets.
+  if (
+    loaded &&
+    (updated.arv ?? "") === (loaded.arv ?? "") &&
+    (live.arv ?? "") !== (loaded.arv ?? "")
+  ) {
+    merged.arv = live.arv;
+  }
+
   return merged;
 }

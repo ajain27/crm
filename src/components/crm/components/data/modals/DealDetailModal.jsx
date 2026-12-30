@@ -435,7 +435,8 @@ function DealDetailModal({
 
   useEffect(() => {
     if (!deal) return;
-    // Photos and a looked-up history save on their own, so a deal update
+    // Photos, a looked-up history and an AI analysis's ARV save on their own,
+    // so a deal update
     // that only changes them leaves unsaved edits alone.
     const previous = prevDeal.current;
     prevDeal.current = deal;
@@ -444,17 +445,35 @@ function DealDetailModal({
       setDraft((prev) => ({ ...prev, ...fields }));
       setSavedDraft((prev) => ({ ...prev, ...fields }));
     };
+    // The new ARV and MAO show, unless one was typed in and isn't saved yet.
+    const takeInArv = (before, now) => {
+      setSavedDraft((prev) => ({ ...prev, arv: now.arv, mao: now.mao }));
+      if (draft.arv !== before.arv) return;
+      const next = { ...draft, arv: now.arv };
+      // With the MAO untouched, the saved one stands; else it's worked out
+      // again from the form.
+      if (draft.mao === before.mao) {
+        next.mao = now.mao;
+        maoInputs.current = maoInputsKey(next);
+      }
+      setDraft((prev) => ({ ...prev, arv: next.arv, mao: next.mao }));
+    };
     const onlySavedOnTheirOwn =
       previous?.id === deal.id &&
       Object.keys({ ...previous, ...deal }).every(
         (key) =>
           key === "photos" ||
           key === "propertyHistory" ||
+          key === "arv" ||
+          key === "mao" ||
           previous[key] === deal[key],
       );
     if (onlySavedOnTheirOwn) {
       if (previous.propertyHistory !== deal.propertyHistory) {
         takeIn(["propertyHistory"]);
+      }
+      if (previous.arv !== deal.arv || previous.mao !== deal.mao) {
+        takeInArv(initDraft(previous), initDraft(deal));
       }
       return;
     }

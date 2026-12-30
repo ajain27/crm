@@ -1039,6 +1039,32 @@ describe("DealDetailModal", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows an ARV and MAO saved while it's open, keeping unsaved edits", () => {
+    const props = {
+      isOpen: true,
+      onClose: vi.fn(),
+      updateDealPatch: vi.fn(),
+    };
+    const { rerender } = render(
+      <DealDetailModal {...props} deal={{ ...deal, mao: 123456 }} />,
+    );
+    fireEvent.change(screen.getByPlaceholderText("Street address"), {
+      target: { value: "2 Main St" },
+    });
+    rerender(
+      <DealDetailModal
+        {...props}
+        deal={{ ...deal, arv: 500000, mao: 123456 }}
+      />,
+    );
+    expect(screen.getByDisplayValue("$500,000")).toBeInTheDocument();
+    // Typed in, so it isn't worked out again.
+    expect(screen.getByDisplayValue("$123,456")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Street address")).toHaveValue(
+      "2 Main St",
+    );
+  });
+
   it("keeps unsaved edits when only the deal's photos change, and doesn't save a stale photo list", async () => {
     const photoStore = {
       save: vi.fn(),

@@ -1,4 +1,6 @@
 import { timingSafeEqual } from "crypto";
+import { museArvNumber } from "../../src/utils/museArvShared.js";
+import { arvPatch } from "./museRecordArv.js";
 import { COMPS_GUIDE, cleanComps, compsTask } from "./museComps.js";
 
 // "Analyze with AI": Muse (Meta's AI agent) analyzes leads and deals for
@@ -14,7 +16,8 @@ import { COMPS_GUIDE, cleanComps, compsTask } from "./museComps.js";
 //        recordId, requestedAt, record }] }: kind "lead" or "deal", record
 //        the lead or deal itself. At most 10, each claimed ("in-progress")
 //   POST /api/lead-webhook?muse=result    { id, verdict, summary, result } → done,
-//        or { id, error } → failed
+//        or { id, error } → failed. The analysis's ARV is saved on the lead
+//        or deal, in place of a different one
 //
 // "Run comps" asks the same way with kind "comps": record is the property
 // asked about ({ address, ... }), carried by the request itself, and the
@@ -41,7 +44,7 @@ export const MAX_VERDICT = 160;
 // The answers highlighted above the analysis, and what Muse is told about
 // each with every batch of requests.
 export const VERDICT_GUIDE = {
-  arv: "The after-repair value (a vacant lot: the lot's value), e.g. \"$250K\"",
+  arv: "The after-repair value (a vacant lot: the lot's value): one number, not a range, e.g. \"$250K\". The CRM saves it as the record's ARV",
   bestNumber:
     "The price to put the property under contract at, e.g. \"$18K-$22K\"",
   bestExit: "The one best exit strategy, in a few words, e.g. \"Cash assignment\"",
@@ -117,6 +120,24 @@ async function requestedRecord(db, { kind, recordId }) {
   return docs[0]
     ? { kind: "deal", record: { id: docs[0].id, ...docs[0].data() } }
     : null;
+}
+
+// Saves the analysis's ARV on its lead or deal, in place of a different one.
+// The analysis is already saved, so failing here doesn't fail Muse's answer.
+async function saveArv(db, request, analysis) {
+  const arv = museArvNumber(analysis);
+  if (!arv) return;
+  try {
+    const found = await requestedRecord(db, request);
+    const patch = found && arvPatch(found, arv);
+    if (!patch) return;
+    await db
+      .collection(MUSE_SOURCES[found.kind])
+      .doc(found.record.id)
+      .update(patch);
+  } catch (err) {
+    console.error("Couldn't save the AI analysis's ARV:", err.message);
+  }
 }
 
 async function pending(db, res) {
@@ -238,14 +259,16 @@ async function result(db, body, res) {
   if (text.length > MAX_RESULT) {
     return res.status(400).json({ error: `result is over ${MAX_RESULT} characters` });
   }
+  const verdict = cleanVerdict(body.verdict);
   await ref.update({
     status: "done",
     summary: typeof body.summary === "string" ? body.summary.trim().slice(0, MAX_SUMMARY) : "",
-    verdict: cleanVerdict(body.verdict),
+    verdict,
     result: text,
     error: null,
     completedAt: now,
   });
+  await saveArv(db, request, { verdict, result: text });
   return res.status(200).json({ id, status: "done" });
 }
 

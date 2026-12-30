@@ -3,8 +3,9 @@
 // current fingerprint, nothing changed since (the button's tooltip says so).
 //
 // Fields that change without anyone editing the record don't count:
-// the follow-up email automation's progress, and the id.
-const IGNORED = new Set(["id", "emailSequence"]);
+// the follow-up email automation's progress, the id, and the ARV (with the MAO
+// worked out from it), which each finished analysis sets.
+const IGNORED = new Set(["id", "emailSequence", "arv", "mao"]);
 
 function stable(value) {
   if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
