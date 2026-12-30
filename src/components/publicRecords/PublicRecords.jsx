@@ -67,6 +67,7 @@ import {
   savePublicRecordsGlobalMeta,
   savePublicRecordsSettings,
   savePublicRecordsStateMeta,
+  subscribeToPublicRecords,
   updatePublicRecord,
   addNewPublicRecords,
   upsertPublicRecords,
@@ -270,6 +271,30 @@ export default function PublicRecords({
       alive = false;
     };
   }, [currentUser?.id]);
+
+  // Keep all open tabs/windows in sync when a lead is called or noted.
+  useEffect(() => {
+    if (loadingInitial || typeof subscribeToPublicRecords !== "function") {
+      return undefined;
+    }
+    const unsub = subscribeToPublicRecords(
+      (allRecords) => {
+        setRecordsByState((prev) => {
+          const grouped = Object.fromEntries(
+            Object.keys(prev).map((code) => [code, []]),
+          );
+          for (const rec of allRecords) {
+            const st = String(rec.state || "").toUpperCase();
+            if (!grouped[st]) grouped[st] = [];
+            grouped[st].push(rec);
+          }
+          return grouped;
+        });
+      },
+      (err) => console.warn("[PublicRecords] live sync error", err),
+    );
+    return () => unsub?.();
+  }, [loadingInitial]);
 
   function handleSelectState(code) {
     setActiveState(code);
@@ -1350,8 +1375,8 @@ export default function PublicRecords({
                   state: rec.state,
                 };
                 const detailsText = [
-                  cleanViolationReason(rec.violationOrReason),
                   rec.notes,
+                  cleanViolationReason(rec.violationOrReason),
                 ]
                   .filter(Boolean)
                   .join("\n");

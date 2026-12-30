@@ -595,7 +595,13 @@ export default function PotentialLeads({
         return false;
       }
     }
-    const toSave = preserveServerFields(updated, before);
+    const loaded =
+      detailLead?.id === updated.id
+        ? detailLead
+        : commercialDetailLead?.id === updated.id
+          ? commercialDetailLead
+          : undefined;
+    const toSave = preserveServerFields(updated, before, loaded);
     await saveLead(toSave);
     setLeads((prev) => prev.map((l) => (l.id === updated.id ? toSave : l)));
     return true;
@@ -628,8 +634,7 @@ export default function PotentialLeads({
 
   async function handleSetQuality(lead, quality, reason = "") {
     if (ppcOnly) return;
-    await handleLeadSave({
-      ...lead,
+    await patchLead(lead, {
       ppcQuality: quality,
       ppcBadReason: reason,
     });

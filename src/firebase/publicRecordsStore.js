@@ -8,6 +8,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
   query,
   setDoc,
   updateDoc,
@@ -38,6 +39,16 @@ export async function fetchPublicRecordsByState(stateCode) {
 export async function fetchAllPublicRecords() {
   const snap = await getDocs(recordsCol());
   return snap.docs.map((d) => withRealCity({ id: d.id, ...d.data() }));
+}
+
+// Live subscription to public records across tabs and windows.
+export function subscribeToPublicRecords(onData, onError) {
+  return onSnapshot(
+    recordsCol(),
+    (snap) =>
+      onData(snap.docs.map((d) => withRealCity({ id: d.id, ...d.data() }))),
+    onError ?? (() => {}),
+  );
 }
 
 export async function fetchPublicRecordsMeta() {

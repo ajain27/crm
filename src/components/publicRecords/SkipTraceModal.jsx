@@ -235,10 +235,14 @@ export default function SkipTraceModal({
         emails,
         urls,
       };
+      const trimmedNotes = notes.trim();
+      const notesChanged = trimmedNotes !== String(record.notes || "").trim();
       const updated = await onSaveSkipTrace(record.id, {
         ownerName: ownerName.trim() || record.ownerName || "",
         mailingAddress: mailingAddress.trim() || record.mailingAddress || "",
-        notes: notes.trim(),
+        // Only write notes when edited here, so saving skip trace from another
+        // tab never wipes out call notes saved by the Power Dialer.
+        ...(notesChanged ? { notes: trimmedNotes } : {}),
         skipTrace,
       });
       return updated;

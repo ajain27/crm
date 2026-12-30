@@ -57,6 +57,7 @@ const storeMocks = vi.hoisted(() => ({
   savePublicRecordsStateMeta: vi.fn(),
   savePublicRecordsGlobalMeta: vi.fn(),
   savePublicRecordsSettings: vi.fn(),
+  subscribeToPublicRecords: vi.fn(() => () => {}),
   updatePublicRecord: vi.fn(),
   deletePublicRecords: vi.fn(),
 }));
@@ -72,9 +73,21 @@ const serviceMocks = vi.hoisted(() => ({
 vi.mock("../../firebase/publicRecordsStore", () => storeMocks);
 vi.mock("../../services/publicRecordsService", () => serviceMocks);
 vi.mock("../leads/dialer/PowerDialer", () => ({
-  default: ({ queue, onClose }) => (
+  default: ({ queue, onLog, onClose }) => (
     <div data-testid="mock-power-dialer">
       <span>Dialing {queue.length}</span>
+      <button
+        type="button"
+        onClick={() =>
+          onLog(queue[0], {
+            outcome: "talked",
+            notes: "Owner wants $150k",
+            phoneResults: {},
+          })
+        }
+      >
+        Log Talked With Notes
+      </button>
       <button type="button" onClick={onClose}>
         Close Dialer
       </button>
@@ -164,6 +177,24 @@ describe("PublicRecords", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Call$/i }));
     expect(screen.getByTestId("mock-power-dialer")).toBeInTheDocument();
     expect(screen.getByText("Dialing 1")).toBeInTheDocument();
+
+    // Logging a call saves notes alongside callCount and shows notes first
+    fireEvent.click(
+      screen.getByRole("button", { name: /Log Talked With Notes/i }),
+    );
+    await waitFor(() => {
+      expect(storeMocks.updatePublicRecord).toHaveBeenCalledWith(
+        "WA_222",
+        expect.objectContaining({
+          callCount: 1,
+          notes: expect.stringMatching(/Call 1 \([^)]+\): Owner wants \$150k/),
+        }),
+      );
+    });
+    const notesPreview = document.querySelector(".leads-notes-preview");
+    expect(notesPreview?.textContent).toMatch(
+      /^Call 1 \([^)]+\): Owner wants \$150k/,
+    );
   });
 
   it("clicking row Skip Trace automatically fetches & saves phone numbers onto the lead", async () => {

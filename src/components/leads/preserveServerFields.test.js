@@ -24,4 +24,38 @@ describe("preserveServerFields", () => {
     const u = { id: "new" };
     expect(preserveServerFields(u, undefined)).toBe(u);
   });
+  it("keeps live Power Dialer call fields and notes when another tab saved a call", () => {
+    const loaded = { id: "L1", callCount: 0, notes: "" };
+    const live = {
+      id: "L1",
+      callCount: 1,
+      lastCalledAt: "2026-12-30T19:00:00.000Z",
+      lastCallOutcome: "talked",
+      phoneResults: { 3135550100: "talked" },
+      notes: "Call 1 (12/30/2026): Wants $150k",
+    };
+    const updated = {
+      id: "L1",
+      callCount: 0,
+      notes: "",
+      arv: "200000",
+    };
+    expect(preserveServerFields(updated, live, loaded)).toEqual({
+      id: "L1",
+      callCount: 1,
+      lastCalledAt: "2026-12-30T19:00:00.000Z",
+      lastCallOutcome: "talked",
+      phoneResults: { 3135550100: "talked" },
+      notes: "Call 1 (12/30/2026): Wants $150k",
+      arv: "200000",
+    });
+  });
+  it("keeps edited notes when the user changed them in the modal", () => {
+    const loaded = { id: "L1", notes: "Old note" };
+    const live = { id: "L1", notes: "Old note\n\nCall 1: talked" };
+    const updated = { id: "L1", notes: "My new edited note" };
+    expect(preserveServerFields(updated, live, loaded).notes).toBe(
+      "My new edited note",
+    );
+  });
 });
