@@ -3,11 +3,18 @@ import {
   openDialContact,
   saveDialContactCall,
 } from "../../../firebase/dialContactStore";
-import { dialContactId } from "../../../utils/dialContactShared";
+import {
+  LISTING_SOURCE,
+  dealCallLine,
+  dialContactId,
+} from "../../../utils/dialContactShared";
 import { toE164 } from "../../../utils/voiceShared";
 import PowerDialer from "./PowerDialer";
 import { DialContext } from "./dialContext";
 import { CONTACT_OUTCOMES, callNoteLine } from "./dialerQueue";
+import useCallNotesToDeals from "./useCallNotesToDeals";
+
+const NO_DEALS = [];
 
 const asDialLead = (contact) => ({
   id: dialContactId(contact.id),
@@ -20,11 +27,18 @@ const asDialLead = (contact) => ({
 
 // Lets anything in the app call a number through the power dialer, whoever
 // it belongs to (see dialContext.js). `enabled`: whether the user may dial.
-export default function DialProvider({ currentUser, enabled, children }) {
+// `deals`: the Dashboard's, whose notes get the calls about their listing.
+export default function DialProvider({
+  currentUser,
+  enabled,
+  deals = NO_DEALS,
+  children,
+}) {
   const [contact, setContact] = useState(null);
   // One call at a time, from the first click.
   const openRef = useRef(false);
   const userId = currentUser?.id;
+  useCallNotesToDeals({ userId, deals, enabled });
 
   const dial = useCallback(
     async ({ phone, name, address, state, source }) => {
@@ -57,15 +71,23 @@ export default function DialProvider({ currentUser, enabled, children }) {
 
   async function handleLog(_lead, { outcome, notes, phoneResults }) {
     const callCount = (Number(contact.callCount) || 0) + 1;
+    const line = callNoteLine({ count: callCount, outcome, notes });
     const patch = {
       callCount,
       lastCalledAt: new Date().toISOString(),
       phoneResults: { ...contact.phoneResults, ...phoneResults },
-      notes: [contact.notes, callNoteLine({ count: callCount, outcome, notes })]
-        .filter(Boolean)
-        .join("\n"),
+      notes: [contact.notes, line].filter(Boolean).join("\n"),
     };
-    await saveDialContactCall(contact.id, patch);
+    await saveDialContactCall(
+      contact.id,
+      patch,
+      contact.source === LISTING_SOURCE && contact.address
+        ? {
+            address: contact.address,
+            line: dealCallLine(contact.name, line),
+          }
+        : undefined,
+    );
     setContact((prev) => prev && { ...prev, ...patch });
   }
 

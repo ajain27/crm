@@ -164,11 +164,16 @@ const clickIn = (selector, name) =>
   });
 
 async function searchPontiac(props = {}) {
-  render(<OnMarketDeals currentUser={{ id: "u1" }} {...props} />);
+  const page = (more) => (
+    <OnMarketDeals currentUser={{ id: "u1" }} {...props} {...more} />
+  );
+  const { rerender } = render(page());
   act(() => pickCity.current({ city: "Pontiac", state: "MI" }));
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: /Find deals/ }));
   });
+  // Shows the page with other props.
+  return (more) => rerender(page(more));
 }
 
 describe("OnMarketDeals", () => {
@@ -420,10 +425,11 @@ describe("OnMarketDeals", () => {
           { role: "Listing agent", name: "Donna Eller", phone: "248-765-9901" },
         ],
       });
-      await searchPontiac(props);
+      const update = await searchPontiac(props);
       await act(async () => {
         fireEvent.click(screen.getByText("372 W Columbia Ave"));
       });
+      return update;
     };
 
     it("makes a Dashboard deal with the agent, comps and ARV", async () => {
@@ -469,10 +475,14 @@ describe("OnMarketDeals", () => {
       ]);
     });
 
-    it("opens the deal instead when the home is on the Dashboard", async () => {
+    it("opens the deal instead once the home is on the Dashboard, and leaves the list", async () => {
       const deal = { id: "d1", address: "372 W Columbia Ave", city: "Pontiac" };
       const onOpenDeal = vi.fn();
-      await openHome({ saveDeal: vi.fn(), deals: [deal], onOpenDeal });
+      const update = await openHome({ saveDeal: vi.fn(), onOpenDeal });
+      update({ deals: [deal] });
+      expect(
+        document.querySelector(".omd-grid")?.textContent || "",
+      ).not.toContain("372 W Columbia Ave");
       expect(screen.queryByRole("button", { name: "Add to CRM" })).toBeNull();
       await clickIn(".omd-modal", "In CRM: open");
       expect(onOpenDeal).toHaveBeenCalledWith(deal);
@@ -746,6 +756,67 @@ MLS Listing,Single Family Residential,9 Elm St,Detroit,MI,48213,1250000,1000,5,h
     expect(
       screen.getByRole("cell", { name: "$1,250,000" }),
     ).toBeInTheDocument();
+  });
+
+  it("shows the homes in the price range set, and remembers it", async () => {
+    const { unmount } = render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+    await importFile(FILE);
+    fireEvent.click(screen.getByRole("tab", { name: /Multi Family/ }));
+    const price = (label, value) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    price("Lowest price", "100000");
+    expect(screen.getByLabelText("Lowest price")).toHaveValue("$100,000");
+    expect(streets()).toEqual(["1441 Livernois Ave"]);
+    price("Highest price", "120000");
+    expect(
+      screen.getByText("No homes match these filters."),
+    ).toBeInTheDocument();
+    price("Highest price", "5000");
+    expect(
+      screen.getByText("The lowest price is above the highest."),
+    ).toBeInTheDocument();
+    price("Highest price", "135900");
+    expect(streets()).toEqual(["1441 Livernois Ave"]);
+    // The other tab has its own range.
+    fireEvent.click(screen.getByRole("tab", { name: /Single Family/ }));
+    expect(streets()).toEqual(["9 Elm St"]);
+    unmount();
+
+    render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+    fireEvent.click(screen.getByRole("tab", { name: /Multi Family/ }));
+    expect(streets()).toEqual(["1441 Livernois Ave"]);
+    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    expect(streets()).toHaveLength(2);
+  });
+
+  it("takes a home out of its tab once it's in the CRM", async () => {
+    const page = (deals) => (
+      <OnMarketDeals currentUser={{ id: "u1" }} deals={deals} />
+    );
+    const { rerender } = render(page([]));
+    await importFile(FILE);
+    fireEvent.click(screen.getByRole("tab", { name: "Multi Family (2)" }));
+    rerender(
+      page([
+        {
+          id: "d1",
+          address: "13445 Maiden St",
+          city: "Detroit",
+          state: "MI",
+          zipCode: "48213",
+        },
+      ]),
+    );
+    expect(streets()).toEqual(["1441 Livernois Ave"]);
+    expect(
+      screen.getByRole("tab", { name: "Multi Family (1)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("1 in the CRM, not shown here"),
+    ).toBeInTheDocument();
+    // Back when the deal is deleted.
+    rerender(page([]));
+    expect(streets()).toHaveLength(2);
   });
 
   it("opens a home's window with its agent, from Redfin", async () => {

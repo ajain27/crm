@@ -101,6 +101,9 @@ vi.mock("../../../firebase/listingCompsStore", () => ({
   subscribeListingComps: () => () => {},
   saveListingComps: vi.fn(),
 }));
+vi.mock("../../../firebase/dialContactStore", () => ({
+  subscribeDialContacts: () => () => {},
+}));
 const listings = vi.hoisted(() => ({ finish: [] }));
 vi.mock("../../../firebase/importedListingsStore", () => ({
   subscribeImportedListings: () => () => {},

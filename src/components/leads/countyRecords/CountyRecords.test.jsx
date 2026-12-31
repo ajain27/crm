@@ -268,9 +268,9 @@ describe("CountyRecords", () => {
       />,
     );
 
-    // The record already in the CRM is flagged in the table.
-    const bobRow = (await findInTable("Bob Roe")).closest("tr");
-    expect(bobRow).toHaveTextContent("In CRM");
+    // The record already in the CRM isn't in the table.
+    await findInTable("Jane Doe");
+    expect(inTable().queryByText("Bob Roe")).toBeNull();
 
     fireEvent.click(inTable().getByText("Jane Doe"));
     expect(
@@ -503,15 +503,17 @@ describe("CountyRecords", () => {
     fetchCountyRecordRows.mockResolvedValue([
       ["Bob", "9 Elm St, Austin, TX 78701"],
     ]);
-    render(
+    const page = (deals) => (
       <CountyRecords
         currentUser={user}
-        deals={[{ address: "9 Elm St", city: "Austin" }]}
+        deals={deals}
         saveDeal={vi.fn()}
         setDeals={vi.fn()}
-      />,
+      />
     );
+    const { rerender } = render(page([]));
     fireEvent.click(await findInTable("Bob"));
+    rerender(page([{ address: "9 Elm St", city: "Austin" }]));
     expect(screen.getByText("Already in CRM").closest("button")).toBeDisabled();
   });
 
@@ -1031,7 +1033,7 @@ describe("CountyRecords", () => {
 
     const owners = () =>
       [...document.querySelectorAll(".county-records-table tbody tr")].map(
-        (tr) => tr.querySelectorAll("td")[2].textContent.replace("In CRM", ""),
+        (tr) => tr.querySelectorAll("td")[2].textContent,
       );
     const header = screen.getByRole("button", { name: /^Amount Due/ });
     expect(owners()).toEqual(["Ann", "Ben", "Cal", "Dee"]);
@@ -1089,14 +1091,16 @@ describe("CountyRecords", () => {
     ]);
     updateCountyRecordRow.mockResolvedValue(undefined);
     const saveDeal = vi.fn().mockResolvedValue(undefined);
-    render(
+    const page = (deals) => (
       <CountyRecords
         currentUser={user}
-        deals={[{ address: "9 Elm St", city: "Austin" }]}
+        deals={deals}
         saveDeal={saveDeal}
         setDeals={vi.fn()}
-      />,
+      />
     );
+    const bobsDeal = [{ address: "9 Elm St", city: "Austin" }];
+    const { rerender } = render(page(bobsDeal));
     await findInTable("Jane Doe");
     // Bob is in the CRM already and the last record has no number.
     fireEvent.click(screen.getByRole("button", { name: "Power dial (1)" }));
@@ -1141,8 +1145,10 @@ describe("CountyRecords", () => {
       /Call 1 .*\nCall 2 /,
     );
 
-    // A record already in the CRM is still logged, as Talked.
+    // A record added to the CRM elsewhere mid-call is still logged, as
+    // Talked.
     fireEvent.click(dialer.getByText("Close dialer"));
+    rerender(page([]));
     fireEvent.click(
       inTable().getByText("Bob Roe").closest("tr").querySelector("input"),
     );
@@ -1150,6 +1156,7 @@ describe("CountyRecords", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Power dial selected (1)" }),
     );
+    rerender(page(bobsDeal));
     fireEvent.click(screen.getByText("crm Bob Roe"));
     await waitFor(() =>
       expect(window.__dialerSaved).toEqual(["talked", "crm", "talked"]),

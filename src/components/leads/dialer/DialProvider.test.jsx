@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import DialProvider from "./DialProvider";
 import DialLink from "./DialLink";
 import {
+  moveCallToDeal,
   openDialContact,
   saveDialContactCall,
 } from "../../../firebase/dialContactStore";
@@ -10,7 +11,13 @@ import {
 vi.mock("../../../firebase/dialContactStore", () => ({
   openDialContact: vi.fn(),
   saveDialContactCall: vi.fn().mockResolvedValue(),
+  subscribeDialContacts: (userId, onData) => {
+    saved.onData = onData;
+    return () => {};
+  },
+  moveCallToDeal: vi.fn().mockResolvedValue(),
 }));
+const saved = vi.hoisted(() => ({ onData: null }));
 const dialer = vi.hoisted(() => ({ props: null }));
 vi.mock("./PowerDialer", () => ({
   default: (props) => {
@@ -64,6 +71,7 @@ describe("DialProvider", () => {
           /^Call 1: No answer\nCall 2 .*Still available$/,
         ),
       }),
+      undefined,
     );
     act(() => dialer.props.onClose());
     expect(screen.queryByText(/Power Dialer/)).toBeNull();
@@ -82,5 +90,79 @@ describe("DialProvider", () => {
     app(false);
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  describe("calls about a listing", () => {
+    const home = "1017 E Grand Blvd, Detroit, MI 48207";
+    const deal = {
+      id: "d1",
+      address: "1017 E Grand Blvd",
+      city: "Detroit",
+      state: "MI",
+      zipCode: "48207",
+    };
+    const provider = (deals) => (
+      <DialProvider currentUser={{ id: "u1" }} enabled deals={deals}>
+        <DialLink
+          phone="313-404-7653"
+          contact={{ name: "Alan", address: home, source: "On Market Deals" }}
+        />
+      </DialProvider>
+    );
+    const line = "Call to Alan (12/31/2026): Wants $120K";
+
+    it("keeps the call for the home's deal", async () => {
+      render(provider([]));
+      await act(async () => fireEvent.click(screen.getByRole("button")));
+      await act(async () =>
+        dialer.props.onLog(dialer.props.queue[0], {
+          outcome: "talked",
+          notes: "Wants $120K",
+        }),
+      );
+      expect(saveDialContactCall.mock.calls[0][2]).toEqual({
+        address: home,
+        line: expect.stringMatching(/^Call to Alan \(.+\): Wants \$120K$/),
+      });
+    });
+
+    it("puts it on the deal once the home is in the CRM, and only once", () => {
+      const { rerender } = render(provider([]));
+      const contact = { id: "c1", pendingCalls: [{ address: home, line }] };
+      act(() => saved.onData([contact]));
+      expect(moveCallToDeal).not.toHaveBeenCalled();
+      rerender(provider([{ ...deal, id: "x", address: "5 Elm St" }, deal]));
+      rerender(provider([{ ...deal }]));
+      expect(moveCallToDeal).toHaveBeenCalledTimes(1);
+      expect(moveCallToDeal).toHaveBeenCalledWith("c1", "d1", {
+        address: home,
+        line,
+      });
+    });
+
+    it("recovers the last call saved before this was kept", () => {
+      render(provider([deal]));
+      act(() =>
+        saved.onData([
+          {
+            id: "c1",
+            name: "Alan",
+            address: home,
+            source: "On Market Deals",
+            notes:
+              "Call 1 (12/30/2026): About another home\nCall 2 (12/31/2026): Wants $120K",
+          },
+          {
+            id: "c2",
+            address: home,
+            source: "Title",
+            notes: "Call 1 (1/1): x",
+          },
+        ]),
+      );
+      expect(moveCallToDeal.mock.calls).toEqual([
+        ["c1", "d1", { address: home, line }],
+      ]);
+    });
   });
 });

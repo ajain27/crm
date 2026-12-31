@@ -39,6 +39,29 @@ export function sameAddress(a, b) {
   return streetA === streetB && (!cityA || !cityB || cityA === cityB);
 }
 
+// (address) => whether one of `deals` is at it, as sameAddress tells; for
+// checking a whole list.
+export function dealAddressMatcher(deals) {
+  const keys = new Set();
+  const streets = new Set();
+  // Streets of deals with no city.
+  const cityless = new Set();
+  for (const deal of deals) {
+    const key = addressMatchKey(dealAddress(deal));
+    if (!key) continue;
+    const [street, city] = key.split("|");
+    keys.add(key);
+    streets.add(street);
+    if (!city) cityless.add(street);
+  }
+  return (address) => {
+    const key = addressMatchKey(address);
+    if (!key) return false;
+    const [street, city] = key.split("|");
+    return keys.has(key) || (city ? cityless : streets).has(street);
+  };
+}
+
 // The lead or CRM deal already at `address`, other than `excludeId` (the
 // record being edited): { record, where } with where e.g. "PPL Leads" or
 // "the CRM", or null. Every place that saves a lead or deal checks this,

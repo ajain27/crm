@@ -150,7 +150,7 @@ export default function CountyRecords({
   // { column: index, direction: "asc" | "desc" }, or null for file order.
   const [sort, setSort] = useState(null);
   // Ticked records (row indexes in the selected import), for bulk delete.
-  const [selectedRows, setSelectedRows] = useState(() => new Set());
+  const [tickedRows, setSelectedRows] = useState(() => new Set());
   // The open record, as its index in the selected import's rows.
   const [openRowIndex, setOpenRowIndex] = useState(null);
   const fileInputRef = useRef(null);
@@ -409,6 +409,22 @@ export default function CountyRecords({
     return Boolean(key) && crmKeys.has(key);
   };
 
+  // Records added to the CRM leave the list while their deal is there. By
+  // position; worked out once, as a list can be very long.
+  const inCrmRows = useMemo(
+    () =>
+      new Set(
+        (rowsById[selectedId] || []).flatMap((row, i) =>
+          isInCrm(row) ? [i] : [],
+        ),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rowsById, selectedId, columns, deals],
+  );
+  const selectedRows = new Set(
+    [...tickedRows].filter((index) => !inCrmRows.has(index)),
+  );
+
   // The record's cash-offer text, prefilled when a number is texted.
   const textBody = (row) =>
     cashOfferText({ address: countyRecordFields(columns, row).address });
@@ -579,7 +595,7 @@ export default function CountyRecords({
   const deletedRows = new Set(selected?.deletedRows || []);
   const indexed = allRows
     .map((row, index) => ({ row, index }))
-    .filter(({ index }) => !deletedRows.has(index));
+    .filter(({ index }) => !deletedRows.has(index) && !inCrmRows.has(index));
   const filtered = indexed.filter(
     ({ row }) =>
       activeFilters.every(
@@ -598,15 +614,14 @@ export default function CountyRecords({
   const hasFilters =
     Boolean(query) || Object.values(columnFilters).some(Boolean);
   // Records to dial when none are ticked: the ones shown with no call
-  // logged that aren't in the CRM yet.
+  // logged.
   const callLogIndex = columns.indexOf(CALL_LOG_COLUMN);
   const uncalledDialLeads = useMemo(
     () =>
       filtered
         .filter(
           ({ row }) =>
-            !(callLogIndex !== -1 && String(row[callLogIndex] || "").trim()) &&
-            !isInCrm(row),
+            !(callLogIndex !== -1 && String(row[callLogIndex] || "").trim()),
         )
         .map(({ row, index }) => dialLeadOf(selectedId, columns, index, row)),
     // `filtered` is rebuilt every render; these are what it's made from.
@@ -928,15 +943,6 @@ export default function CountyRecords({
                     <TableRow
                       key={index}
                       className="clickable-row"
-                      // Records already in the CRM are tagged in their
-                      // first cell.
-                      tag={
-                        isInCrm(row) && (
-                          <span className="county-in-crm county-in-crm--inline">
-                            In CRM
-                          </span>
-                        )
-                      }
                       onClick={() => setOpenRowIndex(index)}
                     >
                       <td
@@ -987,9 +993,6 @@ export default function CountyRecords({
                     >
                       <span className="county-record-card-title">
                         {fields.ownerName || row[0] || "Record"}
-                        {isInCrm(row) && (
-                          <span className="county-in-crm">In CRM</span>
-                        )}
                       </span>
                       {fields.address && (
                         <span className="county-record-card-line">

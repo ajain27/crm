@@ -3,6 +3,7 @@ import { ExternalLink, Trash2 } from "lucide-react";
 import DataTable from "../elements/DataTable";
 import TableRow from "../elements/TableRow";
 import SearchBox from "../elements/SearchBox";
+import CurrencyInput from "../elements/CurrencyInput";
 import { AccordionHeaderCell } from "../elements/elements";
 import LeadImportButton from "../leads/components/LeadImportButton";
 import { ActionCell } from "../leads/components/LeadTableCells";
@@ -58,6 +59,9 @@ const COLUMNS = [
 ];
 const ADDRESS = { label: "Address", value: (l) => l.address };
 
+const ANY_PRICE = { min: "", max: "" };
+const amount = (text) => Number(String(text || "").replace(/[^\d.]/g, "")) || 0;
+
 const cellText = (column, l) =>
   column.show ? column.show(l) : (column.value(l) ?? "") || EMPTY;
 
@@ -86,10 +90,15 @@ function SortHeader({ column, sort, onSort, ...props }) {
 }
 
 // One tab of homes imported from Redfin (`label`: Single Family or Multi
-// Family). Clicking a row opens the home's window (`onOpen`).
+// Family). Clicking a row opens the home's window (`onOpen`). `priceRange`
+// ({ min, max } as typed) narrows the homes; `inCrmCount` more were added to
+// the CRM and aren't in `listings`.
 export default function ImportedListings({
   label,
   listings,
+  inCrmCount = 0,
+  priceRange = ANY_PRICE,
+  onPriceRange,
   loading,
   favorites,
   onToggleFavorite,
@@ -108,12 +117,22 @@ export default function ImportedListings({
   );
   const sortColumn =
     [ADDRESS, ...COLUMNS].find((c) => c.label === sort.label) || ADDRESS;
+  const min = amount(priceRange.min);
+  const max = amount(priceRange.max);
+  const priced = min > 0 || max > 0;
+  const backwards = max > 0 && min > max;
+  const filtered = priced || Boolean(search.trim());
   const shown = listings
-    .filter((l) => matchesSearch(l, search))
+    .filter(
+      (l) =>
+        matchesSearch(l, search) &&
+        (!priced ||
+          (l.price > 0 && l.price >= min && (!max || l.price <= max))),
+    )
     .sort((a, b) =>
       compareCells(sortColumn.value(a), sortColumn.value(b), sort.direction),
     );
-  const pages = usePagination(shown, { resetOn: [search, sort] });
+  const pages = usePagination(shown, { resetOn: [search, sort, min, max] });
 
   function handleSort(column) {
     setSort((prev) => ({
@@ -144,7 +163,11 @@ export default function ImportedListings({
     return (
       <section className="panel omd-results">
         <div className="omd-empty omd-import-empty">
-          <strong>No {label.toLowerCase()} homes yet</strong>
+          <strong>
+            {inCrmCount
+              ? `All your ${label.toLowerCase()} homes are in the CRM`
+              : `No ${label.toLowerCase()} homes yet`}
+          </strong>
           <ol>
             <li>On Redfin, search a city or ZIP.</li>
             <li>Scroll to the end of the results and click Download All.</li>
@@ -166,9 +189,43 @@ export default function ImportedListings({
           placeholder="Search address, city, ZIP, MLS#…"
           label={`Search ${label.toLowerCase()} homes`}
         />
+        <div className="omd-price-filter" role="group" aria-label="Price range">
+          <span>Price</span>
+          <CurrencyInput
+            value={priceRange.min}
+            onValueChange={(value) =>
+              onPriceRange({ ...priceRange, min: value })
+            }
+            placeholder="Min"
+            aria-label="Lowest price"
+          />
+          <span>to</span>
+          <CurrencyInput
+            value={priceRange.max}
+            onValueChange={(value) =>
+              onPriceRange({ ...priceRange, max: value })
+            }
+            placeholder="Max"
+            aria-label="Highest price"
+          />
+          {priced && (
+            <button
+              type="button"
+              className="omd-link-btn"
+              onClick={() => onPriceRange(ANY_PRICE)}
+            >
+              Clear
+            </button>
+          )}
+        </div>
+        {inCrmCount > 0 && (
+          <span className="omd-hint">
+            {inCrmCount} in the CRM, not shown here
+          </span>
+        )}
         {shown.length > 0 && (
           <button type="button" className="omd-link-btn" onClick={removeShown}>
-            {search.trim() ? `Remove these ${shown.length}` : "Remove all"}
+            {filtered ? `Remove these ${shown.length}` : "Remove all"}
           </button>
         )}
       </div>
@@ -293,7 +350,13 @@ export default function ImportedListings({
           </tbody>
         </DataTable>
       ) : (
-        <p className="omd-empty">No homes match "{search.trim()}".</p>
+        <p className="omd-empty">
+          {backwards
+            ? "The lowest price is above the highest."
+            : priced
+              ? "No homes match these filters."
+              : `No homes match "${search.trim()}".`}
+        </p>
       )}
     </section>
   );

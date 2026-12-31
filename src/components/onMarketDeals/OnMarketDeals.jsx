@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Building2,
   Crosshair,
@@ -30,7 +30,10 @@ import { compsResultToSave } from "../leads/comps/leadComps";
 import { StreetViewButton } from "../elements/StreetView";
 import Spinner from "../elements/Spinner";
 import YweSpinner from "../loader/YweSpinner";
-import { findAddressConflict } from "../leads/leadDuplicates";
+import {
+  dealAddressMatcher,
+  findAddressConflict,
+} from "../leads/leadDuplicates";
 import { buildDealFromListing } from "./listingDeal";
 import ListingDetailsModal from "./ListingDetailsModal";
 import ImportedListings from "./ImportedListings";
@@ -357,6 +360,12 @@ export default function OnMarketDeals({
   const [importing, setImporting] = useState(false);
   // The last import's outcome: { text, error }.
   const [importNote, setImportNote] = useState(null);
+  // Each imported tab's price range: { single: { min, max } }.
+  const [priceRanges, setPriceRanges] = useState(saved.priceRanges || {});
+  // A home added to the CRM leaves every list here, and comes back if its
+  // deal is deleted.
+  const inCrm = useMemo(() => dealAddressMatcher(deals), [deals]);
+  const notInCrm = (list) => list.filter((l) => !inCrm(l.address));
   const browserComps = useRef(null);
   browserComps.current ??= museComps(saved.comps);
   // The user's saved comps by listing id (see listingCompsStore).
@@ -686,12 +695,13 @@ export default function OnMarketDeals({
   }
 
   const shownCities = cities.filter((c) => results[cityKey(c)]);
-  const favoriteList = Object.values(favorites);
+  const resultsOf = (c) => notInCrm(results[cityKey(c)]?.listings || []);
+  const favoriteList = notInCrm(Object.values(favorites));
   const showingFavorites = cityFilter === "favorites";
   const pooled = uniqueListings(
     shownCities
       .filter((c) => cityFilter === "all" || cityKey(c) === cityFilter)
-      .flatMap((c) => results[cityKey(c)].listings),
+      .flatMap(resultsOf),
   );
   // Favorites show whatever their days on market.
   const listings = (
@@ -719,7 +729,7 @@ export default function OnMarketDeals({
     // Comps run only when asked (Run comps in the window).
   }
   const countFor = (c) =>
-    visibleListings(results[cityKey(c)]?.listings || [], {
+    visibleListings(resultsOf(c), {
       minDays,
       sort,
     }).length;
@@ -768,8 +778,8 @@ export default function OnMarketDeals({
         </button>
         {IMPORT_TABS.map(({ id, label }) => {
           const Icon = IMPORT_ICONS[id];
-          const total = (imported || []).filter(
-            (l) => importTabOf(l) === id,
+          const total = notInCrm(
+            (imported || []).filter((l) => importTabOf(l) === id),
           ).length;
           return (
             <button
@@ -815,19 +825,30 @@ export default function OnMarketDeals({
       </div>
 
       {IMPORT_TABS.filter(({ id }) => id === activeMode).map(
-        ({ id, label }) => (
-          <ImportedListings
-            key={id}
-            label={label}
-            listings={(imported || []).filter((l) => importTabOf(l) === id)}
-            loading={imported === null}
-            favorites={favorites}
-            onToggleFavorite={toggleFavorite}
-            onOpen={openDetails}
-            onDelete={removeImported}
-            onImport={importRedfin}
-          />
-        ),
+        ({ id, label }) => {
+          const homes = (imported || []).filter((l) => importTabOf(l) === id);
+          const listings = notInCrm(homes);
+          return (
+            <ImportedListings
+              key={id}
+              label={label}
+              listings={listings}
+              inCrmCount={homes.length - listings.length}
+              priceRange={priceRanges[id]}
+              onPriceRange={(range) => {
+                const next = { ...priceRanges, [id]: range };
+                setPriceRanges(next);
+                persist({ priceRanges: next });
+              }}
+              loading={imported === null}
+              favorites={favorites}
+              onToggleFavorite={toggleFavorite}
+              onOpen={openDetails}
+              onDelete={removeImported}
+              onImport={importRedfin}
+            />
+          );
+        },
       )}
 
       {activeMode === "sniper" && (
@@ -1060,11 +1081,7 @@ export default function OnMarketDeals({
                     <span className="omd-tab-count">
                       {
                         visibleListings(
-                          uniqueListings(
-                            shownCities.flatMap(
-                              (c) => results[cityKey(c)]?.listings || [],
-                            ),
-                          ),
+                          uniqueListings(shownCities.flatMap(resultsOf)),
                           { minDays, sort },
                         ).length
                       }

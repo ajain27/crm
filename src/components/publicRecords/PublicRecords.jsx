@@ -46,6 +46,7 @@ import { useLeadListState } from "../leads/hooks/useLeadListState";
 import PowerDialButton from "../leads/dialer/PowerDialButton";
 import PowerDialer from "../leads/dialer/PowerDialer";
 import { callNoteLine, dialableNumbers } from "../leads/dialer/dialerQueue";
+import { dealAddress, dealAddressMatcher } from "../leads/leadDuplicates";
 import { addNumbersToDoNotCall } from "../../firebase/doNotCallStore";
 import {
   CATEGORY_BY_ID,
@@ -407,9 +408,22 @@ export default function PublicRecords({
       }));
   }, [activeRecords]);
 
+  // Records added to the CRM leave the list while their deal is there.
+  const listedRecords = useMemo(() => {
+    const inCrm = dealAddressMatcher(deals);
+    return activeRecords.filter(
+      (r) =>
+        !inCrm(
+          String(r.address || "").includes(",")
+            ? r.address
+            : dealAddress({ ...r, zipCode: r.zip }),
+        ),
+    );
+  }, [activeRecords, deals]);
+
   const filteredRecords = useMemo(
     () =>
-      filterAndSortPublicRecords(activeRecords, {
+      filterAndSortPublicRecords(listedRecords, {
         category: listState.filters.category || "all",
         county: listState.filters.county || "",
         pulledDate: listState.filters.pulledDate || "",
@@ -418,7 +432,7 @@ export default function PublicRecords({
         search: listState.search,
         sortBy: listState.filters.sortBy || "skip_traced",
       }),
-    [activeRecords, listState.filters, listState.search],
+    [listedRecords, listState.filters, listState.search],
   );
 
   const filteredIds = useMemo(

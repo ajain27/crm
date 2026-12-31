@@ -791,7 +791,7 @@ function Wholesale() {
 
   // Always this shape, so a hidden page isn't remounted.
   return (
-    <DialProvider currentUser={currentUser} enabled={!ppcOnly}>
+    <DialProvider currentUser={currentUser} enabled={!ppcOnly} deals={deals}>
       {homePage}
       {shell}
     </DialProvider>
