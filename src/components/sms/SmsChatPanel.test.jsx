@@ -97,7 +97,7 @@ describe("SmsChatPanel", () => {
     );
     const input = screen.getByPlaceholderText(/Text 626-823-2616/i);
     expect(input).toHaveValue(
-      "Hi Keith, I'm reaching out about your property at 17593 Miller Ave, Fontana, CA 92336. Is it still available?",
+      "Hi, I'm reaching out about your property at 17593 Miller Ave, Fontana, CA 92336. Is it still available?",
     );
   });
 });
