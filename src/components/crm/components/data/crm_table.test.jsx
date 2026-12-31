@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { describe, it, expect, vi } from "vitest";
 import {
   render,
@@ -366,6 +367,44 @@ describe("Wholesale_data", () => {
     expect(getRenderedDealIds(container)).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: /In Progress/ }));
     expect(getRenderedDealIds(container)).toEqual(["d1"]);
+  });
+
+  it("moves all of a seller's properties to Potential Deals and back", async () => {
+    const seller = { sellerFirstName: "Nadine", sellerLastName: "Rice" };
+    const start = [
+      { ...deal, ...seller },
+      { ...deal, ...seller, id: "d2", address: "420 Peete St" },
+      { ...deal, ...seller, id: "d3", address: "7 Oak St", assigned: "Yes" },
+      { ...deal, id: "d4", address: "9 Elm St" },
+    ];
+    const saveDeal = vi.fn(async (d) => d);
+    function Page() {
+      const [deals, setDeals] = useState(start);
+      return (
+        <Wholesale_data
+          filteredDeals={deals}
+          deals={deals}
+          deleteDeal={vi.fn()}
+          persist={setDeals}
+          saveDeal={saveDeal}
+        />
+      );
+    }
+    const { container } = render(<Page />);
+    expect(getRenderedDealIds(container)).toEqual(["d1", "d4"]);
+    fireEvent.click(screen.getAllByRole("row")[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Add to Potential" }));
+    await waitFor(() => expect(getRenderedDealIds(container)).toEqual(["d4"]));
+    // The assigned one stays in In Progress, untouched.
+    expect(saveDeal.mock.calls.map(([d]) => d.id)).toEqual(["d1", "d2"]);
+
+    fireEvent.click(screen.getByRole("button", { name: /Potential Deals/ }));
+    expect(getRenderedDealIds(container)).toEqual(["d1"]);
+    fireEvent.click(screen.getAllByRole("row")[1]);
+    fireEvent.click(screen.getByRole("button", { name: "Move to Active" }));
+    await waitFor(() => expect(getRenderedDealIds(container)).toEqual([]));
+    fireEvent.click(screen.getByRole("button", { name: /^Active/ }));
+    expect(getRenderedDealIds(container)).toEqual(["d1", "d4"]);
   });
 
   it("moves an assigned deal from Active to the In Progress tab", () => {

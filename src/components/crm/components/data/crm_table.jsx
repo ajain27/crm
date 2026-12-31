@@ -334,9 +334,14 @@ function Wholesale_data({
     updateDealPatch(deal.id, { inactive: true });
   }
 
-  // Moves a deal between the Active and Potential Deals tabs.
+  // Moves a deal between the Active and Potential Deals tabs, with the
+  // seller's other properties on its tab: they share one row, which would
+  // otherwise stay behind.
   function setDealPotential(deal, potential) {
-    updateDealPatch(deal.id, { potential });
+    const from = potential ? "active" : "potential";
+    sellerPropertiesOf(deal)
+      .filter((d) => !d.isNewProperty && inTab(d, from))
+      .forEach((d) => updateDealPatch(d.id, { potential }));
   }
 
   const selectedContractDeal = deals.find(

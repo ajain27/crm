@@ -866,8 +866,8 @@ function DealDetailModal({
                       hasChanges
                         ? "Save your changes first"
                         : deal.potential
-                          ? "Moves it back to the Active tab"
-                          : "Moves it to the Potential Deals tab"
+                          ? "Moves this seller's potential deals back to the Active tab"
+                          : "Moves this seller's active deals to the Potential Deals tab"
                     }
                   />
                 )}
