@@ -31,6 +31,7 @@ function DealRow({
   onRowDetailClick,
   onSetCalls,
   onDial,
+  onChat,
 }) {
   const isRejected = isDealRejected(deal);
   // Made inactive by hand: greyed out like a withdrawn offer.
@@ -123,6 +124,18 @@ function DealRow({
         ]}
         lead={deal}
         onDial={onDial ? (phone) => onDial(deal, phone) : undefined}
+        onChat={
+          onChat
+            ? () =>
+                onChat({
+                  deal,
+                  phones: [
+                    deal.sellerPhone || deal.agentPhone,
+                    ...(deal.sellerPhones || []),
+                  ].filter(Boolean),
+                })
+            : undefined
+        }
       />
       {onSetCalls && (
         <CallCell

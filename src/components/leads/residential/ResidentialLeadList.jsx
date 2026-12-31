@@ -72,6 +72,7 @@ export default function ResidentialLeadList({
   onStartDialer,
   onRunAutomation,
   onStopAutomation,
+  onChat,
 }) {
   const { search, filters, setFilter, selectedIds } = listState;
   const selectedLeads = leads.filter((l) => selectedIds.has(l.id));
@@ -246,6 +247,17 @@ export default function ResidentialLeadList({
                     }
                     results={sellerGroupPhoneResults(group)}
                     lead={lead}
+                    onChat={
+                      onChat
+                        ? () =>
+                            onChat({
+                              lead,
+                              phones: isMls
+                                ? [lead.phone, lead.phone2]
+                                : sellerGroupPhones(group),
+                            })
+                        : undefined
+                    }
                   />
                   <NotesCell notes={lead.notes} />
                   <CallCell

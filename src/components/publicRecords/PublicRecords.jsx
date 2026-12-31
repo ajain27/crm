@@ -98,6 +98,7 @@ import {
 } from "./publicRecordsHelpers";
 import SkipTraceModal from "./SkipTraceModal";
 import SourcesModal from "./SourcesModal";
+import SmsChatDrawer from "../sms/SmsChatDrawer";
 import "./PublicRecords.css";
 
 function readFileText(file) {
@@ -200,6 +201,8 @@ export default function PublicRecords({
 
   // Power dialer queue (array of dialLead objects) while open.
   const [dialerQueue, setDialerQueue] = useState(null);
+  // Right-side SMS chat drawer target.
+  const [chatTarget, setChatTarget] = useState(null);
 
   // Modals
   const [skipModalRecord, setSkipModalRecord] = useState(null);
@@ -1484,6 +1487,16 @@ export default function PublicRecords({
                               ])
                           : undefined
                       }
+                      onChat={
+                        phones.length
+                          ? () =>
+                              setChatTarget({
+                                record: rec,
+                                phones,
+                                ownerDisplay,
+                              })
+                          : undefined
+                      }
                     />
                     <EmailCell email={emails[0] || ""} />
                     <CallCell
@@ -1671,6 +1684,19 @@ export default function PublicRecords({
           onClose={() => setDialerQueue(null)}
         />
       )}
+
+      <SmsChatDrawer
+        isOpen={Boolean(chatTarget)}
+        onClose={() => setChatTarget(null)}
+        phones={chatTarget?.phones || []}
+        userId={currentUser?.id || ""}
+        recordType="publicRecord"
+        recordId={chatTarget?.record?.id || ""}
+        address={chatTarget?.record?.address || ""}
+        contactName={
+          chatTarget?.ownerDisplay || chatTarget?.record?.ownerName || ""
+        }
+      />
 
       {/* ── Skip Trace Modal ── */}
       <SkipTraceModal

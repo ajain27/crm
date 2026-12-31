@@ -974,6 +974,7 @@ export default function PotentialLeads({
               onAddLead={() => setAddLeadTab("residential")}
               {...leadActions}
               onStartDialer={setDialerQueue}
+              onChat={setChatTarget}
             />
           </>
         )}
@@ -992,6 +993,7 @@ export default function PotentialLeads({
               onSetCalls={handleSetCalls}
               onSetLeadQuality={handleSetLeadQuality}
               onStartDialer={setDialerQueue}
+              onChat={setChatTarget}
             />
           </>
         )}
@@ -1010,6 +1012,7 @@ export default function PotentialLeads({
             onAddLead={() => setAddLeadTab("ppc")}
             {...leadActions}
             onStartDialer={ppcOnly ? undefined : setDialerQueue}
+            onChat={ppcOnly ? undefined : setChatTarget}
           />
         )}
 
@@ -1026,6 +1029,7 @@ export default function PotentialLeads({
             onAddLead={() => setAddLeadTab("ppl")}
             {...leadActions}
             onStartDialer={setDialerQueue}
+            onChat={setChatTarget}
           />
         )}
 

@@ -27,6 +27,7 @@ import CallNotesModal from "../../../leads/components/CallNotesModal";
 import { callCountOf } from "./comps/notesTable";
 import { withNoteAdded } from "./comps/compsNote";
 import PowerDialer from "../../../leads/dialer/PowerDialer";
+import SmsChatDrawer from "../../../sms/SmsChatDrawer";
 import {
   buildDialQueue,
   callNoteLine,
@@ -109,6 +110,7 @@ function Wholesale_data({
   const [callNotes, setCallNotes] = useState(null);
   // The deal being called through the power dialer (the Twilio number).
   const [dialerQueue, setDialerQueue] = useState(null);
+  const [chatTarget, setChatTarget] = useState(null);
   // A property being added for a deal's seller: an unsaved deal shown as
   // its own tab in the deal window until it's saved.
   const [newProperty, setNewProperty] = useState(null);
@@ -482,6 +484,7 @@ function Wholesale_data({
               onRowDetailClick={(d) => setDetailDealId(d.id)}
               onSetCalls={handleSetCalls}
               onDial={canDial ? handleDialDeal : undefined}
+              onChat={setChatTarget}
             />
           ))}
         </tbody>
@@ -571,6 +574,24 @@ function Wholesale_data({
           onClose={() => setDialerQueue(null)}
         />
       )}
+
+      <SmsChatDrawer
+        isOpen={Boolean(chatTarget)}
+        onClose={() => setChatTarget(null)}
+        phones={chatTarget?.phones || []}
+        userId={currentUserId || ""}
+        recordType="deal"
+        recordId={chatTarget?.deal?.id || ""}
+        address={chatTarget?.deal ? dealFullAddress(chatTarget.deal) : ""}
+        contactName={
+          [chatTarget?.deal?.sellerFirstName, chatTarget?.deal?.sellerLastName]
+            .filter(Boolean)
+            .join(" ") ||
+          chatTarget?.deal?.sellerName ||
+          chatTarget?.deal?.agentName ||
+          ""
+        }
+      />
 
       <NotesModal
         isOpen={!!selectedDeal}

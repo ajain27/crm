@@ -46,6 +46,7 @@ export default function CommercialLeadList({
   onSetCalls,
   onSetLeadQuality,
   onStartDialer,
+  onChat,
 }) {
   const { selectedIds } = listState;
   const filtered = leads.filter(
@@ -197,6 +198,15 @@ export default function CommercialLeadList({
                   phone={lead.phone}
                   phone2={lead.phone2}
                   lead={lead}
+                  onChat={
+                    onChat
+                      ? () =>
+                          onChat({
+                            lead,
+                            phones: [lead.phone, lead.phone2].filter(Boolean),
+                          })
+                      : undefined
+                  }
                 />
                 <CallCell
                   count={lead.callCount}
