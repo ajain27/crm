@@ -38,6 +38,23 @@ import SmsChatDrawer from "../../sms/SmsChatDrawer";
 import "./SniperPanel.css";
 
 const MAX_SNIPER_CITIES_PER_RUN = 4;
+const MAX_RETRIES = 3;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function withRetry(load, isCancelled, onWait) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await load();
+    } catch (err) {
+      if (isCancelled() || !err?.retryAfter || attempt >= MAX_RETRIES) {
+        throw err;
+      }
+      onWait(err.retryAfter);
+      await sleep((err.retryAfter + 1) * 1000);
+      if (isCancelled()) throw err;
+    }
+  }
+}
 
 export default function SniperPanel({ currentUser, onCountChange }) {
   const userId = currentUser?.id || "";
@@ -170,13 +187,17 @@ export default function SniperPanel({ currentUser, onCountChange }) {
         for (const keyword of SNIPER_KEYWORDS.slice(0, 4)) {
           if (cancelRef.current) break;
           try {
-            const listings = await requestMarketListings({
-              city,
-              state,
-              keyword,
-            });
+            const listings = await withRetry(
+              () => requestMarketListings({ city, state, keyword }),
+              () => cancelRef.current,
+              (sec) =>
+                setProgress(
+                  `Firecrawl rate limit — waiting ${sec + 1}s before continuing ${city}, ${state}…`,
+                ),
+            );
             byKeyword[keyword] = Array.isArray(listings) ? listings : [];
           } catch (err) {
+            if (cancelRef.current) break;
             fetchErrorCount += 1;
             if (!firstFetchError) {
               firstFetchError = err?.message || "Could not load listings.";
@@ -221,12 +242,20 @@ export default function SniperPanel({ currentUser, onCountChange }) {
 
           // Fetch listing details for agent phone + full description.
           let fullListing = listing;
+          let detailsFailed = false;
           if (listing.url) {
             setProgress(
               `Checking agent & hard-sell filters for ${listing.street || listing.address}…`,
             );
             try {
-              const det = await requestListingDetails(listing.url);
+              const det = await withRetry(
+                () => requestListingDetails(listing.url),
+                () => cancelRef.current,
+                (sec) =>
+                  setProgress(
+                    `Firecrawl rate limit — waiting ${sec + 1}s to load ${listing.street || listing.address}…`,
+                  ),
+              );
               fullListing = {
                 ...listing,
                 description: det?.description || listing.description || "",
@@ -235,8 +264,21 @@ export default function SniperPanel({ currentUser, onCountChange }) {
                 statusText: det?.statusText || listing.statusText || "",
               };
             } catch (err) {
+              if (cancelRef.current) break;
+              detailsFailed = true;
+              fetchErrorCount += 1;
+              if (!firstFetchError) {
+                firstFetchError =
+                  err?.message || "Could not load listing details.";
+              }
               console.warn("[Sniper] details fetch failed", listing.url, err);
             }
+          }
+
+          if (detailsFailed) {
+            // Don't permanently skip a good listing just because Firecrawl
+            // rate-limited or failed the details request.
+            continue;
           }
 
           const finalEval = evaluateSniperListing(fullListing, config, {
