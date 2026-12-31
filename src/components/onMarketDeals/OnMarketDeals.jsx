@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  Crosshair,
   ExternalLink,
   ImageOff,
   MapPin,
@@ -29,6 +30,7 @@ import YweSpinner from "../loader/YweSpinner";
 import { findAddressConflict } from "../leads/leadDuplicates";
 import { buildDealFromListing } from "./listingDeal";
 import ListingDetailsModal from "./ListingDetailsModal";
+import SniperPanel from "./sniper/SniperPanel";
 import FavoriteButton from "./FavoriteButton";
 import SearchClock from "./SearchClock";
 import { useKeepWorking } from "../keepWorking/keepWorking";
@@ -53,6 +55,7 @@ import {
 } from "./marketDeals";
 import { STATE_OPTIONS } from "../../constants/stateOptions";
 import "./OnMarketDeals.css";
+import "./sniper/SniperPanel.css";
 
 // The chosen cities, keywords and settings, and each city's last results,
 // are kept in this browser so the page opens as it was left. Each search
@@ -325,6 +328,8 @@ export default function OnMarketDeals({
   const [details, setDetails] = useState(saved.details || {});
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState("");
+  const [activeMode, setActiveMode] = useState("search"); // search | sniper
+  const [sniperCount, setSniperCount] = useState(0);
   const userId = currentUser?.id;
   const browserComps = useRef(null);
   browserComps.current ??= museComps(saved.comps);
@@ -645,384 +650,429 @@ export default function OnMarketDeals({
 
   return (
     <>
-      <section className="panel omd-setup" data-reveal="left">
-        <div className="omd-setup-grid">
-          <div className="omd-block">
-            <div className="omd-block-head">
-              <MapPin size={16} />
-              <h2>Markets</h2>
-              <span className="omd-hint">Cities or whole states</span>
-            </div>
-            <div
-              className={`omd-tag-input${searching ? " is-disabled" : ""}`}
-              onClick={() => cityInputRef.current?.focus()}
-            >
-              {cities.map((c) => (
-                <span key={cityKey(c)} className="omd-chip">
-                  {marketLabel(c)}
-                  <button
-                    type="button"
-                    onClick={() => removeCity(c)}
-                    aria-label={`Remove ${marketLabel(c)}`}
+      <div
+        className="sniper-subtabs"
+        role="tablist"
+        aria-label="On Market Deals view"
+        style={{ marginBottom: "0.9rem" }}
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeMode === "search"}
+          className={`sniper-subtab${activeMode === "search" ? " is-active" : ""}`}
+          onClick={() => setActiveMode("search")}
+        >
+          <Search size={14} style={{ marginRight: 6, verticalAlign: "-2px" }} />
+          Search Deals
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeMode === "sniper"}
+          className={`sniper-subtab${activeMode === "sniper" ? " is-active" : ""}`}
+          onClick={() => setActiveMode("sniper")}
+        >
+          <Crosshair
+            size={14}
+            style={{ marginRight: 6, verticalAlign: "-2px" }}
+          />
+          Sniper Outreach{sniperCount > 0 ? ` (${sniperCount})` : ""}
+        </button>
+      </div>
+
+      {activeMode === "sniper" && (
+        <SniperPanel currentUser={currentUser} onCountChange={setSniperCount} />
+      )}
+
+      {activeMode === "search" && (
+        <>
+          <section className="panel omd-setup" data-reveal="left">
+            <div className="omd-setup-grid">
+              <div className="omd-block">
+                <div className="omd-block-head">
+                  <MapPin size={16} />
+                  <h2>Markets</h2>
+                  <span className="omd-hint">Cities or whole states</span>
+                </div>
+                <div
+                  className={`omd-tag-input${searching ? " is-disabled" : ""}`}
+                  onClick={() => cityInputRef.current?.focus()}
+                >
+                  {cities.map((c) => (
+                    <span key={cityKey(c)} className="omd-chip">
+                      {marketLabel(c)}
+                      <button
+                        type="button"
+                        onClick={() => removeCity(c)}
+                        aria-label={`Remove ${marketLabel(c)}`}
+                        disabled={searching}
+                      >
+                        <X size={12} />
+                      </button>
+                    </span>
+                  ))}
+                  <input
+                    ref={cityInputRef}
+                    value={cityInput}
+                    onChange={(e) => setCityInput(e.target.value)}
+                    placeholder={
+                      cities.length
+                        ? "Add another city"
+                        : "Add a city, e.g. Pontiac, MI"
+                    }
+                    aria-label="Add a city"
                     disabled={searching}
-                  >
-                    <X size={12} />
-                  </button>
-                </span>
-              ))}
-              <input
-                ref={cityInputRef}
-                value={cityInput}
-                onChange={(e) => setCityInput(e.target.value)}
-                placeholder={
-                  cities.length
-                    ? "Add another city"
-                    : "Add a city, e.g. Pontiac, MI"
-                }
-                aria-label="Add a city"
-                disabled={searching}
-              />
-            </div>
-            <select
-              className="omd-state-select"
-              aria-label="Add a whole state"
-              value=""
-              onChange={(e) => addState(e.target.value)}
-              disabled={searching}
-            >
-              <option value="">Or search a whole state…</option>
-              {STATE_OPTIONS.filter((o) => o.value).map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="omd-block">
-            <div className="omd-block-head">
-              <Clock size={16} />
-              <h2>Days on market</h2>
-              <span className="omd-hint">Listed longer than</span>
-            </div>
-            <div
-              className="omd-segmented"
-              role="radiogroup"
-              aria-label="On the market more than"
-            >
-              {DAY_OPTIONS.map((days) => (
-                <button
-                  key={days}
-                  type="button"
-                  role="radio"
-                  aria-checked={minDays === days}
-                  className={minDays === days ? "active" : ""}
-                  onClick={() => {
-                    setMinDays(days);
-                    persist({ minDays: days });
-                  }}
-                >
-                  {days === 0 ? "Any" : `${days}+ days`}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="omd-block">
-          <div className="omd-block-head">
-            <Tag size={16} />
-            <h2>Listing keywords</h2>
-            <span className="omd-hint">
-              {keywords.length} searches per market · quotes match the exact
-              phrase
-            </span>
-            <button
-              type="button"
-              className="omd-link-btn"
-              onClick={() => setEditingKeywords((v) => !v)}
-              disabled={searching}
-            >
-              {editingKeywords ? "Done" : "Edit"}
-            </button>
-          </div>
-          <div className="omd-chips">
-            {keywords.map((k) => (
-              <span
-                key={k}
-                className={`omd-chip omd-chip--keyword${editingKeywords ? "" : " is-static"}`}
-              >
-                {editingKeywords ? k : keywordLabel(k)}
-                {editingKeywords && (
-                  <button
-                    type="button"
-                    onClick={() => removeKeyword(k)}
-                    aria-label={`Remove ${keywordLabel(k)}`}
-                    disabled={searching}
-                  >
-                    <X size={12} />
-                  </button>
-                )}
-              </span>
-            ))}
-          </div>
-          {editingKeywords && (
-            <div className="omd-keyword-tools">
-              <form className="omd-keyword-add" onSubmit={addKeyword}>
-                <input
-                  value={keywordInput}
-                  onChange={(e) => setKeywordInput(e.target.value)}
-                  placeholder='Add a keyword, e.g. "sweat equity"'
-                  aria-label="Add a keyword"
-                  disabled={searching}
-                />
-                <button
-                  type="submit"
-                  className="secondary-btn"
-                  disabled={searching || !keywordInput.trim()}
-                >
-                  <Plus size={14} />
-                  Add
-                </button>
-              </form>
-              <button
-                type="button"
-                className="omd-link-btn"
-                onClick={resetKeywords}
-                disabled={searching}
-              >
-                Reset to defaults
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div className="omd-footer">
-          <span className="omd-hint">{statusLine}</span>
-          <div className="omd-buttons">
-            {shownCities.length > 0 && (
-              <button
-                type="button"
-                className="secondary-btn"
-                onClick={() => findDeals(true)}
-                disabled={searching}
-              >
-                <RefreshCw size={14} />
-                Refresh
-              </button>
-            )}
-            <button
-              type="button"
-              className="primary-btn"
-              onClick={() => findDeals(false)}
-              disabled={
-                searching || !cities.length || !keywords.length || !needsSearch
-              }
-            >
-              {searching ? (
-                <Spinner size="sm" decorative />
-              ) : (
-                <Search size={15} />
-              )}
-              {searching ? "Searching…" : "Find deals"}
-            </button>
-          </div>
-        </div>
-
-        {searching && (
-          <div className="omd-progress">
-            <div
-              className="omd-progress-bar"
-              style={{ width: `${(progress.done / progress.total) * 100}%` }}
-            />
-            <YweSpinner
-              label={
-                `Searching Zillow and Redfin… ${progress.done} of ${progress.total} searches` +
-                (waitingUntil
-                  ? " · pausing for the scraper's per-minute limit, then continuing"
-                  : "")
-              }
-            />
-            <SearchClock startedAt={progress.startedAt} />
-          </div>
-        )}
-        {error && <p className="omd-error">{error}</p>}
-      </section>
-
-      {(shownCities.length > 0 || favoriteList.length > 0) && (
-        <section className="panel omd-results" data-reveal="left">
-          <div className="omd-toolbar">
-            <div className="omd-city-tabs" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={cityFilter === "all"}
-                className={cityFilter === "all" ? "active" : ""}
-                onClick={() => setCityFilter("all")}
-              >
-                All
-                <span className="omd-tab-count">
-                  {
-                    visibleListings(
-                      uniqueListings(
-                        shownCities.flatMap(
-                          (c) => results[cityKey(c)]?.listings || [],
-                        ),
-                      ),
-                      { minDays, sort },
-                    ).length
-                  }
-                </span>
-              </button>
-              {shownCities.map((c) => (
-                <button
-                  key={cityKey(c)}
-                  type="button"
-                  role="tab"
-                  aria-selected={cityFilter === cityKey(c)}
-                  className={cityFilter === cityKey(c) ? "active" : ""}
-                  onClick={() => setCityFilter(cityKey(c))}
-                >
-                  {marketLabel(c)}
-                  <span className="omd-tab-count">{countFor(c)}</span>
-                </button>
-              ))}
-              <button
-                type="button"
-                role="tab"
-                aria-selected={showingFavorites}
-                className={`omd-tab-fav${showingFavorites ? " active" : ""}`}
-                onClick={() => setCityFilter("favorites")}
-              >
-                <Heart
-                  size={13}
-                  fill={favoriteList.length ? "currentColor" : "none"}
-                />
-                Favorites
-                <span className="omd-tab-count">{favoriteList.length}</span>
-              </button>
-            </div>
-            <SearchBox
-              className="omd-search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              onClear={() => setSearch("")}
-              placeholder="Search address, city, ZIP, MLS#, broker…"
-              label="Search these homes"
-            />
-            <label className="omd-sort">
-              Sort
-              <select
-                value={sort}
-                onChange={(e) => {
-                  setSort(e.target.value);
-                  persist({ sort: e.target.value });
-                }}
-              >
-                {Object.entries(SORTS).map(([id, { label }]) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          {failedNotes.length > 0 && (
-            <p className="omd-muted omd-note">
-              Some keyword searches didn't load — {failedNotes.join("; ")}.
-              Refresh to try them again.
-            </p>
-          )}
-
-          {listings.length ? (
-            <>
-              <div className="omd-grid">
-                {listingPages.pageItems.map((l) => (
-                  <ListingCard
-                    key={l.id}
-                    listing={l}
-                    onOpen={openDetails}
-                    favorite={Boolean(favorites[l.id])}
-                    onToggleFavorite={toggleFavorite}
                   />
+                </div>
+                <select
+                  className="omd-state-select"
+                  aria-label="Add a whole state"
+                  value=""
+                  onChange={(e) => addState(e.target.value)}
+                  disabled={searching}
+                >
+                  <option value="">Or search a whole state…</option>
+                  {STATE_OPTIONS.filter((o) => o.value).map((o) => (
+                    <option key={o.value} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="omd-block">
+                <div className="omd-block-head">
+                  <Clock size={16} />
+                  <h2>Days on market</h2>
+                  <span className="omd-hint">Listed longer than</span>
+                </div>
+                <div
+                  className="omd-segmented"
+                  role="radiogroup"
+                  aria-label="On the market more than"
+                >
+                  {DAY_OPTIONS.map((days) => (
+                    <button
+                      key={days}
+                      type="button"
+                      role="radio"
+                      aria-checked={minDays === days}
+                      className={minDays === days ? "active" : ""}
+                      onClick={() => {
+                        setMinDays(days);
+                        persist({ minDays: days });
+                      }}
+                    >
+                      {days === 0 ? "Any" : `${days}+ days`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="omd-block">
+              <div className="omd-block-head">
+                <Tag size={16} />
+                <h2>Listing keywords</h2>
+                <span className="omd-hint">
+                  {keywords.length} searches per market · quotes match the exact
+                  phrase
+                </span>
+                <button
+                  type="button"
+                  className="omd-link-btn"
+                  onClick={() => setEditingKeywords((v) => !v)}
+                  disabled={searching}
+                >
+                  {editingKeywords ? "Done" : "Edit"}
+                </button>
+              </div>
+              <div className="omd-chips">
+                {keywords.map((k) => (
+                  <span
+                    key={k}
+                    className={`omd-chip omd-chip--keyword${editingKeywords ? "" : " is-static"}`}
+                  >
+                    {editingKeywords ? k : keywordLabel(k)}
+                    {editingKeywords && (
+                      <button
+                        type="button"
+                        onClick={() => removeKeyword(k)}
+                        aria-label={`Remove ${keywordLabel(k)}`}
+                        disabled={searching}
+                      >
+                        <X size={12} />
+                      </button>
+                    )}
+                  </span>
                 ))}
               </div>
-              <Pagination
-                currentPage={listingPages.page}
-                totalPages={listingPages.totalPages}
-                setCurrentPage={listingPages.setPage}
-              >
-                <span className="table-footer-count">
-                  {listingPages.from}–{listingPages.to} of {listingPages.total}{" "}
-                  {listingPages.total === 1 ? "home" : "homes"}
-                </span>
-              </Pagination>
-            </>
-          ) : (
-            <p className="omd-empty">
-              {search.trim()
-                ? `No homes match "${search.trim()}".`
-                : showingFavorites
-                  ? "No favorites yet — tap the heart on a home to save it here."
-                  : `No listings with these keywords have been on the market more than ${minDays} days.`}
-            </p>
+              {editingKeywords && (
+                <div className="omd-keyword-tools">
+                  <form className="omd-keyword-add" onSubmit={addKeyword}>
+                    <input
+                      value={keywordInput}
+                      onChange={(e) => setKeywordInput(e.target.value)}
+                      placeholder='Add a keyword, e.g. "sweat equity"'
+                      aria-label="Add a keyword"
+                      disabled={searching}
+                    />
+                    <button
+                      type="submit"
+                      className="secondary-btn"
+                      disabled={searching || !keywordInput.trim()}
+                    >
+                      <Plus size={14} />
+                      Add
+                    </button>
+                  </form>
+                  <button
+                    type="button"
+                    className="omd-link-btn"
+                    onClick={resetKeywords}
+                    disabled={searching}
+                  >
+                    Reset to defaults
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div className="omd-footer">
+              <span className="omd-hint">{statusLine}</span>
+              <div className="omd-buttons">
+                {shownCities.length > 0 && (
+                  <button
+                    type="button"
+                    className="secondary-btn"
+                    onClick={() => findDeals(true)}
+                    disabled={searching}
+                  >
+                    <RefreshCw size={14} />
+                    Refresh
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="primary-btn"
+                  onClick={() => findDeals(false)}
+                  disabled={
+                    searching ||
+                    !cities.length ||
+                    !keywords.length ||
+                    !needsSearch
+                  }
+                >
+                  {searching ? (
+                    <Spinner size="sm" decorative />
+                  ) : (
+                    <Search size={15} />
+                  )}
+                  {searching ? "Searching…" : "Find deals"}
+                </button>
+              </div>
+            </div>
+
+            {searching && (
+              <div className="omd-progress">
+                <div
+                  className="omd-progress-bar"
+                  style={{
+                    width: `${(progress.done / progress.total) * 100}%`,
+                  }}
+                />
+                <YweSpinner
+                  label={
+                    `Searching Zillow and Redfin… ${progress.done} of ${progress.total} searches` +
+                    (waitingUntil
+                      ? " · pausing for the scraper's per-minute limit, then continuing"
+                      : "")
+                  }
+                />
+                <SearchClock startedAt={progress.startedAt} />
+              </div>
+            )}
+            {error && <p className="omd-error">{error}</p>}
+          </section>
+
+          {(shownCities.length > 0 || favoriteList.length > 0) && (
+            <section className="panel omd-results" data-reveal="left">
+              <div className="omd-toolbar">
+                <div className="omd-city-tabs" role="tablist">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={cityFilter === "all"}
+                    className={cityFilter === "all" ? "active" : ""}
+                    onClick={() => setCityFilter("all")}
+                  >
+                    All
+                    <span className="omd-tab-count">
+                      {
+                        visibleListings(
+                          uniqueListings(
+                            shownCities.flatMap(
+                              (c) => results[cityKey(c)]?.listings || [],
+                            ),
+                          ),
+                          { minDays, sort },
+                        ).length
+                      }
+                    </span>
+                  </button>
+                  {shownCities.map((c) => (
+                    <button
+                      key={cityKey(c)}
+                      type="button"
+                      role="tab"
+                      aria-selected={cityFilter === cityKey(c)}
+                      className={cityFilter === cityKey(c) ? "active" : ""}
+                      onClick={() => setCityFilter(cityKey(c))}
+                    >
+                      {marketLabel(c)}
+                      <span className="omd-tab-count">{countFor(c)}</span>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={showingFavorites}
+                    className={`omd-tab-fav${showingFavorites ? " active" : ""}`}
+                    onClick={() => setCityFilter("favorites")}
+                  >
+                    <Heart
+                      size={13}
+                      fill={favoriteList.length ? "currentColor" : "none"}
+                    />
+                    Favorites
+                    <span className="omd-tab-count">{favoriteList.length}</span>
+                  </button>
+                </div>
+                <SearchBox
+                  className="omd-search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  onClear={() => setSearch("")}
+                  placeholder="Search address, city, ZIP, MLS#, broker…"
+                  label="Search these homes"
+                />
+                <label className="omd-sort">
+                  Sort
+                  <select
+                    value={sort}
+                    onChange={(e) => {
+                      setSort(e.target.value);
+                      persist({ sort: e.target.value });
+                    }}
+                  >
+                    {Object.entries(SORTS).map(([id, { label }]) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              {failedNotes.length > 0 && (
+                <p className="omd-muted omd-note">
+                  Some keyword searches didn't load — {failedNotes.join("; ")}.
+                  Refresh to try them again.
+                </p>
+              )}
+
+              {listings.length ? (
+                <>
+                  <div className="omd-grid">
+                    {listingPages.pageItems.map((l) => (
+                      <ListingCard
+                        key={l.id}
+                        listing={l}
+                        onOpen={openDetails}
+                        favorite={Boolean(favorites[l.id])}
+                        onToggleFavorite={toggleFavorite}
+                      />
+                    ))}
+                  </div>
+                  <Pagination
+                    currentPage={listingPages.page}
+                    totalPages={listingPages.totalPages}
+                    setCurrentPage={listingPages.setPage}
+                  >
+                    <span className="table-footer-count">
+                      {listingPages.from}–{listingPages.to} of{" "}
+                      {listingPages.total}{" "}
+                      {listingPages.total === 1 ? "home" : "homes"}
+                    </span>
+                  </Pagination>
+                </>
+              ) : (
+                <p className="omd-empty">
+                  {search.trim()
+                    ? `No homes match "${search.trim()}".`
+                    : showingFavorites
+                      ? "No favorites yet — tap the heart on a home to save it here."
+                      : `No listings with these keywords have been on the market more than ${minDays} days.`}
+                </p>
+              )}
+            </section>
           )}
-        </section>
-      )}
-      {openListing && (
-        <ListingDetailsModal
-          listing={openListing}
-          detailsState={{
-            details: details[openListing.id] || null,
-            loading: detailsLoading,
-            error: detailsError,
-            retry: () => loadDetails(openListing),
-          }}
-          compsState={{
-            saved: comps[openListing.id] || null,
-            run: () => setCompsOpen(true),
-            useArv: () => {
-              const entry = comps[openListing.id];
-              return saveListingComps(userId, openListing.id, {
-                ...entry,
-                address: openListing.address,
-                arv: entry.result.arvEstimate,
-              });
-            },
-          }}
-          favorite={Boolean(favorites[openListing.id])}
-          onToggleFavorite={() => toggleFavorite(openListing)}
-          loiSent={lois[openListing.id] || null}
-          onLoiSent={(sent) => recordLoi(openListing, sent)}
-          currentUserId={currentUser?.id}
-          crmState={
-            saveDeal && {
-              // The deal or lead already at this address, if any.
-              conflict: findAddressConflict({
-                address: openListing.address,
-                deals,
-                leads,
-              }),
-              add: () => addToCrm(openListing),
-              openDeal: onOpenDeal,
-            }
-          }
-          onClose={() => setOpenId(null)}
-        />
-      )}
-      {openListing && compsOpen && (
-        <RunCompsModal
-          address={openListing.address}
-          facts={compsFacts(openListing, details[openListing.id])}
-          savedRequestId={comps[openListing.id]?.result.museRequestId}
-          manualSave
-          noteSavedLabel="Comps saved"
-          onSaveNote={(_note, result, { useArv }) =>
-            saveComps(openListing, result, useArv)
-          }
-          onClose={() => setCompsOpen(false)}
-        />
+          {openListing && (
+            <ListingDetailsModal
+              listing={openListing}
+              detailsState={{
+                details: details[openListing.id] || null,
+                loading: detailsLoading,
+                error: detailsError,
+                retry: () => loadDetails(openListing),
+              }}
+              compsState={{
+                saved: comps[openListing.id] || null,
+                run: () => setCompsOpen(true),
+                useArv: () => {
+                  const entry = comps[openListing.id];
+                  return saveListingComps(userId, openListing.id, {
+                    ...entry,
+                    address: openListing.address,
+                    arv: entry.result.arvEstimate,
+                  });
+                },
+              }}
+              favorite={Boolean(favorites[openListing.id])}
+              onToggleFavorite={() => toggleFavorite(openListing)}
+              loiSent={lois[openListing.id] || null}
+              onLoiSent={(sent) => recordLoi(openListing, sent)}
+              currentUserId={currentUser?.id}
+              crmState={
+                saveDeal && {
+                  // The deal or lead already at this address, if any.
+                  conflict: findAddressConflict({
+                    address: openListing.address,
+                    deals,
+                    leads,
+                  }),
+                  add: () => addToCrm(openListing),
+                  openDeal: onOpenDeal,
+                }
+              }
+              onClose={() => setOpenId(null)}
+            />
+          )}
+          {openListing && compsOpen && (
+            <RunCompsModal
+              address={openListing.address}
+              facts={compsFacts(openListing, details[openListing.id])}
+              savedRequestId={comps[openListing.id]?.result.museRequestId}
+              manualSave
+              noteSavedLabel="Comps saved"
+              onSaveNote={(_note, result, { useArv }) =>
+                saveComps(openListing, result, useArv)
+              }
+              onClose={() => setCompsOpen(false)}
+            />
+          )}
+        </>
       )}
     </>
   );

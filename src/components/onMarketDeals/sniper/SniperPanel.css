@@ -1,0 +1,331 @@
+.sniper-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.sniper-config-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.sniper-config-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.sniper-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+}
+
+.sniper-title svg {
+  color: var(--accent, #22c55e);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.sniper-title h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.sniper-title p {
+  margin: 0.15rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.sniper-run-area {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.sniper-cap-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: var(--panel-2, rgba(255, 255, 255, 0.04));
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.32rem 0.7rem;
+}
+
+.sniper-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.sniper-state-pills {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.sniper-state-pill {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sniper-state-pill.is-active {
+  color: var(--accent, #22c55e);
+  border-color: color-mix(in srgb, var(--accent, #22c55e) 55%, var(--line));
+  background: color-mix(in srgb, var(--accent, #22c55e) 12%, transparent);
+}
+
+.sniper-note {
+  font-size: 0.72rem;
+  color: var(--muted);
+  margin-left: 0.25rem;
+}
+
+.sniper-inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.sniper-inline-field input {
+  width: 64px;
+  padding: 0.28rem 0.45rem;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel-2, var(--bg));
+  color: var(--text);
+  font-size: 0.8rem;
+}
+
+.sniper-progress,
+.sniper-status {
+  font-size: 0.82rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2, rgba(255, 255, 255, 0.03));
+  color: var(--muted);
+}
+
+.sniper-status.is-ok {
+  color: var(--accent, #22c55e);
+  border-color: color-mix(in srgb, var(--accent, #22c55e) 40%, var(--line));
+}
+
+.sniper-status.is-error {
+  color: #ef4444;
+  border-color: color-mix(in srgb, #ef4444 45%, var(--line));
+}
+
+.sniper-cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #ef4444;
+  border-color: color-mix(in srgb, #ef4444 45%, var(--line));
+}
+
+.sniper-cancel-btn:hover {
+  background: color-mix(in srgb, #ef4444 12%, transparent);
+}
+
+.sniper-subtabs {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.sniper-subtab {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  border-radius: 8px;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sniper-subtab.is-active {
+  color: var(--accent, #22c55e);
+  border-color: color-mix(in srgb, var(--accent, #22c55e) 50%, var(--line));
+  background: color-mix(in srgb, var(--accent, #22c55e) 10%, var(--panel));
+}
+
+.sniper-empty {
+  background: var(--panel);
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  padding: 2rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.sniper-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.sniper-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.95rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.sniper-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.sniper-card-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.sniper-score {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 60px;
+  padding: 0.3rem 0.5rem;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--accent, #22c55e);
+  background: color-mix(in srgb, var(--accent, #22c55e) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent, #22c55e) 40%, var(--line));
+}
+
+.sniper-score.is-low {
+  color: #f59e0b;
+  background: color-mix(in srgb, #f59e0b 12%, transparent);
+  border-color: color-mix(in srgb, #f59e0b 40%, var(--line));
+}
+
+.sniper-address {
+  font-weight: 600;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.sniper-ext-link {
+  color: var(--muted);
+}
+
+.sniper-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-top: 0.15rem;
+}
+
+.sniper-chat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  padding: 0.32rem 0.65rem;
+}
+
+.sniper-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.sniper-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+}
+
+.sniper-chip.is-good {
+  color: var(--accent, #22c55e);
+  background: color-mix(in srgb, var(--accent, #22c55e) 10%, transparent);
+  border-color: color-mix(in srgb, var(--accent, #22c55e) 35%, var(--line));
+}
+
+.sniper-chip.is-bad {
+  color: #ef4444;
+  background: color-mix(in srgb, #ef4444 10%, transparent);
+  border-color: color-mix(in srgb, #ef4444 35%, var(--line));
+}
+
+.sniper-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sniper-composer textarea {
+  width: 100%;
+  resize: vertical;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel-2, var(--bg));
+  color: var(--text);
+  padding: 0.55rem 0.7rem;
+  font-size: 0.84rem;
+  font-family: inherit;
+}
+
+.sniper-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.sniper-card-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.sniper-sent-preview {
+  font-size: 0.82rem;
+  color: var(--muted);
+  background: var(--panel-2, rgba(255, 255, 255, 0.03));
+  border-radius: 8px;
+  padding: 0.55rem 0.7rem;
+}
