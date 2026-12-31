@@ -663,7 +663,7 @@ export default function OnMarketDeals({
           className={`sniper-subtab${activeMode === "search" ? " is-active" : ""}`}
           onClick={() => setActiveMode("search")}
         >
-          <Search size={14} style={{ marginRight: 6, verticalAlign: "-2px" }} />
+          <Search size={14} />
           Search Deals
         </button>
         <button
@@ -673,10 +673,7 @@ export default function OnMarketDeals({
           className={`sniper-subtab${activeMode === "sniper" ? " is-active" : ""}`}
           onClick={() => setActiveMode("sniper")}
         >
-          <Crosshair
-            size={14}
-            style={{ marginRight: 6, verticalAlign: "-2px" }}
-          />
+          <Crosshair size={14} />
           Sniper Outreach{sniperCount > 0 ? ` (${sniperCount})` : ""}
         </button>
       </div>

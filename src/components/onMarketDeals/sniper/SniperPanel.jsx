@@ -293,26 +293,35 @@ export default function SniperPanel({ currentUser, onCountChange }) {
         }
       }
 
-      setStatusMsg({
-        kind: cancelRef.current ? "info" : "ok",
-        text: cancelRef.current
-          ? `Sniper cancelled: ${addedReview} ready for review, ${addedSkipped} skipped so far.`
-          : `Sniper finished: ${addedReview} ready for review, ${addedSkipped} skipped (hard sell / not single family / low score).`,
-      });
+      if (!cancelRef.current) {
+        setStatusMsg({
+          kind: "ok",
+          text: `Sniper finished: ${addedReview} ready for review, ${addedSkipped} skipped (hard sell / not single family / low score).`,
+        });
+      }
     } catch (err) {
-      setStatusMsg({
-        kind: "error",
-        text: err?.message || "Sniper scan failed.",
-      });
+      if (!cancelRef.current) {
+        setStatusMsg({
+          kind: "error",
+          text: err?.message || "Sniper scan failed.",
+        });
+      }
     } finally {
-      setRunning(false);
-      setProgress("");
+      if (!cancelRef.current) {
+        setRunning(false);
+        setProgress("");
+      }
     }
   }
 
   function handleCancelSniper() {
     cancelRef.current = true;
-    setProgress("Cancelling sniper scan…");
+    setRunning(false);
+    setProgress("");
+    setStatusMsg({
+      kind: "info",
+      text: "Sniper scan cancelled.",
+    });
   }
 
   async function handleApproveAndSend(item) {

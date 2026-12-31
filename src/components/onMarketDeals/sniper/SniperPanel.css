@@ -159,6 +159,9 @@
 }
 
 .sniper-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   border: 1px solid var(--line);
   background: var(--panel);
   color: var(--muted);

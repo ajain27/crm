@@ -100,14 +100,11 @@ describe("SniperPanel", () => {
 
     const cancelBtn = await screen.findByRole("button", { name: /Cancel/i });
     fireEvent.click(cancelBtn);
-    expect(screen.getByText(/Cancelling sniper scan/i)).toBeInTheDocument();
+    expect(screen.getByText(/Sniper scan cancelled/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /Run Sniper/i }),
+    ).toBeInTheDocument();
 
     resolveSearch({ listings: [] });
-    await waitFor(() => {
-      expect(screen.getByText(/Sniper cancelled/i)).toBeInTheDocument();
-      expect(
-        screen.getByRole("button", { name: /Run Sniper/i }),
-      ).toBeInTheDocument();
-    });
   });
 });
