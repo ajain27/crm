@@ -10,6 +10,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from "firebase/firestore";
 import { db } from "./firestoreService";
 import { DEFAULT_SNIPER_CONFIG } from "../utils/sniperShared";
@@ -65,6 +66,32 @@ export async function upsertSniperQueueItem(userId, item) {
   };
   await setDoc(doc(queueCol(), docId), payload, { merge: true });
   return payload;
+}
+
+// Writes many sniper queue items in batched commits instead of one request
+// per listing (prevents flooding Firestore's Write/channel stream).
+export async function batchUpsertSniperQueueItems(userId, items = []) {
+  if (!userId || !items.length) return [];
+  const now = new Date().toISOString();
+  const saved = [];
+  for (let i = 0; i < items.length; i += 400) {
+    const slice = items.slice(i, i + 400);
+    const batch = writeBatch(db);
+    for (const item of slice) {
+      if (!item?.listingId) continue;
+      const docId = `${userId}_${String(item.listingId).replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+      const payload = {
+        ...item,
+        id: docId,
+        userId: String(userId),
+        updatedAt: now,
+      };
+      batch.set(doc(queueCol(), docId), payload, { merge: true });
+      saved.push(payload);
+    }
+    await batch.commit();
+  }
+  return saved;
 }
 
 export async function updateSniperQueueItem(itemId, patch) {

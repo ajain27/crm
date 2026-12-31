@@ -10,11 +10,11 @@ import {
   XCircle,
 } from "lucide-react";
 import {
+  batchUpsertSniperQueueItems,
   fetchSniperConfig,
   saveSniperConfig,
   subscribeToSniperQueue,
   updateSniperQueueItem,
-  upsertSniperQueueItem,
 } from "../../../firebase/sniperStore";
 import {
   requestListingDetails,
@@ -187,6 +187,7 @@ export default function SniperPanel({ currentUser, onCountChange }) {
         }
 
         const combined = combineCityResults(byKeyword, []);
+        const cityBatch = [];
         for (const listing of combined) {
           if (cancelRef.current) break;
           if (!listing?.id || existingIds.has(String(listing.id))) continue;
@@ -198,7 +199,7 @@ export default function SniperPanel({ currentUser, onCountChange }) {
             recentAgentKeys,
           });
           if (!prelim.eligible) {
-            await upsertSniperQueueItem(userId, {
+            cityBatch.push({
               listingId: String(listing.id),
               address: listing.address || listing.street || "",
               street: listing.street || "",
@@ -248,7 +249,7 @@ export default function SniperPanel({ currentUser, onCountChange }) {
             const reasonsOut = !agent.phoneKey
               ? [...finalEval.rejects, "No listing agent phone"]
               : finalEval.rejects;
-            await upsertSniperQueueItem(userId, {
+            cityBatch.push({
               listingId: String(fullListing.id),
               address: fullListing.address || fullListing.street || "",
               street: fullListing.street || "",
@@ -279,7 +280,7 @@ export default function SniperPanel({ currentUser, onCountChange }) {
             senderName,
           });
 
-          await upsertSniperQueueItem(userId, {
+          cityBatch.push({
             listingId: String(fullListing.id),
             address: fullListing.address || fullListing.street || "",
             street: fullListing.street || "",
@@ -300,6 +301,10 @@ export default function SniperPanel({ currentUser, onCountChange }) {
             createdAt: new Date().toISOString(),
           });
           addedReview += 1;
+        }
+        // One batched Firestore commit per city instead of hundreds of writes.
+        if (cityBatch.length && !cancelRef.current) {
+          await batchUpsertSniperQueueItems(userId, cityBatch);
         }
       }
 

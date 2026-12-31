@@ -5,7 +5,7 @@ const storeMocks = vi.hoisted(() => ({
   fetchSniperConfig: vi.fn(),
   saveSniperConfig: vi.fn(),
   subscribeToSniperQueue: vi.fn(),
-  upsertSniperQueueItem: vi.fn(),
+  batchUpsertSniperQueueItems: vi.fn(),
   updateSniperQueueItem: vi.fn(),
 }));
 const smsMocks = vi.hoisted(() => ({
