@@ -3,6 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import MuseAnalysisSection from "./MuseAnalysisSection";
 
 const store = vi.hoisted(() => ({ listener: null }));
+vi.mock("../../firebase/buyerReportStore", () => ({
+  requestBuyerReport: vi.fn().mockResolvedValue({ id: "b1" }),
+  subscribeBuyerReport: () => () => {},
+}));
 vi.mock("../../firebase/museAnalysisStore", () => ({
   subscribeLatestMuseAnalysis: (id, onData) => {
     store.listener = onData;

@@ -9,18 +9,13 @@
 
 import { missingScraperKey, ogImageFromHtml, scrapeHtml } from "./scraper.js";
 import { errorWithStatus } from "./comps/rules.js";
-import {
-  buildingKey,
-  spellStateHighway,
-  unitOf,
-  zillowAddressUrl,
-} from "./comps/address.js";
+import { zillowAddressUrl } from "./comps/address.js";
 import { fetchPhotoData } from "./comps/photo.js";
 import {
-  addressParts,
   listingPhotoUrl,
   listingQueries,
   pickListingUrls,
+  sameHome,
   serperSearch,
   streetViewUrl,
 } from "./comps/subject.js";
@@ -29,17 +24,6 @@ import { photoUrl, zillowProperty } from "./marketListings.js";
 // The function stops at 60 seconds (vercel.json); no page is waited for
 // past this.
 const BUDGET_MS = 48_000;
-
-// Whether a page is this very home: same house number, street and unit.
-function sameHome(pageAddress, address) {
-  if (unitOf(pageAddress) !== unitOf(address)) return false;
-  const a = addressParts(spellStateHighway(address));
-  const b = addressParts(spellStateHighway(pageAddress));
-  return (
-    buildingKey(pageAddress) === buildingKey(address) ||
-    (Boolean(a.number) && a.number === b.number && a.street === b.street)
-  );
-}
 
 // { photo, streetView } from the home's Zillow page.
 export function zillowPhoto(html, address) {

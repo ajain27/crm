@@ -377,7 +377,11 @@ export default function CommercialLeadDetailModal({
                 />
               </div>
 
-              <MuseAnalysisSection recordId={lead?.id} />
+              <MuseAnalysisSection
+                recordId={lead?.id}
+                record={lead}
+                userId={currentUserId}
+              />
             </div>
 
             <div className="cldm-map">

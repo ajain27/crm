@@ -5,7 +5,7 @@
 
 import { distanceMiles, errorWithStatus, isNum, typeBucket } from "./rules.js";
 import { extractJson, ogImageFromHtml, scrapeHtml } from "../scraper.js";
-import { spellStateHighway, unitOf } from "./address.js";
+import { buildingKey, spellStateHighway, unitOf } from "./address.js";
 
 export const SITES = [
   {
@@ -184,6 +184,17 @@ export function pickListingUrls(organicResultsBySite, address) {
       links.find((link) => urlIsForAddress(` ${link} `, parts)) || null;
   });
   return urls;
+}
+
+// Whether a page is this very home: same house number, street and unit.
+export function sameHome(pageAddress, address) {
+  if (unitOf(pageAddress) !== unitOf(address)) return false;
+  const a = addressParts(spellStateHighway(address));
+  const b = addressParts(spellStateHighway(pageAddress));
+  return (
+    buildingKey(pageAddress) === buildingKey(address) ||
+    (Boolean(a.number) && a.number === b.number && a.street === b.street)
+  );
 }
 
 // One search per site for the address. The ", USA" Google's address box

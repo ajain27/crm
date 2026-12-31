@@ -113,7 +113,7 @@ export function listingTextMessage(address) {
 function Contacts({ contacts, message, address, onChat }) {
   const dial = useDial();
   if (!contacts.length) {
-    return <p className="omd-muted">Zillow doesn't list a contact.</p>;
+    return <p className="omd-muted">Zillow and Redfin don't list a contact.</p>;
   }
   return (
     <ul className="omd-contacts">
@@ -389,7 +389,7 @@ function CrmButton({ crmState, disabled }) {
   );
 }
 
-// Everything about one listing. Its Zillow page's details (photos,
+// Everything about one listing. Its Zillow or Redfin page's details (photos,
 // description, contacts) and its comps run are loaded by the page and
 // passed in `detailsState` ({ details, loading, error, retry }) and
 // `compsState` ({ saved, run, useArv }).
@@ -465,6 +465,9 @@ export default function ListingDetailsModal({
         ? `${details.pageViews.toLocaleString("en-US")} / ${details.saves ?? 0}`
         : "—",
     ],
+    // Only homes imported from Redfin have these.
+    ...(l.location ? [["Location", l.location]] : []),
+    ...(l.mlsSource ? [["MLS source", l.mlsSource]] : []),
   ];
   const saleType = details?.saleType || l.saleType;
 
@@ -626,16 +629,18 @@ export default function ListingDetailsModal({
           </div>
 
           {/* Under the photos, so the two columns run about even. */}
-          <section className="omd-modal-card">
-            <h3 className="omd-modal-heading">Matched keywords</h3>
-            <div className="omd-keywords">
-              {l.keywords.map((k) => (
-                <span key={k} className="omd-keyword">
-                  {keywordLabel(k)}
-                </span>
-              ))}
-            </div>
-          </section>
+          {l.keywords?.length > 0 && (
+            <section className="omd-modal-card">
+              <h3 className="omd-modal-heading">Matched keywords</h3>
+              <div className="omd-keywords">
+                {l.keywords.map((k) => (
+                  <span key={k} className="omd-keyword">
+                    {keywordLabel(k)}
+                  </span>
+                ))}
+              </div>
+            </section>
+          )}
 
           {details?.description && (
             <section className="omd-modal-card">
@@ -660,9 +665,9 @@ export default function ListingDetailsModal({
               onClick={() => setAnalyzeOpen(true)}
               title="Wholesale and novation numbers from the ARV, with a report"
             />
-            {/* The agent's details come with the Zillow ones. */}
+            {/* The agent's details come with the page's. */}
             {crmState && <CrmButton crmState={crmState} disabled={loading} />}
-            {/* Once the Zillow details are in (or failed): Muse gets them. */}
+            {/* Once the page's details are in (or failed): Muse gets them. */}
             <AnalyzeWithAiButton
               record={aiRecord}
               kind="listing"
@@ -703,6 +708,8 @@ export default function ListingDetailsModal({
 
           <MuseAnalysisSection
             recordId={aiRecord.id}
+            record={aiRecord}
+            userId={currentUserId}
             sectionClass="omd-ai-analysis"
             labelClass="omd-modal-heading"
           />
@@ -712,7 +719,7 @@ export default function ListingDetailsModal({
             {showLoading ? (
               <YweSpinner
                 size="sm"
-                label="Loading the agent's details from Zillow…"
+                label={`Loading the agent's details from ${l.zillowUrl ? "Zillow" : "Redfin"}…`}
               />
             ) : details ? (
               <Contacts

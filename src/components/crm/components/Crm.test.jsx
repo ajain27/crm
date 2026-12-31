@@ -102,6 +102,12 @@ vi.mock("../../../firebase/listingCompsStore", () => ({
   saveListingComps: vi.fn(),
 }));
 const listings = vi.hoisted(() => ({ finish: [] }));
+vi.mock("../../../firebase/importedListingsStore", () => ({
+  subscribeImportedListings: () => () => {},
+  saveImportedListings: vi.fn(),
+  deleteImportedListings: vi.fn(),
+}));
+
 vi.mock("../../../services/marketListingsService", () => ({
   requestMarketListings: () =>
     new Promise((resolve) => listings.finish.push(resolve)),

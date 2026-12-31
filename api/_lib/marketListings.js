@@ -13,7 +13,10 @@
 // Env: FIRECRAWL_API_KEY, CRAWL4AI_API_KEY and/or JINA_API_KEY.
 
 import { errorWithStatus } from "./comps/rules.js";
+import { zillowAddressUrl } from "./comps/address.js";
 import { fetchRedfinCsv } from "./comps/sales.js";
+import { sameHome } from "./comps/subject.js";
+import { fetchRedfinDetails } from "./redfinListing.js";
 import { missingScraperKey, scrapeHtml } from "./scraper.js";
 
 // Zillow fills its results in after the page loads.
@@ -139,7 +142,7 @@ export function parseZillowSearchHtml(html) {
 // A rate limit (429, with the seconds to wait) or running out of credits
 // (503) is passed on as is; the page retries or explains. Anything else
 // is a missed load.
-async function loadZillow(url, env, what) {
+async function loadPage(url, env, what) {
   try {
     return await scrapeHtml(url, env, { waitFor: ZILLOW_WAIT_MS });
   } catch (err) {
@@ -152,7 +155,7 @@ async function loadZillow(url, env, what) {
 }
 
 async function fetchZillowPage(url, env) {
-  const html = await loadZillow(url, env, "Zillow");
+  const html = await loadPage(url, env, "Zillow");
   const parsed = parseZillowSearchHtml(html);
   if (!parsed) {
     throw errorWithStatus(
@@ -325,7 +328,7 @@ export async function fetchZillowDetails(url, env) {
   ) {
     throw errorWithStatus("That isn't a Zillow home page.", 400);
   }
-  const html = await loadZillow(page.href, env, "the Zillow page");
+  const html = await loadPage(page.href, env, "the Zillow page");
   const details = parseZillowDetailsHtml(html);
   if (!details) {
     throw errorWithStatus(
@@ -333,6 +336,89 @@ export async function fetchZillowDetails(url, env) {
       502,
     );
   }
+  return details;
+}
+
+// The same for a home known only by its address, whose Zillow page opens
+// from the address. Zillow can answer with another home: that's refused, so
+// nobody contacts the wrong agent.
+export async function fetchZillowDetailsByAddress(address, env) {
+  const html = await loadPage(
+    zillowAddressUrl(address),
+    env,
+    "the Zillow page",
+  );
+  const { streetAddress, city, state, zipcode } =
+    zillowProperty(html)?.address || {};
+  const zip = address.match(/\b(\d{5})(?:-\d{4})?$/)?.[1];
+  if (
+    !streetAddress ||
+    !sameHome(`${streetAddress}, ${city}, ${state} ${zipcode}`, address) ||
+    (zip && zipcode && String(zipcode).slice(0, 5) !== zip)
+  ) {
+    throw errorWithStatus(
+      "Couldn't find this home's page. Its Redfin link has the listing agent.",
+      404,
+    );
+  }
+  return parseZillowDetailsHtml(html);
+}
+
+// The function stops at 60 seconds: a second site is read only when the
+// first left time for it.
+const SECOND_SITE_WITHIN_MS = 25_000;
+
+const isBlank = (v) => v == null || v === "" || (Array.isArray(v) && !v.length);
+const hasPhone = (details) => details.contacts.some((c) => c.phone);
+
+// A home's details from Redfin and Zillow. A search result's Zillow page
+// comes first (`detailsUrl`); an imported home's Redfin page does
+// (`redfinUrl`), then Zillow by address (`detailsAddress`). The second site
+// is read only when the first fails or has nobody to call, as each page
+// costs scraper credits; it fills in what the first lacks.
+export async function fetchHomeDetails(
+  { detailsUrl, redfinUrl, detailsAddress },
+  env,
+) {
+  const redfin =
+    redfinUrl &&
+    (() =>
+      fetchRedfinDetails(redfinUrl, (url, what) => loadPage(url, env, what)));
+  const sources = (
+    detailsUrl
+      ? [() => fetchZillowDetails(detailsUrl, env), redfin]
+      : [
+          redfin,
+          detailsAddress &&
+            (() => fetchZillowDetailsByAddress(detailsAddress, env)),
+        ]
+  ).filter(Boolean);
+
+  const startedAt = Date.now();
+  let details = null;
+  let failure = null;
+  for (const load of sources) {
+    if (Date.now() - startedAt > SECOND_SITE_WITHIN_MS) break;
+    try {
+      const found = await load();
+      if (details) {
+        const contacts = hasPhone(found) ? found.contacts : details.contacts;
+        details = Object.fromEntries(
+          Object.keys({ ...found, ...details }).map((key) => [
+            key,
+            isBlank(details[key]) ? found[key] : details[key],
+          ]),
+        );
+        if (contacts.length) details.contacts = contacts;
+      } else details = found;
+      if (hasPhone(details)) break;
+    } catch (err) {
+      failure ??= err;
+      // The scraper's own limits would stop the other site too.
+      if ([429, 500, 503].includes(err.status)) break;
+    }
+  }
+  if (!details) throw failure;
   return details;
 }
 
@@ -388,7 +474,7 @@ export async function fetchRedfinForSale(city, state) {
 }
 
 export async function fetchMarketListings(
-  { city, state, keyword, redfin, detailsUrl },
+  { city, state, keyword, redfin, detailsUrl, detailsAddress, redfinUrl },
   env = process.env,
 ) {
   if (redfin) return { listings: await fetchRedfinForSale(city, state) };
@@ -399,9 +485,12 @@ export async function fetchMarketListings(
       500,
     );
   }
-  if (detailsUrl) {
+  if (detailsUrl || detailsAddress || redfinUrl) {
     return {
-      details: await fetchZillowDetails(detailsUrl, env),
+      details: await fetchHomeDetails(
+        { detailsUrl, detailsAddress, redfinUrl },
+        env,
+      ),
     };
   }
   return {

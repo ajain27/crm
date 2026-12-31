@@ -1,7 +1,10 @@
 // POST { city, state, keyword } → Zillow homes for sale in the city (no
 // city: the whole state) whose description has the keyword; { city, state, redfin: true } → Redfin's
 // homes for sale there; { detailsUrl } → one home's full details from its
-// Zillow page (description, photos, agent and broker contacts). The page
+// Zillow page (description, photos, agent and broker contacts), or the same
+// for a home imported from Redfin ({ redfinUrl, detailsAddress }): its Redfin
+// page, then Zillow by address. With { detailsUrl, redfinUrl }, Redfin is
+// read when Zillow names nobody to call. The page
 // combines them. The steps live in api/_lib/marketListings.js.
 //
 // Also { historyAddress } → a property's sale, listing and tax history (the
@@ -78,9 +81,20 @@ export default async function handler(req, res) {
   const keyword = String(req.body?.keyword || "").trim();
   const redfin = req.body?.redfin === true;
   const detailsUrl = String(req.body?.detailsUrl || "").trim();
-  if (detailsUrl) {
+  const detailsAddress = String(req.body?.detailsAddress || "").trim();
+  if (detailsAddress && !/^.{8,200}$/.test(detailsAddress)) {
+    return res
+      .status(400)
+      .json({ error: "Enter the property's full address." });
+  }
+  const redfinUrl = String(req.body?.redfinUrl || "").trim();
+  if (detailsUrl || detailsAddress || redfinUrl) {
     try {
-      return res.status(200).json(await fetchMarketListings({ detailsUrl }));
+      return res
+        .status(200)
+        .json(
+          await fetchMarketListings({ detailsUrl, detailsAddress, redfinUrl }),
+        );
     } catch (err) {
       console.error("market-listings details error:", err);
       return res.status(err.status || 502).json({

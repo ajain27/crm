@@ -745,7 +745,13 @@ export default function LeadDetailModal({
                 )}
               </div>
 
-              {!isNewProperty && <MuseAnalysisSection recordId={lead?.id} />}
+              {!isNewProperty && (
+                <MuseAnalysisSection
+                  recordId={lead?.id}
+                  record={lead}
+                  userId={currentUserId}
+                />
+              )}
             </>
           )}
         </div>

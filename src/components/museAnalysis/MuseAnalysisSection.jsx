@@ -3,6 +3,7 @@ import { useMuseAnalysis } from "./useMuseAnalysis";
 import MuseAnalysisText from "./MuseAnalysisText";
 import MuseVerdict from "./MuseVerdict";
 import { readable } from "./verdictAnswers";
+import BuyerReportButton from "./buyerReport/BuyerReportButton";
 import SpeakButton from "../elements/SpeakButton";
 import "./MuseAnalysisModal.css";
 
@@ -19,6 +20,9 @@ export default function MuseAnalysisSection({
   recordId, // one id, or several (see museRecordIds)
   sectionClass = "ldm-section",
   labelClass = "ldm-section-label",
+  // The lead, deal or listing itself, for its end-buyer report.
+  record,
+  userId,
 }) {
   const { latest, lastDone: analysis } = useMuseAnalysis(recordId);
   const [expanded, setExpanded] = useState(false);
@@ -86,6 +90,11 @@ export default function MuseAnalysisSection({
             <p className="muse-analysis-muted muse-analysis-when">
               Muse, {when(analysis.completedAt)}
             </p>
+            {record && (
+              <div className="br-section-action">
+                <BuyerReportButton record={record} userId={userId} />
+              </div>
+            )}
           </>
         )}
       </div>

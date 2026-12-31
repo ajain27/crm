@@ -15,6 +15,7 @@ import MuseCheckIn from "./MuseCheckIn";
 import MuseStopwatch from "./MuseStopwatch";
 import { museRecordIds } from "./museRecordIds";
 import { readable } from "./verdictAnswers";
+import BuyerReportButton from "./buyerReport/BuyerReportButton";
 import "./MuseAnalysisModal.css";
 
 const STATUS_TEXT = {
@@ -49,6 +50,8 @@ export default function MuseAnalysisModal({
   const [asking, setAsking] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState("");
+  // Analyze again also gets a fresh end-buyer report.
+  const [again, setAgain] = useState(0);
 
   useEffect(() => {
     if (!isOpen || !record?.id) return undefined;
@@ -113,6 +116,14 @@ export default function MuseAnalysisModal({
       style={{ width: "min(720px, 96vw)", height: "auto" }}
       actions={
         <ModalActions
+          start={
+            <BuyerReportButton
+              record={record}
+              userId={userId}
+              autoAsk
+              askAgain={again}
+            />
+          }
           end={
             <>
               <ActionButton label="Close" onClick={onClose} />
@@ -132,7 +143,10 @@ export default function MuseAnalysisModal({
                   tone="primary"
                   busy={asking}
                   label={lastDone ? "Analyze again" : "Try again"}
-                  onClick={ask}
+                  onClick={() => {
+                    ask();
+                    setAgain((n) => n + 1);
+                  }}
                   disabled={asking || analysis === undefined}
                 />
               )}

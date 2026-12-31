@@ -1,6 +1,6 @@
 # You Win Estates CRM — Technical Documentation
 
-**Last updated:** 2026-12-30 · **For:** engineers who build, run or take over this app
+**Last updated:** 2026-12-31 · **For:** engineers who build, run or take over this app
 
 This document explains how the CRM works: what it's built from, how its parts talk to each other, where data lives and how each main feature runs, end to end. Diagrams use UML notation (component, deployment, class, sequence and state diagrams), drawn with Mermaid.
 
@@ -375,9 +375,10 @@ classDiagram
 | `publicRecordsMeta` | Weekly sync timestamps, source logs, and next scheduled pull dates per state and globally | — |
 | `publicRecordsSettings` | Per-user state tabs, custom government API feeds and weekly pull preferences | — |
 | `doNotCall` | Numbers never to dial, keyed by digits of the E.164 number | — |
-| `analysisRequests` | **Analyze with AI** and **Run comps** requests for Muse: `kind` (lead, deal, listing or comps), `recordId` (for a listing, `listing:<id>`, with the listing itself as `record`; for comps, made from the address, with `address`, `property` and Muse's `comps`), `status` (pending, in-progress, done, failed, cancelled), Muse's `summary` and `result` | — |
+| `analysisRequests` | **Analyze with AI**, **Run comps** and **Buyer PDF** requests for Muse: `kind` (lead, deal, listing, comps or buyer-report), `recordId` (for a listing, `listing:<id>`, with the listing itself as `record`; for comps, made from the address, with `address`, `property` and Muse's `comps`; for a buyer report, `buyer:<address>`, with `address` and Muse's `buyerReport`), `status` (pending, in-progress, done, failed, cancelled), Muse's `summary` and `result` | — |
 | `dialContacts` | People called through the power dialer who aren't a lead, deal or record, one document per user and number (`<userId>_<digits>`): `phone`, `name`, `address`, `state`, `source`, `notes` (call log), `callCount`, `phoneResults` | — |
 | `listingComps` | Comps a user saved on On Market Deals homes, one document per user and home (`<userId>_<listingId>`): `result`, `summary`, and `arv`, the ARV chosen with **Use ARV** | — |
+| `importedListings` | On Market Deals homes imported from Redfin CSV files, one document per user and home (`<userId>_redfin-<Redfin home id>`): the file's facts (price, beds, baths, size, `homeType`, `daysOnMarket`, MLS#, Redfin link…), `importedAt`, `updatedAt` | — |
 | `reminders` | Dashboard reminders, one document each, shown only to the user who made them: `userId`, `text`, `date` (`YYYY-MM-DD`), `notes`, `done`, `createdAt`, `updatedAt` | — |
 | `smsMessages` | Two-way Twilio SMS messages keyed by normalized 10-digit `threadKey`, with `phone`, `direction` (`inbound`/`outbound`), `body`, `status`, `twilioSid`, `userId`, `recordType`, `recordId`, `address`, `contactName`, `createdAt` | — |
 | `userStats` | Per-user counters (deleted PPC leads) | — |
@@ -643,6 +644,21 @@ A comp is a sale within 0.5 miles in the last 90 days with the same beds and bat
 
 **Add to CRM** in a listing's window makes a Dashboard deal from it (`onMarketDeals/listingDeal.js`): address, price, size, listing link and agent, the ARV chosen with **Use ARV**, the saved comps, and the listing's facts, contacts and description in the notes. The deal keeps the listing's id (`listingId`), so the listing's AI analysis, finished or still waiting, shows on the deal too (`museAnalysis/museRecordIds.js`; deals added before that field use the id in their Zillow link). It checks deals and leads for the address first (`findAddressConflict`): a home already on the Dashboard gets a button that opens it there, one already in Leads can't be added again.
 
+**Import CSV** on On Market Deals reads a file downloaded from a Redfin search (**Download All**) in the browser (`onMarketDeals/redfinImport.js`) and saves its homes to `importedListings`. They show in two tabs (`ImportedListings.jsx`): **Multi Family**, and **Single Family** for everything else (houses, condos, townhouses and manufactured homes; the Type column says which). Land, sold homes and rows without an address are left out, and the page says how many; `SALE TYPE` isn't kept. A home imported again is updated, not doubled. Its window is the same as a search result's; as the file has no agent or photos, they load from the home's Redfin page (`{ redfinUrl, detailsAddress }`, `api/_lib/redfinListing.js`), one scraper page the first time a home is opened. If that fails or names nobody with a phone, its Zillow page is found by address, and used only when it is that very home (`sameHome` in `api/_lib/comps/subject.js`). A search result does it the other way round: Zillow, then Redfin when its link is known (`fetchHomeDetails`).
+
+```mermaid
+flowchart LR
+  CSV["Redfin CSV"] --> Parse["parseRedfinCsv"]
+  Parse --> FS[("importedListings")]
+  FS --> Single["Single Family tab"]
+  FS --> Multi["Multi Family tab"]
+  Single --> Win["Listing window"]
+  Multi --> Win
+  Win -- "redfinUrl, detailsAddress" --> API["/api/market-listings"]
+  API --> Redfin["Redfin page: agent, photos"]
+  API -. "if that fails" .-> Zillow["Zillow page"]
+```
+
 ### 5.7 Scheduled jobs
 
 ```mermaid
@@ -712,14 +728,34 @@ sequenceDiagram
   F-->>W: live update: Muse's analysis
 ```
 
+**Buyer PDF** (`museAnalysis/buyerReport/`) is a report on the same property to send to end buyers. It's a separate request, `kind: "buyer-report"`, sent along with an analysis asked for in the Analyze with AI window, or from the **Buyer PDF** button there and in the **AI Analysis** section. The request carries only the address (`firebase/buyerReportStore.js`), so no notes, seller's price or contract reach Muse with it, and the lead, deal and listing for one address share the report. Muse answers `buyerReport`: ARV, comps, repairs, holding time, hard money terms and `buyRange`, the range a buyer can pay. `api/_lib/museBuyerReport.js` checks it, drops the property itself from the comps, drops sentences about an assignment, contract, seller or asking price, and refuses a range that loses the buyer money. The CRM works out the profit, not Muse (`utils/buyerReportShared.js`: 2% buying and 8% selling costs, the loan's points and interest, holding costs, and stress tests). The window previews the pages and lets the user change the range and the contact line; the PDF (`buyerReportPdf.js`) is made in the browser, a Letter page at a time, with clickable comp addresses.
+
+```mermaid
+sequenceDiagram
+  actor U as User
+  participant W as Window
+  participant F as Firestore
+  participant H as /api/lead-webhook?muse=
+  participant M as Muse
+  U->>W: Analyze with AI, or Buyer PDF
+  W->>F: analysisRequests: kind buyer-report, address only
+  M->>H: GET ?muse=pending
+  H-->>M: address, task, respondWith
+  M->>H: POST ?muse=result { id, buyerReport }
+  H->>H: check it, drop internal sentences, refuse a losing range
+  H->>F: status done, buyerReport
+  F-->>W: live update
+  U->>W: adjust the range, Download PDF
+```
+
 ## 6. Server API
 
 | Function | Method and body | Does |
 |---|---|---|
 | `api/voice.js` | `GET ?action=status`; `POST ?action=dialer-token`, `dialer-check`, `dialer-twiml` | Power dialer: setup status, Twilio token, call checks, TwiML for Twilio |
 | `api/run-comps.js` | `POST { address }`, `{ address, redfinLink }`, `{ draftClause, agreement, sectionNumber }` | Comps and ARV, Redfin link, contract clause drafting |
-| `api/market-listings.js` | `POST { city, state, keyword }`, `{ redfin }`, `{ detailsUrl }`, `{ historyAddress }`; `/api/public-records` (`GET`/`POST` `action`: `pull-state`, `pull-all`, `skip-trace`, `sources`; all but `sources` need the `userId` of an active, non-PPC account, `GET ?cron=1` needs `CRON_SECRET`) | On Market Deals, property history, and Public Records weekly pulls & skip tracing |
-| `api/lead-webhook.js` | `POST` lead fields, header `x-webhook-secret`; `GET ?muse=pending`, `POST ?muse=result`, header `x-muse-secret` | Saves a website lead and emails a notification; Muse's poll and write-back for **Analyze with AI** (§5.9) and **Run comps** (§5.5) |
+| `api/market-listings.js` | `POST { city, state, keyword }`, `{ redfin }`, `{ detailsUrl, redfinUrl? }`, `{ redfinUrl, detailsAddress }`, `{ historyAddress }`; `/api/public-records` (`GET`/`POST` `action`: `pull-state`, `pull-all`, `skip-trace`, `sources`; all but `sources` need the `userId` of an active, non-PPC account, `GET ?cron=1` needs `CRON_SECRET`) | On Market Deals, property history, and Public Records weekly pulls & skip tracing |
+| `api/lead-webhook.js` | `POST` lead fields, header `x-webhook-secret`; `GET ?muse=pending`, `POST ?muse=result`, header `x-muse-secret` | Saves a website lead and emails a notification; Muse's poll and write-back for **Analyze with AI** and **Buyer PDF** (§5.9) and **Run comps** (§5.5) |
 | `api/wp-leads.js` | `GET` list, `POST` delete | WordPress leads (also at `/api/fetch-wp-leads` and `/api/delete-wp-lead`) |
 | `api/send-email.js` | `POST { toEmail, subject, textContent }` | Buyer emails, LOIs, activation and password reset, through Gmail |
 | `api/send-invoice.js` | `POST { toEmail, subject, htmlContent, pdfBase64, invoiceNum }` | One invoice through Resend |
@@ -770,6 +806,7 @@ This file is the source of the About window and of the PDF download, which is bu
 
 | Date | Change |
 |---|---|
+| 2026-12-31 | On Market Deals imports Redfin CSV files (**Import CSV**) into new **Single Family** and **Multi Family** tabs, saved per user in `importedListings`; listing contacts and photos come from Redfin as well as Zillow (`redfinUrl`, `detailsAddress`; §5.6). The footer stays at the bottom of the window on short pages. **Buyer PDF**: a downloadable report for end buyers, researched by Muse from the address alone (`kind: "buyer-report"`, §5.9). |
 | 2026-12-30 | Added real-time two-way SMS chat (`smsMessages` collection, `SmsChatPanel.jsx`) routed through `api/voice.js` (`sms-send`, `sms-incoming`, signature-verified, automatic `STOP` → `doNotCall`) for Leads, Commercial Leads, Dashboard Deals, and On Market Deals using the approved A2P 10DLC number `+12184007188`. PDFs (offers, agreements, reports, invoices, this document) keep their styles in a tab opened before the latest deploy: the capture uses the styles the page already has instead of downloading the old CSS file again (`utils/keepPageStyles.js`). A tab left open on an old version says when a new one is live and offers a refresh (`components/newVersion/`: it compares its script with the live page's on returning to the tab, every 5 minutes, and when a file fails to load); the power dialer says to refresh when its calling files are gone. An AI analysis's ARV is saved on its lead or deal, in place of a different one (§5.9). **Add to Potential** and **Move to Active** move all of a seller's properties on the tab, not just the open one, so the seller's row no longer stays behind. |
 | 2026-12-29 | Calling from Hedge Funds works: the page hands the dialer the signed-in user, offers the same outcomes as deals (no **Add to CRM** or **Bad lead**), and calling hours use the fund's state when its address has none (§5.4). Public Records has **Refresh** (the open state) and **Refresh All**: a pull adds only properties not saved yet (`newPublicRecords`: same id, or same street and parcel number) and leaves saved ones as they are. Deleted records, including those skip trace removes for having no number, are remembered in `publicRecordsDeleted` and never added back by a refresh or the weekly pull; a CSV import still can. Records use the property's real city (`realPropertyCity`): Cincinnati's feed sends short codes such as CINC, and Detroit's only the owner's city, so skip traces searched the wrong place. Saved records are corrected as they load (`withRealCity`), and a skip trace that found nothing under a wrong city can be run again. States not refreshed for a week are pulled by the daily cron, by the Monday GitHub job (it failed at `npm ci`, now `npm install`), or when someone opens the page. Long work (searches, refreshes, skip trace, imports, mail merges) goes on when another page is opened (see **Work in the background**). An On Market Deals search shows a live clock (`SearchClock.jsx`), then its total time, kept with each market's results as `tookMs`. Every phone number in the app calls through the power dialer, never the user's own phone (§5.4). To save Firecrawl credits, property history loads only with **Load history**, and whole-state searches read 2 pages per keyword instead of 5 (§5.6). Dashboard reminders can be edited (pencil button: text, date and notes). The Dashboard has a **Potential Deals** tab: **Add to Potential** in an active deal's window moves it there. While Muse works on comps or an analysis, the window shows a stopwatch since it was asked (`MuseStopwatch.jsx`); finished comps say how long they took. |
 | 2026-12-28 | The power dialer has a keypad for phone menus and extensions during a call, a **Did not connect** outcome, and no **Do not call** button any more (§5.4). On phones, Public Records rows are collapsible cards like the other lists (`AccordionHeaderCell`), with the address, owner, number of phones and a checkbox on the closed card. On Market Deals listings have **Analyze with AI** (§5.9). Muse runs all comps: On Market Deals and Find Comps no longer use the app's own search (§5.5). On Market Deals comps can be saved to the account and their ARV used, with **Save comps** and **Use ARV** (`listingComps`, §5.5). On Market Deals listings can be added to the Dashboard with **Add to CRM**, AI analysis included (§5.6). Leads added to the CRM keep their AI analysis too. In Public Records, **Skip Trace** on selected leads leaves out those already traced (`isRecordSkipTraced`; **Re-trace** looks one up again), and the closed cards on phones say whether a lead is skip traced. The letter of intent uses the contracts' letterhead, styles and buyer details instead of an uploaded logo. The Public Records search box finds records by every word typed, in any order, across more fields (mailing address, notes, category, status, amounts, pull day), and matches phone and parcel numbers with or without punctuation. Added the **Hedge Funds** (`hedge-funds`) page to the left sidebar with state tabs for Michigan, Georgia, Washington, and Ohio, pre-seeded institutional real estate buyers covering Single Family, Multifamily, Land, Build-to-Rent, Commercial, and Distressed/Debt (`hedgeFunds` collection). The built-in list only adds funds the server says are missing (`seedMissingHedgeFunds`), so saved edits and call notes are never replaced. `/` opens a public home page, with login in a window over it; the dashboard moved to `/dashboard` (§3.1). The prime rate is live, from the New York Fed. Loading pages, lists, maps and windows show the animated YWE spinner for at least a second (§3.2). Signing in shows it (`loader/YweSpinner.jsx`) for 2 seconds while the data loads (`SIGN_IN_SPINNER_MS`). Added Dashboard reminders (`reminders` collection) with an **Add Reminder** button and highlighted top banner for reminders due today or overdue. The Dashboard has reminders (`DashboardReminders.jsx`): due and overdue ones show at the top, later ones in a list. If loading, **Done** or delete fails, it says so and the reminder stays on screen. |

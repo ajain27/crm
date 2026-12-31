@@ -4,6 +4,8 @@ Every lead window, deal window and On Market Deals listing window in the CRM has
 
 **Run comps** (and **Find Comps** in the Deal Analyzer) works the same way: it leaves Muse a comps request, and the comps window shows Muse's comps when they arrive.
 
+**Buyer PDF** asks Muse for a report the CRM turns into a PDF for end buyers. It's asked for along with an analysis.
+
 Muse never gets the Firebase service account. It reaches the CRM only through one endpoint, protected by a shared secret.
 
 ## 1. Set the secret in Vercel
@@ -41,9 +43,10 @@ x-muse-secret: <secret>
 ```
 
 - `respondWith` describes the answer to send back for each request (see below).
-- `kind` is `lead`, `deal`, `listing` or `comps`. For `lead` and `deal`, `record` is the lead or deal itself, with every field the CRM stores.
+- `kind` is `lead`, `deal`, `listing`, `comps` or `buyer-report`. For `lead` and `deal`, `record` is the lead or deal itself, with every field the CRM stores.
 - A `listing` request is a home for sale from On Market Deals. `record` holds the listing (`askingPrice`, facts, description, links, and `comps` when they've been run), and `task` says what to cover. Answer it exactly like a lead or deal: `verdict`, `summary` and `result`.
 - A `comps` request is different: it has its own `task` and `respondWith`, which replace the ones at the top. See "Answer a comps request" below.
+- A `buyer-report` request also has its own `task` and `respondWith`. See "Answer a buyer report request" below.
 - The endpoint returns at most 10 requests, oldest first.
 - Every request returned is marked as being worked on. If Muse doesn't answer one within 30 minutes, it's offered again.
 - Muse should poll every few minutes. An empty list means there's nothing to do.
@@ -123,6 +126,41 @@ A request with `"kind": "comps"` asks for comparable sales, not an analysis. `re
 - Only send homes found on a real page, with the link. Leave out facts you don't know; never guess.
 - If something is missing, the endpoint answers 400 and says what to fix. Fix it and post again.
 
+### Answer a buyer report request
+
+A request with `"kind": "buyer-report"` asks for a report an **end buyer** will read: an investor who would buy the property, renovate it and resell it. `record` holds only the `address`. Research it from public sources alone. Don't use the CRM's notes, a seller's price, or your answer to any other request about the property.
+
+```
+{
+  "id": "abc123",
+  "buyerReport": {
+    "headline": "Brick two-family with strong renovated sales on the same street",
+    "overview": "Three to five sentences: the property, the area, why it works.",
+    "arv": 185000,
+    "rent": 2250,
+    "summary": "How the comps lead to the ARV.",
+    "property": { "propertyType": "Multi-Family", "beds": 3, "baths": 2, "sqft": 1524, "yearBuilt": 1926, "photoUrl": "https://ssl.cdn-redfin.com/..." },
+    "comps": [ { "address": "…", "status": "sold", "price": 189000, "date": "2026-11-03", "url": "https://…" } ],
+    "condition": "What public photos show, and what isn't known.",
+    "repairs": { "total": 58000, "items": [{ "item": "Roof", "cost": 9500 }, { "item": "Everything else", "cost": 48500 }] },
+    "buyRange": { "low": 55000, "high": 72000 },
+    "holdMonths": 6,
+    "monthlyCosts": 420,
+    "hardMoney": { "ratePercent": 12, "points": 2, "ltcPercent": 90 },
+    "exit": "Renovate and resell",
+    "highlights": ["Up to 6 reasons it's a good deal"],
+    "risks": ["Up to 6 things to verify before buying"],
+    "area": "Two to four sentences about the local market."
+  }
+}
+```
+
+- `arv`, `comps`, `property`, `rent` and `summary` follow the comps request's rules above, vacant lots included.
+- `overview`, `repairs.total`, `buyRange`, `holdMonths` and `monthlyCosts` are required, each figure one number. `repairs.items` must add up to `repairs.total`.
+- `buyRange` is what the end buyer can pay and still make a good profit after repairs, closing, hard money, holding and selling costs. Aim for at least 10-15% of the ARV at `high`. The CRM works the profit out itself (2% to buy, 8% to sell) and refuses a range that loses money.
+- **Never mention** an assignment, a wholesaler, a fee, a contract price, the seller, or the asking or list price. The CRM drops sentences that do.
+- If no price makes the buyer money, send `{ "id", "error" }` saying why.
+
 If Muse can't answer a request of any kind:
 
 ```json
@@ -159,6 +197,6 @@ Cover the comps and ARV, the spread against the asking price, buyer fit, the bes
 
 ## Notes
 
-- Requests are kept in the `analysisRequests` collection in Firestore. Each one holds `kind`, `recordId`, `status` (`pending`, `in-progress`, `done`, `failed` or `cancelled`), `verdict`, `summary`, `result` and `error`; a comps request holds `address`, `property` and `comps` instead of the analysis, and a listing request also holds the listing as `record`.
+- Requests are kept in the `analysisRequests` collection in Firestore. Each one holds `kind`, `recordId`, `status` (`pending`, `in-progress`, `done`, `failed` or `cancelled`), `verdict`, `summary`, `result` and `error`; a comps request holds `address`, `property` and `comps` instead of the analysis, a buyer report request holds `address` and `buyerReport`, and a listing request also holds the listing as `record`.
 - The browser writes requests straight to Firestore, like the rest of the app. If your Firestore rules only allow certain collections, allow `analysisRequests` as well.
 - If the secret leaks, change it in both Vercel and Muse.

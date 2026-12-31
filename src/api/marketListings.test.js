@@ -334,4 +334,39 @@ describe("a home's Zillow page", () => {
       ),
     ).rejects.toMatchObject({ status: 400 });
   });
+
+  it("finds a home's page by its address, and refuses another home's", async () => {
+    const page = (address) =>
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(
+          async () =>
+            new Response(
+              JSON.stringify({
+                success: true,
+                data: {
+                  rawHtml: detailsPage({ address, description: "Two units" }),
+                },
+              }),
+            ),
+        ),
+      );
+    const load = () =>
+      fetchMarketListings(
+        { detailsAddress: "1441 Livernois Ave, Detroit, MI 48209" },
+        { FIRECRAWL_API_KEY: "fc" },
+      );
+    const address = {
+      streetAddress: "1441 Livernois Avenue",
+      city: "Detroit",
+      state: "MI",
+      zipcode: "48209",
+    };
+    page(address);
+    expect((await load()).details.description).toBe("Two units");
+    page({ ...address, streetAddress: "1445 Livernois Ave" });
+    await expect(load()).rejects.toMatchObject({ status: 404 });
+    page({ ...address, zipcode: "48210" });
+    await expect(load()).rejects.toMatchObject({ status: 404 });
+  });
 });

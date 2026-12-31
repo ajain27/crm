@@ -8,6 +8,17 @@ const store = vi.hoisted(() => ({
   requestMuseAnalysis: vi.fn().mockResolvedValue({ id: "r1" }),
   cancelMuseAnalysis: vi.fn().mockResolvedValue(undefined),
 }));
+const buyer = vi.hoisted(() => ({
+  listener: null,
+  request: vi.fn().mockResolvedValue({ id: "b1" }),
+}));
+vi.mock("../../firebase/buyerReportStore", () => ({
+  requestBuyerReport: buyer.request,
+  subscribeBuyerReport: (address, onData) => {
+    buyer.listener = onData;
+    return () => {};
+  },
+}));
 vi.mock("../../firebase/museAnalysisStore", () => ({
   requestMuseAnalysis: store.requestMuseAnalysis,
   cancelMuseAnalysis: store.cancelMuseAnalysis,
@@ -35,7 +46,27 @@ function renderModal() {
 }
 
 describe("Analyze with AI", () => {
-  beforeEach(() => store.requestMuseAnalysis.mockClear());
+  beforeEach(() => {
+    store.requestMuseAnalysis.mockClear();
+    buyer.request.mockClear();
+  });
+
+  it("asks for the end-buyer report too, with the address only", async () => {
+    const push = renderModal();
+    await push(null);
+    await act(async () => buyer.listener(null, null));
+    expect(buyer.request.mock.calls).toEqual([["1 Oak St", "u1"]]);
+    // Not again on its own, but with Analyze again.
+    const done = { id: "r1", status: "done", result: "x" };
+    const report = { id: "b1", status: "done", buyerReport: {} };
+    await push(done, done);
+    await act(async () => buyer.listener(report, report));
+    expect(buyer.request).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Analyze again" }));
+    });
+    expect(buyer.request).toHaveBeenCalledTimes(2);
+  });
 
   it("asks Muse by itself when opened, once", async () => {
     const push = renderModal();

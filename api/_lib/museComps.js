@@ -84,7 +84,7 @@ export const COMPS_GUIDE = {
 };
 
 // 368000, "$368,000" or "1,263 sq ft" → a positive number; else null.
-function number(value, { zero = false } = {}) {
+export function number(value, { zero = false } = {}) {
   const n =
     typeof value === "number"
       ? value
@@ -102,7 +102,7 @@ function number(value, { zero = false } = {}) {
 
 // One line of text: the comps note is read back line by line, with " — "
 // and " · " between its parts.
-const text = (value, max = MAX_TEXT) =>
+export const text = (value, max = MAX_TEXT) =>
   typeof value === "string"
     ? value
         .replace(/\s+/g, " ")

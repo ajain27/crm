@@ -530,7 +530,7 @@
 
   /* ── Main area ───────────────────────────────────── */
   .main {
-    @apply overflow-x-hidden px-[46px] pb-14;
+    @apply overflow-x-hidden px-[46px] pb-2;
     padding-top: 2rem;
   }
 
@@ -1000,6 +1000,9 @@
   }
 
   .app-footer {
+    /* On a short page, pushes the footer down to the bottom of .main. */
+    position: sticky;
+    top: 100vh;
     @apply mt-10 flex items-center justify-between gap-4 border-t pt-4 pb-4 text-sm text-app-muted;
     border-color: color-mix(in srgb, var(--line) 70%, transparent 30%);
   }
@@ -1314,7 +1317,7 @@
   @media (max-width: 600px) {
     /* 1rem gap under the mobile top bar, same as the sides. */
     .main {
-      @apply px-4 pb-10 pt-4;
+      @apply px-4 pb-2 pt-4;
     }
 
     .header-prime-rate-label {

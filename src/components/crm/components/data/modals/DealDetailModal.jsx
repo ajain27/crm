@@ -1836,6 +1836,8 @@ function DealDetailModal({
               {!isRental && (
                 <MuseAnalysisSection
                   recordId={museRecordIds(deal)}
+                  record={deal}
+                  userId={currentUserId}
                   sectionClass="ddm-section"
                   labelClass="ddm-section-label"
                 />

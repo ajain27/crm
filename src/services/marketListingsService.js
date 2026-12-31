@@ -37,8 +37,23 @@ export async function requestMarketListings({ city, state, keyword, redfin }) {
   return data.listings || [];
 }
 
-// A home's description, photos and the agent, broker or owner contacts.
-export async function requestListingDetails(zillowUrl) {
-  const data = await post({ detailsUrl: zillowUrl });
+// A home's description, photos and the agent, broker or owner contacts, from
+// its Zillow page; from Redfin (`redfinUrl`, when known) if Zillow has nobody
+// to call.
+export async function requestListingDetails(zillowUrl, redfinUrl) {
+  const data = await post({
+    detailsUrl: zillowUrl,
+    ...(redfinUrl ? { redfinUrl } : {}),
+  });
+  return data.details;
+}
+
+// The same for a home imported from Redfin: from its Redfin page, else from
+// Zillow, found by address.
+export async function requestImportedListingDetails({ address, redfinUrl }) {
+  const data = await post({
+    detailsAddress: address,
+    ...(redfinUrl ? { redfinUrl } : {}),
+  });
   return data.details;
 }

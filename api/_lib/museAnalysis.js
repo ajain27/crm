@@ -1,6 +1,11 @@
 import { timingSafeEqual } from "crypto";
 import { museArvNumber } from "../../src/utils/museArvShared.js";
 import { arvPatch } from "./museRecordArv.js";
+import {
+  BUYER_REPORT_GUIDE,
+  buyerReportTask,
+  cleanBuyerReport,
+} from "./museBuyerReport.js";
 import { COMPS_GUIDE, cleanComps, compsTask } from "./museComps.js";
 
 // "Analyze with AI": Muse (Meta's AI agent) analyzes leads and deals for
@@ -27,6 +32,10 @@ import { COMPS_GUIDE, cleanComps, compsTask } from "./museComps.js";
 // An On Market Deals home is kind "listing": it isn't in Firestore, so the
 // request carries it (`record`), with its own `task`. Muse answers it like a
 // lead or deal.
+//
+// The end-buyer report is kind "buyer-report": record is the address and
+// nothing else, with its own `task` and `respondWith` (see
+// museBuyerReport.js); Muse answers { id, buyerReport }.
 //
 // Both need the header x-muse-secret: MUSE_ANALYSIS_SECRET.
 
@@ -169,6 +178,19 @@ async function pending(db, res) {
       });
       continue;
     }
+    if (request.kind === "buyer-report") {
+      await ref.update(claim);
+      requests.push({
+        id: request.id,
+        kind: "buyer-report",
+        recordId: request.recordId,
+        requestedAt: request.requestedAt,
+        task: buyerReportTask(),
+        respondWith: BUYER_REPORT_GUIDE,
+        record: { address: request.address },
+      });
+      continue;
+    }
     if (request.kind === "listing" && request.record) {
       await ref.update(claim);
       requests.push({
@@ -234,6 +256,24 @@ async function result(db, body, res) {
     return res.status(200).json({ id, status: "failed" });
   }
   const request = snap.data();
+  if (request.kind === "buyer-report") {
+    const { report, error } = cleanBuyerReport(
+      body.buyerReport,
+      request.address,
+    );
+    if (error) {
+      await ref.update({ refused: { error, at: now } });
+      return res.status(400).json({ error });
+    }
+    await ref.update({
+      status: "done",
+      buyerReport: report,
+      error: null,
+      refused: null,
+      completedAt: now,
+    });
+    return res.status(200).json({ id, status: "done" });
+  }
   if (request.kind === "comps") {
     const { comps, error } = cleanComps(
       body.comps,

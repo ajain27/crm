@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act, within } from "@testing-library/react";
 import OnMarketDeals from "./OnMarketDeals";
 import {
   requestListingDetails,
+  requestImportedListingDetails,
   requestMarketListings,
 } from "../../services/marketListingsService";
 
@@ -19,6 +20,10 @@ const muse = vi.hoisted(() => ({
   latest: null,
   requestComps: vi.fn().mockResolvedValue({ id: "c1" }),
   onComps: null,
+}));
+vi.mock("../../firebase/buyerReportStore", () => ({
+  requestBuyerReport: vi.fn().mockResolvedValue({ id: "b1" }),
+  subscribeBuyerReport: () => () => {},
 }));
 vi.mock("../../firebase/museAnalysisStore", () => ({
   requestMuseAnalysis: muse.request,
@@ -61,6 +66,28 @@ vi.mock("../elements/StreetView", () => ({
 vi.mock("../../services/marketListingsService", () => ({
   requestMarketListings: vi.fn(),
   requestListingDetails: vi.fn(),
+  requestImportedListingDetails: vi.fn(),
+}));
+// The account's imported homes, as Firestore's listener gives them.
+const importedHomes = vi.hoisted(() => ({ list: [], listener: null }));
+vi.mock("../../firebase/importedListingsStore", () => ({
+  subscribeImportedListings: (userId, onData) => {
+    importedHomes.listener = onData;
+    onData(importedHomes.list);
+    return () => {};
+  },
+  saveImportedListings: async (userId, listings) => {
+    const ids = new Set(listings.map((l) => l.id));
+    importedHomes.list = [
+      ...importedHomes.list.filter((l) => !ids.has(l.id)),
+      ...listings,
+    ];
+    importedHomes.listener(importedHomes.list);
+  },
+  deleteImportedListings: async (userId, ids) => {
+    importedHomes.list = importedHomes.list.filter((l) => !ids.includes(l.id));
+    importedHomes.listener(importedHomes.list);
+  },
 }));
 
 const home = (zpid, street, daysOnMarket, extra = {}) => ({
@@ -90,6 +117,7 @@ beforeEach(() => {
   muse.requestComps.mockClear();
   muse.onComps = null;
   account.comps = {};
+  importedHomes.list = [];
   account.save = vi.fn(async (userId, id, entry) => {
     account.comps = { ...account.comps, [id]: { arv: null, ...entry } };
     account.listener(account.comps);
@@ -244,6 +272,7 @@ describe("OnMarketDeals", () => {
     });
     expect(requestListingDetails).toHaveBeenCalledWith(
       "https://www.zillow.com/homedetails/1_zpid/",
+      "https://www.redfin.com/home/1",
     );
     const dialog = within(document.querySelector(".omd-modal"));
     expect(
@@ -676,5 +705,93 @@ describe("OnMarketDeals", () => {
     );
     // No city and no favorites left: nothing to show.
     expect(screen.queryAllByRole("article")).toHaveLength(0);
+  });
+});
+
+describe("importing a Redfin CSV", () => {
+  const FILE = `SALE TYPE,PROPERTY TYPE,ADDRESS,CITY,STATE OR PROVINCE,ZIP OR POSTAL CODE,PRICE,SQUARE FEET,DAYS ON MARKET,URL (SEE https://x)
+"In accordance with local MLS rules, some MLS listings are not included in the download"
+MLS Listing,Multi-Family (2-4 Unit),1441 Livernois Ave,Detroit,MI,48209,135900,4692,97,https://www.redfin.com/MI/Detroit/a/home/11
+MLS Listing,Multi-Family (2-4 Unit),13445 Maiden St,Detroit,MI,48213,11500,2186,315,https://www.redfin.com/MI/Detroit/b/home/12
+MLS Listing,Single Family Residential,9 Elm St,Detroit,MI,48213,1250000,1000,5,https://www.redfin.com/MI/Detroit/c/home/13`;
+
+  const importFile = async (text) => {
+    fireEvent.change(screen.getByLabelText("Import CSV"), {
+      target: { files: [new File([text], "redfin.csv")] },
+    });
+    return screen.findByText(/^Imported|doesn't look like/);
+  };
+  const streets = () =>
+    screen
+      .getAllByRole("row")
+      .slice(1)
+      .map((r) => r.querySelector(".omd-address strong").textContent);
+
+  it("puts homes in the Single Family and Multi Family tabs, with formatted prices", async () => {
+    render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+    expect(await importFile(FILE)).toHaveTextContent(
+      "Imported 3 homes: 1 single family, 2 multi family.",
+    );
+    fireEvent.click(screen.getByRole("tab", { name: "Multi Family (2)" }));
+    // Longest on market first; a header click sorts by it.
+    expect(streets()).toEqual(["13445 Maiden St", "1441 Livernois Ave"]);
+    expect(screen.getByRole("cell", { name: "$135,900" })).toBeInTheDocument();
+    expect(screen.queryByText(/sale type/i)).toBeNull();
+    fireEvent.click(screen.getByTitle("Sort by Price"));
+    fireEvent.click(screen.getByTitle("Sort by Price"));
+    expect(streets()).toEqual(["1441 Livernois Ave", "13445 Maiden St"]);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Single Family (1)" }));
+    expect(streets()).toEqual(["9 Elm St"]);
+    expect(
+      screen.getByRole("cell", { name: "$1,250,000" }),
+    ).toBeInTheDocument();
+  });
+
+  it("opens a home's window with its agent, from Redfin", async () => {
+    requestImportedListingDetails.mockResolvedValue({
+      photos: [],
+      contacts: [{ role: "Listing agent", name: "Donna Eller" }],
+    });
+    render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+    await importFile(FILE);
+    fireEvent.click(screen.getByRole("tab", { name: /Single Family/ }));
+    await act(async () => fireEvent.click(screen.getAllByRole("row")[1]));
+    expect(requestImportedListingDetails).toHaveBeenCalledWith(
+      expect.objectContaining({
+        address: "9 Elm St, Detroit, MI 48213",
+        redfinUrl: "https://www.redfin.com/MI/Detroit/c/home/13",
+      }),
+    );
+    expect(requestListingDetails).not.toHaveBeenCalledWith(undefined);
+    expect(await screen.findByText("Donna Eller")).toBeInTheDocument();
+    expect(screen.queryByText("Matched keywords")).toBeNull();
+  });
+
+  it("updates homes imported again, and removes them when asked", async () => {
+    render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+    await importFile(FILE);
+    await importFile(FILE.replace("135900", "120000"));
+    expect(
+      await screen.findByText(/3 homes already here updated/),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: "Multi Family (2)" }));
+    expect(screen.getByRole("cell", { name: "$120,000" })).toBeInTheDocument();
+
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    await act(async () =>
+      fireEvent.click(
+        screen.getByRole("button", { name: "Remove 13445 Maiden St" }),
+      ),
+    );
+    expect(streets()).toEqual(["1441 Livernois Ave"]);
+  });
+
+  it("says so when the file isn't from Redfin", async () => {
+    render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+    expect(await importFile("Name,Phone\nAnn,555")).toHaveAttribute(
+      "role",
+      "alert",
+    );
   });
 });

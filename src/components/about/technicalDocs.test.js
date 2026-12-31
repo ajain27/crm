@@ -33,6 +33,8 @@ describe("technical documentation", () => {
     const sources = [
       "src/firebase/firestoreService.js",
       "src/firebase/doNotCallStore.js",
+      "src/firebase/buyerReportStore.js",
+      "src/firebase/importedListingsStore.js",
       "src/firebase/listingCompsStore.js",
       "src/firebase/museAnalysisStore.js",
       "src/firebase/publicRecordsStore.js",

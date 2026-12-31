@@ -31,6 +31,10 @@ const HISTORY = {
 // Muse answers a comps request with whatever museComps resolves to (or
 // fails it with the error museComps rejects with).
 const museComps = vi.hoisted(() => vi.fn());
+vi.mock("../../firebase/buyerReportStore", () => ({
+  requestBuyerReport: vi.fn().mockResolvedValue({ id: "b1" }),
+  subscribeBuyerReport: () => () => {},
+}));
 vi.mock("../../firebase/museAnalysisStore", async (importOriginal) => {
   let send;
   return {

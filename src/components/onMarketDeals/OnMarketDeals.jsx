@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import {
+  Building2,
   Crosshair,
   ExternalLink,
   ImageOff,
   MapPin,
   Clock,
   Heart,
+  House,
   Plus,
   RefreshCw,
   Search,
@@ -16,6 +18,7 @@ import SearchBox from "../elements/SearchBox";
 import { useAddressAutocomplete } from "../../hooks/useAddressAutocomplete";
 import {
   requestListingDetails,
+  requestImportedListingDetails,
   requestMarketListings,
 } from "../../services/marketListingsService";
 import RunCompsModal from "../crm/components/data/comps/RunCompsModal";
@@ -30,6 +33,19 @@ import YweSpinner from "../loader/YweSpinner";
 import { findAddressConflict } from "../leads/leadDuplicates";
 import { buildDealFromListing } from "./listingDeal";
 import ListingDetailsModal from "./ListingDetailsModal";
+import ImportedListings from "./ImportedListings";
+import {
+  IMPORT_TABS,
+  importSummary,
+  importTabOf,
+  parseRedfinCsv,
+} from "./redfinImport";
+import {
+  deleteImportedListings,
+  saveImportedListings,
+  subscribeImportedListings,
+} from "../../firebase/importedListingsStore";
+import LeadImportButton from "../leads/components/LeadImportButton";
 import SniperPanel from "./sniper/SniperPanel";
 import FavoriteButton from "./FavoriteButton";
 import SearchClock from "./SearchClock";
@@ -54,6 +70,7 @@ import {
   visibleListings,
 } from "./marketDeals";
 import { STATE_OPTIONS } from "../../constants/stateOptions";
+import "../leads/Leads.css";
 import "./OnMarketDeals.css";
 import "./sniper/SniperPanel.css";
 
@@ -111,6 +128,8 @@ function save(state) {
   } catch {}
 }
 
+const IMPORT_ICONS = { single: House, multi: Building2 };
+
 const count = (n, suffix = "") =>
   typeof n === "number" && n > 0
     ? `${n.toLocaleString("en-US")}${suffix}`
@@ -129,7 +148,7 @@ async function runLimited(tasks, limit, onDone) {
   await Promise.all(Array.from({ length: limit }, worker));
 }
 
-// A home's Zillow page details (photos, description, contacts) loaded when
+// A home's Zillow or Redfin page details (photos, description, contacts) loaded when
 // its window opens; kept for the most recent homes so reopening is free.
 const MAX_SAVED_DETAILS = 80;
 // Zillow's home types as the comps rules name them.
@@ -208,7 +227,9 @@ function ListingCard({ listing: l, onOpen, favorite, onToggleFavorite }) {
             No photo
           </div>
         )}
-        <span className="omd-days">{l.daysOnMarket} days on market</span>
+        {l.daysOnMarket != null && (
+          <span className="omd-days">{l.daysOnMarket} days on market</span>
+        )}
         {l.saleType === "For sale by owner" && (
           <span className="omd-fsbo">For sale by owner</span>
         )}
@@ -328,9 +349,14 @@ export default function OnMarketDeals({
   const [details, setDetails] = useState(saved.details || {});
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState("");
-  const [activeMode, setActiveMode] = useState("search"); // search | sniper
+  const [activeMode, setActiveMode] = useState("search"); // search | single | multi | sniper
   const [sniperCount, setSniperCount] = useState(0);
   const userId = currentUser?.id;
+  // Homes imported from Redfin files; null until loaded.
+  const [imported, setImported] = useState(null);
+  const [importing, setImporting] = useState(false);
+  // The last import's outcome: { text, error }.
+  const [importNote, setImportNote] = useState(null);
   const browserComps = useRef(null);
   browserComps.current ??= museComps(saved.comps);
   // The user's saved comps by listing id (see listingCompsStore).
@@ -363,6 +389,76 @@ export default function OnMarketDeals({
     // Once per user.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
+
+  useEffect(() => {
+    if (!userId) {
+      setImported([]);
+      return undefined;
+    }
+    setImported(null);
+    return subscribeImportedListings(userId, setImported, () => {
+      setImported((prev) => prev || []);
+      setImportNote({
+        error: true,
+        text: "Couldn't load your imported homes. Reload the page to try again.",
+      });
+    });
+  }, [userId]);
+
+  // Imports a Redfin CSV: each home goes to its own tab by property type.
+  async function importRedfin(text) {
+    setImportNote(null);
+    setImporting(true);
+    try {
+      const parsed = parseRedfinCsv(text);
+      const { listings: found } = parsed;
+      if (!found.length) {
+        setImportNote({
+          error: true,
+          text: `No homes to import. ${importSummary(parsed, 0)}`,
+        });
+        return;
+      }
+      const known = new Map((imported || []).map((l) => [l.id, l]));
+      await saveImportedListings(
+        userId,
+        found.map((l) => ({
+          ...l,
+          importedAt: known.get(l.id)?.importedAt || null,
+        })),
+      );
+      setImportNote({
+        text: importSummary(
+          parsed,
+          found.filter((l) => known.has(l.id)).length,
+        ),
+      });
+      // Show the homes: stay on a tab that got some, else open one that did.
+      const tabs = new Set(found.map(importTabOf));
+      setActiveMode((mode) => (tabs.has(mode) ? mode : [...tabs][0]));
+    } catch (err) {
+      console.error("Couldn't import the Redfin file", err);
+      setImportNote({
+        error: true,
+        text: err.message || "Couldn't import the file. Try again.",
+      });
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  async function removeImported(ids) {
+    setImportNote(null);
+    try {
+      await deleteImportedListings(userId, ids);
+    } catch (err) {
+      console.error("Couldn't remove the imported homes", err);
+      setImportNote({
+        error: true,
+        text: "Couldn't remove the homes. Try again.",
+      });
+    }
+  }
 
   // Comps used to be kept in this browser: moves them to the account.
   async function moveBrowserComps(loaded) {
@@ -408,12 +504,15 @@ export default function OnMarketDeals({
   }
 
   async function loadDetails(listing) {
-    if (!listing?.zillowUrl) return;
+    if (!listing?.zillowUrl && !listing?.address) return;
     setDetailsLoading(true);
     setDetailsError("");
     try {
       const loaded = await withRetry(
-        () => requestListingDetails(listing.zillowUrl),
+        () =>
+          listing.zillowUrl
+            ? requestListingDetails(listing.zillowUrl, listing.redfinUrl)
+            : requestImportedListingDetails(listing),
         () => {},
       );
       setDetails((prev) => {
@@ -607,6 +706,7 @@ export default function OnMarketDeals({
     ? shownCities
         .flatMap((c) => results[cityKey(c)].listings)
         .find((l) => l.id === openId) ||
+      imported?.find((l) => l.id === openId) ||
       favorites[openId] ||
       null
     : null;
@@ -631,7 +731,7 @@ export default function OnMarketDeals({
     );
   const searching = progress !== null;
   // A search goes on when another page is opened.
-  useKeepWorking(searching);
+  useKeepWorking(searching || importing);
   const lastSearch = shownCities
     .map((c) => results[cityKey(c)])
     .sort((a, b) => a.fetchedAt.localeCompare(b.fetchedAt))
@@ -666,6 +766,26 @@ export default function OnMarketDeals({
           <Search size={14} />
           Search Deals
         </button>
+        {IMPORT_TABS.map(({ id, label }) => {
+          const Icon = IMPORT_ICONS[id];
+          const total = (imported || []).filter(
+            (l) => importTabOf(l) === id,
+          ).length;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={activeMode === id}
+              className={`sniper-subtab${activeMode === id ? " is-active" : ""}`}
+              onClick={() => setActiveMode(id)}
+            >
+              <Icon size={14} />
+              {label}
+              {total > 0 ? ` (${total})` : ""}
+            </button>
+          );
+        })}
         <button
           type="button"
           role="tab"
@@ -677,6 +797,38 @@ export default function OnMarketDeals({
           Sniper Outreach{sniperCount > 0 ? ` (${sniperCount})` : ""}
         </button>
       </div>
+
+      <div className="omd-import-bar">
+        <LeadImportButton onImport={importRedfin} />
+        {importNote ? (
+          <span
+            className={importNote.error ? "omd-error" : "omd-hint"}
+            role={importNote.error ? "alert" : "status"}
+          >
+            {importNote.text}
+          </span>
+        ) : (
+          <span className="omd-hint">
+            Redfin file: homes are sorted into Single Family and Multi Family
+          </span>
+        )}
+      </div>
+
+      {IMPORT_TABS.filter(({ id }) => id === activeMode).map(
+        ({ id, label }) => (
+          <ImportedListings
+            key={id}
+            label={label}
+            listings={(imported || []).filter((l) => importTabOf(l) === id)}
+            loading={imported === null}
+            favorites={favorites}
+            onToggleFavorite={toggleFavorite}
+            onOpen={openDetails}
+            onDelete={removeImported}
+            onImport={importRedfin}
+          />
+        ),
+      )}
 
       {activeMode === "sniper" && (
         <SniperPanel currentUser={currentUser} onCountChange={setSniperCount} />
@@ -1015,61 +1167,62 @@ export default function OnMarketDeals({
               )}
             </section>
           )}
-          {openListing && (
-            <ListingDetailsModal
-              listing={openListing}
-              detailsState={{
-                details: details[openListing.id] || null,
-                loading: detailsLoading,
-                error: detailsError,
-                retry: () => loadDetails(openListing),
-              }}
-              compsState={{
-                saved: comps[openListing.id] || null,
-                run: () => setCompsOpen(true),
-                useArv: () => {
-                  const entry = comps[openListing.id];
-                  return saveListingComps(userId, openListing.id, {
-                    ...entry,
-                    address: openListing.address,
-                    arv: entry.result.arvEstimate,
-                  });
-                },
-              }}
-              favorite={Boolean(favorites[openListing.id])}
-              onToggleFavorite={() => toggleFavorite(openListing)}
-              loiSent={lois[openListing.id] || null}
-              onLoiSent={(sent) => recordLoi(openListing, sent)}
-              currentUserId={currentUser?.id}
-              crmState={
-                saveDeal && {
-                  // The deal or lead already at this address, if any.
-                  conflict: findAddressConflict({
-                    address: openListing.address,
-                    deals,
-                    leads,
-                  }),
-                  add: () => addToCrm(openListing),
-                  openDeal: onOpenDeal,
-                }
-              }
-              onClose={() => setOpenId(null)}
-            />
-          )}
-          {openListing && compsOpen && (
-            <RunCompsModal
-              address={openListing.address}
-              facts={compsFacts(openListing, details[openListing.id])}
-              savedRequestId={comps[openListing.id]?.result.museRequestId}
-              manualSave
-              noteSavedLabel="Comps saved"
-              onSaveNote={(_note, result, { useArv }) =>
-                saveComps(openListing, result, useArv)
-              }
-              onClose={() => setCompsOpen(false)}
-            />
-          )}
         </>
+      )}
+
+      {openListing && (
+        <ListingDetailsModal
+          listing={openListing}
+          detailsState={{
+            details: details[openListing.id] || null,
+            loading: detailsLoading,
+            error: detailsError,
+            retry: () => loadDetails(openListing),
+          }}
+          compsState={{
+            saved: comps[openListing.id] || null,
+            run: () => setCompsOpen(true),
+            useArv: () => {
+              const entry = comps[openListing.id];
+              return saveListingComps(userId, openListing.id, {
+                ...entry,
+                address: openListing.address,
+                arv: entry.result.arvEstimate,
+              });
+            },
+          }}
+          favorite={Boolean(favorites[openListing.id])}
+          onToggleFavorite={() => toggleFavorite(openListing)}
+          loiSent={lois[openListing.id] || null}
+          onLoiSent={(sent) => recordLoi(openListing, sent)}
+          currentUserId={currentUser?.id}
+          crmState={
+            saveDeal && {
+              // The deal or lead already at this address, if any.
+              conflict: findAddressConflict({
+                address: openListing.address,
+                deals,
+                leads,
+              }),
+              add: () => addToCrm(openListing),
+              openDeal: onOpenDeal,
+            }
+          }
+          onClose={() => setOpenId(null)}
+        />
+      )}
+      {openListing && compsOpen && (
+        <RunCompsModal
+          address={openListing.address}
+          facts={compsFacts(openListing, details[openListing.id])}
+          savedRequestId={comps[openListing.id]?.result.museRequestId}
+          manualSave
+          noteSavedLabel="Comps saved"
+          onSaveNote={(_note, result, { useArv }) =>
+            saveComps(openListing, result, useArv)
+          }
+          onClose={() => setCompsOpen(false)}
+        />
       )}
     </>
   );
