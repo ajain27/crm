@@ -155,6 +155,8 @@ export default function SniperPanel({ currentUser, onCountChange }) {
 
     let addedReview = 0;
     let addedSkipped = 0;
+    let fetchErrorCount = 0;
+    let firstFetchError = "";
 
     try {
       for (let i = 0; i < citiesToScan.length; i++) {
@@ -168,9 +170,17 @@ export default function SniperPanel({ currentUser, onCountChange }) {
         for (const keyword of SNIPER_KEYWORDS.slice(0, 4)) {
           if (cancelRef.current) break;
           try {
-            const resp = await requestMarketListings({ city, state, keyword });
-            byKeyword[keyword] = resp?.listings || [];
+            const listings = await requestMarketListings({
+              city,
+              state,
+              keyword,
+            });
+            byKeyword[keyword] = Array.isArray(listings) ? listings : [];
           } catch (err) {
+            fetchErrorCount += 1;
+            if (!firstFetchError) {
+              firstFetchError = err?.message || "Could not load listings.";
+            }
             console.warn("[Sniper] keyword fetch failed", city, keyword, err);
             byKeyword[keyword] = [];
           }
@@ -294,10 +304,21 @@ export default function SniperPanel({ currentUser, onCountChange }) {
       }
 
       if (!cancelRef.current) {
-        setStatusMsg({
-          kind: "ok",
-          text: `Sniper finished: ${addedReview} ready for review, ${addedSkipped} skipped (hard sell / not single family / low score).`,
-        });
+        if (addedReview === 0 && addedSkipped === 0 && fetchErrorCount > 0) {
+          setStatusMsg({
+            kind: "error",
+            text: `Sniper couldn't load listings (${fetchErrorCount} failed): ${firstFetchError}`,
+          });
+        } else {
+          const errNote =
+            fetchErrorCount > 0
+              ? ` · ${fetchErrorCount} request(s) failed`
+              : "";
+          setStatusMsg({
+            kind: fetchErrorCount > 0 ? "info" : "ok",
+            text: `Sniper finished: ${addedReview} ready for review, ${addedSkipped} skipped (hard sell / not single family / low score)${errNote}.`,
+          });
+        }
       }
     } catch (err) {
       if (!cancelRef.current) {

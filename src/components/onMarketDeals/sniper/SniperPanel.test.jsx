@@ -105,6 +105,6 @@ describe("SniperPanel", () => {
       screen.getByRole("button", { name: /Run Sniper/i }),
     ).toBeInTheDocument();
 
-    resolveSearch({ listings: [] });
+    resolveSearch([]);
   });
 });
