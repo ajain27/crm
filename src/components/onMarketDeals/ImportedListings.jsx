@@ -15,6 +15,8 @@ import FavoriteButton from "./FavoriteButton";
 import { listingRecordId } from "../museAnalysis/museRecordIds";
 import AnalysisPill from "../museAnalysis/AnalysisPill";
 import { ListingUnreadBadge } from "../sms/UnreadSmsBadge";
+import AgentHeading from "./AgentHeading";
+import { clubByAgent, clubsOnPage } from "./agentContact";
 import CallBadge from "./CallBadge";
 import { dueFirst } from "./listingCalls";
 import { matchesSearch, money } from "./marketDeals";
@@ -179,8 +181,10 @@ export default function ImportedListings({
     .sort((a, b) =>
       compareCells(sortColumn.value(a), sortColumn.value(b), sort.direction),
     );
-  // Follow-ups due come first, however it's sorted.
-  const shown = dueFirst(inOrder);
+  // Follow-ups due come first, however it's sorted, and an agent's homes stay
+  // together.
+  const clubs = clubByAgent(dueFirst(inOrder));
+  const shown = clubs.flatMap((club) => club.homes);
   const dueHidden =
     listings.filter((l) => l.followUpDue).length -
     shown.filter((l) => l.followUpDue).length;
@@ -352,123 +356,149 @@ export default function ImportedListings({
               <th aria-label={ON_MARKET_DEALS_TEXT.actions} />
             </TableRow>
           </thead>
-          <tbody>
-            {pages.pageItems.map((l) => {
-              const area = [l.city, [l.state, l.zip].filter(Boolean).join(" ")]
-                .filter(Boolean)
-                .join(", ");
-              return (
-                <TableRow
-                  key={l.id}
-                  className={`clickable-row${l.followUpDue ? " is-follow-up-due" : ""}`}
-                  onClick={() => onOpen(l)}
-                >
-                  <AccordionHeaderCell
-                    id={l.id}
-                    label={ON_MARKET_DEALS_TEXT.address}
-                    value={
-                      <span className="omd-address">
-                        <strong>{l.street}</strong>
-                        <span className="omd-muted">{area}</span>
-                        <AnalysisPill
-                          records={[
-                            { id: listingRecordId(l.id), address: l.address },
-                          ]}
-                        />
-                        <ListingUnreadBadge address={l.address} />
-                      </span>
-                    }
-                    card={{
-                      title: (
-                        <>
-                          {l.street}
-                          <AnalysisPill
-                            records={[
-                              { id: listingRecordId(l.id), address: l.address },
-                            ]}
-                          />
-                          <ListingUnreadBadge address={l.address} />
-                        </>
-                      ),
-                      // On phones the badge goes under the address, else
-                      // beside the price (see .omd-row-badge in the CSS).
-                      subtitle: (
-                        <>
-                          {area}
-                          <span className="omd-row-badge omd-row-badge--phone">
-                            <CallBadge badge={l.callBadge} />
-                          </span>
-                        </>
-                      ),
-                      aside: (
-                        <span className="omd-row-aside">
-                          <span className="omd-row-badge">
-                            <CallBadge badge={l.callBadge} />
-                          </span>
-                          <strong>{money(l.price)}</strong>
-                        </span>
-                      ),
-                    }}
-                  />
-                  {columns.map((c) => (
-                    <td
-                      key={c.label}
-                      data-label={c.label}
-                      className={c.className}
-                    >
-                      {cellText(c, l)}
+          {clubsOnPage(clubs, pages.pageItems).map(
+            ({ agent, total, homes }) => (
+              <tbody
+                key={homes[0].id}
+                className={agent ? "omd-agent-club" : undefined}
+              >
+                {agent && (
+                  <tr className="omd-agent-row">
+                    <td colSpan={columns.length + 3}>
+                      <AgentHeading name={agent} count={total} />
                     </td>
-                  ))}
-                  <ActionCell data-label={ON_MARKET_DEALS_TEXT.link}>
-                    {l.redfinUrl ? (
-                      <a
-                        href={l.redfinUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="leads-mls-link"
-                      >
-                        <ExternalLink size={12} />
-                        {ON_MARKET_DEALS_TEXT.redfin}
-                      </a>
-                    ) : (
-                      EMPTY
-                    )}
-                  </ActionCell>
-                  <ActionCell className="acc-col-action-mobile" guardWholeCell>
-                    <span className="omd-imported-actions">
-                      <button
-                        type="button"
-                        className="omd-open-btn omd-imported-open"
-                        onClick={() => onOpen(l)}
-                      >
-                        {ON_MARKET_DEALS_TEXT.viewDetails}
-                      </button>
-                      <FavoriteButton
-                        favorite={Boolean(favorites[l.id])}
-                        onToggle={() => onToggleFavorite(l)}
-                      />
-                      <button
-                        type="button"
-                        className="leads-delete-btn"
-                        aria-label={ON_MARKET_DEALS_TEXT.remove(l.street)}
-                        title={ON_MARKET_DEALS_TEXT.removeThisHome}
-                        onClick={() => {
-                          if (
-                            window.confirm(
-                              ON_MARKET_DEALS_TEXT.remove2(l.address),
-                            )
-                          )
-                            onDelete([l.id]);
+                  </tr>
+                )}
+                {homes.map((l) => {
+                  const area = [
+                    l.city,
+                    [l.state, l.zip].filter(Boolean).join(" "),
+                  ]
+                    .filter(Boolean)
+                    .join(", ");
+                  return (
+                    <TableRow
+                      key={l.id}
+                      className={`clickable-row${l.followUpDue ? " is-follow-up-due" : ""}`}
+                      onClick={() => onOpen(l)}
+                    >
+                      <AccordionHeaderCell
+                        id={l.id}
+                        label={ON_MARKET_DEALS_TEXT.address}
+                        value={
+                          <span className="omd-address">
+                            <strong>{l.street}</strong>
+                            <span className="omd-muted">{area}</span>
+                            <AnalysisPill
+                              records={[
+                                {
+                                  id: listingRecordId(l.id),
+                                  address: l.address,
+                                },
+                              ]}
+                            />
+                            <ListingUnreadBadge address={l.address} />
+                          </span>
+                        }
+                        card={{
+                          title: (
+                            <>
+                              {l.street}
+                              <AnalysisPill
+                                records={[
+                                  {
+                                    id: listingRecordId(l.id),
+                                    address: l.address,
+                                  },
+                                ]}
+                              />
+                              <ListingUnreadBadge address={l.address} />
+                            </>
+                          ),
+                          // On phones the badge goes under the address, else
+                          // beside the price (see .omd-row-badge in the CSS).
+                          subtitle: (
+                            <>
+                              {area}
+                              <span className="omd-row-badge omd-row-badge--phone">
+                                <CallBadge badge={l.callBadge} />
+                              </span>
+                            </>
+                          ),
+                          aside: (
+                            <span className="omd-row-aside">
+                              <span className="omd-row-badge">
+                                <CallBadge badge={l.callBadge} />
+                              </span>
+                              <strong>{money(l.price)}</strong>
+                            </span>
+                          ),
                         }}
+                      />
+                      {columns.map((c) => (
+                        <td
+                          key={c.label}
+                          data-label={c.label}
+                          className={c.className}
+                        >
+                          {cellText(c, l)}
+                        </td>
+                      ))}
+                      <ActionCell data-label={ON_MARKET_DEALS_TEXT.link}>
+                        {l.redfinUrl ? (
+                          <a
+                            href={l.redfinUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="leads-mls-link"
+                          >
+                            <ExternalLink size={12} />
+                            {ON_MARKET_DEALS_TEXT.redfin}
+                          </a>
+                        ) : (
+                          EMPTY
+                        )}
+                      </ActionCell>
+                      <ActionCell
+                        className="acc-col-action-mobile"
+                        guardWholeCell
                       >
-                        <Trash2 size={14} />
-                      </button>
-                    </span>
-                  </ActionCell>
-                </TableRow>
-              );
-            })}
-          </tbody>
+                        <span className="omd-imported-actions">
+                          <button
+                            type="button"
+                            className="omd-open-btn omd-imported-open"
+                            onClick={() => onOpen(l)}
+                          >
+                            {ON_MARKET_DEALS_TEXT.viewDetails}
+                          </button>
+                          <FavoriteButton
+                            favorite={Boolean(favorites[l.id])}
+                            onToggle={() => onToggleFavorite(l)}
+                          />
+                          <button
+                            type="button"
+                            className="leads-delete-btn"
+                            aria-label={ON_MARKET_DEALS_TEXT.remove(l.street)}
+                            title={ON_MARKET_DEALS_TEXT.removeThisHome}
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  ON_MARKET_DEALS_TEXT.remove2(l.address),
+                                )
+                              )
+                                onDelete([l.id]);
+                            }}
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </span>
+                      </ActionCell>
+                    </TableRow>
+                  );
+                })}
+              </tbody>
+            ),
+          )}
         </DataTable>
       ) : (
         <p className="omd-empty">

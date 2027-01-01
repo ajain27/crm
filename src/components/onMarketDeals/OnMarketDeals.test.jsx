@@ -1163,6 +1163,22 @@ MLS Listing,Single Family Residential,9 Elm St,Detroit,MI,48213,1250000,1000,5,h
     ).toBeVisible();
   });
 
+  it("keeps one agent's homes together under their name", async () => {
+    requestImportedListingDetails.mockResolvedValue({
+      photos: [],
+      contacts: [{ role: "Listing agent", name: "Paul Endres" }],
+    });
+    render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+    await importFile(FILE);
+    fireEvent.click(screen.getByRole("tab", { name: /Multi Family/ }));
+    await act(async () => fireEvent.click(screen.getAllByRole("row")[1]));
+    await act(async () => fireEvent.click(screen.getAllByRole("row")[2]));
+    const club = document.querySelector("tbody.omd-agent-club");
+    expect(club).toHaveTextContent("Paul Endres2 homes");
+    expect(club).toHaveTextContent("13445 Maiden St");
+    expect(club).toHaveTextContent("1441 Livernois Ave");
+  });
+
   it("updates homes imported again, and removes them when asked", async () => {
     render(<OnMarketDeals currentUser={{ id: "u1" }} />);
     await importFile(FILE);

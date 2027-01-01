@@ -886,6 +886,91 @@
     border-radius: 0.75rem;
   }
 
+  /* One agent's homes, together under their name. */
+  .omd-agent-heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.875rem;
+    color: var(--text);
+  }
+
+  .omd-agent-heading svg {
+    flex-shrink: 0;
+    color: var(--blue);
+  }
+
+  /* In the table: the name has no frame of its own, and a line down the left
+     joins the homes under it. The repeated class outranks the row styles of
+     DataTable and accordionCard. */
+  .omd-imported-table.omd-imported-table.omd-imported-table
+    > tbody
+    > tr.omd-agent-row {
+    margin: 0;
+    border: 0;
+    background: none;
+  }
+
+  .omd-imported-table.omd-imported-table.omd-imported-table
+    > tbody
+    > tr.omd-agent-row
+    > td {
+    display: table-cell;
+    padding: 0.5rem 0 0 0.25rem;
+    border: 0;
+    background: none !important;
+    box-shadow: none;
+  }
+
+  .omd-imported-table.omd-imported-table
+    > tbody.omd-agent-club
+    > tr:not(.omd-agent-row)
+    > td:first-child {
+    --edge-left: inset 4px 0 0 var(--blue);
+  }
+
+  @container (max-width: 1300px) {
+    .omd-imported-table.omd-imported-table.omd-imported-table
+      > tbody
+      > tr.omd-agent-row
+      > td {
+      display: block;
+      padding: 0 0 0.6rem;
+      text-align: left;
+    }
+
+    .omd-imported-table.omd-imported-table
+      > tbody
+      > tr.omd-agent-row
+      > td::before {
+      content: none;
+    }
+
+    .omd-imported-table > tbody.omd-agent-club {
+      margin-bottom: 0.75rem;
+      padding: 0.75rem 0.6rem 0;
+      border: 1px solid color-mix(in srgb, var(--blue) 40%, var(--line));
+      border-radius: 1rem;
+    }
+
+    .omd-imported-table.omd-imported-table
+      > tbody.omd-agent-club
+      > tr:not(.omd-agent-row)
+      > td:first-child {
+      --edge-left: 0 0 transparent;
+    }
+  }
+
+  section.omd-agent-club {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.85rem;
+    border: 1px solid color-mix(in srgb, var(--blue) 40%, var(--line));
+    border-radius: 1.1rem;
+  }
+
   .omd-agent-open {
     align-self: flex-start;
     margin-top: 0.5rem;

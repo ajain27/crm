@@ -65,3 +65,37 @@ export function readAgentForm({ name, phones, email }) {
     },
   };
 }
+
+const nameKey = (name) =>
+  String(name || "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+// Homes with the same agent (`agentName`) put together where the first of
+// them stands: [{ agent, homes }], with `agent` empty for a home on its own.
+export function clubByAgent(listings) {
+  const clubs = new Map();
+  listings.forEach((l) => {
+    const key = nameKey(l.agentName) || `home:${l.id}`;
+    if (!clubs.has(key)) clubs.set(key, []);
+    clubs.get(key).push(l);
+  });
+  return [...clubs.values()].map((homes) => ({
+    agent: homes.length > 1 ? homes[0].agentName : "",
+    homes,
+  }));
+}
+
+// The clubs of a page of homes, already in club order. `clubs` are those of
+// the whole list: one split between pages keeps its name and full count.
+export function clubsOnPage(clubs, pageItems) {
+  const onPage = new Set(pageItems.map((l) => l.id));
+  return clubs
+    .map((club) => ({
+      ...club,
+      total: club.homes.length,
+      homes: club.homes.filter((l) => onPage.has(l.id)),
+    }))
+    .filter((club) => club.homes.length);
+}

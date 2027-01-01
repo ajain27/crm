@@ -35,7 +35,14 @@ import {
   findAddressConflict,
 } from "../leads/leadDuplicates";
 import { buildDealFromListing } from "./listingDeal";
-import { hasAgentDetails, withAgentDetails } from "./agentContact";
+import {
+  clubByAgent,
+  clubsOnPage,
+  hasAgentDetails,
+  listedAgent,
+  withAgentDetails,
+} from "./agentContact";
+import AgentHeading from "./AgentHeading";
 import ListingDetailsModal from "./ListingDetailsModal";
 import ImportedListings from "./ImportedListings";
 import { listingRecordId } from "../museAnalysis/museRecordIds";
@@ -498,6 +505,8 @@ export default function OnMarketDeals({
     list.map((l) => ({
       ...withCallState(l, callStateOf(l), today),
       searchDetails: searchDetailsOf(l),
+      // Known once the home has been opened, or typed by the user.
+      agentName: listedAgent(contactsOn(l.id))?.name || "",
     }));
 
   useEffect(() => {
@@ -839,13 +848,18 @@ export default function OnMarketDeals({
       .flatMap(resultsOf),
   );
   // Favorites show whatever their days on market.
-  const listings = dueFirst(
-    withCalls(
-      showingFavorites
-        ? [...favoriteList].sort(SORTS[sort]?.compare || SORTS.longest.compare)
-        : visibleListings(pooled, { minDays, sort }),
-    ).filter((l) => matchesSearch(l, search)),
+  const clubs = clubByAgent(
+    dueFirst(
+      withCalls(
+        showingFavorites
+          ? [...favoriteList].sort(
+              SORTS[sort]?.compare || SORTS.longest.compare,
+            )
+          : visibleListings(pooled, { minDays, sort }),
+      ).filter((l) => matchesSearch(l, search)),
+    ),
   );
+  const listings = clubs.flatMap((club) => club.homes);
   const listingPages = usePagination(listings, {
     resetOn: [cityFilter, sort, minDays, results, search],
   });
@@ -1321,15 +1335,27 @@ export default function OnMarketDeals({
               {listings.length ? (
                 <>
                   <div className="omd-grid">
-                    {listingPages.pageItems.map((l) => (
-                      <ListingCard
-                        key={l.id}
-                        listing={l}
-                        onOpen={openDetails}
-                        favorite={Boolean(favorites[l.id])}
-                        onToggleFavorite={toggleFavorite}
-                      />
-                    ))}
+                    {clubsOnPage(clubs, listingPages.pageItems).map(
+                      ({ agent, total, homes }) => {
+                        const cards = homes.map((l) => (
+                          <ListingCard
+                            key={l.id}
+                            listing={l}
+                            onOpen={openDetails}
+                            favorite={Boolean(favorites[l.id])}
+                            onToggleFavorite={toggleFavorite}
+                          />
+                        ));
+                        return agent ? (
+                          <section key={homes[0].id} className="omd-agent-club">
+                            <AgentHeading name={agent} count={total} />
+                            <div className="omd-grid">{cards}</div>
+                          </section>
+                        ) : (
+                          cards
+                        );
+                      },
+                    )}
                   </div>
                   <Pagination
                     currentPage={listingPages.page}

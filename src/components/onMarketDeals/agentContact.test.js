@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { readAgentForm, withAgentDetails } from "./agentContact";
+import {
+  clubByAgent,
+  clubsOnPage,
+  readAgentForm,
+  withAgentDetails,
+} from "./agentContact";
 
 const typed = {
   name: "Ann",
@@ -41,4 +46,25 @@ it("checks the numbers and email", () => {
     readAgentForm({ ...form, phones: ["17345550100", "734-555-0100", ""] })
       .agent.phones,
   ).toEqual(["(734) 555-0100"]);
+});
+
+it("puts one agent's homes together, also when a page splits them", () => {
+  const homes = [
+    { id: 1, agentName: "Paul Endres" },
+    { id: 2, agentName: "" },
+    { id: 3, agentName: "PAUL  ENDRES." },
+    { id: 4, agentName: "Ann Lee" },
+    { id: 5, agentName: "" },
+  ];
+  const clubs = clubByAgent(homes);
+  expect(clubs.map((c) => [c.agent, c.homes.map((h) => h.id)])).toEqual([
+    ["Paul Endres", [1, 3]],
+    ["", [2]],
+    ["", [4]],
+    ["", [5]],
+  ]);
+  expect(clubsOnPage(clubs, [homes[2], homes[1]])).toMatchObject([
+    { agent: "Paul Endres", total: 2, homes: [{ id: 3 }] },
+    { agent: "", homes: [{ id: 2 }] },
+  ]);
 });

@@ -3984,6 +3984,7 @@ export const ON_MARKET_DEALS_TEXT = {
   zillowAndRedfinDontListA: "Zillow and Redfin don't list a contact.",
   // onMarketDeals/AgentContactForm.jsx
   listingAgent: "Listing agent",
+  agentsHomes: (count) => `${count} homes`,
   addAgentDetails: "Add phone or email",
   editAgentDetails: "Edit phone or email",
   agentName: "Agent's name",
