@@ -35,6 +35,7 @@ import {
   findAddressConflict,
 } from "../leads/leadDuplicates";
 import { buildDealFromListing } from "./listingDeal";
+import { hasAgentDetails, withAgentDetails } from "./agentContact";
 import ListingDetailsModal from "./ListingDetailsModal";
 import ImportedListings from "./ImportedListings";
 import { listingRecordId } from "../museAnalysis/museRecordIds";
@@ -475,11 +476,20 @@ export default function OnMarketDeals({
       listingNotes[l.id],
       dialContacts.length ? callsAbout(dialContacts, l.address) : [],
     );
-  // Who to contact about a home and what was noted, for the search box: the
-  // contacts kept when it was opened, and whoever was called about it.
+  // The contacts a home's page lists: as just loaded, or as kept on the
+  // account when it was opened.
+  const foundContacts = (id) =>
+    details[id]?.contacts?.length
+      ? details[id].contacts
+      : listingNotes[id]?.contacts || [];
+  // Those, with the agent's details the user typed.
+  const contactsOn = (id) =>
+    withAgentDetails(foundContacts(id), listingNotes[id]?.agent);
+  // Who to contact about a home and what was noted, for the search box: its
+  // contacts, and whoever was called about it.
   const searchDetailsOf = (l) => ({
     contacts: [
-      ...(listingNotes[l.id]?.contacts || details[l.id]?.contacts || []),
+      ...contactsOn(l.id),
       ...dialContacts.filter((c) => callsAbout([c], l.address).length),
     ],
     text: notesOn(l.id).notes || "",
@@ -583,7 +593,7 @@ export default function OnMarketDeals({
   // the AI analysis's ARV, used when none was chosen from comps.
   async function addToCrm(listing, aiArv) {
     const deal = buildDealFromListing(listing, {
-      details: details[listing.id],
+      details: { ...details[listing.id], contacts: contactsOn(listing.id) },
       savedComps: comps[listing.id],
       savedNotes: { ...notesOn(listing.id), ...callStateOf(listing) },
       aiArv,
@@ -1382,6 +1392,19 @@ export default function OnMarketDeals({
               save: (patch) => saveNotes(openListing, patch),
             }
           }
+          contactsState={{
+            found: foundContacts(openListing.id),
+            contacts: contactsOn(openListing.id),
+            agent: hasAgentDetails(listingNotes[openListing.id]?.agent)
+              ? listingNotes[openListing.id].agent
+              : null,
+            save:
+              userId &&
+              ((agent) =>
+                saveListingNotes(userId, openListing.id, openListing.address, {
+                  agent,
+                })),
+          }}
           favorite={Boolean(favorites[openListing.id])}
           onToggleFavorite={() => toggleFavorite(openListing)}
           loiSent={lois[openListing.id] || null}

@@ -886,6 +886,39 @@
     border-radius: 0.75rem;
   }
 
+  .omd-agent-open {
+    align-self: flex-start;
+    margin-top: 0.5rem;
+  }
+
+  .omd-agent-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+    padding: 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+  }
+
+  .omd-agent-form .omd-agent-open {
+    margin-top: 0;
+  }
+
+  .omd-agent-phone {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+  }
+
+  .omd-agent-phone .omd-notes-field {
+    flex: 1;
+  }
+
+  .omd-agent-phone .action-btn {
+    height: 2.6rem;
+  }
+
   .omd-contact-who {
     display: flex;
     flex-direction: column;

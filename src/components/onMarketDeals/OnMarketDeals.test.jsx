@@ -1110,6 +1110,46 @@ MLS Listing,Single Family Residential,9 Elm St,Detroit,MI,48213,1250000,1000,5,h
     expect(streets()).toEqual(["13445 Maiden St"]);
   });
 
+  it("lets the user add the agent's phones and email when the page has none", async () => {
+    requestImportedListingDetails.mockResolvedValue({
+      photos: [],
+      contacts: [{ role: "Listing agent", name: "Paul Endres" }],
+    });
+    render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+    await importFile(FILE);
+    fireEvent.click(screen.getByRole("tab", { name: /Multi Family/ }));
+    await act(async () => fireEvent.click(screen.getAllByRole("row")[1]));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Add phone or email" }),
+    );
+    // The page names the agent already.
+    expect(screen.queryByLabelText("Agent's name")).toBeNull();
+    const fill = (label, value) =>
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    const submit = () =>
+      act(async () =>
+        fireEvent.click(screen.getByRole("button", { name: "Save contact" })),
+      );
+    fill("Phone", "734 555");
+    await submit();
+    expect(screen.getByText("Enter a 10-digit phone number.")).toBeVisible();
+    fill("Phone", "7345550100");
+    fireEvent.click(screen.getByRole("button", { name: "Add another number" }));
+    fill("Phone 2", "313-555-0199");
+    fill("Email address", "paul@example.com");
+    await submit();
+    expect(screen.getByText(/734\D+555-0100/)).toBeVisible();
+    expect(screen.getByText(/313\D+555-0199/)).toBeVisible();
+    expect(screen.getAllByText("Paul Endres")).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Email" })).toHaveAttribute(
+      "href",
+      "mailto:paul@example.com",
+    );
+    expect(
+      screen.getByRole("button", { name: "Edit phone or email" }),
+    ).toBeVisible();
+  });
+
   it("updates homes imported again, and removes them when asked", async () => {
     render(<OnMarketDeals currentUser={{ id: "u1" }} />);
     await importFile(FILE);

@@ -45,6 +45,8 @@ import AnalyzeWithAiButton from "../museAnalysis/AnalyzeWithAiButton";
 import MuseAnalysisModal from "../museAnalysis/MuseAnalysisModal";
 import MuseAnalysisSection from "../museAnalysis/MuseAnalysisSection";
 import ListingNotes from "./ListingNotes";
+import AgentContactForm from "./AgentContactForm";
+import { listedAgent, missesAgentDetails } from "./agentContact";
 import LoiModal from "./loi/LoiModal";
 import UnreadSmsBadge from "../sms/UnreadSmsBadge";
 import SmsChatPanel from "../sms/SmsChatPanel";
@@ -437,11 +439,14 @@ function CrmButton({ crmState, disabled }) {
 // description, contacts) and its comps run are loaded by the page and
 // passed in `detailsState` ({ details, loading, error, retry }) and
 // `compsState` ({ saved, run, useArv }). `notesState`: see ListingNotes.
+// `contactsState`: { found (the page's contacts), contacts (with what the
+// user added), agent, save }; `save` is missing when nobody is signed in.
 export default function ListingDetailsModal({
   listing: l,
   detailsState,
   compsState,
   notesState,
+  contactsState,
   favorite,
   onToggleFavorite,
   loiSent,
@@ -463,6 +468,7 @@ export default function ListingDetailsModal({
   );
   if (!l) return null;
   const { details, loading, error, retry } = detailsState;
+  const { found, contacts, agent, save: saveAgent } = contactsState;
   const aiRecord = listingRecord(l, details, compsState?.saved);
   const under = belowZestimate(l);
   const ppsf = pricePerSqft(l);
@@ -585,13 +591,11 @@ export default function ListingDetailsModal({
             )}
             <div className="sms-split-price-row">
               <span className="sms-split-price">{money(l.price)}</span>
-              {details?.contacts && (
-                <Contacts
-                  contacts={[chatContact]}
-                  address={l.address}
-                  message={listingTextMessage(l.street || l.address)}
-                />
-              )}
+              <Contacts
+                contacts={[chatContact]}
+                address={l.address}
+                message={listingTextMessage(l.street || l.address)}
+              />
             </div>
             <div className="sms-split-card">
               <h4>{ON_MARKET_DEALS_TEXT.propertyDetails}</h4>
@@ -825,23 +829,36 @@ export default function ListingDetailsModal({
                     : ON_MARKET_DEALS_TEXT.redfin,
                 )}
               />
-            ) : details ? (
-              <Contacts
-                contacts={details.contacts}
-                address={l.address}
-                message={listingTextMessage(l.street || l.address)}
-                onChat={(c) => setChatContact(c)}
-              />
             ) : (
-              <div className="omd-details-error">
-                <span>
-                  {error || ON_MARKET_DEALS_TEXT.couldntLoadTheContacts}
-                </span>
-                <ActionButton
-                  label={ON_MARKET_DEALS_TEXT.tryAgain}
-                  onClick={retry}
-                />
-              </div>
+              <>
+                {(details || contacts.length > 0) && (
+                  <Contacts
+                    contacts={contacts}
+                    address={l.address}
+                    message={listingTextMessage(l.street || l.address)}
+                    onChat={(c) => setChatContact(c)}
+                  />
+                )}
+                {!details && (
+                  <div className="omd-details-error">
+                    <span>
+                      {error || ON_MARKET_DEALS_TEXT.couldntLoadTheContacts}
+                    </span>
+                    <ActionButton
+                      label={ON_MARKET_DEALS_TEXT.tryAgain}
+                      onClick={retry}
+                    />
+                  </div>
+                )}
+                {saveAgent && (agent || missesAgentDetails(found)) && (
+                  <AgentContactForm
+                    key={l.id}
+                    agent={agent}
+                    askName={!listedAgent(found)?.name}
+                    save={saveAgent}
+                  />
+                )}
+              </>
             )}
           </section>
 
@@ -888,7 +905,7 @@ export default function ListingDetailsModal({
       {loiOpen && (
         <LoiModal
           listing={l}
-          contacts={details?.contacts || []}
+          contacts={contacts}
           onClose={() => setLoiOpen(false)}
           onSent={onLoiSent}
         />

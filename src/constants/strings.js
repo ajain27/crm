@@ -3981,6 +3981,20 @@ export const ON_MARKET_DEALS_TEXT = {
   hiIWantedToReachOut: (address) =>
     `Hi, I wanted to reach out in regards to your listing for ${address}. Is it still available?`,
   zillowAndRedfinDontListA: "Zillow and Redfin don't list a contact.",
+  // onMarketDeals/AgentContactForm.jsx
+  listingAgent: "Listing agent",
+  addAgentDetails: "Add phone or email",
+  editAgentDetails: "Edit phone or email",
+  agentName: "Agent's name",
+  agentPhone: (n) => (n > 1 ? `Phone ${n}` : "Phone"),
+  agentEmail: "Email address",
+  addAnotherNumber: "Add another number",
+  removeAgentPhone: (n) => `Remove phone ${n}`,
+  saveAgentDetails: "Save contact",
+  cancelAgentDetails: "Cancel",
+  enterTenDigitPhone: "Enter a 10-digit phone number.",
+  enterValidEmail: "Enter a valid email address.",
+  couldntSaveAgentDetails: "Couldn't save the contact. Try again.",
   call: "Call",
   callThroughThePowerDialerFrom:
     "Call through the power dialer, from the business number",

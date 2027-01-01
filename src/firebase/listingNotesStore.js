@@ -13,7 +13,8 @@ import { APP_TEXT } from "../constants/strings.js";
 // and home: { userId, listingId, address, notes, outcome (how the last call
 // went, see LISTING_OUTCOMES), outcomeAt, talkResult (see TALK_RESULTS),
 // followUpDate ("2027-01-05"), contacts (who lists it, kept when it was
-// opened, for the search box), updatedAt }.
+// opened, for the search box), agent (the details the user typed: { name,
+// phones, email }), updatedAt }.
 
 // The user's notes by listing id, live.
 export function subscribeListingNotes(userId, onData) {
