@@ -3,6 +3,8 @@ import { APP_TEXT } from "../constants/strings.js";
 // Shared SMS helpers used by both browser UI and api/_lib/voice/sms.js.
 
 export const DEFAULT_TWILIO_SMS_FROM = "+12184007188";
+export const DEFAULT_CALLBACK_PHONE = "347-450-3572";
+export const SMS_TEXT_ONLY_NOTE = `This is my text-only number — if you'd like to call me, please call ${DEFAULT_CALLBACK_PHONE}.`;
 
 export const STOP_KEYWORDS = new Set([
   "stop",

@@ -93,7 +93,7 @@ describe("sniperShared", () => {
       senderName: "Alex",
     });
     expect(msg).toBe(
-      "Hi Sarah, I'm Alex with You Win Estates. I saw 123 Oak St has been on the market for 132 days — is the seller still open to a clean cash offer, as-is?",
+      "Hi Sarah, I'm Alex with You Win Estates. I saw 123 Oak St has been on the market for 132 days — is the seller still open to a clean cash offer, as-is? This is my text-only number — if you'd like to call me, please call 347-450-3572.",
     );
     const today = new Date("2026-12-30T15:00:00.000Z");
     expect(

@@ -183,7 +183,7 @@ export function buildSniperSmsMessage({
   const intro = senderName
     ? `I'm ${String(senderName).trim()} with You Win Estates.`
     : "I'm reaching out from You Win Estates.";
-  return `${greeting} ${intro} I saw ${propLabel}${domText} — is the seller still open to a clean cash offer, as-is?`;
+  return `${greeting} ${intro} I saw ${propLabel}${domText} — is the seller still open to a clean cash offer, as-is? This is my text-only number — if you'd like to call me, please call 347-450-3572.`;
 }
 
 // Scores a single listing against the Sniper rules.

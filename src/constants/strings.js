@@ -367,7 +367,7 @@ export const APP_TEXT = {
     "Blight violations, condemnations, demolition pipeline, and severe code enforcement",
   // utils/smsShared.js
   hiImReachingOutAboutIs: (subject) =>
-    `Hi, I'm reaching out about ${subject}. Is it still available?`,
+    `Hi, I'm reaching out about ${subject}. Is it still available? This is my text-only number — if you'd like to call me, please call 347-450-3572.`,
   // utils/sniperShared.js
   cashOnly: "cash only",
   fixerTlc: "fixer / TLC",
