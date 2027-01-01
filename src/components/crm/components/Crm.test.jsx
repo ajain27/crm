@@ -23,6 +23,15 @@ vi.mock("../../../firebase/firestoreService", () => ({
     onData([]);
     return () => {};
   }),
+  subscribeToUsers: vi.fn().mockImplementation((onData) => {
+    onData([]);
+    return () => {};
+  }),
+  subscribeToUser: vi.fn().mockImplementation((_userId, _onData) => () => {}),
+  subscribeToAllDeals: vi.fn().mockImplementation((onData) => {
+    onData([]);
+    return () => {};
+  }),
   saveDeal: vi.fn().mockResolvedValue(undefined),
   saveBuyer: vi.fn().mockResolvedValue(undefined),
   deleteDealById: vi.fn().mockResolvedValue(undefined),

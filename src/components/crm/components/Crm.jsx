@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
-import { RefreshCw } from "lucide-react";
+import { Flame, RefreshCw, Snowflake, Sun } from "lucide-react";
+import { SimpleStat } from "../../elements/elements";
 import "../../../styles/styles.css";
 import logo from "../../../assets/logo.png";
 import {
@@ -19,6 +20,9 @@ import {
   deleteLeadPhotoById,
   updateLeadPatch,
   subscribeToLeads,
+  subscribeToUsers,
+  subscribeToUser,
+  subscribeToAllDeals,
   saveLead,
   deleteLeadById,
   saveLeadFile,
@@ -53,6 +57,13 @@ import RentalManagement from "../../rentalManagement/RentalManagement";
 import MortgageCalculator from "../../mortgageCalculator/MortgageCalculator";
 import Buyers from "../../buyers/components/Buyers";
 import PotentialLeads from "../../leads/PotentialLeads";
+import UsersAccessPanel from "../../admin/UsersAccessPanel";
+import {
+  firstAllowedView,
+  hasFeatureAccess,
+  isAdminUser,
+  userDisplayName,
+} from "../../../utils/permissionsShared";
 import { pathForRoute, routeFromPath } from "./viewRoute";
 import {
   addressConflictMessage,
@@ -88,6 +99,7 @@ import HomePage from "../../home/HomePage";
 import ProfileModal from "./ProfileModal";
 import AnalysisStatusProvider from "../../museAnalysis/AnalysisStatusProvider";
 import UnreadSmsProvider from "../../sms/UnreadSmsProvider";
+import { SmsAccessContext } from "../../sms/smsAccessContext";
 import SmsToastNotifier from "../../sms/SmsToastNotifier";
 import NewVersionNotice from "../../newVersion/NewVersionNotice";
 // The About window (technical documentation): loaded only when opened.
@@ -172,9 +184,16 @@ function Wholesale() {
   const [leadsTab, setLeadsTab] = useState(
     () => routeFromPath(window.location.pathname).leadsTab,
   );
-  // "ppc" is the role self-signup creates — despite the name, it no longer
-  // grants PPC leads access; it's locked to Dashboard + Deal Analyzer only.
-  const ppcOnly = currentUser?.role === "ppc";
+  const isAdmin = isAdminUser(currentUser);
+  // "ppc" is the legacy role self-signup used before per-feature permissions.
+  const ppcOnly =
+    !isAdmin && currentUser?.role === "ppc" && !currentUser?.permissions;
+
+  const [allUsers, setAllUsers] = useState([]);
+  const [allDeals, setAllDeals] = useState([]);
+  const [dashboardMode, setDashboardMode] = useState("mine"); // mine | master
+  const [callerFilter, setCallerFilter] = useState("");
+  const [tempFilter, setTempFilter] = useState(""); // "" | "hot" | "warm" | "cold"
 
   const [sidebarOpen, setSidebarOpen] = useState(
     typeof window !== "undefined" && window.innerWidth >= 901,
@@ -206,15 +225,60 @@ function Wholesale() {
   }, [currentUser?.id]);
 
   useEffect(() => {
-    if (
-      ppcOnly &&
-      activeView !== "home" &&
-      activeView !== "dashboard" &&
-      activeView !== "deal-analyzer"
-    ) {
-      setActiveView("dashboard");
+    if (!currentUser) return undefined;
+    if (isAdmin && typeof subscribeToUsers === "function") {
+      return subscribeToUsers(setAllUsers, () => {});
     }
-  }, [ppcOnly, activeView]);
+    if (!isAdmin && typeof subscribeToUser === "function") {
+      return subscribeToUser(
+        currentUser.id,
+        (live) => {
+          if (!live || live.approvalStatus === "rejected") {
+            alert("Your account no longer has access to the CRM.");
+            handleSignOut();
+            return;
+          }
+          setCurrentUser((prev) => {
+            if (!prev) return prev;
+            const changed =
+              JSON.stringify(prev.permissions) !==
+                JSON.stringify(live.permissions) ||
+              prev.approvalStatus !== live.approvalStatus ||
+              prev.role !== live.role;
+            if (!changed) return prev;
+            const next = { ...prev, ...live };
+            try {
+              localStorage.setItem("currentUser", JSON.stringify(next));
+            } catch {}
+            return next;
+          });
+        },
+        () => {},
+      );
+    }
+    return undefined;
+  }, [currentUser?.id, isAdmin]);
+
+  useEffect(() => {
+    if (!currentUser || !isAdmin || typeof subscribeToAllDeals !== "function") {
+      setAllDeals([]);
+      return undefined;
+    }
+    return subscribeToAllDeals(setAllDeals, () => {});
+  }, [currentUser?.id, isAdmin]);
+
+  useEffect(() => {
+    if (!currentUser || activeView === "home") return;
+    if (ppcOnly) {
+      if (activeView !== "dashboard" && activeView !== "deal-analyzer") {
+        setActiveView("dashboard");
+      }
+      return;
+    }
+    if (!isAdmin && !hasFeatureAccess(currentUser, activeView)) {
+      setActiveView(firstAllowedView(currentUser));
+    }
+  }, [currentUser, isAdmin, ppcOnly, activeView]);
 
   useEffect(() => {
     if ("scrollRestoration" in history) {
@@ -531,8 +595,76 @@ function Wholesale() {
       ? "deal-analyzer"
       : activeView;
 
+  const usersById = Object.fromEntries(
+    allUsers.map((u) => [u.id, userDisplayName(u)]),
+  );
+  const pendingUsersCount = isAdmin
+    ? allUsers.filter(
+        (u) => u.role !== "admin" && u.approvalStatus === "pending",
+      ).length
+    : 0;
+  const isMasterMode = isAdmin && dashboardMode === "master";
+  const masterCallerNames = isAdmin
+    ? [
+        ...new Set([
+          ...allUsers
+            .filter(
+              (u) =>
+                u.id !== currentUser?.id &&
+                u.role !== "admin" &&
+                u.approvalStatus !== "rejected",
+            )
+            .map((u) => userDisplayName(u)),
+          ...allDeals
+            .filter((d) => d.userId !== currentUser?.id)
+            .map((d) => d.createdByName || usersById[d.userId] || ""),
+        ]),
+      ]
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b))
+    : [];
+  const callerDealCount = (name) =>
+    allDeals.filter((d) => {
+      const owner = d.createdByName || usersById[d.userId] || "";
+      return owner === name;
+    }).length;
+  const displayedDeals = isMasterMode ? allDeals : deals;
+  const tempBaseDeals = isMasterMode
+    ? allDeals.filter((d) => {
+        if (!callerFilter) return true;
+        const name = d.createdByName || usersById[d.userId] || "";
+        return name === callerFilter;
+      })
+    : filteredDeals;
+  const matchesTemp = (d, t) =>
+    t === "cold"
+      ? !d.leadTemperature || String(d.leadTemperature).toLowerCase() === "cold"
+      : String(d.leadTemperature || "").toLowerCase() === t;
+  const displayedFilteredDeals = tempFilter
+    ? tempBaseDeals.filter((d) => matchesTemp(d, tempFilter))
+    : tempBaseDeals;
+  const toggleTempFilter = (t) =>
+    setTempFilter((prev) => (prev === t ? "" : t));
+
+  function canOpen(featureId) {
+    if (isAdmin) return true;
+    if (ppcOnly)
+      return featureId === "dashboard" || featureId === "deal-analyzer";
+    return hasFeatureAccess(currentUser, featureId);
+  }
+
   function renderPage(view) {
-    return view === "dashboard" ? (
+    return view === "users" && isAdmin ? (
+      <UsersAccessPanel users={allUsers} currentUserId={currentUser.id} />
+    ) : view === "no-access" && !isAdmin ? (
+      <div className="panel" style={{ padding: "2rem", textAlign: "center" }}>
+        <h2>No access assigned yet</h2>
+        <p style={{ color: "var(--muted)" }}>
+          Your account is active, but an admin hasn&apos;t enabled any CRM
+          sections for you yet.
+        </p>
+      </div>
+    ) : view === "dashboard" && canOpen("dashboard") ? (
       <>
         {errorMessage && (
           <div
@@ -544,13 +676,171 @@ function Wholesale() {
           </div>
         )}
 
+        {isAdmin && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "0.75rem",
+              flexWrap: "wrap",
+              marginBottom: "0.9rem",
+            }}
+          >
+            <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className={`deal-tab-btn${!isMasterMode ? " deal-tab-btn--active" : ""}`}
+                onClick={() => {
+                  setDashboardMode("mine");
+                  setCallerFilter("");
+                }}
+              >
+                My Deals
+                <span className="deal-tab-count">{deals.length}</span>
+              </button>
+              <button
+                type="button"
+                className={`deal-tab-btn${isMasterMode && !callerFilter ? " deal-tab-btn--active" : ""}`}
+                onClick={() => {
+                  setDashboardMode("master");
+                  setCallerFilter("");
+                }}
+              >
+                Master (All Callers)
+                <span className="deal-tab-count">{allDeals.length}</span>
+              </button>
+              {masterCallerNames.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  className={`deal-tab-btn${isMasterMode && callerFilter === name ? " deal-tab-btn--active" : ""}`}
+                  onClick={() => {
+                    setDashboardMode("master");
+                    setCallerFilter(name);
+                  }}
+                >
+                  {name}
+                  <span className="deal-tab-count">
+                    {callerDealCount(name)}
+                  </span>
+                </button>
+              ))}
+            </div>
+            {isMasterMode && (
+              <select
+                aria-label="Filter by cold caller"
+                value={callerFilter}
+                onChange={(e) => setCallerFilter(e.target.value)}
+                style={{
+                  minWidth: "200px",
+                  padding: "0.45rem 0.7rem",
+                  borderRadius: "8px",
+                  border: "1px solid var(--line)",
+                  background: "var(--panel)",
+                  color: "var(--text)",
+                  fontSize: "0.85rem",
+                }}
+              >
+                <option value="">All cold callers</option>
+                {masterCallerNames.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
+
         <DashboardReminders currentUser={currentUser} />
 
-        <StatsGrid
-          deals={deals}
-          filteredDeals={filteredDeals}
-          filters={filters}
-        />
+        {isAdmin && (
+          <StatsGrid
+            deals={displayedDeals}
+            filteredDeals={displayedFilteredDeals}
+            filters={filters}
+          />
+        )}
+        <div
+          className="stats-grid"
+          data-reveal="zoom"
+          style={{
+            "--reveal-delay": "120ms",
+            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+            marginBottom: "1rem",
+          }}
+        >
+          {[
+            {
+              id: "hot",
+              label: "Hot Leads",
+              subtitle:
+                tempFilter === "hot"
+                  ? "Showing only hot · click to clear"
+                  : "Ready to follow up",
+              icon: <Flame size={18} />,
+              colorTheme: "red",
+              outline: "#ef4444",
+            },
+            {
+              id: "warm",
+              label: "Warm Leads",
+              subtitle:
+                tempFilter === "warm"
+                  ? "Showing only warm · click to clear"
+                  : "Interested / nurturing",
+              icon: <Sun size={18} />,
+              colorTheme: "yellow",
+              outline: "#f59e0b",
+            },
+            {
+              id: "cold",
+              label: "Cold Leads",
+              subtitle:
+                tempFilter === "cold"
+                  ? "Showing only cold · click to clear"
+                  : "Initial outreach",
+              icon: <Snowflake size={18} />,
+              colorTheme: "blue",
+              outline: "#38bdf8",
+            },
+          ].map((tile) => {
+            const active = tempFilter === tile.id;
+            return (
+              <div
+                key={tile.id}
+                role="button"
+                tabIndex={0}
+                aria-pressed={active}
+                onClick={() => toggleTempFilter(tile.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    toggleTempFilter(tile.id);
+                  }
+                }}
+                style={{
+                  cursor: "pointer",
+                  borderRadius: "14px",
+                  outline: active ? `2px solid ${tile.outline}` : "none",
+                  outlineOffset: "2px",
+                  transition: "transform 0.15s ease, outline 0.15s ease",
+                }}
+              >
+                <SimpleStat
+                  icon={tile.icon}
+                  label={tile.label}
+                  value={
+                    tempBaseDeals.filter((d) => matchesTemp(d, tile.id)).length
+                  }
+                  subtitle={tile.subtitle}
+                  colorTheme={tile.colorTheme}
+                />
+              </div>
+            );
+          })}
+        </div>
 
         <Modal
           isOpen={addDealOpen}
@@ -593,9 +883,9 @@ function Wholesale() {
           }
         >
           <Wholesale_data
-            filteredDeals={filteredDeals}
+            filteredDeals={displayedFilteredDeals}
             filters={filters}
-            deals={deals}
+            deals={displayedDeals}
             deleteDeal={deleteDeal}
             persist={persist}
             saveDeal={saveDeal}
@@ -611,13 +901,15 @@ function Wholesale() {
             moveDealToLeads={ppcOnly ? undefined : moveDealToLeads}
             leads={leads}
             onRemoveDuplicates={ppcOnly ? undefined : removeDuplicateDeals}
-            canDial={!ppcOnly}
+            canDial={isAdmin}
+            showColdCaller={isMasterMode}
+            usersById={usersById}
           />
         </LoadingScreen>
       </>
-    ) : view === "deal-analyzer" ? (
+    ) : view === "deal-analyzer" && canOpen("deal-analyzer") ? (
       <DealAnalyzer />
-    ) : !ppcOnly && view === "leads" ? (
+    ) : canOpen("leads") && view === "leads" ? (
       <PotentialLeads
         currentUser={currentUser}
         leads={leads}
@@ -639,7 +931,7 @@ function Wholesale() {
         onTabChange={setLeadsTab}
         onOpenDeal={openDealFromSearch}
       />
-    ) : !ppcOnly && view === "pm-deals" ? (
+    ) : isAdmin && view === "pm-deals" ? (
       <PMDealsTab
         currentUser={currentUser}
         fetchPmDeals={fetchPmDeals}
@@ -649,7 +941,7 @@ function Wholesale() {
         fetchPmDealFile={fetchPmDealFile}
         deletePmDealFileById={deletePmDealFileById}
       />
-    ) : !ppcOnly && view === "on-market-deals" ? (
+    ) : canOpen("on-market-deals") && view === "on-market-deals" ? (
       <OnMarketDeals
         currentUser={currentUser}
         deals={deals}
@@ -658,7 +950,7 @@ function Wholesale() {
         setDeals={setDeals}
         onOpenDeal={openDealFromSearch}
       />
-    ) : !ppcOnly && view === "public-records" ? (
+    ) : isAdmin && view === "public-records" ? (
       <PublicRecords
         currentUser={currentUser}
         leads={leads}
@@ -669,30 +961,38 @@ function Wholesale() {
         setDeals={setDeals}
         setActiveView={setActiveView}
       />
-    ) : !ppcOnly && view === "hedge-funds" ? (
+    ) : canOpen("hedge-funds") && view === "hedge-funds" ? (
       <HedgeFunds currentUser={currentUser} />
-    ) : !ppcOnly && view === "title-companies" ? (
+    ) : canOpen("title-companies") && view === "title-companies" ? (
       <TitleCompanies
         currentUser={currentUser}
         fetchTitleCompanies={fetchTitleCompanies}
         saveTitleCompany={saveTitleCompany}
         deleteTitleCompanyById={deleteTitleCompanyById}
       />
-    ) : !ppcOnly && view === "rental-management" ? (
+    ) : isAdmin && view === "rental-management" ? (
       <RentalManagement
         currentUser={currentUser}
         fetchRentals={fetchRentals}
         saveRental={saveRental}
         deleteRentalById={deleteRentalById}
       />
-    ) : !ppcOnly && view === "buyers" ? (
+    ) : canOpen("buyers") && view === "buyers" ? (
       <Buyers theme={theme} currentUser={currentUser} />
-    ) : !ppcOnly && view === "mortgage" ? (
+    ) : canOpen("mortgage") && view === "mortgage" ? (
       <MortgageCalculator />
-    ) : !ppcOnly && view === "invoice-generator" ? (
+    ) : canOpen("invoice-generator") && view === "invoice-generator" ? (
       <InvoiceGenerator currentUser={currentUser} />
     ) : ppcOnly ? (
       <DealAnalyzer />
+    ) : !isAdmin ? (
+      <div className="panel" style={{ padding: "2rem", textAlign: "center" }}>
+        <h2>No access assigned yet</h2>
+        <p style={{ color: "var(--muted)" }}>
+          Your account is active, but an admin hasn&apos;t enabled this section
+          for you.
+        </p>
+      </div>
     ) : (
       <PotentialLeads
         currentUser={currentUser}
@@ -737,6 +1037,7 @@ function Wholesale() {
         isSidebarOpen={sidebarOpen}
         onToggleSidebar={setSidebarOpen}
         ppcOnly={ppcOnly}
+        pendingUsersCount={pendingUsersCount}
         onOpenAbout={() => setAboutOpen(true)}
       />
       {aboutOpen && !ppcOnly && (
@@ -806,14 +1107,16 @@ function Wholesale() {
 
   // Always this shape, so a hidden page isn't remounted.
   return (
-    <DialProvider currentUser={currentUser} enabled={!ppcOnly} deals={deals}>
-      <UnreadSmsProvider userId={currentUser?.id} enabled={!ppcOnly}>
-        <AnalysisStatusProvider userId={currentUser?.id}>
-          {homePage}
-          {shell}
-        </AnalysisStatusProvider>
-      </UnreadSmsProvider>
-    </DialProvider>
+    <SmsAccessContext.Provider value={isAdmin}>
+      <DialProvider currentUser={currentUser} enabled={isAdmin} deals={deals}>
+        <UnreadSmsProvider userId={currentUser?.id} enabled={isAdmin}>
+          <AnalysisStatusProvider userId={currentUser?.id}>
+            {homePage}
+            {shell}
+          </AnalysisStatusProvider>
+        </UnreadSmsProvider>
+      </DialProvider>
+    </SmsAccessContext.Provider>
   );
 }
 

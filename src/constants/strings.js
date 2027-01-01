@@ -428,7 +428,7 @@ export const AUTH_TEXT = {
   forgotPassword: "Forgot password?",
   createYourAccount: "Create your account",
   activateByEmailThenSignIn:
-    "Activate by email, then sign in to access the Dashboard and Deal Analyzer.",
+    "Activate by email. An admin will review and approve your access.",
   firstName: "First Name",
   firstName2: "First name",
   lastName: "Last Name",

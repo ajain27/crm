@@ -63,6 +63,7 @@ export function createEmptyDealForm() {
     zipCode: "",
     state: "",
     propertyType: "Single Family",
+    leadTemperature: "Cold",
     onMarket: "No",
     listedPrice: "",
     agentName: "",

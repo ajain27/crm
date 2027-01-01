@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { userDisplayName } from "../../../../utils/permissionsShared";
 import {
   createEmptyDealForm,
   createDefaultFilters,
@@ -377,6 +378,8 @@ export function useDealForm({
       ...formWithoutProfit,
       id: crypto.randomUUID(),
       userId: currentUser.id,
+      createdByName: userDisplayName(currentUser),
+      createdByEmail: currentUser.email || "",
       state: form.state.trim().toUpperCase(),
       zipCode: form.zipCode.trim(),
       arv: parseNumber(form.arv),

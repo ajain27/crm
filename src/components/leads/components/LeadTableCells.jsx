@@ -18,6 +18,7 @@ import { requestRedfinUrl } from "../../../services/compsService";
 import PhoneResult from "./PhoneResult";
 import UnreadSmsBadge from "../../sms/UnreadSmsBadge";
 import DialLink from "../dialer/DialLink";
+import { useCanSms } from "../../sms/smsAccessContext";
 import CompsNoteView from "../../crm/components/data/comps/CompsNoteView";
 import { LEADS_TEXT } from "../../../constants/strings";
 
@@ -176,6 +177,7 @@ export function smsHref(phone, body = "", userAgent = currentUserAgent()) {
 // message is the cash-offer text for it, so wherever a lead's number shows
 // its Text button opens the same message.
 export function TextLink({ phone, body: bodyProp = "", lead }) {
+  const canSms = useCanSms();
   const body = bodyProp || (lead ? cashOfferText(lead) : "");
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -184,6 +186,7 @@ export function TextLink({ phone, body: bodyProp = "", lead }) {
     return () => clearTimeout(timer);
   }, [copied]);
 
+  if (!canSms) return null;
   const href = smsHref(phone, body);
   if (!href) return null;
 
@@ -271,6 +274,8 @@ export function PhoneCell({
   onChat,
   results = lead?.phoneResults,
 }) {
+  const canSms = useCanSms();
+  const allowChat = canSms && Boolean(onChat);
   const all = (phones || [phone, phone2]).filter(Boolean);
   const links =
     all.length > 1 ? (
@@ -295,7 +300,7 @@ export function PhoneCell({
         onDial={onDial}
       />
     );
-  const hasActions = (onDial || onChat) && all.length > 0;
+  const hasActions = (onDial || allowChat) && all.length > 0;
   return (
     <ActionCell className={className} data-label={LEADS_TEXT.phone}>
       {hasActions ? (
@@ -316,7 +321,7 @@ export function PhoneCell({
                 {LEADS_TEXT.call}
               </button>
             )}
-            {onChat && (
+            {allowChat && (
               <button
                 type="button"
                 className="lead-call-btn lead-chat-btn"

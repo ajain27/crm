@@ -22,6 +22,10 @@ import { createPortal } from "react-dom";
 import logo from "../../../assets/logo.png";
 import { usePrimeRate } from "../../../hooks/usePrimeRate";
 import { CRM_TEXT } from "../../../constants/strings";
+import {
+  hasFeatureAccess,
+  isAdminUser,
+} from "../../../utils/permissionsShared";
 
 const NAV_ITEMS = [
   { id: "dashboard", label: CRM_TEXT.dashboard, icon: Home },
@@ -98,15 +102,27 @@ function CrmHeader({
   ppcOnly = false,
   // Opens the About window (the technical documentation); not for PPC users.
   onOpenAbout,
+  pendingUsersCount = 0,
 }) {
   const displayName = buildDisplayName(currentUser);
   const profileInitial = buildProfileInitial(currentUser);
   const primeRate = usePrimeRate();
-  const navItems = ppcOnly
-    ? NAV_ITEMS.filter(
-        (item) => item.id === "dashboard" || item.id === "deal-analyzer",
-      )
-    : NAV_ITEMS;
+  const isAdmin = isAdminUser(currentUser);
+  const navItems = isAdmin
+    ? [
+        ...NAV_ITEMS,
+        {
+          id: "users",
+          label:
+            pendingUsersCount > 0 ? `Users (${pendingUsersCount})` : "Users",
+          icon: Users,
+        },
+      ]
+    : ppcOnly && !currentUser?.permissions
+      ? NAV_ITEMS.filter(
+          (item) => item.id === "dashboard" || item.id === "deal-analyzer",
+        )
+      : NAV_ITEMS.filter((item) => hasFeatureAccess(currentUser, item.id));
 
   const primeAriaLabel = CRM_TEXT.primeRate(primeRate.rate.toFixed(2));
   const primeTooltip = primeRate.asOf

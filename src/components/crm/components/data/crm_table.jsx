@@ -102,6 +102,8 @@ function Wholesale_data({
   leads = [],
   onRemoveDuplicates,
   canDial = false,
+  showColdCaller = false,
+  usersById = {},
 }) {
   const [tab, setTab] = useState("active");
   const [selectedDeal, setSelectedDeal] = useState(null);
@@ -478,6 +480,7 @@ function Wholesale_data({
             <th>{CRM_TEXT.seller}</th>
             <th>{CRM_TEXT.phone}</th>
             <th>{CRM_TEXT.called}</th>
+            {showColdCaller && <th>Cold Caller</th>}
           </TableRow>
         </thead>
         <tbody>
@@ -491,6 +494,10 @@ function Wholesale_data({
               onSetCalls={handleSetCalls}
               onDial={canDial ? handleDialDeal : undefined}
               onChat={setChatTarget}
+              showColdCaller={showColdCaller}
+              coldCallerName={
+                deal.createdByName || usersById[deal.userId] || ""
+              }
             />
           ))}
         </tbody>

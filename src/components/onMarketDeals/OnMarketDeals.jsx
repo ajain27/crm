@@ -95,6 +95,7 @@ import { STATE_OPTIONS } from "../../constants/stateOptions";
 import "../leads/Leads.css";
 import "./OnMarketDeals.css";
 import "./sniper/SniperPanel.css";
+import { isAdminUser } from "../../utils/permissionsShared";
 import { ON_MARKET_DEALS_TEXT } from "../../constants/strings";
 
 // The chosen cities, keywords and settings, and each city's last results,
@@ -384,6 +385,7 @@ export default function OnMarketDeals({
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState("");
   const [activeMode, setActiveMode] = useState("search"); // search | single | multi | sniper
+  const canUseSniper = isAdminUser(currentUser);
   const [sniperCount, setSniperCount] = useState(0);
   const userId = currentUser?.id;
   // Homes imported from Redfin files; null until loaded.
@@ -942,17 +944,19 @@ export default function OnMarketDeals({
             </button>
           );
         })}
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeMode === "sniper"}
-          className={`sniper-subtab${activeMode === "sniper" ? " is-active" : ""}`}
-          onClick={() => setActiveMode("sniper")}
-        >
-          <Crosshair size={14} />
-          {ON_MARKET_DEALS_TEXT.sniperOutreach}
-          {sniperCount > 0 ? ` (${sniperCount})` : ""}
-        </button>
+        {canUseSniper && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMode === "sniper"}
+            className={`sniper-subtab${activeMode === "sniper" ? " is-active" : ""}`}
+            onClick={() => setActiveMode("sniper")}
+          >
+            <Crosshair size={14} />
+            {ON_MARKET_DEALS_TEXT.sniperOutreach}
+            {sniperCount > 0 ? ` (${sniperCount})` : ""}
+          </button>
+        )}
       </div>
 
       <div className="omd-import-bar">
@@ -1004,7 +1008,7 @@ export default function OnMarketDeals({
         },
       )}
 
-      {activeMode === "sniper" && (
+      {canUseSniper && activeMode === "sniper" && (
         <SniperPanel currentUser={currentUser} onCountChange={setSniperCount} />
       )}
 

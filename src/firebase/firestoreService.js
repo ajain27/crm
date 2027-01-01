@@ -36,6 +36,11 @@ export { db };
 
 const propertiesCollection = collection(db, "properties");
 const buyersCollection = collection(db, "buyers");
+import {
+  DEFAULT_USER_PERMISSIONS,
+  normalizePermissions,
+} from "../utils/permissionsShared";
+
 const usersCollection = collection(db, "users");
 const leadsCollection = collection(db, "leads");
 const passwordResetsCollection = collection(db, "passwordResets");
@@ -301,8 +306,10 @@ export async function createUserAccount({
     email: normalizedEmail,
     profileImage: "",
     passwordHash: await hashPassword(password),
-    role: "ppc",
+    role: "member",
     active: false,
+    approvalStatus: "pending",
+    permissions: { ...DEFAULT_USER_PERMISSIONS },
     createdAt: new Date().toISOString(),
   };
 
@@ -390,6 +397,16 @@ export async function signInUser({ username, password }) {
     throw new Error(APP_TEXT.pleaseActivateYourAccountFromThe);
   }
 
+  if (user.role !== "admin" && user.approvalStatus === "pending") {
+    throw new Error(
+      "Your account is pending admin approval. You'll be able to sign in once approved.",
+    );
+  }
+
+  if (user.role !== "admin" && user.approvalStatus === "rejected") {
+    throw new Error("Your account access request was declined.");
+  }
+
   return {
     id: user.id,
     firstName: user.firstName || "",
@@ -399,7 +416,95 @@ export async function signInUser({ username, password }) {
     profileImage: user.profileImage || "",
     role: user.role || "admin",
     active: user.active !== false,
+    approvalStatus: user.approvalStatus || "approved",
+    permissions: normalizePermissions(user.permissions),
   };
+}
+
+// Live list of all users (admin Users & Access panel + cold caller lookup).
+export function subscribeToUsers(onData, onError) {
+  return onSnapshot(
+    usersCollection,
+    (snap) =>
+      onData(
+        snap.docs.map((d) => {
+          const data = d.data();
+          return {
+            id: d.id,
+            firstName: data.firstName || "",
+            lastName: data.lastName || "",
+            username: data.username || "",
+            email: data.email || "",
+            profileImage: data.profileImage || "",
+            role: data.role || "member",
+            active: data.active !== false,
+            approvalStatus:
+              data.role === "admin"
+                ? "approved"
+                : data.approvalStatus || "approved",
+            permissions: normalizePermissions(data.permissions),
+            createdAt: data.createdAt || "",
+            approvedAt: data.approvedAt || "",
+          };
+        }),
+      ),
+    onError ?? (() => {}),
+  );
+}
+
+// Admin approves/rejects a user and saves their allowed features.
+export async function updateUserAccess({
+  userId,
+  approvalStatus,
+  permissions,
+}) {
+  const safePermissions = normalizePermissions(permissions);
+  const payload = {
+    approvalStatus,
+    permissions: safePermissions,
+    ...(approvalStatus === "approved"
+      ? { active: true, approvedAt: new Date().toISOString() }
+      : {}),
+  };
+  await setDoc(doc(usersCollection, userId), payload, { merge: true });
+  return payload;
+}
+
+// Deletes a user's account doc so they immediately lose all CRM access.
+export async function deleteUserById(userId) {
+  if (!userId) return;
+  await deleteDoc(doc(usersCollection, userId));
+}
+
+// Watches one user doc so deleted/suspended sessions sign out immediately.
+export function subscribeToUser(userId, onData, onError) {
+  if (!userId) return () => {};
+  return onSnapshot(
+    doc(usersCollection, userId),
+    (snap) => {
+      if (!snap.exists()) {
+        onData(null);
+        return;
+      }
+      const data = snap.data();
+      onData({
+        id: snap.id,
+        firstName: data.firstName || "",
+        lastName: data.lastName || "",
+        username: data.username || "",
+        email: data.email || "",
+        profileImage: data.profileImage || "",
+        role: data.role || "member",
+        active: data.active !== false,
+        approvalStatus:
+          data.role === "admin"
+            ? "approved"
+            : data.approvalStatus || "approved",
+        permissions: normalizePermissions(data.permissions),
+      });
+    },
+    onError ?? (() => {}),
+  );
 }
 
 export async function updateUserProfile({
@@ -432,6 +537,15 @@ export async function updateUserProfile({
 export function subscribeToDeals(userId, onData, onError) {
   return onSnapshot(
     query(propertiesCollection, where("userId", "==", userId)),
+    (snap) => onData(mapSnapshot(snap)),
+    onError ?? (() => {}),
+  );
+}
+
+// Admin-only Master Dashboard feed across all users / cold callers.
+export function subscribeToAllDeals(onData, onError) {
+  return onSnapshot(
+    propertiesCollection,
     (snap) => onData(mapSnapshot(snap)),
     onError ?? (() => {}),
   );

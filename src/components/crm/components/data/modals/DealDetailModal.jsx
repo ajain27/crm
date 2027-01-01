@@ -1098,6 +1098,17 @@ function DealDetailModal({
                       ))}
                     </select>
                   </Field>
+                  <Field label="Lead Temperature">
+                    <select
+                      disabled={locked}
+                      value={draft.leadTemperature || "Cold"}
+                      onChange={(e) => set("leadTemperature", e.target.value)}
+                    >
+                      <option value="Cold">Cold</option>
+                      <option value="Warm">Warm</option>
+                      <option value="Hot">Hot</option>
+                    </select>
+                  </Field>
                   <Field label={CRM_TEXT.sqFt3}>
                     <input
                       disabled={locked}

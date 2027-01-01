@@ -187,6 +187,14 @@ function Wholesale_form({
         options={["Land", "Single Family", "Multi Family"]}
         required
       />
+      <Select
+        label="Lead Temperature"
+        name="leadTemperature"
+        value={form.leadTemperature || "Cold"}
+        onChange={handleChange}
+        options={["Cold", "Warm", "Hot"]}
+        required
+      />
       {isRental ? (
         <>
           <Select

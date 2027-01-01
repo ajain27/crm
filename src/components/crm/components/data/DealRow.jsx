@@ -36,6 +36,8 @@ function DealRow({
   onSetCalls,
   onDial,
   onChat,
+  showColdCaller = false,
+  coldCallerName = "",
 }) {
   const isRejected = isDealRejected(deal);
   // Made inactive by hand: greyed out like a withdrawn offer.
@@ -163,6 +165,9 @@ function DealRow({
           count={callCountOf(deal)}
           onChange={(count) => onSetCalls(deal, count)}
         />
+      )}
+      {showColdCaller && (
+        <td data-label="Cold Caller">{coldCallerName || "—"}</td>
       )}
       {/* Card-only (an open card reads like a lead's): the address and the
           full notes. */}

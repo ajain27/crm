@@ -21,7 +21,7 @@ function Crm_filters({
         data-reveal="right"
         style={{ "--reveal-delay": "180ms" }}
       >
-        <div className="panel-header">
+        <div className="panel-header crm-filter-header">
           <div className="search-container search-container--inline">
             <h2 style={{ margin: 0 }}>{CRM_TEXT.filterLead}</h2>
             <SearchBox
@@ -34,7 +34,37 @@ function Crm_filters({
               label={CRM_TEXT.findLead}
             />
           </div>
-          {onAddLead && <AddLeadButton onClick={onAddLead} />}
+          <div className="crm-filter-header-actions">
+            <ClearFiltersButton
+              onClear={() =>
+                setFilters({
+                  state: "All",
+                  propertyType: "All",
+                  offerAccepted: "All",
+                  offerStatus: "All",
+                  assigned: "All",
+                  search: "",
+                  closed: "All",
+                  offerMonth: "All",
+                  closedMonth: "All",
+                  year: "All",
+                })
+              }
+              hasActiveFilters={
+                filters.state !== "All" ||
+                filters.propertyType !== "All" ||
+                filters.offerAccepted !== "All" ||
+                filters.offerStatus !== "All" ||
+                filters.assigned !== "All" ||
+                filters.closed !== "All" ||
+                filters.offerMonth !== "All" ||
+                filters.year !== "All" ||
+                Boolean(filters.search)
+              }
+              iconSize={15}
+            />
+            {onAddLead && <AddLeadButton onClick={onAddLead} />}
+          </div>
         </div>
         <div className="filters">
           <Select
@@ -58,14 +88,6 @@ function Crm_filters({
               })
             }
             options={propertyTypes}
-          />
-          <Select
-            label={CRM_TEXT.offerSentIn}
-            value={filters.offerMonth}
-            onChange={(e) =>
-              setFilters({ ...filters, offerMonth: e.target.value })
-            }
-            options={months}
           />
           <Select
             label={CRM_TEXT.year}
@@ -96,34 +118,6 @@ function Crm_filters({
               setFilters({ ...filters, assigned: e.target.value })
             }
             options={["All", "No", "Yes"]}
-          />
-          <ClearFiltersButton
-            onClear={() =>
-              setFilters({
-                state: "All",
-                propertyType: "All",
-                offerAccepted: "All",
-                offerStatus: "All",
-                assigned: "All",
-                search: "",
-                closed: "All",
-                offerMonth: "All",
-                closedMonth: "All",
-                year: "All",
-              })
-            }
-            hasActiveFilters={
-              filters.state !== "All" ||
-              filters.propertyType !== "All" ||
-              filters.offerAccepted !== "All" ||
-              filters.offerStatus !== "All" ||
-              filters.assigned !== "All" ||
-              filters.closed !== "All" ||
-              filters.offerMonth !== "All" ||
-              filters.year !== "All" ||
-              Boolean(filters.search)
-            }
-            iconSize={16}
           />
         </div>
       </section>

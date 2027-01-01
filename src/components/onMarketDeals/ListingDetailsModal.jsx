@@ -50,6 +50,7 @@ import { listedAgent, missesAgentDetails } from "./agentContact";
 import LoiModal from "./loi/LoiModal";
 import UnreadSmsBadge from "../sms/UnreadSmsBadge";
 import SmsChatPanel from "../sms/SmsChatPanel";
+import { useCanSms } from "../sms/smsAccessContext";
 import { ON_MARKET_DEALS_TEXT } from "../../constants/strings";
 
 function Gallery({ photos, alt }) {
@@ -124,6 +125,7 @@ export function listingTextMessage(address) {
 // Call opens the power dialer (about the home at `address`); Text opens
 // Messages with `message` already written.
 function Contacts({ contacts, message, address, onChat }) {
+  const canSms = useCanSms();
   const dial = useDial();
   if (!contacts.length) {
     return (
@@ -173,13 +175,15 @@ function Contacts({ contacts, message, address, onChat }) {
                     <UnreadSmsBadge phones={[c.phone]} />
                   </>
                 )}
-                <a
-                  className="action-btn action-btn--default"
-                  href={smsHref(c.phone, message)}
-                >
-                  <MessageSquare size={14} />
-                  {ON_MARKET_DEALS_TEXT.text}
-                </a>
+                {canSms && (
+                  <a
+                    className="action-btn action-btn--default"
+                    href={smsHref(c.phone, message)}
+                  >
+                    <MessageSquare size={14} />
+                    {ON_MARKET_DEALS_TEXT.text}
+                  </a>
+                )}
               </>
             )}
             {c.email && (
@@ -457,6 +461,7 @@ export default function ListingDetailsModal({
 }) {
   const [museOpen, setMuseOpen] = useState(false);
   const [loiOpen, setLoiOpen] = useState(false);
+  const canSms = useCanSms();
   const [chatContact, setChatContact] = useState(null);
   const [analyzeOpen, setAnalyzeOpen] = useState(false);
   // Photos or Street View in the media area; null = photos when there are
@@ -825,7 +830,7 @@ export default function ListingDetailsModal({
                     contacts={contacts}
                     address={l.address}
                     message={listingTextMessage(l.street || l.address)}
-                    onChat={(c) => setChatContact(c)}
+                    onChat={canSms ? (c) => setChatContact(c) : undefined}
                   />
                 )}
                 {!details && (
