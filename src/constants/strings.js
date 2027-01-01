@@ -4860,6 +4860,9 @@ export const SIDEBAR_TEXT = {
 };
 
 export const SMS_TEXT = {
+  // sms/SmsPills.jsx
+  texted: "Texted",
+  lastTexted: (day) => `Last texted ${day}`,
   // sms/UnreadSmsBadge.jsx
   unread: (count) => `${count} unread`,
   unreadReplies: (count) =>

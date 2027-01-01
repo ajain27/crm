@@ -7,7 +7,6 @@ import {
   FileSignature,
   ChevronLeft,
   ChevronRight,
-  ExternalLink,
   ImageOff,
   Mail,
   MessageSquare,
@@ -44,6 +43,7 @@ import { museArv, museArvNumber } from "../../utils/museArvShared";
 import AnalyzeWithAiButton from "../museAnalysis/AnalyzeWithAiButton";
 import MuseAnalysisModal from "../museAnalysis/MuseAnalysisModal";
 import MuseAnalysisSection from "../museAnalysis/MuseAnalysisSection";
+import ListingLinks from "./ListingLinks";
 import ListingNotes from "./ListingNotes";
 import AgentContactForm from "./AgentContactForm";
 import { listedAgent, missesAgentDetails } from "./agentContact";
@@ -688,18 +688,7 @@ export default function ListingDetailsModal({
             <Gallery photos={photos} alt={l.street || l.address} />
           )}
           <div className="omd-links">
-            {l.zillowUrl && (
-              <a href={l.zillowUrl} target="_blank" rel="noopener noreferrer">
-                <ExternalLink size={13} />
-                {ON_MARKET_DEALS_TEXT.zillow}
-              </a>
-            )}
-            {l.redfinUrl && (
-              <a href={l.redfinUrl} target="_blank" rel="noopener noreferrer">
-                <ExternalLink size={13} />
-                {ON_MARKET_DEALS_TEXT.redfin}
-              </a>
-            )}
+            <ListingLinks listing={l} />
           </div>
 
           {/* Under the photos, so the two columns run about even. */}

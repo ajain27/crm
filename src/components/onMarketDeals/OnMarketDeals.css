@@ -1607,6 +1607,12 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .omd-imported-links {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.6rem;
+  }
+
   .omd-imported-actions {
     display: inline-flex;
     align-items: center;

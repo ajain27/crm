@@ -34,6 +34,7 @@ import {
 } from "../../../utils/sniperShared";
 import { smsThreadKey } from "../../../utils/smsShared";
 import { displayPhone } from "../../../utils/utils";
+import { ListingTextedPill } from "../../sms/SmsPills";
 import UnreadSmsBadge from "../../sms/UnreadSmsBadge";
 import SmsChatDrawer from "../../sms/SmsChatDrawer";
 import "./SniperPanel.css";
@@ -683,6 +684,9 @@ export default function SniperPanel({ currentUser, onCountChange }) {
                         {item.agentPhone && (
                           <span>{displayPhone(item.agentPhone)}</span>
                         )}
+                        <ListingTextedPill
+                          address={item.address || item.street}
+                        />
                       </div>
                     </div>
                   </div>

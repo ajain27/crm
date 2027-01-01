@@ -34,7 +34,7 @@ import {
   sellerNameOf,
 } from "../leadUtils";
 import AnalysisPill from "../../museAnalysis/AnalysisPill";
-import UnreadSmsBadge from "../../sms/UnreadSmsBadge";
+import SmsPills from "../../sms/SmsPills";
 import { LEADS_TEXT } from "../../../constants/strings";
 
 export default function CommercialLeadList({
@@ -170,7 +170,7 @@ export default function CommercialLeadList({
                     <>
                       {lead.name || "—"}
                       <AnalysisPill records={[lead]} />
-                      <UnreadSmsBadge phones={[lead.phone, lead.phone2]} />
+                      <SmsPills phones={[lead.phone, lead.phone2]} />
                     </>
                   }
                   card={{
@@ -178,7 +178,7 @@ export default function CommercialLeadList({
                       <>
                         {sellerNameOf(lead) || lead.name || "—"}
                         <AnalysisPill records={[lead]} />
-                        <UnreadSmsBadge phones={[lead.phone, lead.phone2]} />
+                        <SmsPills phones={[lead.phone, lead.phone2]} />
                       </>
                     ),
                     subtitle: lead.address,

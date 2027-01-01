@@ -49,11 +49,13 @@ export function ActionCell({ className, children, guardWholeCell, ...props }) {
   );
 }
 
-export function ZillowLink({ address }) {
-  const url = zillowUrl(address);
-  return url ? (
+// `url` is the home's own Zillow page, when known; else a search for the
+// address, which opens its page.
+export function ZillowLink({ address, url }) {
+  const href = url || zillowUrl(address);
+  return href ? (
     <a
-      href={url}
+      href={href}
       target="_blank"
       rel="noopener noreferrer"
       className="leads-mls-link"

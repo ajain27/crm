@@ -99,7 +99,7 @@ import {
 } from "./publicRecordsHelpers";
 import SkipTraceModal from "./SkipTraceModal";
 import SourcesModal from "./SourcesModal";
-import UnreadSmsBadge from "../sms/UnreadSmsBadge";
+import SmsPills from "../sms/SmsPills";
 import SmsChatDrawer from "../sms/SmsChatDrawer";
 import "./PublicRecords.css";
 import { PUBLIC_RECORDS_TEXT } from "../../constants/strings";
@@ -1537,7 +1537,7 @@ export default function PublicRecords({
                             <ZillowLink address={rec.address} />
                             <RedfinLink address={rec.address} />
                             <StreetViewButton address={rec.address} compact />
-                            <UnreadSmsBadge phones={phones} />
+                            <SmsPills phones={phones} />
                           </div>
                         </div>
                       }
@@ -1545,7 +1545,7 @@ export default function PublicRecords({
                         title: (
                           <>
                             {rec.address}
-                            <UnreadSmsBadge phones={phones} />
+                            <SmsPills phones={phones} />
                           </>
                         ),
                         subtitle: ownerDisplay,

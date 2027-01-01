@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ExternalLink, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import DataTable from "../elements/DataTable";
 import TableRow from "../elements/TableRow";
 import SearchBox from "../elements/SearchBox";
@@ -14,7 +14,8 @@ import YweSpinner from "../loader/YweSpinner";
 import FavoriteButton from "./FavoriteButton";
 import { listingRecordId } from "../museAnalysis/museRecordIds";
 import AnalysisPill from "../museAnalysis/AnalysisPill";
-import { ListingUnreadBadge } from "../sms/UnreadSmsBadge";
+import { ListingSmsPills } from "../sms/SmsPills";
+import ListingLinks from "./ListingLinks";
 import AgentHeading from "./AgentHeading";
 import { clubByAgent, clubsOnPage } from "./agentContact";
 import CallBadge from "./CallBadge";
@@ -397,7 +398,7 @@ export default function ImportedListings({
                                 },
                               ]}
                             />
-                            <ListingUnreadBadge address={l.address} />
+                            <ListingSmsPills address={l.address} />
                           </span>
                         }
                         card={{
@@ -412,7 +413,7 @@ export default function ImportedListings({
                                   },
                                 ]}
                               />
-                              <ListingUnreadBadge address={l.address} />
+                              <ListingSmsPills address={l.address} />
                             </>
                           ),
                           // On phones the badge goes under the address, else
@@ -445,19 +446,9 @@ export default function ImportedListings({
                         </td>
                       ))}
                       <ActionCell data-label={ON_MARKET_DEALS_TEXT.link}>
-                        {l.redfinUrl ? (
-                          <a
-                            href={l.redfinUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="leads-mls-link"
-                          >
-                            <ExternalLink size={12} />
-                            {ON_MARKET_DEALS_TEXT.redfin}
-                          </a>
-                        ) : (
-                          EMPTY
-                        )}
+                        <span className="omd-imported-links">
+                          <ListingLinks listing={l} />
+                        </span>
                       </ActionCell>
                       <ActionCell
                         className="acc-col-action-mobile"

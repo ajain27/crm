@@ -15,7 +15,7 @@ import {
 import { callCountOf } from "./comps/notesTable";
 import { dealLeadDetail, isDealRejected, isDealWithdrawn } from "../crmConfig";
 import AnalysisPill from "../../../museAnalysis/AnalysisPill";
-import UnreadSmsBadge from "../../../sms/UnreadSmsBadge";
+import SmsPills from "../../../sms/SmsPills";
 import { dealPhones } from "../../../../utils/dealDialShared";
 import { CRM_TEXT } from "../../../../constants/strings";
 
@@ -60,7 +60,7 @@ function DealRow({
   const statusPills = (
     <>
       <AnalysisPill records={group} />
-      <UnreadSmsBadge phones={group.flatMap(dealPhones)} />
+      <SmsPills phones={group.flatMap(dealPhones)} />
     </>
   );
 

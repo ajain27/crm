@@ -44,7 +44,7 @@ import {
   sellerNameOf,
 } from "../leadUtils";
 import AnalysisPill from "../../museAnalysis/AnalysisPill";
-import UnreadSmsBadge from "../../sms/UnreadSmsBadge";
+import SmsPills from "../../sms/SmsPills";
 import { LEADS_TEXT } from "../../../constants/strings";
 
 // PPC leads are tinted by their PPC rating, the others by their own.
@@ -225,7 +225,7 @@ export default function CampaignLeadList({
                     {sellerNameOf(lead) || "—"}
                     <SellerPropertiesBadge count={group.length} />
                     <AnalysisPill records={group} />
-                    <UnreadSmsBadge phones={sellerGroupPhones(group)} />
+                    <SmsPills phones={sellerGroupPhones(group)} />
                   </>
                 );
                 return (

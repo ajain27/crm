@@ -40,7 +40,7 @@ import {
   sellerNameOf,
 } from "../leadUtils";
 import AnalysisPill from "../../museAnalysis/AnalysisPill";
-import UnreadSmsBadge from "../../sms/UnreadSmsBadge";
+import SmsPills from "../../sms/SmsPills";
 import { LEADS_TEXT } from "../../../constants/strings";
 
 export const RESIDENTIAL_FILTERS = {
@@ -228,7 +228,7 @@ export default function ResidentialLeadList({
                       <>
                         <SellerAddresses leads={group} />
                         <AnalysisPill records={group} />
-                        <UnreadSmsBadge
+                        <SmsPills
                           phones={
                             isMls
                               ? [lead.phone, lead.phone2]
@@ -243,7 +243,7 @@ export default function ResidentialLeadList({
                           {sellerNameOf(lead)}
                           <SellerPropertiesBadge count={group.length} />
                           <AnalysisPill records={group} />
-                          <UnreadSmsBadge
+                          <SmsPills
                             phones={
                               isMls
                                 ? [lead.phone, lead.phone2]

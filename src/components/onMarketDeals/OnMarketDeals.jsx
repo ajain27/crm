@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Building2,
   Crosshair,
-  ExternalLink,
   ImageOff,
   MapPin,
   Clock,
@@ -42,12 +41,13 @@ import {
   listedAgent,
   withAgentDetails,
 } from "./agentContact";
+import ListingLinks from "./ListingLinks";
 import AgentHeading from "./AgentHeading";
 import ListingDetailsModal from "./ListingDetailsModal";
 import ImportedListings from "./ImportedListings";
 import { listingRecordId } from "../museAnalysis/museRecordIds";
 import AnalysisPill from "../museAnalysis/AnalysisPill";
-import { ListingUnreadBadge } from "../sms/UnreadSmsBadge";
+import { ListingSmsPills } from "../sms/SmsPills";
 import CallBadge from "./CallBadge";
 import { callState, callsAbout, dueFirst, withCallState } from "./listingCalls";
 import { useToday } from "../../hooks/useToday";
@@ -276,7 +276,7 @@ function ListingCard({ listing: l, onOpen, favorite, onToggleFavorite }) {
         <AnalysisPill
           records={[{ id: listingRecordId(l.id), address: l.address }]}
         />
-        <ListingUnreadBadge address={l.address} />
+        <ListingSmsPills address={l.address} />
         <div className="omd-price-row">
           <strong className="omd-price">{money(l.price)}</strong>
           {l.statusText && <span className="omd-status">{l.statusText}</span>}
@@ -337,18 +337,7 @@ function ListingCard({ listing: l, onOpen, favorite, onToggleFavorite }) {
           >
             {ON_MARKET_DEALS_TEXT.viewDetails}
           </button>
-          {l.zillowUrl && (
-            <a href={l.zillowUrl} target="_blank" rel="noopener noreferrer">
-              <ExternalLink size={13} />
-              {ON_MARKET_DEALS_TEXT.zillow}
-            </a>
-          )}
-          {l.redfinUrl && (
-            <a href={l.redfinUrl} target="_blank" rel="noopener noreferrer">
-              <ExternalLink size={13} />
-              {ON_MARKET_DEALS_TEXT.redfin}
-            </a>
-          )}
+          <ListingLinks listing={l} />
           <StreetViewButton
             address={l.address}
             location={

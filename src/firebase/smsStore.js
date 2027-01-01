@@ -91,12 +91,9 @@ function subscribeToMessages(filter, onChange) {
 export const subscribeToInboundSms = (onChange) =>
   subscribeToMessages(where("direction", "==", "inbound"), onChange);
 
-// Every text sent about a listed home (On Market Deals and its Sniper).
-export const subscribeToListingSms = (onChange) =>
-  subscribeToMessages(
-    where("recordType", "in", ["on-market", "sniper"]),
-    onChange,
-  );
+// Every text sent from the app.
+export const subscribeToSentSms = (onChange) =>
+  subscribeToMessages(where("direction", "==", "outbound"), onChange);
 
 // Up to when the user read each conversation: { [phone key]: ISO time }, in
 // one document per user.

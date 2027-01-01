@@ -9,7 +9,7 @@ vi.mock("../../firebase/smsStore", () => {
   };
   return {
     subscribeToInboundSms: sub("inbound"),
-    subscribeToListingSms: sub("homes"),
+    subscribeToSentSms: sub("homes"),
     subscribeToSmsReads: (userId, fn) => sub("reads")(fn),
     saveSmsThreadRead: store.save,
     subscribeToSmsThread: (phones, fn) => {
@@ -23,6 +23,7 @@ vi.mock("../../services/smsService", () => ({ requestSendSms: vi.fn() }));
 const { default: UnreadSmsProvider } = await import("./UnreadSmsProvider");
 const { default: UnreadSmsBadge, ListingUnreadBadge } =
   await import("./UnreadSmsBadge");
+const { default: SmsPills, ListingSmsPills } = await import("./SmsPills");
 const { default: SmsChatPanel } = await import("./SmsChatPanel");
 
 const reply = (id, threadKey, minute) => ({
@@ -79,6 +80,7 @@ describe("unread text replies", () => {
     const sent = (address, minute) => ({
       ...reply("s", B, minute),
       direction: "outbound",
+      recordType: "on-market",
       address,
     });
     await load([reply("a", B, 3)], {}, [
@@ -105,6 +107,39 @@ describe("unread text replies", () => {
     // A new reply after that counts again, until it's on screen.
     await act(async () => store.inbound([...all, reply("c", A, 5)]));
     expect(shown("lead")).toBe("1 unread");
+  });
+
+  it("says who was texted: a lead by number, a home by address", async () => {
+    render(
+      <UnreadSmsProvider userId="u1" enabled>
+        <div data-testid="lead">
+          <SmsPills phones={["(313) 555-0100"]} />
+        </div>
+        <div data-testid="home">
+          <ListingSmsPills address="12 Oak St, Detroit, MI 48227" />
+        </div>
+        <div data-testid="other">
+          <ListingSmsPills address="14 Elm St, Detroit, MI 48227" />
+        </div>
+      </UnreadSmsProvider>,
+    );
+    const to = (threadKey, recordType, address) => ({
+      ...reply("s", threadKey, 1),
+      direction: "outbound",
+      recordType,
+      address,
+    });
+    // A reply alone isn't a text sent.
+    await load([reply("a", A, 1)]);
+    expect(shown("lead")).toBe("1 unread");
+    await load([], {}, [
+      to(A, "lead", "14 Elm St, Detroit, MI 48227"),
+      to(B, "on-market", "12 Oak St, Detroit, MI 48227"),
+    ]);
+    expect(shown("lead")).toBe("Texted");
+    expect(screen.getAllByTitle("Last texted 1/1/2027")).toHaveLength(2);
+    expect(shown("home")).toBe("Texted");
+    expect(shown("other")).toBe("");
   });
 
   it("is off for users without text messages", async () => {

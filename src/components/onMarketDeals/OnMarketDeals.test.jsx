@@ -1163,6 +1163,20 @@ MLS Listing,Single Family Residential,9 Elm St,Detroit,MI,48213,1250000,1000,5,h
     ).toBeVisible();
   });
 
+  it("links an imported home to Zillow by its address, and to its Redfin page", async () => {
+    render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+    await importFile(FILE);
+    fireEvent.click(screen.getByRole("tab", { name: /Multi Family/ }));
+    const row = screen.getByText("13445 Maiden St", { selector: "strong" });
+    const cell = within(row.closest("tr"));
+    expect(cell.getByText("Zillow").closest("a").href).toMatch(
+      /^https:\/\/www\.zillow\.com\/homes\/13445-Maiden-St-Detroit-MI-48213_rb\/$/,
+    );
+    expect(cell.getByText("Redfin").closest("a").href).toMatch(
+      /redfin\.com\/.*home\//,
+    );
+  });
+
   it("keeps one agent's homes together under their name", async () => {
     requestImportedListingDetails.mockResolvedValue({
       photos: [],
