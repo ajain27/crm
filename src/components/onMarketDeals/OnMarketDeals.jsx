@@ -37,6 +37,9 @@ import {
 import { buildDealFromListing } from "./listingDeal";
 import ListingDetailsModal from "./ListingDetailsModal";
 import ImportedListings from "./ImportedListings";
+import { listingRecordId } from "../museAnalysis/museRecordIds";
+import AnalysisPill from "../museAnalysis/AnalysisPill";
+import { ListingUnreadBadge } from "../sms/UnreadSmsBadge";
 import CallBadge from "./CallBadge";
 import { callState, callsAbout, dueFirst, withCallState } from "./listingCalls";
 import { useToday } from "../../hooks/useToday";
@@ -262,6 +265,8 @@ function ListingCard({ listing: l, onOpen, favorite, onToggleFavorite }) {
       </div>
       <div className="omd-card-body">
         <CallBadge badge={l.callBadge} />
+        <AnalysisPill records={[{ id: listingRecordId(l.id) }]} />
+        <ListingUnreadBadge address={l.address} />
         <div className="omd-price-row">
           <strong className="omd-price">{money(l.price)}</strong>
           {l.statusText && <span className="omd-status">{l.statusText}</span>}

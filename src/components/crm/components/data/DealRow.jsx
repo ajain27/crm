@@ -14,6 +14,9 @@ import {
 } from "../../../leads/components/LeadTableCells";
 import { callCountOf } from "./comps/notesTable";
 import { dealLeadDetail, isDealRejected, isDealWithdrawn } from "../crmConfig";
+import AnalysisPill from "../../../museAnalysis/AnalysisPill";
+import UnreadSmsBadge from "../../../sms/UnreadSmsBadge";
+import { dealPhones } from "../../../../utils/dealDialShared";
 import { CRM_TEXT } from "../../../../constants/strings";
 
 function formatFullAddress(deal) {
@@ -54,6 +57,13 @@ function DealRow({
     .filter(Boolean)
     .join(" ");
 
+  const statusPills = (
+    <>
+      <AnalysisPill records={group} />
+      <UnreadSmsBadge phones={group.flatMap(dealPhones)} />
+    </>
+  );
+
   // On smaller screens the address heads a card that opens to show the
   // rest; a click anywhere else (or on the table row) opens the deal.
   function handleTrClick(e) {
@@ -75,15 +85,18 @@ function DealRow({
         id={deal.id}
         label={CRM_TEXT.address}
         value={
-          group.length > 1 ? (
-            <span className="leads-seller-addresses">
-              {group.map((d) => (
-                <span key={d.id}>{formatFullAddress(d) || "—"}</span>
-              ))}
-            </span>
-          ) : (
-            formatFullAddress(deal)
-          )
+          <>
+            {group.length > 1 ? (
+              <span className="leads-seller-addresses">
+                {group.map((d) => (
+                  <span key={d.id}>{formatFullAddress(d) || "—"}</span>
+                ))}
+              </span>
+            ) : (
+              formatFullAddress(deal)
+            )}
+            {statusPills}
+          </>
         }
         valueClassName="readonly-input addr-cell"
         card={{
@@ -91,6 +104,7 @@ function DealRow({
             <>
               {sellerName}
               <SellerPropertiesBadge count={group.length} />
+              {statusPills}
             </>
           ),
           subtitle: group.map(formatFullAddress).join("  ·  "),

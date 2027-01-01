@@ -109,4 +109,58 @@ describe("the end-buyer report", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(/wouldn't make/);
     expect(screen.getByRole("button", { name: "Download PDF" })).toBeDisabled();
   });
+
+  const openReport = async (buyerReport, bestNumber) => {
+    const analysis = { verdict: { bestNumber } };
+    render(<BuyerReportButton record={deal} userId="u1" analysis={analysis} />);
+    const doc = { ...done, buyerReport };
+    await push(doc, doc);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Buyer PDF" }));
+    });
+  };
+
+  it("warns, outside the report, when the range leaves no room for a fee", async () => {
+    await openReport(report, "$75K-$85K");
+    expect(screen.getByText(/enough room for your fee/)).toHaveTextContent(
+      /\$75K-\$85K.*at most \$80,000/,
+    );
+    expect(document.querySelector(".br-print").textContent).not.toMatch(
+      /75K|your fee/,
+    );
+    fireEvent.change(screen.getByLabelText("up to"), {
+      target: { value: "95000" },
+    });
+    expect(screen.queryByText(/enough room for your fee/)).toBeNull();
+  });
+
+  it("takes the user's own fee, off the buyer's top price, and keeps it out of the report", async () => {
+    await openReport(report, "$70K-$75K");
+    expect(screen.queryByText(/enough room for your fee/)).toBeNull();
+    const fee = screen.getByLabelText(/Your fee/);
+    fireEvent.change(fee, { target: { value: "3500" } });
+    expect(screen.getByText(/contract at \$76,500 or less/)).toBeVisible();
+    expect(screen.queryByText(/enough room for your fee/)).toBeNull();
+    fireEvent.change(fee, { target: { value: "8000" } });
+    expect(screen.getByText(/enough room for your fee/)).toBeVisible();
+    expect(document.querySelector(".br-print").textContent).not.toMatch(
+      /8,000 |72,000|your fee/i,
+    );
+  });
+
+  it("shows a rental's income and return instead of a resale profit", async () => {
+    await openReport(
+      {
+        ...report,
+        strategy: "rental",
+        operatingCosts: 600,
+        buyRange: { low: 60000, high: 70000 },
+      },
+      "$50K",
+    );
+    expect(pages()).toContain("Projected yearly income$12,000");
+    expect(pages()).toContain("Yearly return on total put in");
+    expect(pages()).not.toMatch(/Reselling|net profit/i);
+    expect(screen.queryByText(/enough room for your fee/)).toBeNull();
+  });
 });

@@ -33,6 +33,8 @@ import {
   matchesStateFilter,
   sellerNameOf,
 } from "../leadUtils";
+import AnalysisPill from "../../museAnalysis/AnalysisPill";
+import UnreadSmsBadge from "../../sms/UnreadSmsBadge";
 import { LEADS_TEXT } from "../../../constants/strings";
 
 export default function CommercialLeadList({
@@ -164,9 +166,21 @@ export default function CommercialLeadList({
                   }
                   id={lead.id}
                   label={LEADS_TEXT.name}
-                  value={lead.name || "—"}
+                  value={
+                    <>
+                      {lead.name || "—"}
+                      <AnalysisPill records={[lead]} />
+                      <UnreadSmsBadge phones={[lead.phone, lead.phone2]} />
+                    </>
+                  }
                   card={{
-                    title: sellerNameOf(lead) || lead.name,
+                    title: (
+                      <>
+                        {sellerNameOf(lead) || lead.name || "—"}
+                        <AnalysisPill records={[lead]} />
+                        <UnreadSmsBadge phones={[lead.phone, lead.phone2]} />
+                      </>
+                    ),
                     subtitle: lead.address,
                   }}
                 />

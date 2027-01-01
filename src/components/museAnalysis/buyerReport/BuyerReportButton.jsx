@@ -6,6 +6,7 @@ import {
   requestBuyerReport,
   subscribeBuyerReport,
 } from "../../../firebase/buyerReportStore";
+import { museVerdict } from "../verdictAnswers";
 import BuyerReportModal from "./BuyerReportModal";
 import { MUSE_ANALYSIS_TEXT } from "../../../constants/strings";
 
@@ -27,6 +28,9 @@ export default function BuyerReportButton({
   userId,
   autoAsk = false,
   askAgain = 0,
+  // The property's AI analysis, to check the buyer's range against its best
+  // number. Only for the user: none of it goes in the report.
+  analysis,
 }) {
   const address = buyerReportAddress(record);
   const [state, setState] = useState({ loading: true });
@@ -110,6 +114,7 @@ export default function BuyerReportButton({
           // A newer report starts from its own price range.
           key={lastDone.id}
           report={report}
+          bestNumber={museVerdict(analysis)?.bestNumber}
           address={address}
           completedAt={lastDone.completedAt}
           onRefresh={ask}

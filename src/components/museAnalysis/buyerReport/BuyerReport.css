@@ -401,6 +401,16 @@
     font-size: 0.875rem;
   }
 
+  .br-warning {
+    margin: 0.6rem 0 0;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid #f59e0b;
+    border-radius: 8px;
+    background: rgb(245 158 11 / 0.12);
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
   .br-settings-note {
     margin: 0.6rem 0;
     font-size: 0.8125rem;

@@ -16,6 +16,7 @@ import { displayPhone, formatDate } from "../../../utils/utils";
 import { cashOfferText, redfinUrl, zillowUrl } from "../leadUtils";
 import { requestRedfinUrl } from "../../../services/compsService";
 import PhoneResult from "./PhoneResult";
+import UnreadSmsBadge from "../../sms/UnreadSmsBadge";
 import DialLink from "../dialer/DialLink";
 import CompsNoteView from "../../crm/components/data/comps/CompsNoteView";
 import { LEADS_TEXT } from "../../../constants/strings";
@@ -325,6 +326,7 @@ export function PhoneCell({
               >
                 <MessageSquare size={13} />
                 {LEADS_TEXT.chat}
+                <UnreadSmsBadge phones={all} />
               </button>
             )}
           </span>

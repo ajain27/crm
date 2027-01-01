@@ -55,10 +55,10 @@ export const MAX_VERDICT = 160;
 export const VERDICT_GUIDE = {
   arv: "The after-repair value (a vacant lot: the lot's value): one number, not a range, e.g. \"$250K\". The CRM saves it as the record's ARV",
   bestNumber:
-    "The price to put the property under contract at, e.g. \"$18K-$22K\"",
+    "The price to put the property under contract at. The contract is assigned to an end buyer who must pay MORE than this and still make money, so first work out the most that buyer can pay (a flipper: at least 10% of the ARV left after repairs, closing, hard money, holding and 8% selling costs; a landlord: at least a 7% yearly return on everything put in, after expenses), then stay below it. Don't assume how big the assignment fee is: the user sets their own on each deal. Say in result the most the end buyer can pay. Never above that, even when the seller wants more: say then that the deal doesn't work at the seller's price. E.g. \"$18K-$22K\"",
   bestExit: "The one best exit strategy, in a few words, e.g. \"Cash assignment\"",
   walkAway:
-    "The most to pay the seller: one number to walk away above, e.g. \"$22K\"",
+    "The most to pay the seller, still under what the end buyer can pay: one number to walk away above, e.g. \"$22K\"",
 };
 export const MAX_RESULT = 20000;
 

@@ -39,6 +39,8 @@ import {
   sellerGroupPhones,
   sellerNameOf,
 } from "../leadUtils";
+import AnalysisPill from "../../museAnalysis/AnalysisPill";
+import UnreadSmsBadge from "../../sms/UnreadSmsBadge";
 import { LEADS_TEXT } from "../../../constants/strings";
 
 export const RESIDENTIAL_FILTERS = {
@@ -222,12 +224,32 @@ export default function ResidentialLeadList({
                     }
                     id={lead.id}
                     label={LEADS_TEXT.address}
-                    value={<SellerAddresses leads={group} />}
+                    value={
+                      <>
+                        <SellerAddresses leads={group} />
+                        <AnalysisPill records={group} />
+                        <UnreadSmsBadge
+                          phones={
+                            isMls
+                              ? [lead.phone, lead.phone2]
+                              : sellerGroupPhones(group)
+                          }
+                        />
+                      </>
+                    }
                     card={{
                       title: (
                         <>
                           {sellerNameOf(lead)}
                           <SellerPropertiesBadge count={group.length} />
+                          <AnalysisPill records={group} />
+                          <UnreadSmsBadge
+                            phones={
+                              isMls
+                                ? [lead.phone, lead.phone2]
+                                : sellerGroupPhones(group)
+                            }
+                          />
                         </>
                       ),
                       subtitle: group.map((g) => g.address).join("  ·  "),

@@ -12,6 +12,9 @@ import Pagination from "../pagination/Pagination";
 import { usePagination } from "../pagination/usePagination";
 import YweSpinner from "../loader/YweSpinner";
 import FavoriteButton from "./FavoriteButton";
+import { listingRecordId } from "../museAnalysis/museRecordIds";
+import AnalysisPill from "../museAnalysis/AnalysisPill";
+import { ListingUnreadBadge } from "../sms/UnreadSmsBadge";
 import CallBadge from "./CallBadge";
 import { dueFirst } from "./listingCalls";
 import { matchesSearch, money, pricePerSqft } from "./marketDeals";
@@ -389,10 +392,22 @@ export default function ImportedListings({
                       <span className="omd-address">
                         <strong>{l.street}</strong>
                         <span className="omd-muted">{area}</span>
+                        <AnalysisPill
+                          records={[{ id: listingRecordId(l.id) }]}
+                        />
+                        <ListingUnreadBadge address={l.address} />
                       </span>
                     }
                     card={{
-                      title: l.street,
+                      title: (
+                        <>
+                          {l.street}
+                          <AnalysisPill
+                            records={[{ id: listingRecordId(l.id) }]}
+                          />
+                          <ListingUnreadBadge address={l.address} />
+                        </>
+                      ),
                       // On phones the badge goes under the address, else
                       // beside the price (see .omd-row-badge in the CSS).
                       subtitle: (

@@ -3,6 +3,8 @@ import { ArrowUpRight, Check, MessageSquare, Send, X } from "lucide-react";
 import { subscribeToIncomingSms } from "../../firebase/smsStore";
 import { requestSendSms } from "../../services/smsService";
 import { smsThreadKey } from "../../utils/smsShared";
+import { dealPhones } from "../../utils/dealDialShared";
+import { useUnreadSms } from "./unreadSmsContext";
 import { displayPhone } from "../../utils/utils";
 import { SMS_TEXT } from "../../constants/strings";
 
@@ -11,6 +13,8 @@ function findMatchByPhone(phone, deals = [], leads = []) {
   if (!key) return null;
   const hasPhone = (item) =>
     [
+      // A deal keeps its seller's numbers in fields of its own.
+      ...dealPhones(item),
       item?.phone,
       item?.phone2,
       ...(Array.isArray(item?.phones) ? item.phones : []),
@@ -23,7 +27,12 @@ function findMatchByPhone(phone, deals = [], leads = []) {
       address: deal.address || "",
       name:
         deal.sellerName ||
-        [deal.firstName, deal.lastName].filter(Boolean).join(" "),
+        [
+          deal.sellerFirstName || deal.firstName,
+          deal.sellerLastName || deal.lastName,
+        ]
+          .filter(Boolean)
+          .join(" "),
     };
   }
   const lead = leads.find(hasPhone);
@@ -50,6 +59,7 @@ export default function SmsToastNotifier({
   onOpenDeal,
   onOpenLead,
 }) {
+  const unread = useUnreadSms();
   const [toasts, setToasts] = useState([]);
   const [replyOpenId, setReplyOpenId] = useState("");
   const [drafts, setDrafts] = useState({});
@@ -99,6 +109,7 @@ export default function SmsToastNotifier({
         address: match?.address || toast.address || "",
         contactName: match?.name || toast.contactName || "",
       });
+      unread?.markRead(smsThreadKey(toast.phone), toast.createdAt);
       setSentIds((p) => ({ ...p, [toast.id]: true }));
       setDrafts((p) => ({ ...p, [toast.id]: "" }));
       setTimeout(() => dismiss(toast.id), 1400);

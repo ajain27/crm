@@ -2,9 +2,12 @@ import { forwardRef } from "react";
 import logo from "../../../assets/logo.png";
 import {
   BUYER_ASSUMPTIONS,
+  RENTAL_STRESS_TESTS,
   STRESS_TESTS,
   buyerNumbers,
   dealRating,
+  isRental,
+  rentalNumbers,
 } from "../../../utils/buyerReportShared";
 import "./BuyerReport.css";
 import { MUSE_ANALYSIS_TEXT } from "../../../constants/strings";
@@ -18,6 +21,8 @@ const money = (n) =>
 // Estimates read better rounded to the nearest $100.
 const rounded = (n) => money(Math.round(n / 100) * 100);
 const percent = (n) => (Number.isFinite(n) ? `${Math.round(n * 100)}%` : "—");
+// A yearly return: a point matters, so one decimal.
+const rate = (n) => (Number.isFinite(n) ? `${(n * 100).toFixed(1)}%` : "—");
 const num = (n) => (n > 0 ? n.toLocaleString("en-US") : "—");
 
 // "$60,000 – $80,000", or one amount when both ends are the same.
@@ -84,6 +89,9 @@ function Summary({ report, address, photo }) {
   const best = buyerNumbers(report, low);
   const worst = buyerNumbers(report, high);
   const rating = dealRating(report);
+  const rental = isRental(report);
+  const rentedLow = rental && rentalNumbers(report, low);
+  const rentedHigh = rental && rentalNumbers(report, high);
   const p = report.property || {};
   const [street, ...rest] = address.split(",");
   const facts = [
@@ -129,16 +137,33 @@ function Summary({ report, address, photo }) {
           <strong>{range(low, high)}</strong>
         </div>
         <div>
-          <span>{MUSE_ANALYSIS_TEXT.projectedNetProfit}</span>
-          <strong>{range(worst.profit, best.profit, rounded)}</strong>
+          <span>
+            {rental
+              ? MUSE_ANALYSIS_TEXT.projectedYearlyIncome
+              : MUSE_ANALYSIS_TEXT.projectedNetProfit}
+          </span>
+          <strong>
+            {rental
+              ? rounded(rentedHigh.income)
+              : range(worst.profit, best.profit, rounded)}
+          </strong>
         </div>
         <p>
-          {MUSE_ANALYSIS_TEXT.afterRepairsClosingCostsHardMoney}{" "}
-          {report.holdMonths}{" "}
-          {report.holdMonths === 1
-            ? MUSE_ANALYSIS_TEXT.month
-            : MUSE_ANALYSIS_TEXT.months}{" "}
-          {MUSE_ANALYSIS_TEXT.ofHoldingCostsAndTheCosts}
+          {rental ? (
+            MUSE_ANALYSIS_TEXT.aYearlyReturnOf(
+              range(rentedHigh.yearlyReturn, rentedLow.yearlyReturn, rate),
+              report.holdMonths,
+            )
+          ) : (
+            <>
+              {MUSE_ANALYSIS_TEXT.afterRepairsClosingCostsHardMoney}{" "}
+              {report.holdMonths}{" "}
+              {report.holdMonths === 1
+                ? MUSE_ANALYSIS_TEXT.month
+                : MUSE_ANALYSIS_TEXT.months}{" "}
+              {MUSE_ANALYSIS_TEXT.ofHoldingCostsAndTheCosts}
+            </>
+          )}
         </p>
       </div>
       <div className="br-tiles">
@@ -158,12 +183,28 @@ function Summary({ report, address, photo }) {
         <Tile
           label={MUSE_ANALYSIS_TEXT.holdingTime}
           value={`${report.holdMonths} mo`}
-          note={MUSE_ANALYSIS_TEXT.buyToResale}
+          note={
+            rental
+              ? MUSE_ANALYSIS_TEXT.buyToRented
+              : MUSE_ANALYSIS_TEXT.buyToResale
+          }
         />
         <Tile
-          label={MUSE_ANALYSIS_TEXT.profitMargin}
-          value={range(worst.margin, best.margin, percent)}
-          note={MUSE_ANALYSIS_TEXT.ofResaleValue}
+          label={
+            rental
+              ? MUSE_ANALYSIS_TEXT.yearlyReturn
+              : MUSE_ANALYSIS_TEXT.profitMargin
+          }
+          value={
+            rental
+              ? range(rentedHigh.yearlyReturn, rentedLow.yearlyReturn, rate)
+              : range(worst.margin, best.margin, percent)
+          }
+          note={
+            rental
+              ? MUSE_ANALYSIS_TEXT.ofAllYouPutIn
+              : MUSE_ANALYSIS_TEXT.ofResaleValue
+          }
         />
       </div>
       {report.headline && <h2 className="br-headline">{report.headline}</h2>}
@@ -317,6 +358,84 @@ function Numbers({ report }) {
           </div>
         </>
       )}
+    </>
+  );
+}
+
+// The numbers of a property bought to rent out.
+function RentalNumbers({ report }) {
+  const { low, high } = report.buyRange;
+  const prices = low === high ? [low] : [low, high];
+  const at = prices.map((price) => rentalNumbers(report, price));
+  const { ratePercent, points, ltcPercent } = report.hardMoney;
+  const T = MUSE_ANALYSIS_TEXT;
+  const rows = [
+    [T.priceYouPay, (n) => n.price],
+    [T.repairs, (n) => n.repairs],
+    [
+      T.buyingClosingCosts(percent(BUYER_ASSUMPTIONS.buyingCosts)),
+      (n) => n.buyingCosts,
+    ],
+    [T.hardMoneyPoints(points), (n) => n.points],
+    [T.hardMoneyInterestMo(ratePercent, report.holdMonths), (n) => n.interest],
+    [T.taxesInsuranceUtilitiesMo(money(report.monthlyCosts)), (n) => n.holding],
+    [T.totalPutIn, (n) => n.totalCost, "br-total"],
+    [T.rentAYear(money(report.rent)), (n) => n.yearlyRent, "br-strong"],
+    [T.expensesAYear(money(report.operatingCosts)), (n) => -n.yearlyExpenses],
+    [T.yearlyIncome, (n) => n.income, "br-total"],
+    [T.yearlyReturnOnTotal, (n) => n.yearlyReturn, "br-strong", rate],
+    [T.valueLessTotalPutIn, (n) => n.equity],
+    [T.cashNeeded, (n) => n.cashNeeded],
+  ];
+  const head = (title) => (
+    <thead>
+      <tr>
+        <th>{title}</th>
+        {prices.map((price) => (
+          <th key={price}>
+            {T.buyAt} {money(price)}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+  return (
+    <>
+      <h2>{T.theNumbers}</h2>
+      <table className="br-table">
+        {head(T.buyAndRentOut)}
+        <tbody>
+          {rows.map(([label, pick, className, show = rounded]) => (
+            <tr key={label} className={className}>
+              <td>{label}</td>
+              {at.map((n) => (
+                <td key={n.price}>{show(pick(n))}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="br-small">{T.rentalAssumptions(ltcPercent)}</p>
+
+      <h3>{T.ifThingsDontGoToPlan}</h3>
+      <table className="br-table">
+        {head(T.yearlyReturnWhen)}
+        <tbody>
+          {RENTAL_STRESS_TESTS.map(({ label, stress }) => (
+            <tr key={label}>
+              <td>{label}</td>
+              {prices.map((price) => {
+                const { yearlyReturn } = rentalNumbers(report, price, stress);
+                return (
+                  <td key={price} className={yearlyReturn < 0 ? "br-loss" : ""}>
+                    {rate(yearlyReturn)}
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </>
   );
 }
@@ -501,7 +620,11 @@ const BuyerReportPages = forwardRef(function BuyerReportPages(
   }
   const pages = [
     <Summary key="summary" {...{ report, address, photo }} />,
-    <Numbers key="numbers" report={report} />,
+    isRental(report) ? (
+      <RentalNumbers key="numbers" report={report} />
+    ) : (
+      <Numbers key="numbers" report={report} />
+    ),
     ...compPages.map((comps, i) => (
       <CompsPage
         key={`comps-${i}`}

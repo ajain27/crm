@@ -73,9 +73,9 @@ Content-Type: application/json
 
 - **Always send `verdict`.** The window highlights the last three answers at the top. Each is short text, up to 160 characters:
   - `arv`: the after-repair value (for a vacant lot, the lot's value). One number, not a range: the CRM saves it as the lead's or deal's ARV, in place of a different one (of a range, it saves the low end).
-  - `bestNumber`: the price to put the property under contract at.
+  - `bestNumber`: the price to put the property under contract at. The contract is assigned to an end buyer, who must pay **more** than this and still make money. Work out the most that buyer can pay (a flipper: at least 10% of the ARV left after repairs, closing, hard money, holding and 8% selling costs; a landlord: at least a 7% yearly return on everything put in, after expenses), then stay below it. Don't assume how big the assignment fee is: the user sets their own on each deal. Say in `result` the most the end buyer can pay. If the seller wants more, say the deal doesn't work at that price.
   - `bestExit`: the one best exit strategy, in a few words.
-  - `walkAway`: the most to pay the seller. One number; above it, walk away.
+  - `walkAway`: the most to pay the seller, still under what the end buyer can pay. One number; above it, walk away.
 
 - `result` is required and can be up to 20,000 characters.
 - `summary` is optional and can be up to 500 characters. The window shows it in bold above the analysis.
@@ -128,13 +128,14 @@ A request with `"kind": "comps"` asks for comparable sales, not an analysis. `re
 
 ### Answer a buyer report request
 
-A request with `"kind": "buyer-report"` asks for a report an **end buyer** will read: an investor who would buy the property, renovate it and resell it. `record` holds only the `address`. Research it from public sources alone. Don't use the CRM's notes, a seller's price, or your answer to any other request about the property.
+A request with `"kind": "buyer-report"` asks for a report an **end buyer** will read: an investor who would buy the property, renovate it and resell it, or keep it as a rental. `record` holds only the `address`. Research it from public sources alone. Don't use the CRM's notes, a seller's price, or your answer to any other request about the property.
 
 ```
 {
   "id": "abc123",
   "buyerReport": {
     "headline": "Brick two-family with strong renovated sales on the same street",
+    "strategy": "flip",
     "overview": "Three to five sentences: the property, the area, why it works.",
     "arv": 185000,
     "rent": 2250,
@@ -157,7 +158,9 @@ A request with `"kind": "buyer-report"` asks for a report an **end buyer** will 
 
 - `arv`, `comps`, `property`, `rent` and `summary` follow the comps request's rules above, vacant lots included.
 - `overview`, `repairs.total`, `buyRange`, `holdMonths` and `monthlyCosts` are required, each figure one number. `repairs.items` must add up to `repairs.total`.
-- `buyRange` is what the end buyer can pay and still make a good profit after repairs, closing, hard money, holding and selling costs. Aim for at least 10-15% of the ARV at `high`. The CRM works the profit out itself (2% to buy, 8% to sell) and refuses a range that loses money.
+- `strategy` is `rental` when landlords are the likely buyers (2 or more units, already rented, or an area where investors buy for rent), else `flip`. Price the whole report for that buyer.
+- For a `rental`, `rent` (the whole property, all units) and `operatingCosts` are required. `operatingCosts` is the landlord's monthly taxes, insurance, vacancy, upkeep, management and owner-paid utilities, without loan payments, and at least 25% of the rent. `holdMonths` is the months until it's repaired and rented. `buyRange` is what a landlord can pay: aim for a yearly return of at least 7% at `high`, which is the rent less `operatingCosts`, over the price, repairs, closing, hard money and holding costs. The CRM refuses a range under 5%, or where the price plus repairs is more than the ARV.
+- For a `flip`, `buyRange` is what the end buyer can pay and still make a good profit after repairs, closing, hard money, holding and selling costs. Aim for at least 10-15% of the ARV at `high`. The CRM works the profit out itself (2% to buy, 8% to sell) and refuses a range that loses money.
 - **Never mention** an assignment, a wholesaler, a fee, a contract price, the seller, or the asking or list price. The CRM drops sentences that do.
 - If no price makes the buyer money, send `{ "id", "error" }` saying why.
 

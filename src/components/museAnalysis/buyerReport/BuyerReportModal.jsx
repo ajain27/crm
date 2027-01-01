@@ -7,7 +7,12 @@ import CurrencyInput from "../../elements/CurrencyInput";
 import { requestListingPhoto } from "../../../services/listingPhotoService";
 import { downloadPdfBlob } from "../../../utils/pdfExport";
 import { trimFieldOnBlur } from "../../../utils/utils";
-import { buyerNumbers } from "../../../utils/buyerReportShared";
+import {
+  isRental,
+  paysAt,
+  priceLimits,
+} from "../../../utils/buyerReportShared";
+import { moneyRange } from "../../../utils/museArvShared";
 import BuyerReportPages from "./BuyerReportPages";
 import { buyerReportFilename, buyerReportPdf } from "./buyerReportPdf";
 import { MUSE_ANALYSIS_TEXT } from "../../../constants/strings";
@@ -15,6 +20,19 @@ import { MUSE_ANALYSIS_TEXT } from "../../../constants/strings";
 const CONTACT_KEY = "buyerReportContact";
 const DEFAULT_CONTACT = MUSE_ANALYSIS_TEXT.youWinEstatesYouwinestatesGmailCom;
 const PAGE_WIDTH = 816;
+
+// The user's own fee, kept for each property. It stays in this browser.
+const feeKey = (address) => `buyerReportFee:${address.toLowerCase()}`;
+
+function savedFee(address) {
+  try {
+    return localStorage.getItem(feeKey(address)) || "";
+  } catch {
+    return "";
+  }
+}
+
+const dollars = (n) => `$${n.toLocaleString("en-US")}`;
 
 const amount = (text) => Number(String(text).replace(/[^\d.]/g, "")) || 0;
 
@@ -27,9 +45,12 @@ function savedContact() {
 }
 
 // The end-buyer report to look over and download. The price range starts as
-// Muse's; changing it works the profit out again.
+// Muse's; changing it works the profit out again. `bestNumber` is the
+// analysis's price to contract at: a range that doesn't go above it gets a
+// warning here, never in the report.
 export default function BuyerReportModal({
   report,
+  bestNumber,
   address,
   completedAt,
   onRefresh,
@@ -39,6 +60,7 @@ export default function BuyerReportModal({
   const [low, setLow] = useState(String(report.buyRange.low));
   const [high, setHigh] = useState(String(report.buyRange.high));
   const [contact, setContact] = useState(savedContact);
+  const [fee, setFee] = useState(() => savedFee(address));
   const [photo, setPhoto] = useState(undefined);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -73,14 +95,24 @@ export default function BuyerReportModal({
   }, []);
 
   const buyRange = { low: amount(low), high: amount(high) };
-  const profit = buyerNumbers(report, buyRange.high).profit;
   const problem = !(buyRange.low > 0 && buyRange.high > 0)
     ? MUSE_ANALYSIS_TEXT.enterBothPrices
     : buyRange.low > buyRange.high
       ? MUSE_ANALYSIS_TEXT.theLowestPriceIsAboveThe
-      : profit <= 0
-        ? MUSE_ANALYSIS_TEXT.atTheHighestPriceTheBuyer
+      : !paysAt(report, buyRange.high)
+        ? isRental(report)
+          ? MUSE_ANALYSIS_TEXT.atTheHighestPriceTheLandlord
+          : MUSE_ANALYSIS_TEXT.atTheHighestPriceTheBuyer
         : "";
+  const feeAmount = amount(fee);
+  const limits = priceLimits(report);
+  const contract = moneyRange(bestNumber);
+  const noRoom =
+    !problem &&
+    contract &&
+    (feeAmount > 0
+      ? contract.high + feeAmount > buyRange.high
+      : contract.high >= buyRange.high);
   const shown = problem ? report : { ...report, buyRange };
   const pages = {
     report: shown,
@@ -93,6 +125,15 @@ export default function BuyerReportModal({
     setContact(e.target.value);
     try {
       localStorage.setItem(CONTACT_KEY, e.target.value);
+    } catch {
+      // Without storage it's just not remembered.
+    }
+  }
+
+  function handleFee(value) {
+    setFee(value);
+    try {
+      localStorage.setItem(feeKey(address), value);
     } catch {
       // Without storage it's just not remembered.
     }
@@ -168,6 +209,10 @@ export default function BuyerReportModal({
             {MUSE_ANALYSIS_TEXT.upTo}
             <CurrencyInput value={high} onValueChange={setHigh} />
           </label>
+          <label>
+            {MUSE_ANALYSIS_TEXT.yourFee}
+            <CurrencyInput value={fee} onValueChange={handleFee} />
+          </label>
           <label className="br-settings-wide">
             {MUSE_ANALYSIS_TEXT.yourContactLine}
             <input
@@ -181,6 +226,38 @@ export default function BuyerReportModal({
         {(problem || error) && (
           <p className="muse-analysis-error" role="alert">
             {problem || error}
+          </p>
+        )}
+        <p className="br-settings-note">
+          {(isRental(report)
+            ? MUSE_ANALYSIS_TEXT.mostALandlordCanPay
+            : MUSE_ANALYSIS_TEXT.mostABuyerCanPay)(
+            dollars(limits.good),
+            dollars(limits.limit),
+          )}
+        </p>
+        {!problem && feeAmount > 0 && (
+          <p className="br-settings-note" role="status">
+            <strong>
+              {feeAmount < buyRange.high
+                ? MUSE_ANALYSIS_TEXT.contractAtOrBelow(
+                    dollars(buyRange.high - feeAmount),
+                    dollars(feeAmount),
+                    dollars(buyRange.high),
+                  )
+                : MUSE_ANALYSIS_TEXT.feeIsMoreThanTheBuyerPays}
+            </strong>
+          </p>
+        )}
+        {noRoom && (
+          <p className="br-warning" role="status">
+            {MUSE_ANALYSIS_TEXT.noRoomForYourFee(
+              bestNumber,
+              dollars(buyRange.high),
+            )}{" "}
+            {isRental(report)
+              ? MUSE_ANALYSIS_TEXT.contractForLessOrCheck
+              : MUSE_ANALYSIS_TEXT.pricedToFixAndResell}
           </p>
         )}
         <p className="br-settings-note">

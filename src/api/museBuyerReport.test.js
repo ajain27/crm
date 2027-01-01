@@ -8,7 +8,12 @@ import {
   forBuyers,
 } from "../../api/_lib/museBuyerReport.js";
 import { handleMuse } from "../../api/_lib/museAnalysis.js";
-import { buyerNumbers, dealRating } from "../utils/buyerReportShared.js";
+import {
+  buyerNumbers,
+  dealRating,
+  priceLimits,
+  rentalNumbers,
+} from "../utils/buyerReportShared.js";
 
 const ADDRESS = "9534 Littlefield St, Detroit, MI 48227";
 const sale = (n, extra = {}) => ({
@@ -51,6 +56,10 @@ describe("the buyer's numbers", () => {
     expect(n.cashNeeded).toBeCloseTo(8000 + 1600 + 2440 + 7320 + 1800);
     expect(buyerNumbers(report, 60000).profit).toBeGreaterThan(n.profit);
     expect(dealRating(report).tone).toBe("strong");
+    const { good, limit } = priceLimits(report);
+    expect(buyerNumbers(report, good).margin).toBeCloseTo(0.1, 2);
+    expect(buyerNumbers(report, limit).profit).toBeGreaterThanOrEqual(0);
+    expect(buyerNumbers(report, limit + 100).profit).toBeLessThan(0);
   });
 });
 
@@ -95,6 +104,43 @@ describe("cleanBuyerReport", () => {
     expect(error({ holdMonths: null })).toMatch(/holdMonths/);
     expect(error({ overview: "The seller is motivated." })).toMatch(/overview/);
     expect(cleanBuyerReport(null, ADDRESS).error).toMatch(/buyerReport/);
+  });
+
+  it("prices a landlord's deal on its rent", () => {
+    const rental = {
+      strategy: "rental",
+      arv: 365000,
+      rent: 3530,
+      operatingCosts: 1300,
+      repairs: { total: 15000 },
+      holdMonths: 4,
+      monthlyCosts: 900,
+      buyRange: { low: 310000, high: 325000 },
+    };
+    const clean = (extra) =>
+      cleanBuyerReport(answer({ ...rental, ...extra }), ADDRESS);
+    const { report } = clean();
+    const n = rentalNumbers(report, 325000);
+    // 325,000 + 15,000 + 2% + points and 4 months' interest on 307,500 + holding.
+    expect(n.totalCost).toBeCloseTo(
+      325000 + 15000 + 6500 + 6150 + 12300 + 3600,
+    );
+    expect(n.income).toBe(26760);
+    expect(dealRating(report).tone).toBe("good");
+    const { good, limit } = priceLimits(report);
+    expect(rentalNumbers(report, good).yearlyReturn).toBeCloseTo(0.07, 4);
+    // 5% would allow more than it's worth, so the value less repairs caps it.
+    expect(limit).toBe(350000);
+    expect(clean({ buyRange: { low: 310000, high: 351000 } }).error).toMatch(
+      /more than the ARV/,
+    );
+    // The same price loses a flipper money.
+    expect(clean({ strategy: "flip" }).error).toMatch(/loses the buyer money/);
+    expect(clean({ buyRange: { low: 5e5, high: 6e5 } }).error).toMatch(
+      /too much for a landlord/,
+    );
+    expect(clean({ operatingCosts: 200 }).error).toMatch(/operatingCosts/);
+    expect(clean({ rent: null }).error).toMatch(/rent/);
   });
 
   it("drops repair items that don't add up, and odd loan terms", () => {

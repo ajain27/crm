@@ -1,7 +1,14 @@
 // Firestore real-time reader for two-way SMS messages (`smsMessages`).
 // Lazy collection helper keeps unit tests that mock firebase safe at import time.
 
-import { collection, onSnapshot, query, where } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  onSnapshot,
+  query,
+  setDoc,
+  where,
+} from "firebase/firestore";
 import { db } from "./firestoreService";
 import { normalizeSmsPhones } from "../utils/smsShared";
 
@@ -64,4 +71,55 @@ export function subscribeToIncomingSms(onMessage, onError) {
     onError?.(err);
     return () => {};
   }
+}
+
+// A live query's messages; an error leaves what was there.
+function subscribeToMessages(filter, onChange) {
+  try {
+    return onSnapshot(
+      query(smsCol(), filter),
+      (snap) => onChange(snap.docs.map((d) => ({ ...d.data(), id: d.id }))),
+      (err) => console.error("Couldn't load the text messages", err),
+    );
+  } catch (err) {
+    console.error("Couldn't load the text messages", err);
+    return () => {};
+  }
+}
+
+// Every reply received.
+export const subscribeToInboundSms = (onChange) =>
+  subscribeToMessages(where("direction", "==", "inbound"), onChange);
+
+// Every text sent about a listed home (On Market Deals and its Sniper).
+export const subscribeToListingSms = (onChange) =>
+  subscribeToMessages(
+    where("recordType", "in", ["on-market", "sniper"]),
+    onChange,
+  );
+
+// Up to when the user read each conversation: { [phone key]: ISO time }, in
+// one document per user.
+export function subscribeToSmsReads(userId, onChange) {
+  try {
+    return onSnapshot(
+      doc(db, "smsReads", userId),
+      (snap) => onChange(snap.data()?.threads || {}),
+      (err) => {
+        console.error("Couldn't load which messages were read", err);
+        onChange({});
+      },
+    );
+  } catch (err) {
+    console.error("Couldn't load which messages were read", err);
+    return () => {};
+  }
+}
+
+export async function saveSmsThreadRead(userId, key, upTo) {
+  await setDoc(
+    doc(db, "smsReads", userId),
+    { userId, threads: { [key]: upTo } },
+    { merge: true },
+  );
 }

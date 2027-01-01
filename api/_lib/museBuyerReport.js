@@ -6,7 +6,14 @@
 // the comps and the price range; the profit is worked out in
 // src/utils/buyerReportShared.js. Travels as in museAnalysis.js.
 
-import { HARD_MONEY, buyerNumbers } from "../../src/utils/buyerReportShared.js";
+import {
+  HARD_MONEY,
+  MIN_RENTAL_RETURN,
+  buyerNumbers,
+  isRental,
+  paysAt,
+  rentalNumbers,
+} from "../../src/utils/buyerReportShared.js";
 import { sameHome } from "./comps/subject.js";
 import {
   COMPS_GUIDE,
@@ -17,9 +24,11 @@ import {
 } from "./museComps.js";
 
 const TASK = [
-  "Write a deal report on the property at record.address for an END BUYER: an investor deciding whether to buy it, renovate it and resell it (or keep it as a rental).",
+  "Write a deal report on the property at record.address for an END BUYER: an investor deciding whether to buy it, renovate it and resell it, or keep it as a rental.",
+  'First decide which buyer pays the most for it, and send it as strategy: "rental" when landlords are the likely buyers (2 or more units, already rented, or an area where investors buy for rent), else "flip". Price the whole report for that buyer.',
   "Use only your own research of public sources. Don't use anything from a CRM, from another request about this property, or from a conversation: no caller notes, no seller's price, no earlier answer.",
-  "buyRange is the price range the END BUYER can pay and still make a good profit after repairs, closing costs, hard money (points and interest), holding costs and selling costs. Aim for a profit of at least 10-15% of the ARV at the top of the range. The CRM works the profit out from your numbers and refuses a range that loses money.",
+  "For a flip, buyRange is the price range the END BUYER can pay and still make a good profit after repairs, closing costs, hard money (points and interest), holding costs and selling costs. Aim for a profit of at least 10-15% of the ARV at the top of the range. The CRM works the profit out from your numbers and refuses a range that loses money.",
+  "For a rental, buyRange is what a landlord can pay: aim for a yearly return of at least 7% at the top of the range, which is the rent less operatingCosts, over everything put in (price, repairs, closing, and hard money and holding costs until it's rented). Check it against what similar rentals sold for. rent is the whole property's market rent, all units. The CRM works the return out and refuses a range under 5%, or where the price plus repairs is more than the ARV.",
   "Never mention an assignment, a wholesaler, a contract price, a fee, the seller, the seller's motivation, the asking or list price, or what anyone else is paying. The buyer reads this.",
   "Be honest: name the real risks and what you couldn't verify. An inside look you didn't have is something to verify, not a fact.",
   "If there's no price at which a buyer makes money, answer with { id, error } saying why.",
@@ -34,6 +43,9 @@ export const BUYER_REPORT_GUIDE = {
   buyerReport: {
     ...COMPS_GUIDE.comps,
     headline: "The opportunity in one line, up to 140 characters",
+    strategy: '"rental" when a landlord is the best buyer, else "flip"',
+    operatingCosts:
+      "For a rental, required: the landlord's yearly expenses divided by 12, in dollars a month: taxes, insurance, vacancy, upkeep, management and any utilities the owner pays. No loan payments",
     overview:
       "The deal in 3 to 5 sentences: the property, the area, why it works",
     condition:
@@ -47,7 +59,8 @@ export const BUYER_REPORT_GUIDE = {
       low: "In dollars",
       high: "In dollars: the most the buyer should pay",
     },
-    holdMonths: "Months from buying to reselling, repairs included, e.g. 6",
+    holdMonths:
+      "Months from buying to reselling, repairs included, e.g. 6. For a rental, months until it's repaired and rented",
     monthlyCosts:
       "Taxes, insurance and utilities while holding, in dollars a month, without the loan",
     hardMoney: {
@@ -145,6 +158,25 @@ export function cleanBuyerReport(answer, address) {
   if (monthlyCosts === null) {
     return { error: "buyerReport.monthlyCosts must be one number" };
   }
+  // A lot has no rent.
+  const strategy =
+    answer.strategy === "rental" && !comps.lot ? "rental" : "flip";
+  const operatingCosts = number(answer.operatingCosts);
+  if (strategy === "rental") {
+    if (!(comps.rentEstimate > 0)) {
+      return {
+        error:
+          "buyerReport.rent is required for a rental: the whole property's monthly market rent, one number",
+      };
+    }
+    // Under a quarter of the rent leaves something out.
+    if (operatingCosts === null || operatingCosts < comps.rentEstimate / 4) {
+      return {
+        error:
+          "buyerReport.operatingCosts is required for a rental: monthly taxes, insurance, vacancy, upkeep and management, one number, at least 25% of the rent",
+      };
+    }
+  }
   const overview = forBuyers(answer.overview, 900);
   if (!overview) {
     return {
@@ -154,6 +186,8 @@ export function cleanBuyerReport(answer, address) {
   }
   const terms = answer.hardMoney || {};
   const report = {
+    strategy,
+    operatingCosts: strategy === "rental" ? operatingCosts : null,
     arv,
     lot: comps.lot,
     rent: comps.rentEstimate,
@@ -196,8 +230,14 @@ export function cleanBuyerReport(answer, address) {
     risks: lines(answer.risks),
     area: forBuyers(answer.area, 600),
   };
-  const { profit } = buyerNumbers(report, high);
-  if (!(profit > 0)) {
+  if (!paysAt(report, high)) {
+    if (isRental(report)) {
+      const { yearlyReturn } = rentalNumbers(report, high);
+      return {
+        error: `buyerReport.buyRange.high ($${high.toLocaleString("en-US")}) is too much for a landlord: the yearly return is ${(yearlyReturn * 100).toFixed(1)}% (at least ${MIN_RENTAL_RETURN * 100}% is needed), and the price plus repairs can't be more than the ARV. Lower the range, or send { id, error } if no price works`,
+      };
+    }
+    const { profit } = buyerNumbers(report, high);
     return {
       error: `buyerReport.buyRange.high ($${high.toLocaleString("en-US")}) loses the buyer money: with your ARV, repairs, ${holdMonths} months of holding, hard money and 8% selling costs the profit is $${Math.round(profit).toLocaleString("en-US")}. Lower the range, or send { id, error } if no price works`,
     };

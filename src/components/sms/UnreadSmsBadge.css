@@ -1,0 +1,29 @@
+@layer components {
+  .sms-unread-badge {
+    display: inline-flex;
+    width: fit-content;
+    align-items: center;
+    gap: 0.3rem;
+    margin-left: 0.5rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    background: #15803d;
+    color: #fff;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.25;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .leads-seller-addresses + .sms-unread-badge,
+  .omd-card-body > .sms-unread-badge,
+  .omd-address .sms-unread-badge {
+    margin-left: 0;
+  }
+
+  .sms-phone-pill .sms-unread-badge,
+  .lead-chat-btn .sms-unread-badge {
+    margin-left: 0.3rem;
+  }
+}

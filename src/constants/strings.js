@@ -333,6 +333,9 @@ export const APP_TEXT = {
   // utils/buyerReportShared.js
   asPlanned: "As planned",
   resellsFor5Less: "Resells for 5% less",
+  rentsFor10Less: "Rents for 10% less",
+  expensesRun20Over: "Expenses run 20% over",
+  thinReturn: "Modest return",
   repairsRun20Over: "Repairs run 20% over",
   takes3MonthsLonger: "Takes 3 months longer",
   strongDeal: "Strong deal",
@@ -3660,6 +3663,10 @@ export const MORTGAGE_CALCULATOR_TEXT = {
 };
 
 export const MUSE_ANALYSIS_TEXT = {
+  // museAnalysis/AnalysisPill.jsx
+  analyzingPill: "Analyzing…",
+  analyzedPill: "Analyzed",
+  analyzedSomePill: (done, all) => `Analyzed ${done} of ${all}`,
   // museAnalysis/museComps.js
   comparableSalesFor: (address) => `Comparable sales for ${address}`,
   comparableSales: "Comparable sales",
@@ -3728,6 +3735,38 @@ export const MUSE_ANALYSIS_TEXT = {
   theLowestPriceIsAboveThe: "The lowest price is above the highest.",
   atTheHighestPriceTheBuyer:
     "At the highest price the buyer wouldn't make a profit. Lower it.",
+  atTheHighestPriceTheLandlord:
+    "At the highest price a landlord would make under 5% a year, or pay more than the property is worth. Lower it.",
+  mostABuyerCanPay: (good, limit) =>
+    `Only you see this: a buyer who fixes and resells keeps a 10% margin up to ${good} and breaks even at ${limit}.`,
+  mostALandlordCanPay: (good, limit) =>
+    `Only you see this: a landlord gets a good return up to ${good}, and ${limit} is the most this report allows.`,
+  yourFee: "Your fee (not in the PDF)",
+  contractAtOrBelow: (price, fee, high) =>
+    `To make ${fee} with the buyer paying ${high}, contract at ${price} or less.`,
+  feeIsMoreThanTheBuyerPays: "Your fee is more than the buyer pays.",
+  noRoomForYourFee: (bestNumber, high) =>
+    `Only you see this: your best number to contract at is ${bestNumber}, but this report tells the buyer to pay at most ${high}. That doesn't leave enough room for your fee.`,
+  contractForLessOrCheck:
+    "You'd need to contract for less. Check both before you send it.",
+  pricedToFixAndResell:
+    "It's priced for a buyer who fixes and resells. If your buyer is a landlord, click Ask Muse again to get it priced on rent. Otherwise you'd need to contract for less.",
+  projectedYearlyIncome: "Projected yearly income",
+  aYearlyReturnOf: (range, months) =>
+    `A yearly return of ${range} on everything you put in, after rental expenses. It counts repairs, closing costs, hard money and ${months} ${months === 1 ? "month" : "months"} of holding costs. Before any long-term mortgage.`,
+  buyToRented: "buy to rented",
+  yearlyReturn: "Yearly return",
+  ofAllYouPutIn: "of all you put in",
+  buyAndRentOut: "Buy with hard money, repair and rent out",
+  totalPutIn: "Total put in",
+  rentAYear: (rent) => `Rent for a year (${rent}/mo)`,
+  expensesAYear: (costs) => `Rental expenses for a year (${costs}/mo)`,
+  yearlyIncome: "Yearly income",
+  yearlyReturnOnTotal: "Yearly return on total put in",
+  valueLessTotalPutIn: "Property value less total put in",
+  yearlyReturnWhen: "Yearly return when",
+  rentalAssumptions: (ltc) =>
+    `Assumes a hard money loan for ${ltc}% of the price and all of the repairs, with interest on the full loan from day one, and no rent until the work is done. Rental expenses are taxes, insurance, vacancy, upkeep and management. Income is before a long-term mortgage and income taxes.`,
   investmentPropertyReport: (address) =>
     `Investment Property Report: ${address}`,
   couldntMakeThePdfTryAgain: "Couldn't make the PDF. Try again.",
@@ -4799,6 +4838,10 @@ export const SIDEBAR_TEXT = {
 };
 
 export const SMS_TEXT = {
+  // sms/UnreadSmsBadge.jsx
+  unread: (count) => `${count} unread`,
+  unreadReplies: (count) =>
+    `${count} unread ${count === 1 ? "message" : "messages"}`,
   // sms/SmsChatDrawer.jsx
   smsChat: "SMS Chat",
   smsChatWith: (heading) => `SMS chat with ${heading}`,

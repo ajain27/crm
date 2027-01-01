@@ -67,6 +67,8 @@ import {
   LeadCompsTab,
   LeadCompsTabBar,
 } from "../../../../leads/comps/LeadCompsTabs";
+import { useUnreadCount } from "../../../../sms/unreadSmsContext";
+import { dealPhones } from "../../../../../utils/dealDialShared";
 import SmsChatPanel from "../../../../sms/SmsChatPanel";
 import {
   LeadHistoryTab,
@@ -343,6 +345,13 @@ function DealDetailModal({
     [deal?.id],
   );
   const tabsDraft = withFullAddress(draft);
+  const messagePhones = [
+    ...dealPhones(draft),
+    draft.phone,
+    draft.phone2,
+    ...(Array.isArray(draft.phones) ? draft.phones : []),
+  ];
+  const unreadMessages = useUnreadCount(messagePhones);
   const compsState = useLeadComps({
     lead: dealForTabs,
     draft: tabsDraft,
@@ -944,24 +953,27 @@ function DealDetailModal({
             compsState={compsState}
             extraTabs={[
               ...HISTORY_TABS,
-              { id: "messages", label: CRM_TEXT.messages },
+              {
+                id: "messages",
+                label: CRM_TEXT.messages,
+                count: unreadMessages || undefined,
+              },
             ]}
           />
 
           {activeTab === "messages" && (
             <SmsChatPanel
-              phones={[
-                tabsDraft.phone,
-                tabsDraft.phone2,
-                ...(Array.isArray(tabsDraft.phones) ? tabsDraft.phones : []),
-              ]}
+              phones={messagePhones}
               userId={currentUserId}
               recordType="deal"
               recordId={deal?.id || ""}
               address={tabsDraft.address || ""}
               contactName={
                 tabsDraft.sellerName ||
-                [tabsDraft.firstName, tabsDraft.lastName]
+                [
+                  tabsDraft.sellerFirstName || tabsDraft.firstName,
+                  tabsDraft.sellerLastName || tabsDraft.lastName,
+                ]
                   .filter(Boolean)
                   .join(" ")
               }

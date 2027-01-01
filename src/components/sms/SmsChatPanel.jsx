@@ -6,6 +6,8 @@ import {
   buildIntroSmsMessage,
   normalizeSmsPhones,
 } from "../../utils/smsShared";
+import UnreadSmsBadge from "./UnreadSmsBadge";
+import { useUnreadSms } from "./unreadSmsContext";
 import { displayPhone } from "../../utils/utils";
 import "./SmsChatPanel.css";
 import { SMS_TEXT } from "../../constants/strings";
@@ -31,7 +33,12 @@ export default function SmsChatPanel({
   contactName = "",
 }) {
   const options = useMemo(() => normalizeSmsPhones(phones), [phones]);
-  const [selectedKey, setSelectedKey] = useState(options[0]?.key || "");
+  const unread = useUnreadSms();
+  // Opens on the number with a reply waiting.
+  const [selectedKey, setSelectedKey] = useState(
+    () =>
+      (options.find((o) => unread?.countFor(o.key)) || options[0])?.key || "",
+  );
   const [messages, setMessages] = useState([]);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -75,6 +82,26 @@ export default function SmsChatPanel({
   useEffect(() => {
     bottomRef.current?.scrollIntoView?.({ behavior: "smooth" });
   }, [messages.length]);
+
+  // The replies on screen are read, once the tab is looked at.
+  const activeKey = activeOption?.key;
+  const waiting = unread?.countFor(activeKey) || 0;
+  const markRead = unread?.markRead;
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const newest = messages
+      .filter(
+        (m) =>
+          m.direction === "inbound" && (m.threadKey || activeKey) === activeKey,
+      )
+      .reduce((at, m) => (m.createdAt > at ? m.createdAt : at), "");
+    function read() {
+      if (!document.hidden) markRead(activeKey, newest);
+    }
+    read();
+    document.addEventListener("visibilitychange", read);
+    return () => document.removeEventListener("visibilitychange", read);
+  }, [waiting, messages, activeKey, markRead]);
 
   async function handleSend(e) {
     e?.preventDefault();
@@ -148,6 +175,7 @@ export default function SmsChatPanel({
                 onClick={() => setSelectedKey(opt.key)}
               >
                 {displayPhone(opt.number) || opt.number}
+                <UnreadSmsBadge phones={[opt.number]} />
               </button>
             ))}
           </div>

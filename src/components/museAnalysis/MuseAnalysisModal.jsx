@@ -121,6 +121,7 @@ export default function MuseAnalysisModal({
               record={record}
               userId={userId}
               autoAsk
+              analysis={lastDone}
               askAgain={again}
             />
           }

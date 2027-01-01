@@ -8,6 +8,7 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "./firestoreService";
+import { analysisStatuses } from "../components/museAnalysis/analysisStatuses";
 import { museFingerprint } from "../components/museAnalysis/museFingerprint";
 
 // "Analyze with AI": a request per click, in analysisRequests. Muse
@@ -114,4 +115,23 @@ export function subscribeLatestMuseAnalysis(recordIds, onData) {
       onData(null, null, err);
     },
   );
+}
+
+// Where every record's analysis stands, live: { [recordId]: "waiting" |
+// "done" }. Asked again after an analysis is waiting; one that failed or was
+// cancelled keeps what came before it.
+export function subscribeAnalysisStatuses(onData) {
+  try {
+    return onSnapshot(
+      query(
+        collection(db, "analysisRequests"),
+        where("kind", "in", ["lead", "deal", "listing"]),
+      ),
+      (snap) => onData(analysisStatuses(snap.docs.map((d) => d.data()))),
+      (err) => console.error("Couldn't load which leads were analyzed", err),
+    );
+  } catch (err) {
+    console.error("Couldn't load which leads were analyzed", err);
+    return () => {};
+  }
 }

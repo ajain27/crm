@@ -27,6 +27,7 @@ import {
   LeadCompsTabBar,
   LeadRunCompsModal,
 } from "./comps/LeadCompsTabs";
+import { useUnreadCount } from "../sms/unreadSmsContext";
 import SmsChatPanel from "../sms/SmsChatPanel";
 import { LEAD_SOURCES } from "./leadsConfig";
 import SellerDetailsFields, {
@@ -143,6 +144,13 @@ export default function LeadDetailModal({
       (prev.arv ?? "") === before ? { ...prev, arv: liveArv } : prev,
     );
   }, [liveArv, lead]);
+
+  const messagePhones = [
+    draft.phone,
+    draft.phone2,
+    ...(Array.isArray(draft.phones) ? draft.phones : []),
+  ];
+  const unreadMessages = useUnreadCount(messagePhones);
 
   if (!lead) return null;
 
@@ -350,17 +358,17 @@ export default function LeadDetailModal({
             compsState={compsState}
             extraTabs={[
               ...HISTORY_TABS,
-              { id: "messages", label: LEADS_TEXT.messages },
+              {
+                id: "messages",
+                label: LEADS_TEXT.messages,
+                count: unreadMessages || undefined,
+              },
             ]}
           />
 
           {activeTab === "messages" && (
             <SmsChatPanel
-              phones={[
-                draft.phone,
-                draft.phone2,
-                ...(Array.isArray(draft.phones) ? draft.phones : []),
-              ]}
+              phones={messagePhones}
               userId={currentUserId}
               recordType="lead"
               recordId={lead?.id || ""}

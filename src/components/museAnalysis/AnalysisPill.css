@@ -1,0 +1,62 @@
+@layer components {
+  .analysis-pill {
+    --tone: #8b5cf6;
+    display: inline-flex;
+    width: fit-content;
+    align-items: center;
+    gap: 0.3rem;
+    margin-left: 0.5rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--tone) 18%, transparent);
+    color: color-mix(in srgb, var(--tone) 55%, var(--text));
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.25;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  .analysis-pill--waiting {
+    --tone: #f59e0b;
+  }
+
+  .analysis-pill--waiting svg {
+    animation: analysis-pill-spin 1.2s linear infinite;
+  }
+
+  .leads-seller-addresses + .analysis-pill,
+  .omd-card-body > .analysis-pill,
+  .omd-address .analysis-pill {
+    margin-left: 0;
+  }
+
+  .omd-address :is(.analysis-pill, .sms-unread-badge) {
+    margin-top: 0.25rem;
+  }
+
+  /* On a card, pills that don't fit beside the name wrap to its left edge. */
+  .acc-card-summary-title:has(.analysis-pill, .sms-unread-badge) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+  }
+
+  .acc-card-summary-title
+    > :is(.analysis-pill, .sms-unread-badge, .leads-seller-properties) {
+    margin-left: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .analysis-pill--waiting svg {
+      animation: none;
+    }
+  }
+}
+
+@keyframes analysis-pill-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

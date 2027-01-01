@@ -14,6 +14,7 @@ import { COMMERCIAL_PROPERTY_TYPES } from "./leadsConfig";
 import { SOURCES, joinName, splitName } from "./leadUtils";
 import CompsMap from "./comps/CompsMap";
 import { HISTORY_TABS, LeadTabBar } from "./comps/LeadCompsTabs";
+import { useUnreadCount } from "../sms/unreadSmsContext";
 import SmsChatPanel from "../sms/SmsChatPanel";
 import {
   LeadHistoryTab,
@@ -82,6 +83,13 @@ export default function CommercialLeadDetailModal({
         ...lead,
       });
   }, [lead]);
+
+  const messagePhones = [
+    draft.phone,
+    draft.phone2,
+    ...(Array.isArray(draft.phones) ? draft.phones : []),
+  ];
+  const unreadMessages = useUnreadCount(messagePhones);
 
   if (!lead) return null;
 
@@ -176,18 +184,18 @@ export default function CommercialLeadDetailModal({
           tabs={[
             { id: "details", label: LEADS_TEXT.details },
             ...HISTORY_TABS,
-            { id: "messages", label: LEADS_TEXT.messages },
+            {
+              id: "messages",
+              label: LEADS_TEXT.messages,
+              count: unreadMessages || undefined,
+            },
           ]}
           tab={tab}
           setTab={setTab}
         />
         {tab === "messages" ? (
           <SmsChatPanel
-            phones={[
-              draft.phone,
-              draft.phone2,
-              ...(Array.isArray(draft.phones) ? draft.phones : []),
-            ]}
+            phones={messagePhones}
             userId={currentUserId}
             recordType="commercial-lead"
             recordId={lead?.id || ""}

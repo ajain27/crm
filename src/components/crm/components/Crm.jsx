@@ -86,6 +86,8 @@ import LoadingScreen from "../../loader/LoadingScreen";
 import AuthGate from "../../auth/AuthGate";
 import HomePage from "../../home/HomePage";
 import ProfileModal from "./ProfileModal";
+import AnalysisStatusProvider from "../../museAnalysis/AnalysisStatusProvider";
+import UnreadSmsProvider from "../../sms/UnreadSmsProvider";
 import SmsToastNotifier from "../../sms/SmsToastNotifier";
 import NewVersionNotice from "../../newVersion/NewVersionNotice";
 // The About window (technical documentation): loaded only when opened.
@@ -805,8 +807,12 @@ function Wholesale() {
   // Always this shape, so a hidden page isn't remounted.
   return (
     <DialProvider currentUser={currentUser} enabled={!ppcOnly} deals={deals}>
-      {homePage}
-      {shell}
+      <UnreadSmsProvider userId={currentUser?.id} enabled={!ppcOnly}>
+        <AnalysisStatusProvider userId={currentUser?.id}>
+          {homePage}
+          {shell}
+        </AnalysisStatusProvider>
+      </UnreadSmsProvider>
     </DialProvider>
   );
 }

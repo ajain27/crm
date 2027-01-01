@@ -34,6 +34,7 @@ import {
 } from "../../../utils/sniperShared";
 import { smsThreadKey } from "../../../utils/smsShared";
 import { displayPhone } from "../../../utils/utils";
+import UnreadSmsBadge from "../../sms/UnreadSmsBadge";
 import SmsChatDrawer from "../../sms/SmsChatDrawer";
 import "./SniperPanel.css";
 import { ON_MARKET_DEALS_TEXT } from "../../../constants/strings";
@@ -692,6 +693,7 @@ export default function SniperPanel({ currentUser, onCountChange }) {
                       onClick={() => setChatTarget(item)}
                     >
                       <MessageSquare size={13} /> {ON_MARKET_DEALS_TEXT.chat}
+                      <UnreadSmsBadge phones={[item.agentPhone]} />
                     </button>
                   )}
                 </div>

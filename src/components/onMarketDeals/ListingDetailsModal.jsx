@@ -46,6 +46,7 @@ import MuseAnalysisModal from "../museAnalysis/MuseAnalysisModal";
 import MuseAnalysisSection from "../museAnalysis/MuseAnalysisSection";
 import ListingNotes from "./ListingNotes";
 import LoiModal from "./loi/LoiModal";
+import UnreadSmsBadge from "../sms/UnreadSmsBadge";
 import SmsChatPanel from "../sms/SmsChatPanel";
 import { ON_MARKET_DEALS_TEXT } from "../../constants/strings";
 
@@ -159,13 +160,16 @@ function Contacts({ contacts, message, address, onChat }) {
                   />
                 )}
                 {onChat && (
-                  <ActionButton
-                    icon={MessageSquare}
-                    tone="primary"
-                    label={ON_MARKET_DEALS_TEXT.chat}
-                    title={ON_MARKET_DEALS_TEXT.textInsideTheCrmFrom218}
-                    onClick={() => onChat(c)}
-                  />
+                  <>
+                    <ActionButton
+                      icon={MessageSquare}
+                      tone="primary"
+                      label={ON_MARKET_DEALS_TEXT.chat}
+                      title={ON_MARKET_DEALS_TEXT.textInsideTheCrmFrom218}
+                      onClick={() => onChat(c)}
+                    />
+                    <UnreadSmsBadge phones={[c.phone]} />
+                  </>
                 )}
                 <a
                   className="action-btn action-btn--default"

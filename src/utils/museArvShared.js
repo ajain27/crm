@@ -19,6 +19,24 @@ export function museArv(analysis) {
   return sent || text.match(ARV)?.[1].trim() || "";
 }
 
+// The first amount or range in a text as { low, high } in whole dollars, or
+// null: "$300K-$310K" and "$300-310K" are 300000 to 310000.
+export function moneyRange(value) {
+  const match = String(value || "").match(
+    /\$\s?(\d[\d,]*(?:\.\d+)?)\s?([KkMm]\b)?(?:\s?(?:-|–|—|to)\s?\$?\s?(\d[\d,]*(?:\.\d+)?)\s?([KkMm]\b)?)?/,
+  );
+  if (!match) return null;
+  const [, first, firstUnit, second, secondUnit] = match;
+  const dollars = (text, unit) =>
+    Math.round(
+      Number(text.replaceAll(",", "")) * (UNIT[unit?.toLowerCase()] || 1),
+    );
+  const small = Number(first.replaceAll(",", "")) < MIN_ARV;
+  const low = dollars(first, firstUnit || (small ? secondUnit : ""));
+  const high = second ? dollars(second, secondUnit) : low;
+  return { low, high: Math.max(low, high) };
+}
+
 // The first amount, and a range's other end right after it. Not a price per
 // sq ft.
 const FIRST_AMOUNT =

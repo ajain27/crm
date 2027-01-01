@@ -98,7 +98,11 @@ export default function MuseAnalysisSection({
             </p>
             {record && (
               <div className="br-section-action">
-                <BuyerReportButton record={record} userId={userId} />
+                <BuyerReportButton
+                  record={record}
+                  userId={userId}
+                  analysis={analysis}
+                />
               </div>
             )}
           </>
