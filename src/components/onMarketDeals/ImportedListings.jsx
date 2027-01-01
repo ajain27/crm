@@ -27,6 +27,13 @@ const openHouse = (l) =>
 // The columns after the address: `value` sorts, `show` (default: the value)
 // is what's displayed. `first` is the direction a first click sorts in.
 const COLUMNS = [
+  // How the last call about it went (see listingCalls.js).
+  {
+    label: ON_MARKET_DEALS_TEXT.callResult,
+    value: (l) => l.callResult,
+    show: (l) => (l.callBadge ? <CallBadge badge={l.callBadge} /> : EMPTY),
+    optional: true,
+  },
   {
     label: ON_MARKET_DEALS_TEXT.price,
     value: (l) => l.price,
@@ -65,12 +72,6 @@ const COLUMNS = [
     label: ON_MARKET_DEALS_TEXT.hoaMonth,
     value: (l) => l.hoa,
     show: (l) => money(l.hoa),
-  },
-  // How the last call about it went (see listingCalls.js).
-  {
-    label: ON_MARKET_DEALS_TEXT.callResult,
-    value: (l) => l.callResult,
-    optional: true,
   },
   // Worked out from the home's coordinates, once the county map has loaded.
   {
@@ -388,17 +389,28 @@ export default function ImportedListings({
                       <span className="omd-address">
                         <strong>{l.street}</strong>
                         <span className="omd-muted">{area}</span>
-                        <CallBadge badge={l.callBadge} />
                       </span>
                     }
                     card={{
                       title: l.street,
+                      // On phones the badge goes under the address, else
+                      // beside the price (see .omd-row-badge in the CSS).
                       subtitle: (
                         <>
-                          {area} <CallBadge badge={l.callBadge} />
+                          {area}
+                          <span className="omd-row-badge omd-row-badge--phone">
+                            <CallBadge badge={l.callBadge} />
+                          </span>
                         </>
                       ),
-                      aside: money(l.price),
+                      aside: (
+                        <span className="omd-row-aside">
+                          <span className="omd-row-badge">
+                            <CallBadge badge={l.callBadge} />
+                          </span>
+                          <strong>{money(l.price)}</strong>
+                        </span>
+                      ),
                     }}
                   />
                   {columns.map((c) => (

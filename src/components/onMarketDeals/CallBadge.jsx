@@ -3,6 +3,7 @@
 export default function CallBadge({ badge }) {
   return badge ? (
     <span className={`omd-call-badge omd-call-badge--${badge.tone}`}>
+      <span className="omd-call-dot" aria-hidden="true" />
       {badge.label}
     </span>
   ) : null;

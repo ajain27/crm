@@ -992,10 +992,8 @@ MLS Listing,Single Family Residential,9 Elm St,Detroit,MI,48213,1250000,1000,5,h
       });
       // Not its day yet: its row says what was picked.
       expect(screen.queryByText(/Follow up today/)).toBeNull();
-      const row = screen.getByText("1441 Livernois Ave", {
-        selector: ".omd-address strong",
-      }).parentElement;
-      const badge = () => row.querySelector(".omd-call-badge").textContent;
+      const badge = () =>
+        document.querySelector("tbody .omd-call-badge").textContent;
       expect(badge()).toBe("Talked · Follow up 1/5/2027");
       await pick("How it went", "bad");
       expect(badge()).toBe("Talked · Bad lead");
@@ -1010,9 +1008,6 @@ MLS Listing,Single Family Residential,9 Elm St,Detroit,MI,48213,1250000,1000,5,h
       expect(streets()).toEqual(["1441 Livernois Ave", "13445 Maiden St"]);
       expect(
         screen.getAllByText("Talked · Follow up today")[0],
-      ).toBeInTheDocument();
-      expect(
-        screen.getByText("Talked, follow up 1/5/2027"),
       ).toBeInTheDocument();
       again.unmount();
 

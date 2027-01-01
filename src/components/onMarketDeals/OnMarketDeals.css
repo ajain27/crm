@@ -325,6 +325,48 @@
     padding: var(--panel-pad, 1.25rem);
   }
 
+  /* The homes line up with the filters above them. */
+  .omd-results .table-wrap {
+    padding-inline: 0;
+  }
+
+  /* The badge and price at the end of a home's card. */
+  .omd-row-aside {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .omd-row-aside strong {
+    min-width: 4.75rem;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .omd-row-badge {
+    display: flex;
+  }
+
+  .omd-row-badge--phone {
+    display: none;
+  }
+
+  @media (max-width: 640px) {
+    .omd-row-badge {
+      display: none;
+    }
+
+    .omd-row-badge--phone {
+      display: flex;
+      margin-top: 0.35rem;
+    }
+
+    .omd-row-badge--phone:empty {
+      display: none;
+    }
+  }
+
   .omd-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -626,18 +668,26 @@
   /* How the last call went, on a home's row or card (CallBadge). */
   .omd-call-badge {
     --tone: var(--muted);
-    display: inline-block;
-    align-self: flex-start;
+    display: inline-flex;
     width: fit-content;
-    padding: 0.1rem 0.5rem;
-    border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.25rem 0.65rem;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--tone) 14%, transparent);
-    color: color-mix(in srgb, var(--tone) 65%, var(--text));
-    font-size: 0.6875rem;
+    background: color-mix(in srgb, var(--tone) 16%, transparent);
+    color: color-mix(in srgb, var(--tone) 60%, var(--text));
+    font-size: 0.75rem;
     font-weight: 600;
-    line-height: 1.5;
+    line-height: 1.25;
     white-space: nowrap;
+  }
+
+  .omd-call-dot {
+    flex-shrink: 0;
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: var(--tone);
   }
 
   .omd-call-badge--talked {
@@ -657,7 +707,7 @@
   }
 
   .omd-call-badge--due {
-    border-color: transparent;
+    --tone: #fff;
     background: #b45309;
     color: #fff;
   }
