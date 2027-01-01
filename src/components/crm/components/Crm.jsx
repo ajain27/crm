@@ -763,11 +763,14 @@ function Wholesale() {
           />
         )}
         <div
-          className="stats-grid"
           data-reveal="zoom"
           style={{
             "--reveal-delay": "120ms",
-            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+            display: "grid",
+            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+            gap: "1rem",
+            width: "100%",
+            marginTop: "1rem",
             marginBottom: "1rem",
           }}
         >
