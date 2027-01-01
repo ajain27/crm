@@ -290,6 +290,7 @@ export const APP_TEXT = {
   signInToImportHomes: "Sign in to import homes.",
   // firebase/listingCompsStore.js
   signInToSaveComps: "Sign in to save comps.",
+  signInToSaveNotes: "Sign in to save notes.",
   // hooks/useColumnResize.js
   dragToResizeDoubleClickTo: "Drag to resize · double-click to reset",
   // services/clauseService.js
@@ -2487,6 +2488,10 @@ export const DEAL_ANALYZER_TEXT = {
 };
 
 export const ELEMENTS_TEXT = {
+  // elements/CopyCompsButton.jsx
+  copyComps: "Copy comps",
+  copied: "Copied",
+  couldntCopy: "Couldn't copy",
   // elements/ArvHighlight.jsx
   ofTheNewBuildAverage: (value, newBuildAverage, run) =>
     `${value}% of the ${newBuildAverage} new-build average${run}`,
@@ -3288,8 +3293,6 @@ export const LEADS_TEXT = {
   subject: "Subject",
   viewListing: "View listing",
   viewListingFor: (street) => `View listing for ${street}`,
-  couldntCopy: "Couldn't copy",
-  copyComps: "Copy comps",
   lotValue: "Lot value",
   afterRepairValue: "After repair value",
   ofTheNewBuildAverage: (value, newBuildAverage) =>
@@ -3657,6 +3660,10 @@ export const MORTGAGE_CALCULATOR_TEXT = {
 };
 
 export const MUSE_ANALYSIS_TEXT = {
+  // museAnalysis/museComps.js
+  comparableSalesFor: (address) => `Comparable sales for ${address}`,
+  comparableSales: "Comparable sales",
+  compNote: (note) => `Note: ${note}`,
   // museAnalysis/AnalyzeWithAiButton.jsx
   analyzing: "Analyzing…",
   analyzeWithAi: "Analyze with AI",
@@ -3873,6 +3880,35 @@ export const ON_MARKET_DEALS_TEXT = {
   to: "to",
   max: "Max",
   highestPrice: "Highest price",
+  county: "County",
+  filterByCounty: "Filter by county",
+  // onMarketDeals/ListingNotes.jsx, listingCalls.js
+  notes: "Notes",
+  savingNotes: "Saving…",
+  notesSaved: "Saved",
+  couldntSaveTheNotes: "Couldn't save. Check your connection and try again.",
+  notesAreOnTheDeal:
+    "This home is on the Dashboard. Open its deal to read and add notes.",
+  callResult: "Call result",
+  callResultLine: (label, date) => `Call result: ${label} (${date})`,
+  notCalledYet: "Not called yet",
+  notInterested: "Not interested",
+  talkResult: "How it went",
+  chooseOne: "Choose one",
+  goodLead: "Good lead",
+  badLead: "Bad lead",
+  followUp: "Follow up",
+  followUpDate: "Follow up on",
+  followUpOn: (day) => `follow up ${day}`,
+  followUpToday: "Follow up today",
+  followUpWasDue: (day) => `Follow-up was due ${day}`,
+  pickTodayOrLater: "Pick today or a later day.",
+  followUpsHidden: (n) =>
+    `${n} due for follow-up ${n === 1 ? "is" : "are"} hidden by your search or filters`,
+  addNotesAboutThisHome: "Add notes about this home...",
+  fromThePowerDialer: "From the power dialer",
+  allCounties: "All counties",
+  countyNotKnown: "County not known",
   clear: "Clear",
   inTheCrmNotShownHere: "in the CRM, not shown here",
   removeThese: (length) => `Remove these ${length}`,

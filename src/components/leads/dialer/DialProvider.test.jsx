@@ -123,6 +123,8 @@ describe("DialProvider", () => {
       expect(saveDialContactCall.mock.calls[0][2]).toEqual({
         address: home,
         line: expect.stringMatching(/^Call to Alan \(.+\): Wants \$120K$/),
+        outcome: "talked",
+        at: expect.any(String),
       });
     });
 

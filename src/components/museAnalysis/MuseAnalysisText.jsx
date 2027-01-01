@@ -1,5 +1,6 @@
 import CompRows from "../elements/CompRows";
-import { compsInText } from "./museComps";
+import CopyCompsButton from "../elements/CopyCompsButton";
+import { compsCopyText, compsInText } from "./museComps";
 
 // Muse's analysis is plain text: ALL-CAPS heading lines ("NUMBERS",
 // "RISKS / UNVERIFIED"), "- " bullets, "1. " numbered points and
@@ -188,13 +189,40 @@ function Body({ text, labels }) {
   );
 }
 
-export default function MuseAnalysisText({ text }) {
+// The comps in a block: what compsInText gives for each of its texts.
+const compsInBlock = (block) =>
+  block.type === "heading"
+    ? []
+    : (block.items || [block.text]).map(compsInText).filter(Boolean);
+
+// `address`: the property's, which heads the comps when they're copied.
+export default function MuseAnalysisText({ text, address }) {
   const blocks = parseMuseText(text);
+  const found = blocks.map(compsInBlock);
+  // Copy comps goes on the heading over the first ones, else just above them.
+  const first = found.findIndex((list) => list.length > 0);
+  const heading = blocks.findLastIndex(
+    (block, i) => i < first && block.type === "heading",
+  );
+  const copyButton = first >= 0 && (
+    <CopyCompsButton getText={() => compsCopyText(found.flat(), address)} />
+  );
   return (
     <div className="muse-text">
+      {heading < 0 && copyButton}
       {blocks.map((block, i) => {
         if (block.type === "heading")
-          return (
+          return i === heading ? (
+            <div key={i} className="muse-text-heading muse-text-heading--tools">
+              <h4>
+                {block.text}
+                {block.note && (
+                  <span className="muse-text-heading-note"> {block.note}</span>
+                )}
+              </h4>
+              {copyButton}
+            </div>
+          ) : (
             <h4 key={i} className="muse-text-heading">
               {block.text}
               {block.note && (
@@ -220,7 +248,11 @@ export default function MuseAnalysisText({ text }) {
               <li
                 key={j}
                 className={
-                  BEST_OPTION.test(item) ? "muse-text-best" : undefined
+                  BEST_OPTION.test(item)
+                    ? "muse-text-best"
+                    : block.type === "ul" && compsInText(item)?.intro === ""
+                      ? "muse-text-comp"
+                      : undefined
                 }
               >
                 <Body text={item} labels />

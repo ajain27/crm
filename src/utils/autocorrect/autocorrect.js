@@ -3,7 +3,8 @@ import { isWritingField } from "./fields";
 
 // Corrects misspelled words as they're typed, in every notes box and text
 // field of the app: one listener on the document, so new fields need no
-// setup. A word is checked when the space (or Enter) after it is typed.
+// setup. A word is checked when the space (or Enter) after it is typed, and the
+// last one when the field is left.
 // Backspace straight after a correction puts back what was typed, and that
 // word is then left alone on this browser.
 
@@ -26,21 +27,22 @@ function saveIgnored(ignored) {
   }
 }
 
-// Replaces part of the text the way typing does, so React sees the change
-// and Ctrl/Cmd+Z can undo it.
+// Sets the field's text so that React sees the change.
+function setValue(field, value) {
+  const prototype =
+    field.tagName === "TEXTAREA"
+      ? HTMLTextAreaElement.prototype
+      : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(prototype, "value").set.call(field, value);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+// Replaces part of the text the way typing does, so Ctrl/Cmd+Z can undo it.
 function replaceText(field, start, end, text, caret) {
   field.setSelectionRange(start, end);
   if (!document.execCommand?.("insertText", false, text)) {
-    const prototype =
-      field.tagName === "TEXTAREA"
-        ? HTMLTextAreaElement.prototype
-        : HTMLInputElement.prototype;
     const { value } = field;
-    Object.getOwnPropertyDescriptor(prototype, "value").set.call(
-      field,
-      value.slice(0, start) + text + value.slice(end),
-    );
-    field.dispatchEvent(new Event("input", { bubbles: true }));
+    setValue(field, value.slice(0, start) + text + value.slice(end));
   }
   field.setSelectionRange(caret, caret);
 }
@@ -66,9 +68,12 @@ export function installAutocorrect({
   let applying = false;
   // The correction Backspace would take back.
   let last = null;
+  // The field whose last word was typed here and isn't checked yet.
+  let typedIn = null;
 
   function handleFocus({ target }) {
     last = null;
+    typedIn = null;
     if (!isWritingField(target)) return;
     // The browser underlines what isn't corrected.
     target.spellcheck = true;
@@ -88,6 +93,7 @@ export function installAutocorrect({
     if (applying) return;
     last = null;
     const { target: field } = event;
+    typedIn = event.inputType === "insertText" ? field : null;
     if (event.isComposing) return;
     const typedSpace =
       event.inputType === "insertLineBreak" ||
@@ -126,6 +132,31 @@ export function installAutocorrect({
     });
   }
 
+  // Before the field's own blur handler, so that one saves the right text.
+  function handleLeave({ target: field }) {
+    // Only the window was left, perhaps in the middle of a word.
+    if (document.activeElement === field) return;
+    const typed = typedIn === field;
+    typedIn = null;
+    if (!typed || !isWritingField(field)) return;
+    const { value } = field;
+    // Only at the end of the text: elsewhere the word may be half edited.
+    if (field.selectionStart !== value.length) return;
+    const found = wordBefore(value, value.length);
+    if (!found || ignored.has(found.word.toLowerCase())) return;
+    const fixed = correctWord(found.word, words);
+    if (!fixed) return;
+    applying = true;
+    try {
+      setValue(
+        field,
+        value.slice(0, found.start) + fixed + value.slice(found.end),
+      );
+    } finally {
+      applying = false;
+    }
+  }
+
   function handleKeyDown(event) {
     if (event.key !== "Backspace" || !last) return;
     const { field, value, caret, start, typed, fixed } = last;
@@ -159,10 +190,12 @@ export function installAutocorrect({
 
   document.addEventListener("focusin", handleFocus);
   document.addEventListener("input", handleInput);
+  document.addEventListener("focusout", handleLeave, true);
   document.addEventListener("keydown", handleKeyDown, true);
   return () => {
     document.removeEventListener("focusin", handleFocus);
     document.removeEventListener("input", handleInput);
+    document.removeEventListener("focusout", handleLeave, true);
     document.removeEventListener("keydown", handleKeyDown, true);
   };
 }

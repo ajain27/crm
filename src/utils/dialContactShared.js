@@ -17,7 +17,7 @@ export function parseDialContactId(id) {
 export const LISTING_SOURCE = "On Market Deals";
 
 // The calls about a listed home that aren't on a Dashboard deal's notes yet:
-// [{ address, line }]. A contact saved before these were kept has only its
+// [{ address, line, outcome, at }] (older ones have only the first two). A contact saved before these were kept has only its
 // call log, so its last call stands for them.
 export function pendingCallsOf(contact) {
   if (Array.isArray(contact?.pendingCalls)) return contact.pendingCalls;

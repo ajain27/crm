@@ -522,6 +522,129 @@
     background: color-mix(in srgb, var(--panel) 92%, var(--text) 8%);
   }
 
+  .omd-notes {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .omd-notes-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  .omd-notes p {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  .omd-notes .omd-notes-head .omd-modal-heading {
+    margin: 0;
+  }
+
+  .omd-notes-input {
+    width: 100%;
+    padding: 0.7rem 0.8rem;
+    border: 1px solid var(--line);
+    border-radius: 0.6rem;
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    min-height: 7rem;
+    resize: vertical;
+    transition: border-color 0.15s ease;
+  }
+
+  .omd-notes-field select:focus-visible,
+  .omd-notes-field input:focus-visible,
+  .omd-notes-input:focus-visible {
+    border-color: var(--blue);
+    outline: 2px solid color-mix(in srgb, var(--blue) 30%, transparent);
+    outline-offset: 0;
+  }
+
+  /* Call result, how it went and the follow-up day, side by side. */
+  .omd-notes-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: 0.75rem;
+  }
+
+  .omd-notes-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .omd-notes-field select,
+  .omd-notes-field input {
+    width: 100%;
+    height: 2.6rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 0.6rem;
+    background-color: var(--panel);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.875rem;
+  }
+
+  /* The browser's calendar icon is black, lost on a dark panel. */
+  html.dark .omd-notes-field input {
+    color-scheme: dark;
+  }
+
+  .omd-notes-problem {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: 0.8125rem;
+  }
+
+  /* Due for a follow-up: on top of its list, and marked. */
+  .omd-card.is-follow-up-due {
+    border-color: #d97706;
+    box-shadow: 0 0 0 1px #d97706;
+  }
+
+  .omd-imported-table tr.is-follow-up-due,
+  .omd-imported-table tr.is-follow-up-due > td {
+    background: color-mix(in srgb, #f59e0b 14%, var(--panel));
+  }
+
+  .omd-imported-table tr.is-follow-up-due {
+    border-color: #d97706;
+  }
+
+  .omd-due {
+    align-self: flex-start;
+    width: fit-content;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    background: #b45309;
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .omd-notes-calls {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    font-size: 0.8125rem;
+  }
+
+  .omd-notes-calls p {
+    white-space: pre-line;
+  }
+
   .omd-modal-card .omd-modal-heading {
     margin-bottom: 0.5rem;
   }
@@ -1197,6 +1320,28 @@
   }
 
   /* ── Homes imported from Redfin ──────────────────────── */
+  .omd-county-filter {
+    display: inline-flex;
+    max-width: 100%;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .omd-county-filter select {
+    min-width: 0;
+    max-width: 14rem;
+    height: 2.5rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 0.6rem;
+    background: var(--panel);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.875rem;
+  }
+
   .omd-price-filter {
     display: inline-flex;
     max-width: 100%;

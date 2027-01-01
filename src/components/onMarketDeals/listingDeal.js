@@ -1,5 +1,6 @@
 import { createEmptyDealForm } from "../crm/components/crmConfig";
 import { formatCompsNote } from "../crm/components/data/comps/compsNote";
+import { listingNotesForDeal } from "./listingCalls";
 import { HOME_TYPES, keywordLabel, listingArv, money } from "./marketDeals";
 import { ON_MARKET_DEALS_TEXT } from "../../constants/strings.js";
 
@@ -13,10 +14,12 @@ const contactLine = (c) =>
 
 // The Dashboard deal for an On Market listing: its facts, the listing agent,
 // the ARV chosen with Use ARV (else the AI analysis's, `aiArv`), and its saved comps (`savedComps`, see
-// listingCompsStore), with the rest of what the listing says in the notes.
+// listingCompsStore). Its notes start with what the user wrote on the
+// listing (`savedNotes`, see listingNotesStore), then the rest of what the
+// listing says.
 export function buildDealFromListing(
   l,
-  { details, savedComps, aiArv, userId },
+  { details, savedComps, savedNotes, aiArv, userId },
 ) {
   const arv = listingArv(savedComps, aiArv);
   const contacts = details?.contacts || [];
@@ -40,6 +43,7 @@ export function buildDealFromListing(
   ].filter(Boolean);
   const result = savedComps?.result;
   const notes = [
+    listingNotesForDeal(savedNotes),
     [
       ON_MARKET_DEALS_TEXT.fromOnMarketDeals(facts.join(" · ")),
       l.keywords?.length &&
@@ -73,6 +77,7 @@ export function buildDealFromListing(
     arv: arv > 0 ? Math.round(arv) : "",
     source: "On Market Deals",
     // Its AI analysis is kept under the listing: see museRecordIds.
+    followUpDate: savedNotes?.followUpDate || "",
     listingId: String(l.id),
     ...(result ? { compsResult: result } : {}),
     notes: notes.filter(Boolean).join("\n\n"),

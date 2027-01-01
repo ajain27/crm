@@ -199,7 +199,10 @@ export default function MuseAnalysisModal({
             {lastDone.summary && (
               <p className="muse-analysis-summary">{lastDone.summary}</p>
             )}
-            <MuseAnalysisText text={lastDone.result} />
+            <MuseAnalysisText
+              text={lastDone.result}
+              address={record?.address}
+            />
           </>
         )}
         {error && (

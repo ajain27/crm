@@ -35,7 +35,7 @@ export async function openDialContact(userId, contact) {
   return { ...saved, id };
 }
 
-// `pendingCall` ({ address, line }), optional: a call to put on the home's
+// `pendingCall` ({ address, line, outcome, at }), optional: a call to put on the home's
 // deal.
 export async function saveDialContactCall(id, patch, pendingCall) {
   await setDoc(

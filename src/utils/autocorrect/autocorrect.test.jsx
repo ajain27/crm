@@ -128,6 +128,21 @@ describe("installAutocorrect", () => {
     expect(box.spellcheck).toBe(true);
   });
 
+  it("corrects the last word when the field is left", async () => {
+    const box = await open();
+    await type(box, "new kitchn.");
+    fireEvent.focusOut(box); // another window, the field still in use
+    expect(box.value).toBe("new kitchn.");
+    box.blur();
+    expect(box.value).toBe("new kitchen.");
+    expect((await screen.findByRole("status")).textContent).toBe(box.value);
+    // Nothing typed this time: left as it is.
+    fireEvent.change(box, { target: { value: "teh" } });
+    box.focus();
+    box.blur();
+    expect(box.value).toBe("teh");
+  });
+
   it("leaves links, emails and placeholders alone", async () => {
     const box = await open();
     const text = "{{teh}} www.teh.com teh@teh.com ";

@@ -2,6 +2,9 @@
 // 3-unit, 3,024 sqft, sold $304,500 on 2026-02-06; 8451 Navy St, …"), read
 // into rows so they can be shown as a list.
 
+import { MUSE_ANALYSIS_TEXT } from "../../constants/strings.js";
+import { compStatusLabel } from "../elements/compStatus.js";
+
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 
 const STREET = String.raw`\d+[\w-]*\s+(?:[A-Z]|\d+(?:st|nd|rd|th)\b)`;
@@ -97,7 +100,7 @@ function parseComp(segment) {
 }
 
 // The comps in a list item or paragraph: { intro, comps, rest }, or null when
-// it isn't a list of them (two at least, or one that is the whole text).
+// it isn't a list of them (two at least, or one the text opens with).
 // Whatever isn't a comp stays, in `intro` or `rest`.
 export function compsInText(text) {
   const lead = text.match(
@@ -117,7 +120,40 @@ export function compsInText(text) {
       if (comp.rest) rest.push(comp.rest);
     } else (comps.length ? rest : intro).push(segment.trim());
   }
-  if (!comps.length || (comps.length === 1 && (intro.length || rest.length)))
-    return null;
+  // What follows a comp that is the whole text ("…; re-listed at $315K") is
+  // about that comp.
+  if (!comps.length || (comps.length === 1 && intro.length)) return null;
   return { intro: intro.join(" "), comps, rest: rest.join("; ") };
+}
+
+// The comps as plain text, one numbered block each, to paste in a text
+// message or email. `found`: what compsInText gave for each part of the
+// analysis.
+export function compsCopyText(found, address) {
+  const comps = found.flatMap(({ comps: list, rest }) =>
+    // With several comps, what's left over isn't about any one of them.
+    list.length === 1 ? [{ ...list[0], note: rest }] : list,
+  );
+  return [
+    address
+      ? MUSE_ANALYSIS_TEXT.comparableSalesFor(address)
+      : MUSE_ANALYSIS_TEXT.comparableSales,
+    ...comps.map((c, i) =>
+      [
+        `${i + 1}. ${c.address}`,
+        [
+          c.price,
+          [compStatusLabel(c.status), c.date].filter(Boolean).join(" "),
+          c.perSqft > 0 && `$${c.perSqft}/sq ft`,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        c.details,
+        c.note &&
+          MUSE_ANALYSIS_TEXT.compNote(c.note.replace(/^note:?\s+/i, "")),
+      ]
+        .filter(Boolean)
+        .join("\n   "),
+    ),
+  ].join("\n\n");
 }

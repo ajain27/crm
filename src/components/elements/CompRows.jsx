@@ -1,12 +1,6 @@
 import "./CompRows.css";
 import { ELEMENTS_TEXT } from "../../constants/strings";
-
-const STATUS_LABELS = {
-  sold: "Sold",
-  pending: "Pending",
-  active: "For sale",
-  listed: "Listed",
-};
+import { compStatusLabel } from "./compStatus";
 
 // Comps one per row: the home and what it's like, then what it sold for.
 // `comps`: [{ address, details, price, status, date, perSqft }], price and
@@ -22,7 +16,7 @@ export default function CompRows({ comps }) {
           </div>
           <div className="comp-row-sale">
             <strong>{c.price}</strong>
-            <span>{[STATUS_LABELS[c.status], c.date].join(" ").trim()}</span>
+            <span>{[compStatusLabel(c.status), c.date].join(" ").trim()}</span>
             {c.perSqft > 0 && (
               <span>
                 ${c.perSqft}

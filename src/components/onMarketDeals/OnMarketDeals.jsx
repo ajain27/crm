@@ -38,6 +38,19 @@ import { buildDealFromListing } from "./listingDeal";
 import ListingDetailsModal from "./ListingDetailsModal";
 import ImportedListings from "./ImportedListings";
 import {
+  callState,
+  callsAbout,
+  dueFirst,
+  dueLabel,
+  withCallState,
+} from "./listingCalls";
+import { useToday } from "../../hooks/useToday";
+import {
+  saveListingNotes,
+  subscribeListingNotes,
+} from "../../firebase/listingNotesStore";
+import { subscribeDialContacts } from "../../firebase/dialContactStore";
+import {
   IMPORT_TABS,
   importSummary,
   importTabOf,
@@ -191,7 +204,13 @@ function compsFacts(l, details) {
 // Clicks on the card's own links and buttons don't open the window.
 const INTERACTIVE = "a, button";
 
-function ListingCard({ listing: l, onOpen, favorite, onToggleFavorite }) {
+function ListingCard({
+  listing: l,
+  today,
+  onOpen,
+  favorite,
+  onToggleFavorite,
+}) {
   const [photoFailed, setPhotoFailed] = useState(false);
   const under = belowZestimate(l);
   const ppsf = pricePerSqft(l);
@@ -218,7 +237,7 @@ function ListingCard({ listing: l, onOpen, favorite, onToggleFavorite }) {
   ];
   return (
     <article
-      className="omd-card"
+      className={`omd-card${l.followUpDue ? " is-follow-up-due" : ""}`}
       onClick={(e) => {
         if (!e.target.closest(INTERACTIVE)) onOpen(l);
       }}
@@ -253,6 +272,7 @@ function ListingCard({ listing: l, onOpen, favorite, onToggleFavorite }) {
         />
       </div>
       <div className="omd-card-body">
+        {l.followUpDue && <span className="omd-due">{dueLabel(l, today)}</span>}
         <div className="omd-price-row">
           <strong className="omd-price">{money(l.price)}</strong>
           {l.statusText && <span className="omd-status">{l.statusText}</span>}
@@ -380,6 +400,8 @@ export default function OnMarketDeals({
   const [importNote, setImportNote] = useState(null);
   // Each imported tab's price range: { single: { min, max } }.
   const [priceRanges, setPriceRanges] = useState(saved.priceRanges || {});
+  // The county each imported tab shows: { multi: "Wayne, MI" }.
+  const [counties, setCounties] = useState(saved.counties || {});
   // A home added to the CRM leaves every list here, and comes back if its
   // deal is deleted.
   const inCrm = useMemo(() => dealAddressMatcher(deals), [deals]);
@@ -391,6 +413,12 @@ export default function OnMarketDeals({
   const comps = { ...browserComps.current, ...accountComps };
   // Whether the open home's Run comps window is showing.
   const [compsOpen, setCompsOpen] = useState(false);
+  // The user's notes by listing id (see listingNotesStore), and the text
+  // typed since they were last saved.
+  const [listingNotes, setListingNotes] = useState({});
+  const typedNotes = useRef({});
+  // Who was called through the power dialer, with the calls about each home.
+  const [dialContacts, setDialContacts] = useState([]);
   // Letters of intent sent, by listing: { id: { sentAt, toEmail, price } }.
   const [lois, setLois] = useState(saved.lois || {});
 
@@ -416,6 +444,43 @@ export default function OnMarketDeals({
     // Once per user.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
+
+  useEffect(() => {
+    setListingNotes({});
+    setDialContacts([]);
+    if (!userId) return undefined;
+    const stop = [
+      subscribeListingNotes(userId, setListingNotes),
+      subscribeDialContacts(userId, setDialContacts, (err) =>
+        console.error("Couldn't load the calls to agents", err),
+      ),
+    ];
+    return () => stop.forEach((unsubscribe) => unsubscribe());
+  }, [userId]);
+
+  const notesOn = (id) => ({
+    ...listingNotes[id],
+    ...(id in typedNotes.current ? { notes: typedNotes.current[id] } : {}),
+  });
+
+  async function saveNotes(listing, patch) {
+    const typed = typedNotes.current;
+    // Typing more meanwhile changes it again.
+    const isLatest = () =>
+      "notes" in patch && typed[listing.id]?.trim() === patch.notes.trim();
+    if (isLatest()) typed[listing.id] = patch.notes;
+    await saveListingNotes(userId, listing.id, listing.address, patch);
+    if (isLatest()) delete typed[listing.id];
+  }
+
+  const today = useToday();
+  const callStateOf = (l) =>
+    callState(
+      listingNotes[l.id],
+      dialContacts.length ? callsAbout(dialContacts, l.address) : [],
+    );
+  const withCalls = (list) =>
+    list.map((l) => withCallState(l, callStateOf(l), today));
 
   useEffect(() => {
     if (!userId) {
@@ -512,6 +577,7 @@ export default function OnMarketDeals({
     const deal = buildDealFromListing(listing, {
       details: details[listing.id],
       savedComps: comps[listing.id],
+      savedNotes: { ...notesOn(listing.id), ...callStateOf(listing) },
       aiArv,
       userId,
     });
@@ -726,11 +792,13 @@ export default function OnMarketDeals({
       .flatMap(resultsOf),
   );
   // Favorites show whatever their days on market.
-  const listings = (
-    showingFavorites
-      ? [...favoriteList].sort(SORTS[sort]?.compare || SORTS.longest.compare)
-      : visibleListings(pooled, { minDays, sort })
-  ).filter((l) => matchesSearch(l, search));
+  const listings = dueFirst(
+    withCalls(
+      showingFavorites
+        ? [...favoriteList].sort(SORTS[sort]?.compare || SORTS.longest.compare)
+        : visibleListings(pooled, { minDays, sort }),
+    ).filter((l) => matchesSearch(l, search)),
+  );
   const listingPages = usePagination(listings, {
     resetOn: [cityFilter, sort, minDays, results, search],
   });
@@ -856,7 +924,7 @@ export default function OnMarketDeals({
       {IMPORT_TABS.filter(({ id }) => id === activeMode).map(
         ({ id, label }) => {
           const homes = (imported || []).filter((l) => importTabOf(l) === id);
-          const listings = notInCrm(homes);
+          const listings = withCalls(notInCrm(homes));
           return (
             <ImportedListings
               key={id}
@@ -869,6 +937,13 @@ export default function OnMarketDeals({
                 setPriceRanges(next);
                 persist({ priceRanges: next });
               }}
+              county={counties[id]}
+              onCounty={(county) => {
+                const next = { ...counties, [id]: county };
+                setCounties(next);
+                persist({ counties: next });
+              }}
+              today={today}
               loading={imported === null}
               favorites={favorites}
               onToggleFavorite={toggleFavorite}
@@ -1204,6 +1279,7 @@ export default function OnMarketDeals({
                       <ListingCard
                         key={l.id}
                         listing={l}
+                        today={today}
                         onOpen={openDetails}
                         favorite={Boolean(favorites[l.id])}
                         onToggleFavorite={toggleFavorite}
@@ -1261,6 +1337,16 @@ export default function OnMarketDeals({
               });
             },
           }}
+          notesState={
+            userId && {
+              notes: notesOn(openListing.id).notes || "",
+              calls: callsAbout(dialContacts, openListing.address),
+              call: callStateOf(openListing),
+              onDeal: inCrm(openListing.address),
+              onType: (text) => (typedNotes.current[openListing.id] = text),
+              save: (patch) => saveNotes(openListing, patch),
+            }
+          }
           favorite={Boolean(favorites[openListing.id])}
           onToggleFavorite={() => toggleFavorite(openListing)}
           loiSent={lois[openListing.id] || null}

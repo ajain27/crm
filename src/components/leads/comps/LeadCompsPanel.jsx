@@ -1,11 +1,11 @@
 import TableRow from "../../elements/TableRow";
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, ExternalLink, Home } from "lucide-react";
+import { ExternalLink, Home } from "lucide-react";
 import { StreetViewButton } from "../../elements/StreetView";
 import CompsMap from "./CompsMap";
 import { medianPricePerSqft } from "./leadComps";
 import {
-  copyComps,
+  compsToText,
   isListing,
   money,
   num,
@@ -14,6 +14,7 @@ import {
 } from "./compsCopy";
 import "./LeadComps.css";
 import ResizableTable from "../../elements/ResizableTable";
+import CopyCompsButton from "../../elements/CopyCompsButton";
 import { LEADS_TEXT } from "../../../constants/strings";
 
 // "123 Main St, Dallas, TX 75201" → ["123 Main St", "Dallas, TX 75201"]
@@ -104,37 +105,6 @@ function PropertyCell({ home, isSubject }) {
         </span>
       </div>
     </td>
-  );
-}
-
-// Copies every comp at once as plain text that pastes the same anywhere;
-// a check shows for a moment once it has.
-function CopyCompsButton({ comps, lead }) {
-  const [state, setState] = useState(null); // null | "copied" | "failed"
-  useEffect(() => {
-    if (!state) return undefined;
-    const timer = setTimeout(() => setState(null), 2000);
-    return () => clearTimeout(timer);
-  }, [state]);
-
-  async function handleClick() {
-    try {
-      await copyComps(comps, lead);
-      setState("copied");
-    } catch {
-      setState("failed");
-    }
-  }
-
-  return (
-    <button type="button" className="lcp-copy-btn" onClick={handleClick}>
-      {state === "copied" ? <Check size={13} /> : <Copy size={13} />}
-      {state === "copied"
-        ? LEADS_TEXT.copied
-        : state === "failed"
-          ? LEADS_TEXT.couldntCopy
-          : LEADS_TEXT.copyComps}
-    </button>
   );
 }
 
@@ -299,7 +269,7 @@ export default function LeadCompsPanel({ comps, lead }) {
             <p className="lcp-muted lcp-footnote">
               {comps.date ? LEADS_TEXT.compsRun(comps.date) : ""}
             </p>
-            <CopyCompsButton comps={comps} lead={lead} />
+            <CopyCompsButton getText={() => compsToText(comps, lead)} />
           </div>
         </div>
 

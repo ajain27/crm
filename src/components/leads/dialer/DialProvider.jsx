@@ -86,6 +86,8 @@ export default function DialProvider({
         ? {
             address: contact.address,
             line: dealCallLine(contact.name, line),
+            outcome,
+            at: patch.lastCalledAt,
           }
         : undefined,
     );

@@ -1,5 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, act, within } from "@testing-library/react";
+import {
+  render,
+  screen,
+  fireEvent,
+  act,
+  within,
+  cleanup,
+} from "@testing-library/react";
 import OnMarketDeals from "./OnMarketDeals";
 import {
   requestListingDetails,
@@ -54,6 +61,28 @@ vi.mock("../../firebase/listingCompsStore", () => ({
     return () => {};
   },
   saveListingComps: (...args) => account.save(...args),
+}));
+// The account's notes on homes, and the people called through the dialer.
+const notebook = vi.hoisted(() => ({ notes: {}, listener: null, calls: [] }));
+vi.mock("../../firebase/listingNotesStore", () => ({
+  subscribeListingNotes: (userId, onData) => {
+    notebook.listener = onData;
+    onData(notebook.notes);
+    return () => {};
+  },
+  saveListingNotes: vi.fn(async (userId, id, address, patch) => {
+    notebook.notes = {
+      ...notebook.notes,
+      [id]: { ...notebook.notes[id], ...patch },
+    };
+    notebook.listener(notebook.notes);
+  }),
+}));
+vi.mock("../../firebase/dialContactStore", () => ({
+  subscribeDialContacts: (userId, onData) => {
+    onData(notebook.calls);
+    return () => {};
+  },
 }));
 vi.mock("../leads/comps/CompsMap", () => ({ default: () => null }));
 // Street View needs Google Maps; the pane just names its address here.
@@ -117,6 +146,8 @@ beforeEach(() => {
   muse.requestComps.mockClear();
   muse.onComps = null;
   account.comps = {};
+  notebook.notes = {};
+  notebook.calls = [];
   importedHomes.list = [];
   account.save = vi.fn(async (userId, id, entry) => {
     account.comps = { ...account.comps, [id]: { arv: null, ...entry } };
@@ -475,6 +506,78 @@ describe("OnMarketDeals", () => {
       ]);
     });
 
+    it("keeps notes and the call result, and puts them on the deal", async () => {
+      const saveDeal = vi.fn(async (deal) => deal);
+      const update = await openHome({ saveDeal });
+      const result = screen.getByLabelText("Call result");
+      expect([...result.options].map((o) => o.textContent)).toEqual([
+        "Not called yet",
+        "Talked",
+        "No answer",
+        "Left voicemail",
+        "Did not connect",
+        "Wrong number",
+        "Not interested",
+      ]);
+      await act(async () => {
+        fireEvent.change(result, { target: { value: "talked" } });
+      });
+      expect(result).toHaveValue("talked");
+      const box = screen.getByLabelText("Notes");
+      await act(async () => {
+        fireEvent.change(box, { target: { value: "Roof is new " } });
+        fireEvent.blur(box);
+      });
+      expect(box).toHaveValue("Roof is new");
+      expect(notebook.notes[1]).toMatchObject({
+        outcome: "talked",
+        notes: "Roof is new",
+      });
+      expect(screen.getByText("Saved")).toBeInTheDocument();
+
+      // Typed but not saved yet: still goes on the deal.
+      fireEvent.change(box, { target: { value: "Roof is new, wants 90k" } });
+      await clickIn(".omd-modal", "Add to CRM");
+      expect(saveDeal.mock.calls[0][0].notes).toMatch(
+        /^Call result: Talked \(.+\)\nRoof is new, wants 90k\n\n/,
+      );
+      update({
+        deals: [{ id: "d1", address: "372 W Columbia Ave", city: "Pontiac" }],
+      });
+      expect(screen.queryByLabelText("Notes")).toBeNull();
+      expect(
+        screen.getByText(/Open its deal to read and add notes/),
+      ).toBeInTheDocument();
+    });
+
+    it("saves notes when the window closes, and shows the dialer's calls", async () => {
+      notebook.calls = [
+        {
+          id: "c1",
+          pendingCalls: [
+            {
+              address: "372 W Columbia Ave, Pontiac, MI 48340",
+              line: "Call to Donna (1/1/2027): Left voicemail",
+              outcome: "voicemail",
+              at: "2027-01-01T10:00:00Z",
+            },
+            { address: "9 Elm St, Pontiac, MI", line: "Another home" },
+          ],
+        },
+      ];
+      await openHome();
+      expect(
+        screen.getByText("Call to Donna (1/1/2027): Left voicemail"),
+      ).toBeInTheDocument();
+      expect(screen.queryByText("Another home")).toBeNull();
+      expect(screen.getByLabelText("Call result")).toHaveValue("voicemail");
+      fireEvent.change(screen.getByLabelText("Notes"), {
+        target: { value: "Call Monday" },
+      });
+      await act(async () => cleanup());
+      expect(notebook.notes[1].notes).toBe("Call Monday");
+    });
+
     it("opens the deal instead once the home is on the Dashboard, and leaves the list", async () => {
       const deal = { id: "d1", address: "372 W Columbia Ave", city: "Pontiac" };
       const onOpenDeal = vi.fn();
@@ -812,6 +915,111 @@ MLS Listing,Single Family Residential,9 Elm St,Detroit,MI,48213,1250000,1000,5,h
     expect(streets()).toEqual(["1441 Livernois Ave"]);
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
     expect(streets()).toHaveLength(2);
+  });
+
+  it("filters by county, and remembers it", async () => {
+    const row = (street, city, home, lat, lng) =>
+      `MLS Listing,Multi-Family (2-4 Unit),${street},${city},MI,48209,90000,${lat},${lng},https://www.redfin.com/MI/${city}/a/home/${home}`;
+    const file = [
+      "SALE TYPE,PROPERTY TYPE,ADDRESS,CITY,STATE OR PROVINCE,ZIP OR POSTAL CODE,PRICE,LATITUDE,LONGITUDE,URL",
+      row("1 Wayne St", "Detroit", 21, 42.3314, -83.0458),
+      row("2 Wayne St", "Detroit", 22, 42.35, -83.06),
+      row("3 Oak St", "Pontiac", 23, 42.6389, -83.291),
+      row("4 Nowhere St", "Detroit", 24, "", ""),
+    ].join("\n");
+    const { unmount } = render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+    await importFile(file);
+    fireEvent.click(screen.getByRole("tab", { name: /Multi Family/ }));
+    const select = await screen.findByLabelText("Filter by county");
+    expect([...select.options].map((o) => o.textContent)).toEqual([
+      "All counties",
+      "Oakland, MI (1)",
+      "Wayne, MI (2)",
+      "County not known (1)",
+    ]);
+    fireEvent.change(select, { target: { value: "Oakland, MI" } });
+    expect(streets()).toEqual(["3 Oak St"]);
+    expect(screen.getByRole("cell", { name: "Oakland" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Remove these 1" }),
+    ).toBeInTheDocument();
+    unmount();
+
+    render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+    fireEvent.click(screen.getByRole("tab", { name: /Multi Family/ }));
+    expect(await screen.findByLabelText("Filter by county")).toHaveValue(
+      "Oakland, MI",
+    );
+    expect(streets()).toEqual(["3 Oak St"]);
+  });
+
+  it("plans a follow-up, and puts the home on top on its day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2027, 0, 1, 12) });
+    try {
+      requestImportedListingDetails.mockResolvedValue({
+        photos: [],
+        contacts: [],
+      });
+      const { unmount } = render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+      await importFile(FILE);
+      fireEvent.click(screen.getByRole("tab", { name: /Multi Family/ }));
+      expect(streets()).toEqual(["13445 Maiden St", "1441 Livernois Ave"]);
+      await act(async () => fireEvent.click(screen.getAllByRole("row")[2]));
+      const pick = (label, value) =>
+        act(async () => {
+          fireEvent.change(screen.getByLabelText(label), { target: { value } });
+        });
+      expect(screen.queryByLabelText("How it went")).toBeNull();
+      await pick("Call result", "talked");
+      expect(
+        [...screen.getByLabelText("How it went").options].map(
+          (o) => o.textContent,
+        ),
+      ).toEqual(["Choose one", "Good lead", "Bad lead", "Follow up"]);
+      expect(screen.queryByLabelText("Follow up on")).toBeNull();
+      await pick("How it went", "follow_up");
+      await pick("Follow up on", "2026-12-30");
+      expect(
+        screen.getByText("Pick today or a later day."),
+      ).toBeInTheDocument();
+      const saved = () => notebook.notes["redfin-11"];
+      expect(saved().followUpDate).toBe("");
+      await pick("Follow up on", "2027-01-05");
+      expect(saved()).toMatchObject({
+        outcome: "talked",
+        talkResult: "follow_up",
+        followUpDate: "2027-01-05",
+      });
+      // Not its day yet.
+      expect(screen.queryByText("Follow up today")).toBeNull();
+      unmount();
+
+      vi.setSystemTime(new Date(2027, 0, 5, 9));
+      const again = render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+      fireEvent.click(screen.getByRole("tab", { name: /Multi Family/ }));
+      expect(streets()).toEqual(["1441 Livernois Ave", "13445 Maiden St"]);
+      expect(screen.getAllByText("Follow up today")[0]).toBeInTheDocument();
+      expect(
+        screen.getByText("Talked, follow up 1/5/2027"),
+      ).toBeInTheDocument();
+      again.unmount();
+
+      // Missed: it stays on top until it's dealt with.
+      vi.setSystemTime(new Date(2027, 0, 6, 9));
+      render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+      fireEvent.click(screen.getByRole("tab", { name: /Multi Family/ }));
+      expect(
+        screen.getAllByText("Follow-up was due 1/5/2027")[0],
+      ).toBeInTheDocument();
+      await act(async () => fireEvent.click(screen.getAllByRole("row")[1]));
+      await pick("Call result", "no_answer");
+      expect(saved().followUpDate).toBe("2027-01-05");
+      await pick("Call result", "not_interested");
+      expect(saved().followUpDate).toBe("");
+      expect(screen.queryByText("Follow-up was due 1/5/2027")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("takes a home out of its tab once it's in the CRM", async () => {

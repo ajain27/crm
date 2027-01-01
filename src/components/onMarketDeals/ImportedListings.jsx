@@ -12,7 +12,9 @@ import Pagination from "../pagination/Pagination";
 import { usePagination } from "../pagination/usePagination";
 import YweSpinner from "../loader/YweSpinner";
 import FavoriteButton from "./FavoriteButton";
+import { dueFirst, dueLabel } from "./listingCalls";
 import { matchesSearch, money, pricePerSqft } from "./marketDeals";
+import { useListingCounties } from "../../hooks/useListingCounties";
 import { ON_MARKET_DEALS_TEXT } from "../../constants/strings";
 
 const EMPTY = "—";
@@ -63,6 +65,18 @@ const COLUMNS = [
     value: (l) => l.hoa,
     show: (l) => money(l.hoa),
   },
+  // How the last call about it went (see listingCalls.js).
+  {
+    label: ON_MARKET_DEALS_TEXT.callResult,
+    value: (l) => l.callResult,
+    optional: true,
+  },
+  // Worked out from the home's coordinates, once the county map has loaded.
+  {
+    label: ON_MARKET_DEALS_TEXT.county,
+    value: (l) => l.county,
+    optional: true,
+  },
   { label: ON_MARKET_DEALS_TEXT.location, value: (l) => l.location },
   { label: ON_MARKET_DEALS_TEXT.status, value: (l) => l.statusText },
   // Few homes have one: shown when any does.
@@ -74,6 +88,33 @@ const ADDRESS = {
   label: ON_MARKET_DEALS_TEXT.address,
   value: (l) => l.address,
 };
+
+// Counties in different states share names, so the filter names the state.
+const UNKNOWN_COUNTY = "unknown";
+const countyKey = (l) =>
+  l.county ? [l.county, l.state].filter(Boolean).join(", ") : UNKNOWN_COUNTY;
+
+// The counties the homes are in, A to Z, the unknown ones last:
+// [{ value, label, count }].
+function countyOptions(listings) {
+  const counts = new Map();
+  listings.forEach((l) => {
+    const key = countyKey(l);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  });
+  return [...counts]
+    .map(([value, total]) => ({
+      value,
+      label:
+        value === UNKNOWN_COUNTY ? ON_MARKET_DEALS_TEXT.countyNotKnown : value,
+      count: total,
+    }))
+    .sort(
+      (a, b) =>
+        (a.value === UNKNOWN_COUNTY) - (b.value === UNKNOWN_COUNTY) ||
+        a.label.localeCompare(b.label),
+    );
+}
 
 const ANY_PRICE = { min: "", max: "" };
 const amount = (text) => Number(String(text || "").replace(/[^\d.]/g, "")) || 0;
@@ -107,14 +148,17 @@ function SortHeader({ column, sort, onSort, ...props }) {
 
 // One tab of homes imported from Redfin (`label`: Single Family or Multi
 // Family). Clicking a row opens the home's window (`onOpen`). `priceRange`
-// ({ min, max } as typed) narrows the homes; `inCrmCount` more were added to
+// ({ min, max } as typed) and `county` ("Wayne, MI") narrow the homes; `inCrmCount` more were added to
 // the CRM and aren't in `listings`.
 export default function ImportedListings({
   label,
-  listings,
+  listings: homes,
   inCrmCount = 0,
   priceRange = ANY_PRICE,
   onPriceRange,
+  county = "",
+  onCounty,
+  today,
   loading,
   favorites,
   onToggleFavorite,
@@ -122,6 +166,7 @@ export default function ImportedListings({
   onDelete,
   onImport,
 }) {
+  const { listings, ready: countiesReady } = useListingCounties(homes);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState({
     label: ON_MARKET_DEALS_TEXT.daysOnMarket,
@@ -137,18 +182,29 @@ export default function ImportedListings({
   const max = amount(priceRange.max);
   const priced = min > 0 || max > 0;
   const backwards = max > 0 && min > max;
-  const filtered = priced || Boolean(search.trim());
-  const shown = listings
+  const counties = countiesReady ? countyOptions(listings) : [];
+  // A remembered county none of the homes is in any more doesn't filter.
+  const activeCounty = counties.some((c) => c.value === county) ? county : "";
+  const filtered = priced || Boolean(activeCounty) || Boolean(search.trim());
+  const inOrder = listings
     .filter(
       (l) =>
         matchesSearch(l, search) &&
+        (!activeCounty || countyKey(l) === activeCounty) &&
         (!priced ||
           (l.price > 0 && l.price >= min && (!max || l.price <= max))),
     )
     .sort((a, b) =>
       compareCells(sortColumn.value(a), sortColumn.value(b), sort.direction),
     );
-  const pages = usePagination(shown, { resetOn: [search, sort, min, max] });
+  // Follow-ups due come first, however it's sorted.
+  const shown = dueFirst(inOrder);
+  const dueHidden =
+    listings.filter((l) => l.followUpDue).length -
+    shown.filter((l) => l.followUpDue).length;
+  const pages = usePagination(shown, {
+    resetOn: [search, sort, min, max, activeCounty],
+  });
 
   function handleSort(column) {
     setSort((prev) => ({
@@ -206,6 +262,23 @@ export default function ImportedListings({
           placeholder={ON_MARKET_DEALS_TEXT.searchAddressCityZipMls}
           label={ON_MARKET_DEALS_TEXT.searchHomes(label.toLowerCase())}
         />
+        {counties.length > 0 && (
+          <label className="omd-county-filter">
+            {ON_MARKET_DEALS_TEXT.county}
+            <select
+              aria-label={ON_MARKET_DEALS_TEXT.filterByCounty}
+              value={activeCounty}
+              onChange={(e) => onCounty(e.target.value)}
+            >
+              <option value="">{ON_MARKET_DEALS_TEXT.allCounties}</option>
+              {counties.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label} ({c.count})
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <div
           className="omd-price-filter"
           role="group"
@@ -239,6 +312,11 @@ export default function ImportedListings({
             </button>
           )}
         </div>
+        {dueHidden > 0 && (
+          <span className="omd-hint" role="status">
+            {ON_MARKET_DEALS_TEXT.followUpsHidden(dueHidden)}
+          </span>
+        )}
         {inCrmCount > 0 && (
           <span className="omd-hint">
             {inCrmCount} {ON_MARKET_DEALS_TEXT.inTheCrmNotShownHere}
@@ -300,7 +378,7 @@ export default function ImportedListings({
               return (
                 <TableRow
                   key={l.id}
-                  className="clickable-row"
+                  className={`clickable-row${l.followUpDue ? " is-follow-up-due" : ""}`}
                   onClick={() => onOpen(l)}
                 >
                   <AccordionHeaderCell
@@ -310,11 +388,21 @@ export default function ImportedListings({
                       <span className="omd-address">
                         <strong>{l.street}</strong>
                         <span className="omd-muted">{area}</span>
+                        {l.followUpDue && (
+                          <span className="omd-due">{dueLabel(l, today)}</span>
+                        )}
                       </span>
                     }
                     card={{
                       title: l.street,
-                      subtitle: area,
+                      subtitle: l.followUpDue ? (
+                        <>
+                          {area}{" "}
+                          <span className="omd-due">{dueLabel(l, today)}</span>
+                        </>
+                      ) : (
+                        area
+                      ),
                       aside: money(l.price),
                     }}
                   />
@@ -382,7 +470,7 @@ export default function ImportedListings({
         <p className="omd-empty">
           {backwards
             ? ON_MARKET_DEALS_TEXT.theLowestPriceIsAboveThe
-            : priced
+            : priced || activeCounty
               ? ON_MARKET_DEALS_TEXT.noHomesMatchTheseFilters
               : ON_MARKET_DEALS_TEXT.noHomesMatch(search.trim())}
         </p>

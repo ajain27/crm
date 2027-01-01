@@ -109,6 +109,35 @@
     color: var(--muted);
   }
 
+  .muse-text-heading--tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .muse-text-heading--tools h4 {
+    margin: 0;
+    font: inherit;
+  }
+
+  /* A bullet that is a comp: its row stands on its own. */
+  .muse-text-list li.muse-text-comp {
+    margin-left: -1.25rem;
+    list-style: none;
+  }
+
+  .muse-text-comp .comp-rows {
+    margin: 0;
+  }
+
+  .muse-text-comp .comp-rows + span {
+    display: block;
+    padding: 0.35rem 0.75rem 0;
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
   .muse-text-p {
     margin: 0;
   }

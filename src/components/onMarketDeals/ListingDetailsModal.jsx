@@ -44,6 +44,7 @@ import { museArv, museArvNumber } from "../../utils/museArvShared";
 import AnalyzeWithAiButton from "../museAnalysis/AnalyzeWithAiButton";
 import MuseAnalysisModal from "../museAnalysis/MuseAnalysisModal";
 import MuseAnalysisSection from "../museAnalysis/MuseAnalysisSection";
+import ListingNotes from "./ListingNotes";
 import LoiModal from "./loi/LoiModal";
 import SmsChatPanel from "../sms/SmsChatPanel";
 import { ON_MARKET_DEALS_TEXT } from "../../constants/strings";
@@ -431,11 +432,12 @@ function CrmButton({ crmState, disabled }) {
 // Everything about one listing. Its Zillow or Redfin page's details (photos,
 // description, contacts) and its comps run are loaded by the page and
 // passed in `detailsState` ({ details, loading, error, retry }) and
-// `compsState` ({ saved, run, useArv }).
+// `compsState` ({ saved, run, useArv }). `notesState`: see ListingNotes.
 export default function ListingDetailsModal({
   listing: l,
   detailsState,
   compsState,
+  notesState,
   favorite,
   onToggleFavorite,
   loiSent,
@@ -716,6 +718,16 @@ export default function ListingDetailsModal({
               <p className="omd-description">{details.description}</p>
             </section>
           )}
+
+          <ArvHighlight
+            arv={chosenArv}
+            compsArv={savedComps?.arv}
+            compsDate={savedComps?.date}
+            lot={savedComps?.lot}
+            aiArv={museArv(aiAnalysis)}
+          />
+
+          {notesState && <ListingNotes key={l.id} notesState={notesState} />}
         </div>
 
         <div className="omd-modal-info">
@@ -786,14 +798,6 @@ export default function ListingDetailsModal({
               )}
             </div>
           )}
-
-          <ArvHighlight
-            arv={chosenArv}
-            compsArv={savedComps?.arv}
-            compsDate={savedComps?.date}
-            lot={savedComps?.lot}
-            aiArv={museArv(aiAnalysis)}
-          />
 
           <MuseAnalysisSection
             recordId={aiRecord.id}

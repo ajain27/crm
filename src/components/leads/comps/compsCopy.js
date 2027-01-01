@@ -209,9 +209,3 @@ export function compsToText(comps, lead) {
       : []),
   ].join("\n");
 }
-
-// Copies the report as plain text, so it pastes the same everywhere (text,
-// email, notes, AI chats) instead of as a table in apps that take rich text.
-export async function copyComps(comps, lead) {
-  await navigator.clipboard.writeText(compsToText(comps, lead));
-}

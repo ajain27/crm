@@ -41,7 +41,9 @@
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "react-scripts": "5.0.1",
+    "topojson-client": "^3.1.0",
     "twilio": "^6.4.1",
+    "us-atlas": "^3.0.1",
     "web-vitals": "^2.1.4"
   },
   "devDependencies": {

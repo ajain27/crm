@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
-import { compsToText, copyComps } from "./compsCopy";
+import { describe, it, expect } from "vitest";
+import { compsToText } from "./compsCopy";
 
 const comps = {
   date: "11/19/2026",
@@ -124,19 +124,5 @@ Distance: 0.39 miles | Renovated
     expect(compsToText({ ...comps, comps: [] }, {})).toContain(
       "No homes sold nearby.",
     );
-  });
-});
-
-describe("copyComps", () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it("copies the comps as plain text, never a table", async () => {
-    const writeText = vi.fn().mockResolvedValue();
-    const write = vi.fn().mockResolvedValue();
-    vi.stubGlobal("ClipboardItem", function ClipboardItem() {});
-    vi.stubGlobal("navigator", { clipboard: { writeText, write } });
-    await copyComps(comps, {});
-    expect(writeText).toHaveBeenCalledWith(compsToText(comps, {}));
-    expect(write).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { compsInText } from "./museComps";
 import MuseAnalysisText, { parseMuseText } from "./MuseAnalysisText";
 
@@ -148,6 +148,41 @@ SELLER PITCH (Hawa + stepdaughter together) Angle: grief, not price. Opening: "H
         />,
       );
       expect(screen.getAllByRole("list", { name: "Comps" })).toHaveLength(2);
+    });
+
+    it("keeps what Muse says after a comp, and copies them all", async () => {
+      const writeText = vi.fn().mockResolvedValue();
+      vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+      render(
+        <MuseAnalysisText
+          address="1014 Waterman St, Detroit, MI 48209"
+          text={`SOLD COMPS
+- 8055 Gartner St: $125,000 sold 2026-07-08, 6bd/2ba duplex, 1,368 sqft, 0.85 mi, condition unknown. Note a conflicting $150K Mar 2026 entry on the same page - verify in MLS.
+- 2398 Stair St: $304,500 sold 2026-02-06, 3-unit (not duplex), 8bd/3.5ba, updated - ceiling only; re-listed at $315K and sitting.
+- Competition (active, not ARV): 8397 Lane St renovated duplex asking $245K unsold.`}
+        />,
+      );
+      expect(screen.getAllByRole("list", { name: "Comps" })).toHaveLength(2);
+      expect(
+        screen.getByText("re-listed at $315K and sitting."),
+      ).toBeInTheDocument();
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: "Copy comps" }));
+      });
+      expect(writeText)
+        .toHaveBeenCalledWith(`Comparable sales for 1014 Waterman St, Detroit, MI 48209
+
+1. 8055 Gartner St
+   $125,000 · Sold Jul 8, 2026 · $91/sq ft
+   6bd/2ba duplex · 1,368 sqft · 0.85 mi · condition unknown
+   Note: a conflicting $150K Mar 2026 entry on the same page - verify in MLS.
+
+2. 2398 Stair St
+   $304,500 · Sold Feb 6, 2026
+   3-unit (not duplex) · 8bd/3.5ba · updated - ceiling only
+   Note: re-listed at $315K and sitting.`);
+      expect(screen.getByText("Copied")).toBeInTheDocument();
+      vi.unstubAllGlobals();
     });
 
     it("leaves other text as it was", () => {

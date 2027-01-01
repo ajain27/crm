@@ -1,0 +1,121 @@
+import { pendingCallsOf } from "../../utils/dialContactShared";
+import { sameAddress } from "../leads/leadDuplicates";
+import { DIAL_OUTCOMES, outcomeLabel } from "../leads/dialer/dialerQueue";
+import { ON_MARKET_DEALS_TEXT } from "../../constants/strings";
+
+const fromDialer = (id) => DIAL_OUTCOMES.find((o) => o.id === id);
+
+// How a call about a listed home can go: the dialer's outcomes, and the
+// agent or seller saying no.
+export const LISTING_OUTCOMES = [
+  ...["talked", "no_answer", "voicemail", "no_connect", "wrong_number"].map(
+    fromDialer,
+  ),
+  { id: "not_interested", label: ON_MARKET_DEALS_TEXT.notInterested },
+].map(({ id, label }) => ({ id, label }));
+
+export const listingOutcomeLabel = (id) =>
+  LISTING_OUTCOMES.find((o) => o.id === id)?.label || outcomeLabel(id);
+
+// The power dialer's calls about the home: [{ line, outcome, at }]. They
+// move to its deal's notes once it has one (see useCallNotesToDeals).
+export const callsAbout = (contacts, address) =>
+  contacts
+    .flatMap(pendingCallsOf)
+    .filter((call) => sameAddress(call.address, address))
+    .sort((a, b) => (a.at || "").localeCompare(b.at || ""));
+
+// What came of talking to them.
+export const FOLLOW_UP = "follow_up";
+export const TALK_RESULTS = [
+  { id: "good", label: ON_MARKET_DEALS_TEXT.goodLead },
+  { id: "bad", label: ON_MARKET_DEALS_TEXT.badLead },
+  { id: FOLLOW_UP, label: ON_MARKET_DEALS_TEXT.followUp },
+];
+
+// Not reached: a follow-up that was planned still stands.
+const NOT_REACHED = ["no_answer", "voicemail", "no_connect"];
+
+// How things stand after a call with this outcome: { outcome, talkResult,
+// followUpDate }, from how they stood before.
+export const afterCall = (before, outcome) => ({
+  outcome,
+  talkResult: "",
+  followUpDate: NOT_REACHED.includes(outcome) ? before.followUpDate || "" : "",
+});
+
+// How the last call went: what was picked by hand, or the dialer's outcome
+// when that call is newer.
+export function callState(saved, calls) {
+  const state = {
+    outcome: saved?.outcome || "",
+    talkResult: saved?.talkResult || "",
+    followUpDate: saved?.followUpDate || "",
+  };
+  return calls
+    .filter((c) => c.outcome && (c.at || "") > (saved?.outcomeAt || ""))
+    .reduce((before, c) => afterCall(before, c.outcome), state);
+}
+
+// "2027-01-05" → "1/5/2027"
+export function showDay(day) {
+  const [year, month, date] = day.split("-").map(Number);
+  return `${month}/${date}/${year}`;
+}
+
+// "Talked, good lead" or "No answer, follow up 1/5/2027".
+export function callStateText({ outcome, talkResult, followUpDate }) {
+  const talk = TALK_RESULTS.find((t) => t.id === talkResult)?.label;
+  return [
+    outcome && listingOutcomeLabel(outcome),
+    followUpDate
+      ? ON_MARKET_DEALS_TEXT.followUpOn(showDay(followUpDate))
+      : talk?.toLowerCase(),
+  ]
+    .filter(Boolean)
+    .join(", ");
+}
+
+// A listing with how its last call went, and whether its follow-up is due:
+// on its day, and after it until another call result is picked.
+export function withCallState(listing, state, today) {
+  const { followUpDate } = state;
+  return {
+    ...listing,
+    callResult: callStateText(state),
+    followUpDate,
+    followUpDue: Boolean(followUpDate) && followUpDate <= today,
+  };
+}
+
+// The homes to follow up with today first, the longest waiting on top; the
+// rest stay in order.
+export const dueFirst = (listings) => {
+  const due = listings.filter((l) => l.followUpDue);
+  return due.length
+    ? [
+        ...due.sort((a, b) => a.followUpDate.localeCompare(b.followUpDate)),
+        ...listings.filter((l) => !l.followUpDue),
+      ]
+    : listings;
+};
+
+export const dueLabel = (listing, today) =>
+  listing.followUpDate === today
+    ? ON_MARKET_DEALS_TEXT.followUpToday
+    : ON_MARKET_DEALS_TEXT.followUpWasDue(showDay(listing.followUpDate));
+
+// The notes as the home's new deal starts with them.
+export function listingNotesForDeal(saved) {
+  if (!saved) return "";
+  return [
+    saved.outcome &&
+      ON_MARKET_DEALS_TEXT.callResultLine(
+        callStateText({ talkResult: "", followUpDate: "", ...saved }),
+        new Date(saved.outcomeAt || Date.now()).toLocaleDateString("en-US"),
+      ),
+    saved.notes?.trim(),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}

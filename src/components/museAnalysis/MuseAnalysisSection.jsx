@@ -88,7 +88,10 @@ export default function MuseAnalysisSection({
               <p className="muse-analysis-summary">{analysis.summary}</p>
             )}
             {(expanded || !analysis.summary) && (
-              <MuseAnalysisText text={analysis.result} />
+              <MuseAnalysisText
+                text={analysis.result}
+                address={record?.address}
+              />
             )}
             <p className="muse-analysis-muted muse-analysis-when">
               {MUSE_ANALYSIS_TEXT.muse} {when(analysis.completedAt)}
