@@ -120,32 +120,45 @@ describe("the end-buyer report", () => {
     });
   };
 
-  it("warns, outside the report, when the range leaves no room for a fee", async () => {
-    await openReport(report, "$75K-$85K");
-    expect(screen.getByText(/enough room for your fee/)).toHaveTextContent(
-      /\$75K-\$85K.*at most \$80,000/,
-    );
-    expect(document.querySelector(".br-print").textContent).not.toMatch(
-      /75K|your fee/,
-    );
+  const printed = () => document.querySelector(".br-print").textContent;
+  const setFee = (value) =>
+    fireEvent.change(screen.getByLabelText(/Your fee/), { target: { value } });
+
+  it("has the buyer pay the best number plus the user's fee, and shows neither", async () => {
+    await openReport(report, "$70K-$75K");
+    // No fee yet: nothing to send.
+    expect(screen.getByRole("alert")).toHaveTextContent(/Enter your fee/);
+    expect(printed()).toBe("");
+    expect(screen.getByRole("button", { name: "Download PDF" })).toBeDisabled();
+    setFee("3500");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(pages()).toContain("$73,500 – $78,500");
+    expect(printed()).toContain("$73,500 – $78,500");
+    expect(printed()).not.toMatch(/\$3,500|\$70,000|75,000|70K|75K|your fee/i);
+    setFee("10000");
+    expect(pages()).toContain("$80,000 – $85,000");
+    // Typed over, below what the fee needs.
     fireEvent.change(screen.getByLabelText("up to"), {
-      target: { value: "95000" },
+      target: { value: "82000" },
     });
-    expect(screen.queryByText(/enough room for your fee/)).toBeNull();
+    expect(screen.getByText(/under your best number plus/)).toBeVisible();
   });
 
-  it("takes the user's own fee, off the buyer's top price, and keeps it out of the report", async () => {
-    await openReport(report, "$70K-$75K");
-    expect(screen.queryByText(/enough room for your fee/)).toBeNull();
-    const fee = screen.getByLabelText(/Your fee/);
-    fireEvent.change(fee, { target: { value: "3500" } });
-    expect(screen.getByText(/contract at \$76,500 or less/)).toBeVisible();
-    expect(screen.queryByText(/enough room for your fee/)).toBeNull();
-    fireEvent.change(fee, { target: { value: "8000" } });
-    expect(screen.getByText(/enough room for your fee/)).toBeVisible();
-    expect(document.querySelector(".br-print").textContent).not.toMatch(
-      /8,000 |72,000|your fee/i,
-    );
+  it("says how high the fee can go when the buyer wouldn't make money", async () => {
+    await openReport(report, "$100K");
+    setFee("40000");
+    const [, max] = screen
+      .getByRole("alert")
+      .textContent.match(/can be at most \$([\d,]+)/);
+    expect(printed()).toBe("");
+    setFee(max);
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says so when no fee works", async () => {
+    await openReport(report, "$150K");
+    setFee("1000");
+    expect(screen.getByRole("alert")).toHaveTextContent(/No fee works/);
   });
 
   it("shows a rental's income and return instead of a resale profit", async () => {
@@ -158,9 +171,10 @@ describe("the end-buyer report", () => {
       },
       "$50K",
     );
+    setFee("10000");
+    expect(pages()).toContain("Buy it between$60,000");
     expect(pages()).toContain("Projected yearly income$12,000");
     expect(pages()).toContain("Yearly return on total put in");
     expect(pages()).not.toMatch(/Reselling|net profit/i);
-    expect(screen.queryByText(/enough room for your fee/)).toBeNull();
   });
 });

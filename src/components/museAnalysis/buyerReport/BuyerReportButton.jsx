@@ -111,8 +111,8 @@ export default function BuyerReportButton({
       )}
       {open && report && (
         <BuyerReportModal
-          // A newer report starts from its own price range.
-          key={lastDone.id}
+          // A newer report, or best number, starts from its own prices.
+          key={`${lastDone.id} ${museVerdict(analysis)?.bestNumber}`}
           report={report}
           bestNumber={museVerdict(analysis)?.bestNumber}
           address={address}

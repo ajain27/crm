@@ -17,18 +17,18 @@ import AnalysisPill from "../museAnalysis/AnalysisPill";
 import { ListingUnreadBadge } from "../sms/UnreadSmsBadge";
 import CallBadge from "./CallBadge";
 import { dueFirst } from "./listingCalls";
-import { matchesSearch, money, pricePerSqft } from "./marketDeals";
+import { matchesSearch, money } from "./marketDeals";
 import { useListingCounties } from "../../hooks/useListingCounties";
 import { ON_MARKET_DEALS_TEXT } from "../../constants/strings";
 
 const EMPTY = "—";
-const count = (n) => (n > 0 ? n.toLocaleString("en-US") : EMPTY);
 
 const openHouse = (l) =>
   [l.openHouseStart, l.openHouseEnd].filter(Boolean).join(" – ");
 
 // The columns after the address: `value` sorts, `show` (default: the value)
-// is what's displayed. `first` is the direction a first click sorts in.
+// is what's displayed. The home's window has the rest (size, lot, year
+// built, $/sq ft, HOA, location). `first` is the direction a first click sorts in.
 const COLUMNS = [
   // How the last call about it went (see listingCalls.js).
   {
@@ -51,30 +51,9 @@ const COLUMNS = [
   { label: ON_MARKET_DEALS_TEXT.beds, value: (l) => l.beds },
   { label: ON_MARKET_DEALS_TEXT.baths, value: (l) => l.baths },
   {
-    label: ON_MARKET_DEALS_TEXT.sqFt,
-    value: (l) => l.sqft,
-    show: (l) => count(l.sqft),
-  },
-  {
-    label: ON_MARKET_DEALS_TEXT.lotSqFt,
-    value: (l) => l.lotSqft,
-    show: (l) => count(l.lotSqft),
-  },
-  { label: ON_MARKET_DEALS_TEXT.yearBuilt, value: (l) => l.yearBuilt },
-  {
     label: ON_MARKET_DEALS_TEXT.daysOnMarket,
     value: (l) => l.daysOnMarket,
     first: "desc",
-  },
-  {
-    label: ON_MARKET_DEALS_TEXT.sqFt2,
-    value: pricePerSqft,
-    show: (l) => money(pricePerSqft(l)),
-  },
-  {
-    label: ON_MARKET_DEALS_TEXT.hoaMonth,
-    value: (l) => l.hoa,
-    show: (l) => money(l.hoa),
   },
   // Worked out from the home's coordinates, once the county map has loaded.
   {
@@ -82,7 +61,6 @@ const COLUMNS = [
     value: (l) => l.county,
     optional: true,
   },
-  { label: ON_MARKET_DEALS_TEXT.location, value: (l) => l.location },
   { label: ON_MARKET_DEALS_TEXT.status, value: (l) => l.statusText },
   // Few homes have one: shown when any does.
   { label: ON_MARKET_DEALS_TEXT.openHouse, value: openHouse, optional: true },

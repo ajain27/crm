@@ -44,10 +44,11 @@ function savedContact() {
   }
 }
 
-// The end-buyer report to look over and download. The price range starts as
-// Muse's; changing it works the profit out again. `bestNumber` is the
-// analysis's price to contract at: a range that doesn't go above it gets a
-// warning here, never in the report.
+// The end-buyer report to look over and download. The buyer pays the
+// analysis's best number (`bestNumber`, the price to contract at with the
+// seller) plus the user's own fee; without an analysis, Muse's range for the
+// buyer. Either can be typed over, and the profit is worked out again. The
+// best number and the fee only show here, never in the report.
 export default function BuyerReportModal({
   report,
   bestNumber,
@@ -57,10 +58,13 @@ export default function BuyerReportModal({
   refreshing,
   onClose,
 }) {
-  const [low, setLow] = useState(String(report.buyRange.low));
-  const [high, setHigh] = useState(String(report.buyRange.high));
-  const [contact, setContact] = useState(savedContact);
+  const contract = moneyRange(bestNumber);
   const [fee, setFee] = useState(() => savedFee(address));
+  const buyerPays = (end, withFee) =>
+    String(contract ? contract[end] + amount(withFee) : report.buyRange[end]);
+  const [low, setLow] = useState(() => buyerPays("low", fee));
+  const [high, setHigh] = useState(() => buyerPays("high", fee));
+  const [contact, setContact] = useState(savedContact);
   const [photo, setPhoto] = useState(undefined);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -83,6 +87,40 @@ export default function BuyerReportModal({
     };
   }, [address, report.photoUrl]);
 
+  const buyRange = { low: amount(low), high: amount(high) };
+  const rental = isRental(report);
+  const limits = priceLimits(report);
+  // The most the fee can be: for a good deal, and before it stops paying.
+  const goodFee = contract ? limits.good - contract.high : 0;
+  const maxFee = contract ? limits.limit - contract.high : 0;
+  const losing = () => {
+    if (contract) {
+      return maxFee > 0
+        ? MUSE_ANALYSIS_TEXT.feeIsTooHigh(
+            dollars(buyRange.high),
+            bestNumber,
+            dollars(maxFee),
+          )
+        : MUSE_ANALYSIS_TEXT.noFeeWorks(bestNumber, dollars(limits.limit));
+    }
+    return rental
+      ? MUSE_ANALYSIS_TEXT.atTheHighestPriceTheLandlord
+      : MUSE_ANALYSIS_TEXT.atTheHighestPriceTheBuyer;
+  };
+  const problem =
+    contract && !fee
+      ? MUSE_ANALYSIS_TEXT.enterYourFee(bestNumber)
+      : !(buyRange.low > 0 && buyRange.high > 0)
+        ? MUSE_ANALYSIS_TEXT.enterBothPrices
+        : buyRange.low > buyRange.high
+          ? MUSE_ANALYSIS_TEXT.theLowestPriceIsAboveThe
+          : !paysAt(report, buyRange.high)
+            ? losing()
+            : "";
+  // Typed over, the buyer's price can leave less than the fee.
+  const short =
+    !problem && contract && buyRange.high < contract.high + amount(fee);
+
   // Fits the page's width to the window.
   useEffect(() => {
     function fit() {
@@ -92,30 +130,10 @@ export default function BuyerReportModal({
     fit();
     window.addEventListener("resize", fit);
     return () => window.removeEventListener("resize", fit);
-  }, []);
+  }, [problem]);
 
-  const buyRange = { low: amount(low), high: amount(high) };
-  const problem = !(buyRange.low > 0 && buyRange.high > 0)
-    ? MUSE_ANALYSIS_TEXT.enterBothPrices
-    : buyRange.low > buyRange.high
-      ? MUSE_ANALYSIS_TEXT.theLowestPriceIsAboveThe
-      : !paysAt(report, buyRange.high)
-        ? isRental(report)
-          ? MUSE_ANALYSIS_TEXT.atTheHighestPriceTheLandlord
-          : MUSE_ANALYSIS_TEXT.atTheHighestPriceTheBuyer
-        : "";
-  const feeAmount = amount(fee);
-  const limits = priceLimits(report);
-  const contract = moneyRange(bestNumber);
-  const noRoom =
-    !problem &&
-    contract &&
-    (feeAmount > 0
-      ? contract.high + feeAmount > buyRange.high
-      : contract.high >= buyRange.high);
-  const shown = problem ? report : { ...report, buyRange };
   const pages = {
-    report: shown,
+    report: { ...report, buyRange },
     address,
     photo,
     contact: contact.trim() || DEFAULT_CONTACT,
@@ -132,6 +150,10 @@ export default function BuyerReportModal({
 
   function handleFee(value) {
     setFee(value);
+    if (contract) {
+      setLow(buyerPays("low", value));
+      setHigh(buyerPays("high", value));
+    }
     try {
       localStorage.setItem(feeKey(address), value);
     } catch {
@@ -201,6 +223,12 @@ export default function BuyerReportModal({
     >
       <div>
         <div className="br-settings">
+          {contract && (
+            <label>
+              {MUSE_ANALYSIS_TEXT.yourFee}
+              <CurrencyInput value={fee} onValueChange={handleFee} />
+            </label>
+          )}
           <label>
             {MUSE_ANALYSIS_TEXT.buyerPaysFrom}
             <CurrencyInput value={low} onValueChange={setLow} />
@@ -208,10 +236,6 @@ export default function BuyerReportModal({
           <label>
             {MUSE_ANALYSIS_TEXT.upTo}
             <CurrencyInput value={high} onValueChange={setHigh} />
-          </label>
-          <label>
-            {MUSE_ANALYSIS_TEXT.yourFee}
-            <CurrencyInput value={fee} onValueChange={handleFee} />
           </label>
           <label className="br-settings-wide">
             {MUSE_ANALYSIS_TEXT.yourContactLine}
@@ -229,35 +253,27 @@ export default function BuyerReportModal({
           </p>
         )}
         <p className="br-settings-note">
-          {(isRental(report)
-            ? MUSE_ANALYSIS_TEXT.mostALandlordCanPay
-            : MUSE_ANALYSIS_TEXT.mostABuyerCanPay)(
-            dollars(limits.good),
-            dollars(limits.limit),
-          )}
+          {contract
+            ? goodFee > 0
+              ? (rental
+                  ? MUSE_ANALYSIS_TEXT.goodFeeForALandlord
+                  : MUSE_ANALYSIS_TEXT.goodFeeForAFlipper)(
+                  bestNumber,
+                  dollars(goodFee),
+                )
+              : MUSE_ANALYSIS_TEXT.anyFeeIsThin(bestNumber)
+            : (rental
+                ? MUSE_ANALYSIS_TEXT.mostALandlordCanPay
+                : MUSE_ANALYSIS_TEXT.mostABuyerCanPay)(
+                dollars(limits.good),
+                dollars(limits.limit),
+              )}
         </p>
-        {!problem && feeAmount > 0 && (
-          <p className="br-settings-note" role="status">
-            <strong>
-              {feeAmount < buyRange.high
-                ? MUSE_ANALYSIS_TEXT.contractAtOrBelow(
-                    dollars(buyRange.high - feeAmount),
-                    dollars(feeAmount),
-                    dollars(buyRange.high),
-                  )
-                : MUSE_ANALYSIS_TEXT.feeIsMoreThanTheBuyerPays}
-            </strong>
-          </p>
-        )}
-        {noRoom && (
+        {short && (
           <p className="br-warning" role="status">
-            {MUSE_ANALYSIS_TEXT.noRoomForYourFee(
-              bestNumber,
-              dollars(buyRange.high),
-            )}{" "}
-            {isRental(report)
-              ? MUSE_ANALYSIS_TEXT.contractForLessOrCheck
-              : MUSE_ANALYSIS_TEXT.pricedToFixAndResell}
+            {MUSE_ANALYSIS_TEXT.belowBestNumberAndFee(
+              dollars(contract.high + amount(fee)),
+            )}
           </p>
         )}
         <p className="br-settings-note">
@@ -268,15 +284,17 @@ export default function BuyerReportModal({
             )}
           {MUSE_ANALYSIS_TEXT.nothingFromYourNotesTheSeller}
         </p>
-        <div className="br-preview" ref={previewRef}>
-          <div style={{ zoom }}>
-            <BuyerReportPages {...pages} />
+        {!problem && (
+          <div className="br-preview" ref={previewRef}>
+            <div style={{ zoom }}>
+              <BuyerReportPages {...pages} />
+            </div>
           </div>
-        </div>
+        )}
       </div>
       {createPortal(
         <div aria-hidden="true" className="br-print">
-          <BuyerReportPages {...pages} ref={printRef} />
+          {!problem && <BuyerReportPages {...pages} ref={printRef} />}
         </div>,
         document.body,
       )}

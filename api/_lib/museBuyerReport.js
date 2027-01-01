@@ -29,7 +29,7 @@ const TASK = [
   "Use only your own research of public sources. Don't use anything from a CRM, from another request about this property, or from a conversation: no caller notes, no seller's price, no earlier answer.",
   "For a flip, buyRange is the price range the END BUYER can pay and still make a good profit after repairs, closing costs, hard money (points and interest), holding costs and selling costs. Aim for a profit of at least 10-15% of the ARV at the top of the range. The CRM works the profit out from your numbers and refuses a range that loses money.",
   "For a rental, buyRange is what a landlord can pay: aim for a yearly return of at least 7% at the top of the range, which is the rent less operatingCosts, over everything put in (price, repairs, closing, and hard money and holding costs until it's rented). Check it against what similar rentals sold for. rent is the whole property's market rent, all units. The CRM works the return out and refuses a range under 5%, or where the price plus repairs is more than the ARV.",
-  "Never mention an assignment, a wholesaler, a contract price, a fee, the seller, the seller's motivation, the asking or list price, or what anyone else is paying. The buyer reads this.",
+  "Never mention an assignment, a wholesaler, a contract price, a fee, the seller, the seller's motivation, the asking or list price, or what anyone else is paying. The buyer reads this. Don't write buyRange or any price to buy it at in the text fields either: the CRM may show a different one.",
   "Be honest: name the real risks and what you couldn't verify. An inside look you didn't have is something to verify, not a fact.",
   "If there's no price at which a buyer makes money, answer with { id, error } saying why.",
 ].join(" ");

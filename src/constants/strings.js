@@ -3742,15 +3742,20 @@ export const MUSE_ANALYSIS_TEXT = {
   mostALandlordCanPay: (good, limit) =>
     `Only you see this: a landlord gets a good return up to ${good}, and ${limit} is the most this report allows.`,
   yourFee: "Your fee (not in the PDF)",
-  contractAtOrBelow: (price, fee, high) =>
-    `To make ${fee} with the buyer paying ${high}, contract at ${price} or less.`,
-  feeIsMoreThanTheBuyerPays: "Your fee is more than the buyer pays.",
-  noRoomForYourFee: (bestNumber, high) =>
-    `Only you see this: your best number to contract at is ${bestNumber}, but this report tells the buyer to pay at most ${high}. That doesn't leave enough room for your fee.`,
-  contractForLessOrCheck:
-    "You'd need to contract for less. Check both before you send it.",
-  pricedToFixAndResell:
-    "It's priced for a buyer who fixes and resells. If your buyer is a landlord, click Ask Muse again to get it priced on rent. Otherwise you'd need to contract for less.",
+  enterYourFee: (bestNumber) =>
+    `Enter your fee. The buyer's price is your best number (${bestNumber}) plus your fee.`,
+  feeIsTooHigh: (price, bestNumber, maxFee) =>
+    `At ${price} this doesn't pay for the buyer. With a best number of ${bestNumber}, your fee can be at most ${maxFee}.`,
+  noFeeWorks: (bestNumber, limit) =>
+    `No fee works with a best number of ${bestNumber}: the most a buyer can pay is ${limit}. You'd need to contract for less.`,
+  goodFeeForAFlipper: (bestNumber, fee) =>
+    `Only you see this: the buyer pays your best number (${bestNumber}) plus your fee. A fee up to ${fee} still leaves them a 10% margin.`,
+  goodFeeForALandlord: (bestNumber, fee) =>
+    `Only you see this: the buyer pays your best number (${bestNumber}) plus your fee. A fee up to ${fee} still leaves a landlord a good return.`,
+  anyFeeIsThin: (bestNumber) =>
+    `Only you see this: the buyer pays your best number (${bestNumber}) plus your fee. At this best number any fee leaves the buyer a thin deal.`,
+  belowBestNumberAndFee: (price) =>
+    `Only you see this: the buyer's highest price is under your best number plus your fee (${price}).`,
   projectedYearlyIncome: "Projected yearly income",
   aYearlyReturnOf: (range, months) =>
     `A yearly return of ${range} on everything you put in, after rental expenses. It counts repairs, closing costs, hard money and ${months} ${months === 1 ? "month" : "months"} of holding costs. Before any long-term mortgage.`,
@@ -3889,12 +3894,8 @@ export const ON_MARKET_DEALS_TEXT = {
   type: "Type",
   beds: "Beds",
   baths: "Baths",
-  sqFt: "Sq Ft",
-  lotSqFt: "Lot Sq Ft",
   yearBuilt: "Year Built",
   daysOnMarket: "Days on Market",
-  sqFt2: "$/Sq Ft",
-  hoaMonth: "HOA/Month",
   location: "Location",
   status: "Status",
   openHouse: "Open House",

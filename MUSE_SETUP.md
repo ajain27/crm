@@ -161,7 +161,7 @@ A request with `"kind": "buyer-report"` asks for a report an **end buyer** will 
 - `strategy` is `rental` when landlords are the likely buyers (2 or more units, already rented, or an area where investors buy for rent), else `flip`. Price the whole report for that buyer.
 - For a `rental`, `rent` (the whole property, all units) and `operatingCosts` are required. `operatingCosts` is the landlord's monthly taxes, insurance, vacancy, upkeep, management and owner-paid utilities, without loan payments, and at least 25% of the rent. `holdMonths` is the months until it's repaired and rented. `buyRange` is what a landlord can pay: aim for a yearly return of at least 7% at `high`, which is the rent less `operatingCosts`, over the price, repairs, closing, hard money and holding costs. The CRM refuses a range under 5%, or where the price plus repairs is more than the ARV.
 - For a `flip`, `buyRange` is what the end buyer can pay and still make a good profit after repairs, closing, hard money, holding and selling costs. Aim for at least 10-15% of the ARV at `high`. The CRM works the profit out itself (2% to buy, 8% to sell) and refuses a range that loses money.
-- **Never mention** an assignment, a wholesaler, a fee, a contract price, the seller, or the asking or list price. The CRM drops sentences that do.
+- **Never mention** an assignment, a wholesaler, a fee, a contract price, the seller, or the asking or list price. The CRM drops sentences that do. Don't write `buyRange` or any price to buy it at in the text fields either: the CRM shows the price itself, and it can be a different one.
 - If no price makes the buyer money, send `{ "id", "error" }` saying why.
 
 If Muse can't answer a request of any kind:
