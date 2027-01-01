@@ -191,7 +191,11 @@ export default function BuyerReportModal({
           start={
             <ActionButton
               icon={RefreshCw}
-              label={MUSE_ANALYSIS_TEXT.askMuseAgain}
+              label={
+                refreshing
+                  ? MUSE_ANALYSIS_TEXT.analyzing
+                  : MUSE_ANALYSIS_TEXT.askMuseAgain
+              }
               onClick={onRefresh}
               busy={refreshing}
               disabled={refreshing}

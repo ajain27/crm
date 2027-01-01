@@ -1,7 +1,8 @@
 import { Sparkles } from "lucide-react";
 import { ActionButton } from "../elements/ModalActions";
 import { useMuseAnalysis } from "./useMuseAnalysis";
-import { museRecordIds } from "./museRecordIds";
+import { useAnalysisStatuses } from "./analysisContext";
+import { museRecordIds, reportWaiting } from "./museRecordIds";
 import { analysisIsCurrent } from "./museFingerprint";
 import { MUSE_ANALYSIS_TEXT } from "../../constants/strings";
 
@@ -16,8 +17,12 @@ export default function AnalyzeWithAiButton({
 }) {
   const { latest, lastDone } = useMuseAnalysis(museRecordIds(record));
   const current = analysisIsCurrent(lastDone, record);
+  // "Ask Muse again" in the Buyer PDF window counts too.
+  const reporting = reportWaiting(useAnalysisStatuses(), record);
   const waiting =
-    latest?.status === "pending" || latest?.status === "in-progress";
+    reporting ||
+    latest?.status === "pending" ||
+    latest?.status === "in-progress";
   return (
     <ActionButton
       icon={Sparkles}

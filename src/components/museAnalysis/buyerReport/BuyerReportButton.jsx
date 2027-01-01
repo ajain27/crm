@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { FileText } from "lucide-react";
 import { ActionButton } from "../../elements/ModalActions";
-import { dealAddress } from "../../leads/leadDuplicates";
+import { requestMuseAnalysis } from "../../../firebase/museAnalysisStore";
+import { useAnalysisStatuses } from "../analysisContext";
+import { buyerReportAddress, museRecordIds } from "../museRecordIds";
 import {
   requestBuyerReport,
   subscribeBuyerReport,
@@ -12,19 +14,14 @@ import { MUSE_ANALYSIS_TEXT } from "../../../constants/strings";
 
 const isWaiting = (r) => r?.status === "pending" || r?.status === "in-progress";
 
-// The property's address on one line. Deals keep the city, state and ZIP
-// apart; leads and listings have them in the address.
-export function buyerReportAddress(record) {
-  const address = String(record?.address || "").trim();
-  return address.includes(",") ? address : dealAddress(record).trim();
-}
-
 // "Buyer PDF" beside an AI analysis: the report to send to end buyers.
 // Without one it asks Muse; once Muse answers, it opens the report to look
 // over and download. `autoAsk` asks by itself when the property has none
 // yet; raising `askAgain` (a count) asks for a fresh one.
 export default function BuyerReportButton({
   record,
+  // "lead", "deal" or "listing": what "Ask Muse again" has analyzed again.
+  kind,
   userId,
   autoAsk = false,
   askAgain = 0,
@@ -40,12 +37,21 @@ export default function BuyerReportButton({
   const { loading, latest, lastDone } = state;
   const waiting = isWaiting(latest);
   const report = lastDone?.buyerReport;
+  const statuses = useAnalysisStatuses();
+  const analyzing = museRecordIds(record).some(
+    (id) => statuses[id] === "waiting",
+  );
 
-  async function ask() {
+  // `both`: "Ask Muse again" does what "Analyze again" does, the analysis
+  // (and so the best number) along with the report.
+  async function ask(both = false) {
     setAsking(true);
     setError("");
     try {
-      await requestBuyerReport(address, userId);
+      await Promise.all([
+        !waiting && requestBuyerReport(address, userId),
+        both && kind && !analyzing && requestMuseAnalysis(record, kind, userId),
+      ]);
     } catch (err) {
       console.error("Couldn't ask Muse for the buyer report", err);
       setError(MUSE_ANALYSIS_TEXT.couldntSendTheRequestToMuse);
@@ -95,7 +101,7 @@ export default function BuyerReportButton({
         }
         busy={!report && working}
         disabled={loading || (!report && working)}
-        onClick={report ? () => setOpen(true) : ask}
+        onClick={report ? () => setOpen(true) : () => ask()}
         title={
           report
             ? MUSE_ANALYSIS_TEXT.theReportToSendToEnd
@@ -117,8 +123,8 @@ export default function BuyerReportButton({
           bestNumber={museVerdict(analysis)?.bestNumber}
           address={address}
           completedAt={lastDone.completedAt}
-          onRefresh={ask}
-          refreshing={working}
+          onRefresh={() => ask(true)}
+          refreshing={working || analyzing}
           onClose={() => setOpen(false)}
         />
       )}

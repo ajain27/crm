@@ -3912,7 +3912,7 @@ export const ON_MARKET_DEALS_TEXT = {
     "Scroll to the end of the results and click Download All.",
   clickImportCsvAndChooseThe:
     "Click Import CSV and choose the downloaded file.",
-  searchAddressCityZipMls: "Search address, city, ZIP, MLS#…",
+  searchAddressCityZipMls: "Search address, agent, phone, notes…",
   searchHomes: (value) => `Search ${value} homes`,
   priceRange: "Price range",
   min: "Min",
@@ -3966,6 +3966,11 @@ export const ON_MARKET_DEALS_TEXT = {
   remove2: (address) => `Remove ${address}?`,
   theLowestPriceIsAboveThe: "The lowest price is above the highest.",
   noHomesMatchTheseFilters: "No homes match these filters.",
+  hiddenByFilters: (count, value) =>
+    `${count} ${count === 1 ? "home matches" : "homes match"} "${value}" but ${count === 1 ? "is" : "are"} hidden by the county or price filter.`,
+  showThem: "Show",
+  agentsKnownOnceOpened:
+    "A home can be found by its agent's name or phone once you've opened it.",
   noHomesMatch: (value) => `No homes match "${value}".`,
   // onMarketDeals/ListingDetailsModal.jsx
   noPhotos: "No photos",
@@ -4117,7 +4122,7 @@ export const ON_MARKET_DEALS_TEXT = {
     " · pausing for the scraper's per-minute limit, then continuing",
   all: "All",
   favorites: "Favorites",
-  searchAddressCityZipMlsBroker: "Search address, city, ZIP, MLS#, broker…",
+  searchAddressCityZipMlsBroker: "Search address, agent, phone, MLS#, notes…",
   searchTheseHomes: "Search these homes",
   sort: "Sort",
   someKeywordSearchesDidntLoad: "Some keyword searches didn't load —",

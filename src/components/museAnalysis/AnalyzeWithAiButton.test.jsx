@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import AnalyzeWithAiButton from "./AnalyzeWithAiButton";
+import { AnalysisContext } from "./analysisContext";
 import { museFingerprint } from "./museFingerprint";
 
 const store = vi.hoisted(() => ({ listener: null }));
@@ -47,6 +48,16 @@ describe("Analyze with AI button", () => {
     const button = screen.getByRole("button", { name: "Analyzing…" });
     expect(button).toBeEnabled();
     expect(button).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("spins while only the buyer report is being redone", () => {
+    render(
+      <AnalysisContext.Provider value={{ "buyer:1 oak st": "waiting" }}>
+        <AnalyzeWithAiButton record={lead} kind="lead" onClick={vi.fn()} />
+      </AnalysisContext.Provider>,
+    );
+    act(() => store.listener(doneFor(lead), doneFor(lead)));
+    expect(screen.getByRole("button", { name: "Analyzing…" })).toBeEnabled();
   });
 
   it("comes back on when anything in the lead changes", () => {

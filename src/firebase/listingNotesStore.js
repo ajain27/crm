@@ -12,7 +12,8 @@ import { APP_TEXT } from "../constants/strings.js";
 // What the user wrote about On Market Deals homes, one document per user
 // and home: { userId, listingId, address, notes, outcome (how the last call
 // went, see LISTING_OUTCOMES), outcomeAt, talkResult (see TALK_RESULTS),
-// followUpDate ("2027-01-05"), updatedAt }.
+// followUpDate ("2027-01-05"), contacts (who lists it, kept when it was
+// opened, for the search box), updatedAt }.
 
 // The user's notes by listing id, live.
 export function subscribeListingNotes(userId, onData) {
@@ -29,7 +30,8 @@ export function subscribeListingNotes(userId, onData) {
   );
 }
 
-// Saves only what `patch` has: { notes }, or the call result's fields.
+// Saves only what `patch` has: { notes }, { contacts }, or the call result's
+// fields.
 export async function saveListingNotes(userId, listingId, address, patch) {
   if (!userId) throw new Error(APP_TEXT.signInToSaveNotes);
   await setDoc(

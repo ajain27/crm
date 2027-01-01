@@ -397,6 +397,7 @@ export default function CommercialLeadDetailModal({
               <MuseAnalysisSection
                 recordId={lead?.id}
                 record={lead}
+                kind="lead"
                 userId={currentUserId}
               />
             </div>

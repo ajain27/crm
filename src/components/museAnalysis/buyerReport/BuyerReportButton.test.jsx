@@ -1,10 +1,13 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import BuyerReportButton, { buyerReportAddress } from "./BuyerReportButton";
+import BuyerReportButton from "./BuyerReportButton";
+import { AnalysisContext } from "../analysisContext";
+import { buyerReportAddress } from "../museRecordIds";
 
 const store = vi.hoisted(() => ({
   listener: null,
   request: vi.fn().mockResolvedValue({ id: "b1" }),
+  analyze: vi.fn().mockResolvedValue({ id: "a1" }),
 }));
 vi.mock("../../../firebase/buyerReportStore", () => ({
   requestBuyerReport: store.request,
@@ -12,6 +15,9 @@ vi.mock("../../../firebase/buyerReportStore", () => ({
     store.listener = onData;
     return () => {};
   },
+}));
+vi.mock("../../../firebase/museAnalysisStore", () => ({
+  requestMuseAnalysis: store.analyze,
 }));
 vi.mock("../../../services/listingPhotoService", () => ({
   requestListingPhoto: vi.fn().mockResolvedValue(null),
@@ -176,5 +182,25 @@ describe("the end-buyer report", () => {
     expect(pages()).toContain("Projected yearly income$12,000");
     expect(pages()).toContain("Yearly return on total put in");
     expect(pages()).not.toMatch(/Reselling|net profit/i);
+  });
+
+  it("has both the analysis and the report redone by Ask Muse again", async () => {
+    const view = (statuses) => (
+      <AnalysisContext.Provider value={statuses}>
+        <BuyerReportButton record={deal} kind="deal" userId="u1" />
+      </AnalysisContext.Provider>
+    );
+    const { rerender } = render(view({ d1: "done" }));
+    await push(done, done);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Buyer PDF" }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Ask Muse again" }));
+    });
+    expect(store.request).toHaveBeenCalledTimes(1);
+    expect(store.analyze.mock.calls).toEqual([[deal, "deal", "u1"]]);
+    rerender(view({ d1: "waiting" }));
+    expect(screen.getByRole("button", { name: "Analyzing…" })).toBeDisabled();
   });
 });

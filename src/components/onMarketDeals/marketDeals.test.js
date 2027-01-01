@@ -47,6 +47,40 @@ describe("matchesSearch", () => {
     expect(matchesSearch(l, "columbia detroit")).toBe(false);
   });
 
+  it("matches the agent, their phone however it's typed, and the notes", () => {
+    const home = {
+      ...l,
+      sqft: 1532,
+      searchDetails: {
+        contacts: [
+          {
+            name: "Alan Davidov",
+            phone: "+1 (734) 555-0100",
+            email: "a@x.com",
+          },
+        ],
+        text: "Roof is 5 years old",
+      },
+    };
+    for (const typed of [
+      "734",
+      "734-555",
+      "(734) 555-0100",
+      "7345550100",
+      "1 734 555 0100",
+      "davidov",
+      "a@x.com",
+      "roof",
+      "alan 734",
+      "1,532",
+    ]) {
+      expect(matchesSearch(home, typed), typed).toBe(true);
+    }
+    expect(matchesSearch(home, "248-555")).toBe(false);
+    expect(matchesSearch(home, "153")).toBe(false);
+    expect(matchesSearch(l, "734")).toBe(false);
+  });
+
   it("matches a price typed with or without $ and commas", () => {
     expect(matchesSearch(l, "112000")).toBe(true);
     expect(matchesSearch(l, "$112,000")).toBe(true);

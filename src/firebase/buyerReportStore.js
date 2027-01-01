@@ -1,5 +1,6 @@
 import { addDoc, collection } from "firebase/firestore";
 import { db } from "./firestoreService";
+import { buyerReportRecordId } from "../components/museAnalysis/museRecordIds";
 import { subscribeLatestMuseAnalysis } from "./museAnalysisStore";
 
 // The end-buyer report: asked of Muse in analysisRequests like an analysis,
@@ -8,15 +9,6 @@ import { subscribeLatestMuseAnalysis } from "./museAnalysisStore";
 // kept under the address, so a lead, the deal it becomes and its listing
 // share one report.
 //   status: as in museAnalysisStore; done has `buyerReport`.
-
-export function buyerReportRecordId(address) {
-  const key = String(address || "")
-    .replace(/,?\s*(USA|United States)\s*$/i, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-  return key ? `buyer:${key}` : "";
-}
 
 export function requestBuyerReport(address, userId) {
   return addDoc(collection(db, "analysisRequests"), {

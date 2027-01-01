@@ -778,6 +778,7 @@ export default function LeadDetailModal({
                 <MuseAnalysisSection
                   recordId={lead?.id}
                   record={lead}
+                  kind="lead"
                   userId={currentUserId}
                 />
               )}

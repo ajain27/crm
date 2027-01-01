@@ -806,6 +806,7 @@ export default function ListingDetailsModal({
           <MuseAnalysisSection
             recordId={aiRecord.id}
             record={aiRecord}
+            kind="listing"
             userId={currentUserId}
             sectionClass="omd-ai-analysis"
             labelClass="omd-modal-heading"

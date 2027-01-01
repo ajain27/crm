@@ -13,7 +13,8 @@ import SpeakButton from "../elements/SpeakButton";
 import MuseVerdict from "./MuseVerdict";
 import MuseCheckIn from "./MuseCheckIn";
 import MuseStopwatch from "./MuseStopwatch";
-import { museRecordIds } from "./museRecordIds";
+import { useAnalysisStatuses } from "./analysisContext";
+import { museRecordIds, reportWaiting } from "./museRecordIds";
 import { readable } from "./verdictAnswers";
 import BuyerReportButton from "./buyerReport/BuyerReportButton";
 import "./MuseAnalysisModal.css";
@@ -53,6 +54,8 @@ export default function MuseAnalysisModal({
   // Analyze again also gets a fresh end-buyer report.
   const [again, setAgain] = useState(0);
 
+  const reporting = reportWaiting(useAnalysisStatuses(), record);
+
   useEffect(() => {
     if (!isOpen || !record?.id) return undefined;
     // Asks by itself on the first answer only, so cancelling or a failure
@@ -70,7 +73,9 @@ export default function MuseAnalysisModal({
         if (err) {
           // Can't tell whether Muse was already asked, so don't ask again.
           setError(MUSE_ANALYSIS_TEXT.couldntLoadThisAnalysisTryAgain);
-        } else if (opening && !isWaiting(latest)) {
+        } else if (opening && !isWaiting(latest) && !(done && reporting)) {
+          // While only its buyer report is being redone, the analysis it has
+          // shows instead.
           ask();
         }
       },
@@ -119,6 +124,7 @@ export default function MuseAnalysisModal({
           start={
             <BuyerReportButton
               record={record}
+              kind={kind}
               userId={userId}
               autoAsk
               analysis={lastDone}

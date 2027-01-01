@@ -1079,6 +1079,37 @@ MLS Listing,Single Family Residential,9 Elm St,Detroit,MI,48213,1250000,1000,5,h
     expect(screen.queryByText("Matched keywords")).toBeNull();
   });
 
+  it("finds a home by its agent's phone once it was opened, on any device", async () => {
+    requestImportedListingDetails.mockResolvedValue({
+      photos: [],
+      contacts: [{ role: "Listing agent", name: "Donna", phone: "7345550100" }],
+    });
+    const { unmount } = render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+    await importFile(FILE);
+    fireEvent.click(screen.getByRole("tab", { name: /Multi Family/ }));
+    const type = (value) =>
+      fireEvent.change(screen.getByPlaceholderText(/agent, phone/), {
+        target: { value },
+      });
+    type("(734) 555");
+    expect(screen.getByText(/once you've opened it/)).toBeInTheDocument();
+    type("");
+    await act(async () => fireEvent.click(screen.getAllByRole("row")[1]));
+    unmount();
+    localStorage.clear();
+    render(<OnMarketDeals currentUser={{ id: "u1" }} />);
+    fireEvent.click(screen.getByRole("tab", { name: /Multi Family/ }));
+    type("(734) 555");
+    expect(streets()).toEqual(["13445 Maiden St"]);
+    // The price filter hides it: say so, and offer to show it.
+    fireEvent.change(screen.getByLabelText("Lowest price"), {
+      target: { value: "9000000" },
+    });
+    expect(screen.getByText(/1 home matches "\(734\) 555"/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Show" }));
+    expect(streets()).toEqual(["13445 Maiden St"]);
+  });
+
   it("updates homes imported again, and removes them when asked", async () => {
     render(<OnMarketDeals currentUser={{ id: "u1" }} />);
     await importFile(FILE);

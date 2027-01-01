@@ -168,10 +168,10 @@ export default function ImportedListings({
   // A remembered county none of the homes is in any more doesn't filter.
   const activeCounty = counties.some((c) => c.value === county) ? county : "";
   const filtered = priced || Boolean(activeCounty) || Boolean(search.trim());
-  const inOrder = listings
+  const found = listings.filter((l) => matchesSearch(l, search));
+  const inOrder = found
     .filter(
       (l) =>
-        matchesSearch(l, search) &&
         (!activeCounty || countyKey(l) === activeCounty) &&
         (!priced ||
           (l.price > 0 && l.price >= min && (!max || l.price <= max))),
@@ -371,7 +371,9 @@ export default function ImportedListings({
                         <strong>{l.street}</strong>
                         <span className="omd-muted">{area}</span>
                         <AnalysisPill
-                          records={[{ id: listingRecordId(l.id) }]}
+                          records={[
+                            { id: listingRecordId(l.id), address: l.address },
+                          ]}
                         />
                         <ListingUnreadBadge address={l.address} />
                       </span>
@@ -381,7 +383,9 @@ export default function ImportedListings({
                         <>
                           {l.street}
                           <AnalysisPill
-                            records={[{ id: listingRecordId(l.id) }]}
+                            records={[
+                              { id: listingRecordId(l.id), address: l.address },
+                            ]}
                           />
                           <ListingUnreadBadge address={l.address} />
                         </>
@@ -473,6 +477,31 @@ export default function ImportedListings({
             : priced || activeCounty
               ? ON_MARKET_DEALS_TEXT.noHomesMatchTheseFilters
               : ON_MARKET_DEALS_TEXT.noHomesMatch(search.trim())}
+          {!backwards && search.trim() && found.length > 0 && (
+            <>
+              {" "}
+              {ON_MARKET_DEALS_TEXT.hiddenByFilters(
+                found.length,
+                search.trim(),
+              )}{" "}
+              <button
+                type="button"
+                className="omd-link-btn"
+                onClick={() => {
+                  onPriceRange(ANY_PRICE);
+                  onCounty("");
+                }}
+              >
+                {ON_MARKET_DEALS_TEXT.showThem}
+              </button>
+            </>
+          )}
+          {!backwards && search.trim() && !found.length && (
+            <>
+              <br />
+              {ON_MARKET_DEALS_TEXT.agentsKnownOnceOpened}
+            </>
+          )}
         </p>
       )}
     </section>

@@ -125,7 +125,7 @@ export function subscribeAnalysisStatuses(onData) {
     return onSnapshot(
       query(
         collection(db, "analysisRequests"),
-        where("kind", "in", ["lead", "deal", "listing"]),
+        where("kind", "in", ["lead", "deal", "listing", "buyer-report"]),
       ),
       (snap) => onData(analysisStatuses(snap.docs.map((d) => d.data()))),
       (err) => console.error("Couldn't load which leads were analyzed", err),

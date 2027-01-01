@@ -265,7 +265,9 @@ function ListingCard({ listing: l, onOpen, favorite, onToggleFavorite }) {
       </div>
       <div className="omd-card-body">
         <CallBadge badge={l.callBadge} />
-        <AnalysisPill records={[{ id: listingRecordId(l.id) }]} />
+        <AnalysisPill
+          records={[{ id: listingRecordId(l.id), address: l.address }]}
+        />
         <ListingUnreadBadge address={l.address} />
         <div className="omd-price-row">
           <strong className="omd-price">{money(l.price)}</strong>
@@ -473,8 +475,20 @@ export default function OnMarketDeals({
       listingNotes[l.id],
       dialContacts.length ? callsAbout(dialContacts, l.address) : [],
     );
+  // Who to contact about a home and what was noted, for the search box: the
+  // contacts kept when it was opened, and whoever was called about it.
+  const searchDetailsOf = (l) => ({
+    contacts: [
+      ...(listingNotes[l.id]?.contacts || details[l.id]?.contacts || []),
+      ...dialContacts.filter((c) => callsAbout([c], l.address).length),
+    ],
+    text: notesOn(l.id).notes || "",
+  });
   const withCalls = (list) =>
-    list.map((l) => withCallState(l, callStateOf(l), today));
+    list.map((l) => ({
+      ...withCallState(l, callStateOf(l), today),
+      searchDetails: searchDetailsOf(l),
+    }));
 
   useEffect(() => {
     if (!userId) {
@@ -592,6 +606,34 @@ export default function OnMarketDeals({
     });
   }
 
+  // Keeps a home's contacts on the account, so it can be found by its
+  // agent's name or phone number on any device.
+  function keepContacts(listing, found) {
+    const contacts = (found || []).map(
+      ({ role = "", name = "", phone = "", email = "", company = "" }) => ({
+        role: role || "",
+        name: name || "",
+        phone: phone || "",
+        email: email || "",
+        company: company || "",
+      }),
+    );
+    const before = listingNotes[listing.id]?.contacts;
+    if (
+      !userId ||
+      !contacts.length ||
+      JSON.stringify(contacts.map(Object.values)) ===
+        JSON.stringify(
+          before?.map((c) => [c.role, c.name, c.phone, c.email, c.company]),
+        )
+    ) {
+      return;
+    }
+    saveListingNotes(userId, listing.id, listing.address, { contacts }).catch(
+      (err) => console.error("Couldn't keep the home's contacts", err),
+    );
+  }
+
   async function loadDetails(listing) {
     if (!listing?.zillowUrl && !listing?.address) return;
     setDetailsLoading(true);
@@ -613,6 +655,7 @@ export default function OnMarketDeals({
         persist({ details: next });
         return next;
       });
+      keepContacts(listing, loaded?.contacts);
     } catch (err) {
       setDetailsError(
         err.message || ON_MARKET_DEALS_TEXT.couldntLoadThisHomesDetails,

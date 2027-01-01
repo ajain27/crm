@@ -45,4 +45,26 @@ describe("the analysis pill", () => {
     expect(pill({ id: "old" }, { id: "never" })).toBe("Analyzed 1 of 2");
     expect(pill({ id: "old" }, { id: "new" })).toBe("Analyzing…");
   });
+
+  it("is waiting again while the buyer report is redone", () => {
+    const redo = analysisStatuses([
+      asked("old", "done", 1),
+      asked("buyer:12 oak st detroit mi 48227", "pending", 2),
+    ]);
+    const record = {
+      id: "old",
+      address: "12 Oak St",
+      city: "Detroit",
+      state: "MI",
+      zipCode: "48227",
+    };
+    const text = (records) =>
+      render(
+        <AnalysisContext.Provider value={redo}>
+          <AnalysisPill records={records} />
+        </AnalysisContext.Provider>,
+      ).container.textContent;
+    expect(text([record])).toBe("Analyzing…");
+    expect(text([{ ...record, address: "14 Oak St" }])).toBe("Analyzed");
+  });
 });

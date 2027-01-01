@@ -23,6 +23,8 @@ export default function MuseAnalysisSection({
   labelClass = "ldm-section-label",
   // The lead, deal or listing itself, for its end-buyer report.
   record,
+  // "lead", "deal" or "listing".
+  kind,
   userId,
 }) {
   const { latest, lastDone: analysis } = useMuseAnalysis(recordId);
@@ -100,6 +102,7 @@ export default function MuseAnalysisSection({
               <div className="br-section-action">
                 <BuyerReportButton
                   record={record}
+                  kind={kind}
                   userId={userId}
                   analysis={analysis}
                 />

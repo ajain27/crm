@@ -175,43 +175,71 @@ export const SORTS = {
   },
 };
 
-// The listings to show: on the market more than `minDays` (homes without a
-// days-on-market count are left out), no auctions, sorted.
-// Does the listing match what's typed in the results' search box? Every
-// word must appear in its address, city, state, ZIP, MLS#, broker, home
-// type, matched keywords or price ("150000" and "$150,000" both match).
+const digitsOf = (text) => String(text || "").replace(/\D/g, "");
+// "(734) 555-0100", "734-555" or "+1 734": nothing but a phone number, or
+// the start of one.
+const PHONE_LIKE = /^[\d\s().+-]+$/;
+
+// Does the listing match what's typed in the search box? Every word must
+// appear in something the app knows of it: its address, MLS#, broker, type,
+// status, price, size, keywords, and (see searchDetailsOf) its contacts,
+// their phone numbers, the notes and the call result. Prices and phone
+// numbers match however they're typed.
 export function matchesSearch(listing, query) {
-  const words = String(query || "")
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean);
-  if (!words.length) return true;
+  const typed = String(query || "")
+    .trim()
+    .toLowerCase();
+  if (!typed) return true;
   const l = listing || {};
+  const { contacts = [], text = "" } = l.searchDetails || {};
+  const phones = contacts.map((c) => digitsOf(c.phone)).filter(Boolean);
+  const hasPhone = (words) => {
+    const digits = digitsOf(words).replace(/^1(?=\d{10}$)/, "");
+    return (
+      PHONE_LIKE.test(words) &&
+      digits.length >= 3 &&
+      phones.some((p) => p.includes(digits))
+    );
+  };
+  if (hasPhone(typed)) return true;
   const haystack = [
     l.address,
     l.street,
     l.city,
     l.state,
     l.zip,
+    l.county,
+    l.location,
     l.mls,
+    l.mlsSource,
     l.broker,
+    l.statusText,
+    l.callResult,
     HOME_TYPES[l.homeType] || l.homeType,
     l.propertyType,
     ...(l.keywords || []).map((k) => keywordLabel(k)),
     l.price != null ? String(l.price) : "",
+    ...contacts.flatMap((c) => [c.name, c.company, c.email, c.role]),
+    text,
   ]
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
-  return words.every((w) => {
+  // Only in full: part of a lot size would match too much.
+  const numbers = [l.sqft, l.lotSqft, l.yearBuilt].map(String);
+  return typed.split(/\s+/).every((w) => {
     const digits = w.replace(/[$,]/g, "");
     return (
       haystack.includes(w) ||
-      (/^\d+$/.test(digits) && haystack.includes(digits))
+      hasPhone(w) ||
+      (/^\d+$/.test(digits) &&
+        (haystack.includes(digits) || numbers.includes(digits)))
     );
   });
 }
 
+// The listings to show: on the market more than `minDays` (homes without a
+// days-on-market count are left out), no auctions, sorted.
 export function visibleListings(listings, { minDays, sort }) {
   return listings
     .filter(
