@@ -900,7 +900,9 @@ function Wholesale() {
             convertDealToRental={convertDealToRental}
             moveDealToLeads={ppcOnly ? undefined : moveDealToLeads}
             leads={leads}
-            onRemoveDuplicates={ppcOnly ? undefined : removeDuplicateDeals}
+            onRemoveDuplicates={
+              ppcOnly || isMasterMode ? undefined : removeDuplicateDeals
+            }
             canDial={isAdmin}
             showColdCaller={isMasterMode}
             usersById={usersById}

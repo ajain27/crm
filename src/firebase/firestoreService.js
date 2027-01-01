@@ -551,6 +551,70 @@ export function subscribeToAllDeals(onData, onError) {
   );
 }
 
+const normKey = (s) =>
+  String(s || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+// Global duplicate check across ALL users' deals (seller name + address).
+// Returns { reason } if a duplicate exists, or null if clear.
+export async function findGlobalDealDuplicate({
+  address = "",
+  city = "",
+  state = "",
+  zipCode = "",
+  sellerName = "",
+} = {}) {
+  const targetAddr = normKey(address);
+  const targetCity = normKey(city);
+  const targetState = normKey(state);
+  const targetZip = String(zipCode || "")
+    .replace(/\D/g, "")
+    .slice(0, 5);
+  const targetSeller = normKey(sellerName);
+  if (!targetAddr && !targetSeller) return null;
+
+  const snap = await getDocs(propertiesCollection);
+  for (const d of snap.docs) {
+    const deal = d.data();
+    const dAddr = normKey(deal.address);
+    const dCity = normKey(deal.city);
+    const dState = normKey(deal.state);
+    const dZip = String(deal.zipCode || "")
+      .replace(/\D/g, "")
+      .slice(0, 5);
+    const dSeller = normKey(
+      deal.sellerName ||
+        [deal.sellerFirstName, deal.sellerLastName].filter(Boolean).join(" "),
+    );
+
+    const sameStreet = Boolean(targetAddr && dAddr && targetAddr === dAddr);
+    const samePlace =
+      (!targetZip || !dZip || targetZip === dZip) &&
+      (!targetCity || !dCity || targetCity === dCity) &&
+      (!targetState || !dState || targetState === dState);
+    const sameSeller = Boolean(
+      targetSeller && dSeller && targetSeller === dSeller,
+    );
+
+    if (sameStreet && samePlace) {
+      return {
+        reason: sameSeller
+          ? "A lead with this seller name and address already exists in the system."
+          : "A lead with this address already exists in the system.",
+      };
+    }
+    if (sameSeller && sameStreet) {
+      return {
+        reason:
+          "A lead with this seller name and address already exists in the system.",
+      };
+    }
+  }
+  return null;
+}
+
 export async function saveDeal(property) {
   const propertyRef = doc(propertiesCollection, property.id);
   const normalized = {

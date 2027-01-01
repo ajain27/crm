@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { userDisplayName } from "../../../../utils/permissionsShared";
+import { findGlobalDealDuplicate } from "../../../../firebase/firestoreService";
 import {
   createEmptyDealForm,
   createDefaultFilters,
@@ -331,6 +332,27 @@ export function useDealForm({
     }
 
     if (checkDuplicateAddress(form.address)) return;
+
+    if (typeof findGlobalDealDuplicate === "function") {
+      try {
+        const dup = await findGlobalDealDuplicate({
+          address: form.address,
+          city: form.city,
+          state: form.state,
+          zipCode: form.zipCode,
+          sellerName: [form.sellerFirstName, form.sellerLastName]
+            .filter(Boolean)
+            .join(" "),
+        });
+        if (dup) {
+          setFormError(dup.reason);
+          alert(dup.reason);
+          return;
+        }
+      } catch (err) {
+        console.warn("[useDealForm] global duplicate check failed", err);
+      }
+    }
 
     const parseNumber = (val) => Number(String(val).replace(/[^0-9]/g, ""));
 
