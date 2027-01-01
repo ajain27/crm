@@ -1,3 +1,5 @@
+import { APP_TEXT } from "../constants/strings.js";
+
 // The numbers in the end-buyer report: what a buyer who fixes and resells
 // the property makes, bought with hard money at a given price. Used by the
 // server, which refuses a price range that doesn't pay (see
@@ -65,18 +67,18 @@ export function buyerNumbers(report, price, stress = {}) {
 
 // What happens to the profit when something goes wrong.
 export const STRESS_TESTS = [
-  { label: "As planned", stress: {} },
-  { label: "Resells for 5% less", stress: { arvShare: 0.95 } },
-  { label: "Repairs run 20% over", stress: { repairsShare: 1.2 } },
-  { label: "Takes 3 months longer", stress: { extraMonths: 3 } },
+  { label: APP_TEXT.asPlanned, stress: {} },
+  { label: APP_TEXT.resellsFor5Less, stress: { arvShare: 0.95 } },
+  { label: APP_TEXT.repairsRun20Over, stress: { repairsShare: 1.2 } },
+  { label: APP_TEXT.takes3MonthsLonger, stress: { extraMonths: 3 } },
 ];
 
 // How good the deal is, judged at the top of the range: the buyer's profit
 // as a share of the resale value.
 export function dealRating(report) {
   const { margin } = buyerNumbers(report, report.buyRange.high);
-  if (margin >= 0.15) return { label: "Strong deal", tone: "strong" };
-  if (margin >= 0.1) return { label: "Good deal", tone: "good" };
-  if (margin > 0) return { label: "Thin margin", tone: "thin" };
-  return { label: "No profit at the top price", tone: "poor" };
+  if (margin >= 0.15) return { label: APP_TEXT.strongDeal, tone: "strong" };
+  if (margin >= 0.1) return { label: APP_TEXT.goodDeal, tone: "good" };
+  if (margin > 0) return { label: APP_TEXT.thinMargin, tone: "thin" };
+  return { label: APP_TEXT.noProfitAtTheTopPrice, tone: "poor" };
 }

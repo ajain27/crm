@@ -13,6 +13,7 @@ import BuyerData from "./BuyerData";
 import MailMergeModal from "./MailMergeModal";
 import BuyerDetailModal from "./BuyerDetailModal";
 import { GaugeStat, SimpleStat } from "../../elements/elements";
+import { BUYERS_TEXT } from "../../../constants/strings";
 
 export const PROPERTY_TYPES = ["Single Family", "Multi Family", "Vacant Lot"];
 
@@ -80,9 +81,7 @@ function Buyers({ currentUser = { id: "" } }) {
     });
 
     if (isDuplicate) {
-      alert(
-        `A buyer with this ${field} already exists. Please choose a different ${field}.`,
-      );
+      alert(BUYERS_TEXT.aBuyerWithThisAlreadyExists(field, field));
       return;
     }
 
@@ -98,7 +97,7 @@ function Buyers({ currentUser = { id: "" } }) {
       setBuyers(nextBuyers);
     } catch (error) {
       console.error("Failed to update buyer", error);
-      alert("Unable to update buyer. Check your database connection.");
+      alert(BUYERS_TEXT.unableToUpdateBuyerCheckYour);
     }
   }
 
@@ -119,13 +118,13 @@ function Buyers({ currentUser = { id: "" } }) {
     buyers.forEach((buyer) => {
       if (buyer.id === updated.id) return;
       if (buyer.fullName?.trim() === updated.fullName) {
-        duplicateErrors.push("A buyer with this name already exists.");
+        duplicateErrors.push(BUYERS_TEXT.aBuyerWithThisNameAlready);
       }
       if (updated.email && buyer.email?.toLowerCase() === updated.email) {
-        duplicateErrors.push("A buyer with this email already exists.");
+        duplicateErrors.push(BUYERS_TEXT.aBuyerWithThisEmailAlready);
       }
       if (updated.phone && buyer.phone === updated.phone) {
-        duplicateErrors.push("A buyer with this phone number already exists.");
+        duplicateErrors.push(BUYERS_TEXT.aBuyerWithThisPhoneNumber);
       }
     });
     if (duplicateErrors.length > 0) {
@@ -141,7 +140,7 @@ function Buyers({ currentUser = { id: "" } }) {
       return true;
     } catch (error) {
       console.error("Failed to update buyer", error);
-      alert("Unable to update buyer. Check your database connection.");
+      alert(BUYERS_TEXT.unableToUpdateBuyerCheckYour);
       return false;
     }
   }
@@ -150,7 +149,7 @@ function Buyers({ currentUser = { id: "" } }) {
     event.preventDefault();
 
     if (!form.fullName?.trim() || !form.email?.trim() || !form.state?.trim()) {
-      alert("Please fill out Full Name, Email, and State.");
+      alert(BUYERS_TEXT.pleaseFillOutFullNameEmail);
       return;
     }
 
@@ -162,13 +161,13 @@ function Buyers({ currentUser = { id: "" } }) {
 
     buyers.forEach((buyer) => {
       if (buyer.fullName?.trim() === newName) {
-        duplicateErrors.push("A buyer with this name already exists.");
+        duplicateErrors.push(BUYERS_TEXT.aBuyerWithThisNameAlready);
       }
       if (newEmail && buyer.email?.toLowerCase() === newEmail) {
-        duplicateErrors.push("A buyer with this email already exists.");
+        duplicateErrors.push(BUYERS_TEXT.aBuyerWithThisEmailAlready);
       }
       if (newPhone && buyer.phone === newPhone) {
-        duplicateErrors.push("A buyer with this phone number already exists.");
+        duplicateErrors.push(BUYERS_TEXT.aBuyerWithThisPhoneNumber);
       }
     });
 
@@ -192,13 +191,13 @@ function Buyers({ currentUser = { id: "" } }) {
       setForm(emptyBuyerForm);
     } catch (error) {
       console.error("Failed to save buyer", error);
-      alert("Unable to save buyer. Check your database connection.");
+      alert(BUYERS_TEXT.unableToSaveBuyerCheckYour);
     }
   }
 
   const states = useMemo(
     () => [
-      "All",
+      BUYERS_TEXT.all,
       ...new Set(
         buyers
           .map((b) => b.state)
@@ -209,13 +208,16 @@ function Buyers({ currentUser = { id: "" } }) {
     [buyers],
   );
 
-  const types = useMemo(() => ["All", ...PROPERTY_TYPES], []);
+  const types = useMemo(() => [BUYERS_TEXT.all, ...PROPERTY_TYPES], []);
 
   async function handleDeleteSelected() {
     if (selectedIds.size === 0) return;
     if (
       !window.confirm(
-        `Delete ${selectedIds.size} buyer${selectedIds.size !== 1 ? "s" : ""}? This cannot be undone.`,
+        BUYERS_TEXT.deleteBuyerThisCannotBeUndone(
+          selectedIds.size,
+          selectedIds.size !== 1 ? "s" : "",
+        ),
       )
     )
       return;
@@ -227,9 +229,7 @@ function Buyers({ currentUser = { id: "" } }) {
       setSelectedIds(new Set());
     } catch (error) {
       console.error("Failed to delete buyers", error);
-      alert(
-        "Some buyers could not be deleted. Check your database connection.",
-      );
+      alert(BUYERS_TEXT.someBuyersCouldNotBeDeleted);
     }
   }
 
@@ -321,8 +321,8 @@ function Buyers({ currentUser = { id: "" } }) {
         <GaugeStat
           label={
             filters.state === "All"
-              ? "Total Buyers"
-              : `Buyers in ${filters.state}`
+              ? BUYERS_TEXT.totalBuyers
+              : BUYERS_TEXT.buyersIn(filters.state)
           }
           value={filteredBuyers.length}
           max={buyers.length || 1}
@@ -330,20 +330,20 @@ function Buyers({ currentUser = { id: "" } }) {
         />
         <SimpleStat
           className="no-ripple"
-          label="With Email"
+          label={BUYERS_TEXT.withEmail}
           value={buyersWithEmail}
-          subtitle="mail merge ready"
+          subtitle={BUYERS_TEXT.mailMergeReady}
           colorTheme="blue"
         />
         <SimpleStat
           className="no-ripple"
-          label="Added This Month"
+          label={BUYERS_TEXT.addedThisMonth}
           value={addedThisMonth}
           colorTheme="green"
         />
         <SimpleStat
           className="no-ripple"
-          label="States Covered"
+          label={BUYERS_TEXT.statesCovered}
           value={statesCovered}
           colorTheme="orange"
         />

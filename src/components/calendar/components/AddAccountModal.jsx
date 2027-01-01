@@ -1,4 +1,5 @@
 import { X } from "lucide-react";
+import { CALENDAR_TEXT } from "../../../constants/strings";
 
 export function AddAccountModal({
   isOpen,
@@ -16,18 +17,22 @@ export function AddAccountModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">
-          <h3>Add Account to Calendar</h3>
-          <button className="ghost-btn" onClick={onClose} title="Close">
+          <h3>{CALENDAR_TEXT.addAccountToCalendar}</h3>
+          <button
+            className="ghost-btn"
+            onClick={onClose}
+            title={CALENDAR_TEXT.close}
+          >
             <X size={20} />
           </button>
         </div>
 
         <div className="add-account-form">
           <div className="field">
-            <label>Account Name or Email</label>
+            <label>{CALENDAR_TEXT.accountNameOrEmail}</label>
             <input
               type="text"
-              placeholder="Enter account name or email"
+              placeholder={CALENDAR_TEXT.enterAccountNameOrEmail}
               value={accountName}
               onChange={(e) => onAccountNameChange(e.target.value)}
               onKeyPress={(e) => {
@@ -38,14 +43,14 @@ export function AddAccountModal({
 
           <div className="modal-actions">
             <button className="secondary-btn" onClick={onClose}>
-              Cancel
+              {CALENDAR_TEXT.cancel}
             </button>
             <button
               className="primary-btn"
               onClick={onConfirm}
               disabled={!accountName.trim()}
             >
-              Add Account
+              {CALENDAR_TEXT.addAccount}
             </button>
           </div>
         </div>

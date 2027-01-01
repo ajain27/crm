@@ -6,6 +6,7 @@ import { TENANT_TYPES } from "./rentalUtils";
 import { PmFeeFields, InsurancePaidEveryField } from "./RentalCostFields";
 import { useAddressAutocomplete } from "../../hooks/useAddressAutocomplete";
 import Spinner from "../elements/Spinner";
+import { RENTAL_MANAGEMENT_TEXT } from "../../constants/strings";
 
 export default function RentalAddForm({
   form,
@@ -38,39 +39,40 @@ export default function RentalAddForm({
     >
       <div className="panel-header">
         <div>
-          <h2>Add Rental Property</h2>
-          <p>Property address and state are required.</p>
+          <h2>{RENTAL_MANAGEMENT_TEXT.addRentalProperty}</h2>
+          <p>{RENTAL_MANAGEMENT_TEXT.propertyAddressAndStateAreRequired}</p>
         </div>
       </div>
 
       <form className="add-form" onSubmit={onSubmit}>
         <Field
           ref={addressInputRef}
-          label="Property Address"
+          label={RENTAL_MANAGEMENT_TEXT.propertyAddress}
           name="address"
           value={form.address}
           onChange={onChange}
           onBlur={onBlur}
-          placeholder="123 Main St"
+          placeholder={RENTAL_MANAGEMENT_TEXT.n123MainSt}
           required
         />
         <Field
-          label="City"
+          label={RENTAL_MANAGEMENT_TEXT.city}
           name="city"
           value={form.city}
           disabled
-          placeholder="Auto-filled from address"
+          placeholder={RENTAL_MANAGEMENT_TEXT.autoFilledFromAddress}
         />
         <Field
-          label="Zip Code"
+          label={RENTAL_MANAGEMENT_TEXT.zipCode}
           name="zipCode"
           value={form.zipCode}
           disabled
-          placeholder="Auto-filled from address"
+          placeholder={RENTAL_MANAGEMENT_TEXT.autoFilledFromAddress}
         />
         <label className="field">
           <span>
-            State <span className="required-marker">*</span>
+            {RENTAL_MANAGEMENT_TEXT.state}{" "}
+            <span className="required-marker">*</span>
           </span>
           <select name="state" value={form.state} disabled required>
             {STATE_OPTIONS.map((opt) => (
@@ -81,14 +83,14 @@ export default function RentalAddForm({
           </select>
         </label>
         <Field
-          label="Purchase Date"
+          label={RENTAL_MANAGEMENT_TEXT.purchaseDate}
           name="purchaseDate"
           type="date"
           value={form.purchaseDate}
           onChange={onChange}
         />
         <label className="field">
-          <span>Type of Tenant</span>
+          <span>{RENTAL_MANAGEMENT_TEXT.typeOfTenant}</span>
           <select name="tenantType" value={form.tenantType} onChange={onChange}>
             {TENANT_TYPES.map((t) => (
               <option key={t} value={t}>
@@ -99,30 +101,30 @@ export default function RentalAddForm({
         </label>
 
         <Field
-          label="Tenant Name"
+          label={RENTAL_MANAGEMENT_TEXT.tenantName}
           name="tenantName"
           value={form.tenantName}
           onChange={onChange}
-          placeholder="John Smith"
+          placeholder={RENTAL_MANAGEMENT_TEXT.johnSmith}
         />
         <Field
-          label="Tenant Phone"
+          label={RENTAL_MANAGEMENT_TEXT.tenantPhone}
           name="tenantPhone"
           value={form.tenantPhone}
           onChange={onChange}
           placeholder="555-867-5309"
         />
         <Field
-          label="Tenant Email"
+          label={RENTAL_MANAGEMENT_TEXT.tenantEmail}
           name="tenantEmail"
           type="email"
           value={form.tenantEmail}
           onChange={onChange}
-          placeholder="john@example.com"
+          placeholder={RENTAL_MANAGEMENT_TEXT.johnExampleCom}
         />
         <Field
           currency
-          label="Monthly Rent"
+          label={RENTAL_MANAGEMENT_TEXT.monthlyRent}
           name="monthlyRent"
           value={form.monthlyRent}
           onChange={onChange}
@@ -131,7 +133,7 @@ export default function RentalAddForm({
         />
         <Field
           currency
-          label="Monthly Mortgage"
+          label={RENTAL_MANAGEMENT_TEXT.monthlyMortgage}
           name="monthlyMortgage"
           value={form.monthlyMortgage}
           onChange={onChange}
@@ -139,67 +141,67 @@ export default function RentalAddForm({
           inputMode="numeric"
         />
         <Field
-          label="Rent Deposit Date"
+          label={RENTAL_MANAGEMENT_TEXT.rentDepositDate}
           name="rentDepositDate"
           type="date"
           value={form.rentDepositDate}
           onChange={onChange}
         />
         <span className="rm-rent-deposit-hint">
-          Rent accumulates automatically each month from this date.
+          {RENTAL_MANAGEMENT_TEXT.rentAccumulatesAutomaticallyEachMonthFrom}
         </span>
         <Field
-          label="Property Management Company"
+          label={RENTAL_MANAGEMENT_TEXT.propertyManagementCompany}
           name="pmCompanyName"
           value={form.pmCompanyName}
           onChange={onChange}
-          placeholder="Acme Property Management"
+          placeholder={RENTAL_MANAGEMENT_TEXT.acmePropertyManagement}
         />
         <Field
-          label="PM Agent Name"
+          label={RENTAL_MANAGEMENT_TEXT.pmAgentName}
           name="pmAgentName"
           value={form.pmAgentName}
           onChange={onChange}
-          placeholder="Jane Doe"
+          placeholder={RENTAL_MANAGEMENT_TEXT.janeDoe}
         />
         <Field
-          label="PM Contact Phone"
+          label={RENTAL_MANAGEMENT_TEXT.pmContactPhone}
           name="pmContactPhone"
           value={form.pmContactPhone}
           onChange={onChange}
           placeholder="555-867-5309"
         />
         <Field
-          label="PM Contact Email"
+          label={RENTAL_MANAGEMENT_TEXT.pmContactEmail}
           name="pmContactEmail"
           type="email"
           value={form.pmContactEmail}
           onChange={onChange}
-          placeholder="manager@acmepm.com"
+          placeholder={RENTAL_MANAGEMENT_TEXT.managerAcmepmCom}
         />
         <PmFeeFields form={form} onChange={onChange} />
         <label className="field">
-          <span>Appliance Insurance</span>
+          <span>{RENTAL_MANAGEMENT_TEXT.applianceInsurance}</span>
           <select
             name="hasApplianceInsurance"
             value={form.hasApplianceInsurance}
             onChange={onChange}
           >
-            <option value="No">No</option>
-            <option value="Yes">Yes</option>
+            <option value="No">{RENTAL_MANAGEMENT_TEXT.no}</option>
+            <option value="Yes">{RENTAL_MANAGEMENT_TEXT.yes}</option>
           </select>
         </label>
         {form.hasApplianceInsurance === "Yes" && (
           <>
             <Field
-              label="Insurance Company"
+              label={RENTAL_MANAGEMENT_TEXT.insuranceCompany}
               name="applianceInsuranceCompany"
               value={form.applianceInsuranceCompany}
               onChange={onChange}
-              placeholder="Acme Home Warranty"
+              placeholder={RENTAL_MANAGEMENT_TEXT.acmeHomeWarranty}
             />
             <Field
-              label="Term (years)"
+              label={RENTAL_MANAGEMENT_TEXT.termYears}
               name="applianceInsuranceTermYears"
               value={form.applianceInsuranceTermYears}
               onChange={onChange}
@@ -208,7 +210,7 @@ export default function RentalAddForm({
             />
             <Field
               currency
-              label="Price Paid"
+              label={RENTAL_MANAGEMENT_TEXT.pricePaid}
               name="applianceInsurancePricePaid"
               value={form.applianceInsurancePricePaid}
               onChange={onChange}
@@ -234,7 +236,9 @@ export default function RentalAddForm({
             ) : (
               <Plus size={14} />
             )}
-            {saving ? "Saving…" : "Add Property"}
+            {saving
+              ? RENTAL_MANAGEMENT_TEXT.saving
+              : RENTAL_MANAGEMENT_TEXT.addProperty}
           </button>
         </div>
       </form>

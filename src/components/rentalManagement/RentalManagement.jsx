@@ -34,6 +34,7 @@ import AccordionTable from "../elements/AccordionTable";
 import SearchBox from "../elements/SearchBox";
 import Pagination from "../pagination/Pagination";
 import { usePagination } from "../pagination/usePagination";
+import { RENTAL_MANAGEMENT_TEXT } from "../../constants/strings";
 
 function createEmptyForm() {
   return {
@@ -157,7 +158,8 @@ export default function RentalManagement({
     const value = e.target.value;
     if (!value.trim()) return;
     const dup = findDuplicateByField(rentals, "address", value);
-    if (dup) setAddressError(`"${dup.address}" is already in your list.`);
+    if (dup)
+      setAddressError(RENTAL_MANAGEMENT_TEXT.isAlreadyInYourList(dup.address));
   }
 
   async function handleAdd(e) {
@@ -175,14 +177,15 @@ export default function RentalManagement({
       setRentals((p) => [rental, ...p]);
       setForm(createEmptyForm());
     } catch {
-      alert("Failed to save. Check your connection.");
+      alert(RENTAL_MANAGEMENT_TEXT.failedToSaveCheckYourConnection);
     } finally {
       setSaving(false);
     }
   }
 
   async function handleDelete(id) {
-    if (!window.confirm("Delete this rental property?")) return;
+    if (!window.confirm(RENTAL_MANAGEMENT_TEXT.deleteThisRentalProperty))
+      return;
     await deleteRentalById(id);
     setRentals((p) => p.filter((r) => r.id !== id));
   }
@@ -208,7 +211,7 @@ export default function RentalManagement({
     try {
       await saveRental(updated);
     } catch {
-      alert("Failed to save. Check your connection.");
+      alert(RENTAL_MANAGEMENT_TEXT.failedToSaveCheckYourConnection);
       setRentals((p) => p.map((r) => (r.id === rental.id ? rental : r)));
     }
   }
@@ -305,7 +308,7 @@ export default function RentalManagement({
       setRentals((p) => p.map((r) => (r.id === updated.id ? updated : r)));
       closeEdit();
     } catch {
-      alert("Failed to save changes. Check your connection.");
+      alert(RENTAL_MANAGEMENT_TEXT.failedToSaveChangesCheckYour);
     } finally {
       setEditSaving(false);
     }
@@ -313,7 +316,7 @@ export default function RentalManagement({
 
   const stateOptions = useMemo(
     () => [
-      "All",
+      RENTAL_MANAGEMENT_TEXT.all,
       ...new Set(
         rentals
           .map((r) => r.state)
@@ -326,7 +329,7 @@ export default function RentalManagement({
 
   const cityOptions = useMemo(
     () => [
-      "All",
+      RENTAL_MANAGEMENT_TEXT.all,
       ...new Set(
         rentals
           .map((r) => r.city)
@@ -432,7 +435,9 @@ export default function RentalManagement({
     );
   }, 0);
 
-  const statsSubtitle = hasActiveFilters ? "Current filters" : "All properties";
+  const statsSubtitle = hasActiveFilters
+    ? RENTAL_MANAGEMENT_TEXT.currentFilters
+    : RENTAL_MANAGEMENT_TEXT.allProperties;
 
   // From the form, so it updates as the fields change.
   const editingCashflow = editForm ? monthlyCashflow(editForm) : 0;
@@ -479,15 +484,21 @@ export default function RentalManagement({
       >
         <div className="panel-header rm-table-header">
           <div>
-            <h2>Properties</h2>
+            <h2>{RENTAL_MANAGEMENT_TEXT.properties}</h2>
             <p>
               {showLoading
-                ? "Loading…"
+                ? RENTAL_MANAGEMENT_TEXT.loading
                 : rentals.length === 0
-                  ? "No properties yet."
+                  ? RENTAL_MANAGEMENT_TEXT.noPropertiesYet
                   : filtered.length === rentals.length
-                    ? `${rentals.length} propert${rentals.length !== 1 ? "ies" : "y"}`
-                    : `${filtered.length} of ${rentals.length} properties`}
+                    ? RENTAL_MANAGEMENT_TEXT.propert(
+                        rentals.length,
+                        rentals.length !== 1 ? RENTAL_MANAGEMENT_TEXT.ies : "y",
+                      )
+                    : RENTAL_MANAGEMENT_TEXT.ofProperties(
+                        filtered.length,
+                        rentals.length,
+                      )}
             </p>
           </div>
           {rentals.length > 0 && (
@@ -497,29 +508,29 @@ export default function RentalManagement({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onClear={() => setSearch("")}
-                placeholder="Address, tenant, email…"
-                label="Search rentals"
+                placeholder={RENTAL_MANAGEMENT_TEXT.addressTenantEmail}
+                label={RENTAL_MANAGEMENT_TEXT.searchRentals}
               />
               <Select
-                label="State"
+                label={RENTAL_MANAGEMENT_TEXT.state}
                 name="filterState"
                 value={filterState}
                 onChange={(e) => setFilterState(e.target.value)}
                 options={stateOptions}
               />
               <Select
-                label="City"
+                label={RENTAL_MANAGEMENT_TEXT.city}
                 name="filterCity"
                 value={filterCity}
                 onChange={(e) => setFilterCity(e.target.value)}
                 options={cityOptions}
               />
               <Select
-                label="Tenant Type"
+                label={RENTAL_MANAGEMENT_TEXT.tenantType}
                 name="filterTenantType"
                 value={filterTenantType}
                 onChange={(e) => setFilterTenantType(e.target.value)}
-                options={["All", ...TENANT_TYPES]}
+                options={[RENTAL_MANAGEMENT_TEXT.all, ...TENANT_TYPES]}
               />
               <ClearFiltersButton
                 onClear={clearFilters}
@@ -530,16 +541,16 @@ export default function RentalManagement({
         </div>
 
         {showLoading ? (
-          <YweSpinner label="Loading properties…" block />
+          <YweSpinner label={RENTAL_MANAGEMENT_TEXT.loadingProperties} block />
         ) : rentals.length === 0 ? (
           <div className="rm-empty">
             <KeyRound size={32} className="rm-empty-icon" />
-            <p>No rental properties yet.</p>
-            <span>Add your first one above.</span>
+            <p>{RENTAL_MANAGEMENT_TEXT.noRentalPropertiesYet}</p>
+            <span>{RENTAL_MANAGEMENT_TEXT.addYourFirstOneAbove}</span>
           </div>
         ) : filtered.length === 0 ? (
           <div className="rm-empty">
-            <p>No properties match your filters.</p>
+            <p>{RENTAL_MANAGEMENT_TEXT.noPropertiesMatchYourFilters}</p>
           </div>
         ) : (
           <AccordionTable
@@ -550,19 +561,27 @@ export default function RentalManagement({
             <thead>
               <TableRow>
                 <th className="rm-name rm-col-sticky" data-column="fixed">
-                  Address
+                  {RENTAL_MANAGEMENT_TEXT.address}
                 </th>
-                <th>City, State</th>
-                <th className="rm-col-extra">Phone</th>
-                <th className="rm-col-extra">Email</th>
-                <th className="rm-col-extra">Type</th>
-                <th>Rent</th>
-                <th>Mortgage</th>
-                <th>Cashflow</th>
-                <th className="rm-col-extra">Accumulated Rent</th>
-                <th className="rm-col-extra">Management Details</th>
-                <th className="rm-col-extra">Appliance Insured</th>
-                <th className="acc-col-hide-mobile">Details</th>
+                <th>{RENTAL_MANAGEMENT_TEXT.cityState}</th>
+                <th className="rm-col-extra">{RENTAL_MANAGEMENT_TEXT.phone}</th>
+                <th className="rm-col-extra">{RENTAL_MANAGEMENT_TEXT.email}</th>
+                <th className="rm-col-extra">{RENTAL_MANAGEMENT_TEXT.type}</th>
+                <th>{RENTAL_MANAGEMENT_TEXT.rent}</th>
+                <th>{RENTAL_MANAGEMENT_TEXT.mortgage}</th>
+                <th>{RENTAL_MANAGEMENT_TEXT.cashflow}</th>
+                <th className="rm-col-extra">
+                  {RENTAL_MANAGEMENT_TEXT.accumulatedRent}
+                </th>
+                <th className="rm-col-extra">
+                  {RENTAL_MANAGEMENT_TEXT.managementDetails}
+                </th>
+                <th className="rm-col-extra">
+                  {RENTAL_MANAGEMENT_TEXT.applianceInsured}
+                </th>
+                <th className="acc-col-hide-mobile">
+                  {RENTAL_MANAGEMENT_TEXT.details}
+                </th>
               </TableRow>
             </thead>
             <tbody>
@@ -587,22 +606,34 @@ export default function RentalManagement({
                   >
                     <AccordionHeaderCell
                       id={rental.id}
-                      label="Address"
+                      label={RENTAL_MANAGEMENT_TEXT.address}
                       value={rental.address}
                       className="rm-name rm-col-sticky"
                     />
-                    <td className="rm-muted" data-label="City, State">
+                    <td
+                      className="rm-muted"
+                      data-label={RENTAL_MANAGEMENT_TEXT.cityState}
+                    >
                       {rental.city && rental.state
                         ? `${rental.city}, ${rental.state}`
                         : rental.city || rental.state || "—"}
                     </td>
-                    <td className="rm-muted rm-col-extra" data-label="Phone">
+                    <td
+                      className="rm-muted rm-col-extra"
+                      data-label={RENTAL_MANAGEMENT_TEXT.phone}
+                    >
                       {displayPhone(currentTenant?.phone) || "—"}
                     </td>
-                    <td className="rm-muted rm-col-extra" data-label="Email">
+                    <td
+                      className="rm-muted rm-col-extra"
+                      data-label={RENTAL_MANAGEMENT_TEXT.email}
+                    >
                       {currentTenant?.email || "—"}
                     </td>
-                    <td className="rm-col-extra" data-label="Type">
+                    <td
+                      className="rm-col-extra"
+                      data-label={RENTAL_MANAGEMENT_TEXT.type}
+                    >
                       <span
                         className={`rm-type-badge${
                           currentTenant?.type === "Section 8"
@@ -610,30 +641,30 @@ export default function RentalManagement({
                             : ""
                         }`}
                       >
-                        {currentTenant?.type || "Regular"}
+                        {currentTenant?.type || RENTAL_MANAGEMENT_TEXT.regular}
                       </span>
                     </td>
-                    <td data-label="Rent">
+                    <td data-label={RENTAL_MANAGEMENT_TEXT.rent}>
                       {currency(propertyCurrentRent(rental))}
                     </td>
-                    <td data-label="Mortgage">
+                    <td data-label={RENTAL_MANAGEMENT_TEXT.mortgage}>
                       {currency(parseCurrency(rental.monthlyMortgage))}
                     </td>
                     <td
                       className={cashflow < 0 ? "rm-negative" : "rm-positive"}
-                      data-label="Cashflow"
+                      data-label={RENTAL_MANAGEMENT_TEXT.cashflow}
                     >
                       {currency(cashflow)}
                     </td>
                     <td
                       className="rm-positive rm-col-extra"
-                      data-label="Accumulated Rent"
+                      data-label={RENTAL_MANAGEMENT_TEXT.accumulatedRent}
                     >
                       {currency(propertyAccumulatedRent)}
                     </td>
                     <td
                       className="acc-col-block rm-col-extra"
-                      data-label="Management Details"
+                      data-label={RENTAL_MANAGEMENT_TEXT.managementDetails}
                     >
                       {rental.pmCompanyName ||
                       rental.pmAgentName ||
@@ -679,7 +710,7 @@ export default function RentalManagement({
                     </td>
                     <td
                       className="rm-col-extra"
-                      data-label="Appliance Insured"
+                      data-label={RENTAL_MANAGEMENT_TEXT.applianceInsured}
                       onClick={(e) => e.stopPropagation()}
                     >
                       <select
@@ -691,8 +722,10 @@ export default function RentalManagement({
                           handleApplianceInsuranceChange(rental, e.target.value)
                         }
                       >
-                        <option value="No">No</option>
-                        <option value="Yes">Yes</option>
+                        <option value="No">{RENTAL_MANAGEMENT_TEXT.no}</option>
+                        <option value="Yes">
+                          {RENTAL_MANAGEMENT_TEXT.yes}
+                        </option>
                       </select>
                     </td>
                     <td
@@ -703,7 +736,7 @@ export default function RentalManagement({
                         className="rm-details-link"
                         onClick={() => openEdit(rental)}
                       >
-                        Details
+                        {RENTAL_MANAGEMENT_TEXT.details}
                       </button>
                     </td>
                   </TableRow>
@@ -719,8 +752,11 @@ export default function RentalManagement({
             setCurrentPage={rentalPages.setPage}
           >
             <span className="table-footer-count">
-              {rentalPages.from}–{rentalPages.to} of {rentalPages.total}{" "}
-              {rentalPages.total === 1 ? "property" : "properties"}
+              {rentalPages.from}–{rentalPages.to} {RENTAL_MANAGEMENT_TEXT.of}{" "}
+              {rentalPages.total}{" "}
+              {rentalPages.total === 1
+                ? RENTAL_MANAGEMENT_TEXT.property
+                : RENTAL_MANAGEMENT_TEXT.properties2}
             </span>
           </Pagination>
         )}

@@ -3,6 +3,7 @@ import DialLink from "../dialer/DialLink";
 import PhoneResult from "../components/PhoneResult";
 import { displayPhone } from "../../../utils/utils";
 import { PHONE_NUMBER } from "./countyRecordDeal";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // Phone text as links that call through the power dialer (`onDial`, given
 // the number), each with a text link. Every number in
@@ -20,7 +21,10 @@ export default function PhoneLinks({ value, textBody, results, onDial }) {
         <DialLink phone={match[0]} onDial={onDial} />
         <PhoneResult phone={match[0]} results={results} />
         <TextLink phone={match[0]} body={textBody} />
-        <CopyButton text={displayPhone(match[0])} label={`Copy ${match[0]}`} />
+        <CopyButton
+          text={displayPhone(match[0])}
+          label={LEADS_TEXT.copy(match[0])}
+        />
       </span>,
     );
     last = match.index + match[0].length;

@@ -47,6 +47,7 @@ import {
   countyDialId,
   parseCountyDialId,
 } from "../../../utils/countyRecordShared";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 const MAX_FILE_MB = 30;
 
@@ -74,9 +75,21 @@ function columnValues(rows, columnIndex) {
 // Column filters, in dropdown order. Each uses the property column for
 // that field (mailing columns are never matched).
 const COLUMN_FILTERS = [
-  { field: "state", allLabel: "All states", label: "Filter by state" },
-  { field: "county", allLabel: "All counties", label: "Filter by county" },
-  { field: "city", allLabel: "All cities", label: "Filter by city" },
+  {
+    field: "state",
+    allLabel: LEADS_TEXT.allStates,
+    label: LEADS_TEXT.filterByState,
+  },
+  {
+    field: "county",
+    allLabel: LEADS_TEXT.allCounties,
+    label: LEADS_TEXT.filterByCounty,
+  },
+  {
+    field: "city",
+    allLabel: LEADS_TEXT.allCities,
+    label: LEADS_TEXT.filterByCity,
+  },
 ];
 const NO_FILTERS = { state: "", county: "", city: "" };
 
@@ -167,7 +180,7 @@ export default function CountyRecords({
             : newestVisible(sorted)?.id || "",
         );
       })
-      .catch(() => setError("Couldn't load your county record imports."))
+      .catch(() => setError(LEADS_TEXT.couldntLoadYourCountyRecordImports))
       .finally(() => setImportsLoaded(true));
   }, [currentUser?.id]);
 
@@ -182,7 +195,7 @@ export default function CountyRecords({
     if (!selectedId || rowsById[selectedId]) return;
     fetchCountyRecordRows(selectedId)
       .then((rows) => setRowsById((prev) => ({ ...prev, [selectedId]: rows })))
-      .catch(() => setError("Couldn't load these records."));
+      .catch(() => setError(LEADS_TEXT.couldntLoadTheseRecords));
   }, [selectedId, rowsById]);
 
   useEffect(() => {
@@ -222,9 +235,7 @@ export default function CountyRecords({
     setError("");
 
     if (file.size > MAX_FILE_MB * 1024 * 1024) {
-      setError(
-        `That file is over ${MAX_FILE_MB}MB. Split it and import the parts.`,
-      );
+      setError(LEADS_TEXT.thatFileIsOverMbSplit(MAX_FILE_MB));
       return;
     }
 
@@ -234,16 +245,14 @@ export default function CountyRecords({
         parseCsv(await readFileText(file)),
       );
       if (columns.length === 0 || rows.length === 0) {
-        setError(
-          "No records found. The first row should be the column headers.",
-        );
+        setError(LEADS_TEXT.noRecordsFoundTheFirstRow);
         return;
       }
       // Saved once the list is named.
       setPendingImport({ fileName: file.name, columns, rows });
     } catch (err) {
       console.error("County records import failed", err);
-      setError("Couldn't read that file.");
+      setError(LEADS_TEXT.couldntReadThatFile);
     } finally {
       setImporting(false);
     }
@@ -270,7 +279,7 @@ export default function CountyRecords({
     } catch (err) {
       console.error("County records import failed", err);
       setPendingImport(null);
-      setError("Import failed. Check your connection and try again.");
+      setError(LEADS_TEXT.importFailedCheckYourConnectionAnd);
     } finally {
       setSavingName(false);
     }
@@ -287,7 +296,7 @@ export default function CountyRecords({
       else if (id === selectedId) selectImport(newestVisible(next)?.id || "");
     } catch {
       setError(
-        `Couldn't ${hidden ? "hide" : "show"} this list. Check your connection.`,
+        LEADS_TEXT.couldntThisListCheckYourConnection(hidden ? "hide" : "show"),
       );
     }
   }
@@ -301,7 +310,7 @@ export default function CountyRecords({
       );
       setRenaming(false);
     } catch {
-      setError("Couldn't rename this list. Check your connection.");
+      setError(LEADS_TEXT.couldntRenameThisListCheckYour);
     } finally {
       setSavingName(false);
     }
@@ -312,7 +321,10 @@ export default function CountyRecords({
     if (!current) return;
     if (
       !window.confirm(
-        `Delete the "${listName(current)}" list and its ${current.rowCount.toLocaleString()} records?`,
+        LEADS_TEXT.deleteTheListAndItsRecords(
+          listName(current),
+          current.rowCount.toLocaleString(),
+        ),
       )
     )
       return;
@@ -323,7 +335,7 @@ export default function CountyRecords({
       setRowsById(({ [current.id]: _removed, ...rest }) => rest);
       selectImport(newestVisible(remaining)?.id || "");
     } catch {
-      setError("Couldn't delete this list. Check your connection.");
+      setError(LEADS_TEXT.couldntDeleteThisListCheckYour);
     }
   }
 
@@ -332,7 +344,9 @@ export default function CountyRecords({
     if (!row) return;
     const { ownerName, address } = countyRecordFields(columns, row);
     const label = [ownerName, address].filter(Boolean).join(", ");
-    if (!window.confirm(`Delete this record${label ? ` (${label})` : ""}?`))
+    if (
+      !window.confirm(LEADS_TEXT.deleteThisRecord(label ? ` (${label})` : ""))
+    )
       return;
     await deleteRows([index]);
   }
@@ -341,7 +355,8 @@ export default function CountyRecords({
     const indexes = [...selectedRows];
     if (indexes.length === 0) return;
     const noun = indexes.length === 1 ? "record" : "records";
-    if (!window.confirm(`Delete ${indexes.length} selected ${noun}?`)) return;
+    if (!window.confirm(LEADS_TEXT.deleteSelected(indexes.length, noun)))
+      return;
     await deleteRows(indexes);
   }
 
@@ -367,7 +382,11 @@ export default function CountyRecords({
       if (indexes.includes(openRowIndex)) setOpenRowIndex(null);
     } catch {
       setError(
-        `Couldn't delete ${indexes.length === 1 ? "this record" : "these records"}. Check your connection.`,
+        LEADS_TEXT.couldntDeleteCheckYourConnection(
+          indexes.length === 1
+            ? LEADS_TEXT.thisRecord
+            : LEADS_TEXT.theseRecords,
+        ),
       );
     }
   }
@@ -485,10 +504,10 @@ export default function CountyRecords({
       userId: currentUser.id,
       comps,
     });
-    if (!deal) throw new Error("This record has no property address.");
+    if (!deal) throw new Error(LEADS_TEXT.thisRecordHasNoPropertyAddress);
     if (phoneResults) deal.phoneResults = phoneResults;
     if (crmKeys.has(propertyKey(deal))) {
-      throw new Error("This property is already in the CRM.");
+      throw new Error(LEADS_TEXT.thisPropertyIsAlreadyInThe);
     }
     await saveDeal(deal);
     setDeals((prev) => [deal, ...prev]);
@@ -540,7 +559,7 @@ export default function CountyRecords({
     const { importId, rowIndex } = parseCountyDialId(lead.id);
     const list = imports.find((i) => i.id === importId);
     const row = rowsById[importId]?.[rowIndex];
-    if (!list || !row) throw new Error("This record is no longer in the list.");
+    if (!list || !row) throw new Error(LEADS_TEXT.thisRecordIsNoLongerIn);
     const newColumns = list.columns.includes(CALL_LOG_COLUMN)
       ? []
       : [CALL_LOG_COLUMN];
@@ -568,7 +587,7 @@ export default function CountyRecords({
         );
       } catch (err) {
         // Already in the CRM, or no address: the call is still logged.
-        alert(`${err.message} The call is logged on the record.`);
+        alert(LEADS_TEXT.theCallIsLoggedOnThe(err.message));
         savedAs = "talked";
       }
     }
@@ -653,13 +672,19 @@ export default function CountyRecords({
     >
       <div className="panel-header leads-list-header">
         <div>
-          <h2>County Records</h2>
+          <h2>{LEADS_TEXT.countyRecords}</h2>
           <p>
             {selected
-              ? `${selected.fileName} · ${selected.rowCount.toLocaleString()} record${selected.rowCount === 1 ? "" : "s"} · ${selected.columns.length} column${selected.columns.length === 1 ? "" : "s"}`
+              ? LEADS_TEXT.recordColumn(
+                  selected.fileName,
+                  selected.rowCount.toLocaleString(),
+                  selected.rowCount === 1 ? "" : "s",
+                  selected.columns.length,
+                  selected.columns.length === 1 ? "" : "s",
+                )
               : importsLoaded
-                ? "Import a county's CSV export as a list to browse it here."
-                : "Loading…"}
+                ? LEADS_TEXT.importACountysCsvExportAs
+                : LEADS_TEXT.loading}
           </p>
         </div>
         <div className="leads-filters">
@@ -670,7 +695,7 @@ export default function CountyRecords({
                 setSearch(value);
                 setPage(1);
               }}
-              placeholder="Search all columns…"
+              placeholder={LEADS_TEXT.searchAllColumns}
             />
           )}
           {activeFilters.map(({ field, allLabel, label, options }) => (
@@ -705,7 +730,7 @@ export default function CountyRecords({
                 setPage(1);
               }}
             >
-              Clear
+              {LEADS_TEXT.clear}
             </button>
           )}
           <input
@@ -714,7 +739,7 @@ export default function CountyRecords({
             accept=".csv,.tsv,.txt,text/csv"
             onChange={handleFile}
             hidden
-            aria-label="CSV file"
+            aria-label={LEADS_TEXT.csvFile}
           />
           <button
             type="button"
@@ -727,7 +752,7 @@ export default function CountyRecords({
             ) : (
               <Upload size={13} />
             )}
-            {importing ? "Reading file…" : "Add list"}
+            {importing ? LEADS_TEXT.readingFile : LEADS_TEXT.addList}
           </button>
           {selected && !isLoading && (
             <PowerDialButton
@@ -747,7 +772,8 @@ export default function CountyRecords({
               disabled={importing}
             >
               <Trash2 size={13} />
-              Delete ({selectedRows.size})
+              {LEADS_TEXT.delete2}
+              {selectedRows.size})
             </button>
           )}
           {selectedRows.size > 0 && (
@@ -758,7 +784,7 @@ export default function CountyRecords({
               disabled={importing}
             >
               <X size={13} />
-              Cancel
+              {LEADS_TEXT.cancel}
             </button>
           )}
           {selected && (
@@ -769,14 +795,18 @@ export default function CountyRecords({
               disabled={importing}
             >
               <Trash2 size={13} />
-              Delete list
+              {LEADS_TEXT.deleteList}
             </button>
           )}
         </div>
       </div>
 
       {imports.length > 0 && (
-        <div className="county-list-tabs" role="tablist" aria-label="Lists">
+        <div
+          className="county-list-tabs"
+          role="tablist"
+          aria-label={LEADS_TEXT.lists}
+        >
           {visibleImports.map((list) => {
             const active = list.id === selectedId;
             return (
@@ -801,8 +831,8 @@ export default function CountyRecords({
                     type="button"
                     className="county-list-tab-rename"
                     onClick={() => setRenaming(true)}
-                    aria-label={`Rename ${listName(list)}`}
-                    title="Rename list"
+                    aria-label={LEADS_TEXT.rename(listName(list))}
+                    title={LEADS_TEXT.renameList}
                   >
                     <Pencil size={12} />
                   </button>
@@ -811,8 +841,8 @@ export default function CountyRecords({
                   type="button"
                   className="county-list-tab-hide"
                   onClick={() => setListHidden(list.id, true)}
-                  aria-label={`Hide ${listName(list)}`}
-                  title="Hide this tab (the list stays saved)"
+                  aria-label={LEADS_TEXT.hide(listName(list))}
+                  title={LEADS_TEXT.hideThisTabTheListStays}
                 >
                   <X size={12} />
                 </button>
@@ -826,9 +856,12 @@ export default function CountyRecords({
               onChange={(e) =>
                 e.target.value && setListHidden(e.target.value, false)
               }
-              aria-label="Show a hidden list"
+              aria-label={LEADS_TEXT.showAHiddenList}
             >
-              <option value="">Hidden lists ({hiddenImports.length})</option>
+              <option value="">
+                {LEADS_TEXT.hiddenLists}
+                {hiddenImports.length})
+              </option>
               {hiddenImports.map((list) => (
                 <option key={list.id} value={list.id}>
                   {listName(list)}
@@ -843,28 +876,23 @@ export default function CountyRecords({
 
       {isLoading ? (
         <div className="county-records-loading">
-          <YweSpinner label="Loading county records…" block />
+          <YweSpinner label={LEADS_TEXT.loadingCountyRecords} block />
         </div>
       ) : !selected && hiddenImports.length > 0 ? (
         <div className="leads-empty county-records-empty">
           <FileSpreadsheet size={28} />
-          <p>All your lists are hidden.</p>
-          <span>
-            Choose one from Hidden lists to show it again, or add a new list.
-          </span>
+          <p>{LEADS_TEXT.allYourListsAreHidden}</p>
+          <span>{LEADS_TEXT.chooseOneFromHiddenListsTo}</span>
         </div>
       ) : !selected ? (
         <div className="leads-empty county-records-empty">
           <FileSpreadsheet size={28} />
-          <p>No county records yet.</p>
-          <span>
-            Click Add list and choose a CSV exported from the county. The first
-            row should hold the column names.
-          </span>
+          <p>{LEADS_TEXT.noCountyRecordsYet}</p>
+          <span>{LEADS_TEXT.clickAddListAndChooseA}</span>
         </div>
       ) : filtered.length === 0 ? (
         <div className="leads-empty">
-          <p>No records match your filters.</p>
+          <p>{LEADS_TEXT.noRecordsMatchYourFilters}</p>
         </div>
       ) : (
         <>
@@ -884,7 +912,7 @@ export default function CountyRecords({
                       <input
                         type="checkbox"
                         className="buyer-checkbox"
-                        aria-label="Select all on this page"
+                        aria-label={LEADS_TEXT.selectAllOnThisPage}
                         checked={
                           pageRows.length > 0 &&
                           pageRows.every(({ index }) => selectedRows.has(index))
@@ -897,7 +925,10 @@ export default function CountyRecords({
                         }
                       />
                     </th>
-                    <th className="county-row-action" aria-label="Actions" />
+                    <th
+                      className="county-row-action"
+                      aria-label={LEADS_TEXT.actions}
+                    />
                     {columnOrder.map((i) => {
                       const column = selected.columns[i];
                       const direction =
@@ -922,7 +953,7 @@ export default function CountyRecords({
                             type="button"
                             className={`sort-header${direction ? " active" : ""}`}
                             onClick={() => toggleSort(i)}
-                            title={`Sort by ${column}`}
+                            title={LEADS_TEXT.sortBy(column)}
                           >
                             {column}
                             <span className="sort-indicator" aria-hidden="true">
@@ -952,7 +983,7 @@ export default function CountyRecords({
                         <input
                           type="checkbox"
                           className="buyer-checkbox"
-                          aria-label="Select record"
+                          aria-label={LEADS_TEXT.selectRecord}
                           checked={selectedRows.has(index)}
                           onChange={() => toggleRow(index)}
                         />
@@ -961,8 +992,8 @@ export default function CountyRecords({
                         <button
                           type="button"
                           className="county-row-delete"
-                          title="Delete record"
-                          aria-label="Delete record"
+                          title={LEADS_TEXT.deleteRecord}
+                          aria-label={LEADS_TEXT.deleteRecord}
                           onClick={(e) => {
                             e.stopPropagation();
                             handleDeleteRecord(index);
@@ -992,7 +1023,7 @@ export default function CountyRecords({
                       onClick={() => setOpenRowIndex(index)}
                     >
                       <span className="county-record-card-title">
-                        {fields.ownerName || row[0] || "Record"}
+                        {fields.ownerName || row[0] || LEADS_TEXT.record}
                       </span>
                       {fields.address && (
                         <span className="county-record-card-line">
@@ -1027,8 +1058,8 @@ export default function CountyRecords({
             setCurrentPage={setPage}
           >
             <span className="pagination-summary">
-              Showing {(pageStart + 1).toLocaleString()}–
-              {(pageStart + pageRows.length).toLocaleString()} of{" "}
+              {LEADS_TEXT.showing} {(pageStart + 1).toLocaleString()}–
+              {(pageStart + pageRows.length).toLocaleString()} {LEADS_TEXT.of2}{" "}
               {filtered.length.toLocaleString()}
             </span>
           </Pagination>
@@ -1068,12 +1099,12 @@ export default function CountyRecords({
       )}
       {pendingImport && (
         <ListNameModal
-          title="Name this list"
+          title={LEADS_TEXT.nameThisList}
           initialName={
             pendingImport ? listName({ fileName: pendingImport.fileName }) : ""
           }
           takenNames={imports.map(listName)}
-          submitLabel="Save list"
+          submitLabel={LEADS_TEXT.saveList}
           saving={savingName}
           detail={
             pendingImport &&
@@ -1085,10 +1116,10 @@ export default function CountyRecords({
       )}
       {renaming && selected && (
         <ListNameModal
-          title="Rename list"
+          title={LEADS_TEXT.renameList}
           initialName={selected ? listName(selected) : ""}
           takenNames={imports.filter((i) => i.id !== selectedId).map(listName)}
-          submitLabel="Rename"
+          submitLabel={LEADS_TEXT.rename2}
           saving={savingName}
           onSubmit={handleRenameList}
           onClose={() => setRenaming(false)}

@@ -11,16 +11,17 @@ import {
 import "../../../../dealAnalyzer/components/sellerFinance/OfferAgreementPdfTemplate.css";
 import "./AssignmentPdfTemplate.css";
 import { numberToWords } from "./WholesaleOfferPdfTemplate";
+import { CRM_TEXT } from "../../../../../constants/strings";
 
 const COMPANY = {
-  name: "YOU WIN ESTATES",
-  tagline: "REAL ESTATE INVESTMENT & ACQUISITIONS",
+  name: CRM_TEXT.youWinEstates2,
+  tagline: CRM_TEXT.realEstateInvestmentAcquisitions,
   web: "https://www.uvinestates.com/",
   email: "youwinestates@gmail.com",
   phone: "+1 206-822-8019",
 };
 
-const ASSIGNOR_NAME = "You Win Estates LLC";
+const ASSIGNOR_NAME = CRM_TEXT.youWinEstatesLlc;
 const ASSIGNOR_REP = "Ankit Jain";
 
 // A date as e.g. "October 18, 2026"; today when none is given. A
@@ -93,179 +94,128 @@ const AssignmentPdfTemplate = forwardRef(function AssignmentPdfTemplate(
         </div>
         <div className="oa-pdf-contact">
           <p>
-            <strong>Web: </strong>
+            <strong>{CRM_TEXT.web} </strong>
             {COMPANY.web}
           </p>
           <p>
-            <strong>Email: </strong>
+            <strong>{CRM_TEXT.email} </strong>
             {COMPANY.email}
           </p>
           <p>
-            <strong>Phone: </strong>
+            <strong>{CRM_TEXT.phone2} </strong>
             {COMPANY.phone}
           </p>
         </div>
       </div>
 
       <div className="oa-pdf-title-bar">
-        <h1>ASSIGNMENT OF CONTRACT</h1>
+        <h1>{CRM_TEXT.assignmentOfContract}</h1>
       </div>
 
       <div className="oa-pdf-body">
         <p className="oa-pdf-intro">
-          This Assignment of Contract (<strong>"Assignment"</strong>) is entered
-          into and made effective as of the date of final mutual acceptance
-          execution below (<strong>"Effective Date"</strong>), by and between
-          the parties specified below:
+          {CRM_TEXT.thisAssignmentOfContract}
+          <strong>{CRM_TEXT.assignment}</strong>
+          {CRM_TEXT.isEnteredIntoAndMadeEffective}
+          <strong>{CRM_TEXT.effectiveDate}</strong>
+          {CRM_TEXT.byAndBetweenThePartiesSpecified}
         </p>
 
         <div className="oa-pdf-fields">
-          <Field label="Assignor Name:" value={ASSIGNOR_NAME} />
-          <Field label="Assignee Name(s):" value={assigneeName} />
-          <Field label="Seller Name(s):" value={sellerName} />
-          <Field label="Property Address:" value={propertyAddress} />
+          <Field label={CRM_TEXT.assignorName} value={ASSIGNOR_NAME} />
+          <Field label={CRM_TEXT.assigneeNameS} value={assigneeName} />
+          <Field label={CRM_TEXT.sellerNameS} value={sellerName} />
+          <Field label={CRM_TEXT.propertyAddress} value={propertyAddress} />
         </div>
 
-        <Section number={1} title="RECITALS & ORIGINAL AGREEMENT">
+        <Section number={1} title={CRM_TEXT.recitalsOriginalAgreement}>
           <p>
-            Assignor, as Buyer, entered into that certain Purchase and Sale
-            Agreement (the <strong>"Original Agreement"</strong>) with Seller,
-            dated <Blank>{formatDate(originalAgreementDate)}</Blank>, for the
-            purchase of the Property identified above. Pursuant to Section 6
-            (Successors, Assignment & Novation) of the Original Agreement,
-            Assignor reserved the unrestricted right to assign the Original
-            Agreement, and Seller consented in advance to such assignment.
-            Assignor now desires to assign, and Assignee desires to accept, all
-            of Assignor's rights, title, and interest in and to the Original
-            Agreement upon the terms set forth herein.
+            {CRM_TEXT.assignorAsBuyerEnteredIntoThat}{" "}
+            <strong>{CRM_TEXT.originalAgreement}</strong>
+            {CRM_TEXT.withSellerDated}{" "}
+            <Blank>{formatDate(originalAgreementDate)}</Blank>
+            {CRM_TEXT.forThePurchaseOfTheProperty}
           </p>
         </Section>
 
-        <Section number={2} title="ASSIGNMENT PRICE & FINANCIAL TERMS">
+        <Section number={2} title={CRM_TEXT.assignmentPriceFinancialTerms}>
           <p>
-            <strong>Assignment Price: </strong>
+            <strong>{CRM_TEXT.assignmentPrice} </strong>
             <Blank>{assignedPrice > 0 ? fmt(assignedPrice) : null}</Blank>
-            &nbsp;&nbsp;&nbsp; <strong>Assignee Deposit: </strong>
+            &nbsp;&nbsp;&nbsp; <strong>{CRM_TEXT.assigneeDeposit} </strong>
             <Blank>{hasDeposit ? fmt(deposit) : null}</Blank>
           </p>
+          <p>{CRM_TEXT.theAssignmentPriceIsTheTotal}</p>
           <p>
-            The Assignment Price is the total purchase price at which the
-            Original Agreement is assigned to Assignee, and shall be paid by
-            Assignee at closing in immediately available funds through the
-            escrow or title agent. The Assignee Deposit shall be delivered to
-            the escrow or title agent upon execution of this Assignment and
-            shall be credited toward the Assignment Price at closing.
-          </p>
-          <p>
-            <strong>Inspection Period & Earnest Money.</strong> Assignee shall
-            have {numberToWords(days)} ({days}) {days === 1 ? "day" : "days"}{" "}
-            following the Effective Date to inspect the Property (the{" "}
-            <strong>"Inspection Period"</strong>). Regardless of Section 7, the
-            Assignee Deposit shall remain fully refundable during the Inspection
-            Period, and if Assignee delivers written notice of termination to
-            Assignor on or before its expiration, this Assignment shall
-            terminate and the Assignee Deposit shall be returned to Assignee in
-            full. The Assignee Deposit shall become non-refundable ("go hard")
-            only upon expiration of the Inspection Period, except in the event
-            of Assignor's default.
+            <strong>{CRM_TEXT.inspectionPeriodEarnestMoney}</strong>{" "}
+            {CRM_TEXT.assigneeShallHave} {numberToWords(days)} ({days}){" "}
+            {days === 1 ? CRM_TEXT.day : CRM_TEXT.days}{" "}
+            {CRM_TEXT.followingTheEffectiveDateToInspect}{" "}
+            <strong>{CRM_TEXT.inspectionPeriod2}</strong>
+            {CRM_TEXT.regardlessOfSection7TheAssignee}
           </p>
         </Section>
 
         <Section
           number={3}
-          title="ASSIGNMENT OF RIGHTS & ASSUMPTION OF OBLIGATIONS"
+          title={CRM_TEXT.assignmentOfRightsAssumptionOfObligations}
         >
+          <p>{CRM_TEXT.assignorHerebyAssignsTransfersAndConveys}</p>
+        </Section>
+
+        <Section number={4} title={CRM_TEXT.releaseOfAssignor}>
+          <p>{CRM_TEXT.uponExecutionOfThisAssignmentAnd}</p>
+        </Section>
+
+        <Section number={5} title={CRM_TEXT.closing}>
           <p>
-            Assignor hereby assigns, transfers, and conveys to Assignee all of
-            Assignor's rights, title, and interest in and to the Original
-            Agreement, including the right to purchase the Property and any
-            earnest money credits thereunder. Assignee hereby accepts such
-            assignment and assumes and agrees to perform all of the covenants,
-            duties, and obligations of the Buyer under the Original Agreement,
-            including payment of all sums due and completion of closing within
-            the timeline set forth in the Original Agreement.
+            {CRM_TEXT.closingShallOccurThroughTheEscrow}{" "}
+            <Blank>{closingDate ? formatDate(closingDate) : null}</Blank>{" "}
+            {CRM_TEXT.the} <strong>{CRM_TEXT.closingDate2}</strong>
+            {CRM_TEXT.unlessExtendedOrModifiedByThe}
           </p>
         </Section>
 
-        <Section number={4} title="RELEASE OF ASSIGNOR">
-          <p>
-            Upon execution of this Assignment and delivery of written notice to
-            Seller, Assignor shall be fully and unconditionally released and
-            discharged from all further liability, covenants, and performance
-            under the Original Agreement, and Assignee shall stand in the place
-            of Assignor as the Buyer for all purposes thereunder, in accordance
-            with Section 6 of the Original Agreement.
-          </p>
+        <Section number={6} title={CRM_TEXT.representationsConditionOfProperty}>
+          <p>{CRM_TEXT.assigneeAcknowledgesThatItHasReceived}</p>
         </Section>
 
-        <Section number={5} title="CLOSING">
-          <p>
-            Closing shall occur through the escrow or title agent designated
-            under the Original Agreement, on or before{" "}
-            <Blank>{closingDate ? formatDate(closingDate) : null}</Blank> (the{" "}
-            <strong>"Closing Date"</strong>), unless extended or modified by the
-            parties in writing. Assignee shall execute all documents and deposit
-            all funds required to complete the transaction.
-          </p>
+        <Section number={7} title={CRM_TEXT.defaultRemedies}>
+          <p>{CRM_TEXT.ifAssigneeDefaultsUnderThisAssignment}</p>
         </Section>
 
-        <Section number={6} title="REPRESENTATIONS & CONDITION OF PROPERTY">
-          <p>
-            Assignee acknowledges that it has received a complete copy of the
-            Original Agreement, has had the opportunity to inspect the Property,
-            and accepts the Property in its present "AS-IS, WHERE-IS" condition,
-            subject to the terms of the Original Agreement. Assignor makes no
-            representations or warranties regarding the Property except as
-            expressly stated in the Original Agreement.
-          </p>
+        <Section number={8} title={CRM_TEXT.entireAgreement}>
+          <p>{CRM_TEXT.thisAssignmentTogetherWithTheOriginal}</p>
         </Section>
 
-        <Section number={7} title="DEFAULT & REMEDIES">
-          <p>
-            If Assignee defaults under this Assignment, Assignor's sole and
-            exclusive remedy shall be to retain the Assignee Deposit as
-            liquidated damages and this Assignment shall terminate, with all
-            rights under the Original Agreement reverting to Assignor. If
-            Assignor defaults, Assignee may pursue all remedies allowed by law.
-          </p>
-        </Section>
-
-        <Section number={8} title="ENTIRE AGREEMENT">
-          <p>
-            This Assignment, together with the Original Agreement, constitutes
-            the final and entire agreement between the parties regarding the
-            subject matter hereof and supersedes all prior discussions,
-            negotiations, representations, or oral agreements. No modification
-            shall be binding unless made in writing and signed by both parties.
-          </p>
-        </Section>
-
-        <div className="oa-pdf-warning">
-          THIS IS INTENDED TO BE A LEGALLY BINDING CONTRACT. IF YOU DO NOT
-          UNDERSTAND THE LEGAL EFFECT OF ANY PART OF THIS AGREEMENT, SEEK
-          INDEPENDENT LEGAL COUNSEL BEFORE SIGNING.
-        </div>
+        <div className="oa-pdf-warning">{CRM_TEXT.thisIsIntendedToBeA}</div>
 
         <div className="oa-pdf-signatures">
           <div className="oa-pdf-sig-box">
-            <h3>ASSIGNOR</h3>
-            <SigLine label="Company" value={ASSIGNOR_NAME} />
-            <SigLine label="Authorized Representative" value={ASSIGNOR_REP} />
-            <SigLine label="Signature" signature={COMPANY_SIGNATURE} />
-            <SigLine label="Date" value={today} />
+            <h3>{CRM_TEXT.assignor}</h3>
+            <SigLine label={CRM_TEXT.company} value={ASSIGNOR_NAME} />
+            <SigLine
+              label={CRM_TEXT.authorizedRepresentative}
+              value={ASSIGNOR_REP}
+            />
+            <SigLine label={CRM_TEXT.signature} signature={COMPANY_SIGNATURE} />
+            <SigLine label={CRM_TEXT.date2} value={today} />
           </div>
           <div className="oa-pdf-sig-box">
-            <h3>ASSIGNEE</h3>
-            <SigLine label="Printed Name / Company" value={assigneeName} />
-            <SigLine label="Authorized Representative" value={assigneeRep} />
-            <SigLine label="Signature" />
-            <SigLine label="Date" value={today} />
+            <h3>{CRM_TEXT.assignee}</h3>
+            <SigLine label={CRM_TEXT.printedNameCompany} value={assigneeName} />
+            <SigLine
+              label={CRM_TEXT.authorizedRepresentative}
+              value={assigneeRep}
+            />
+            <SigLine label={CRM_TEXT.signature} />
+            <SigLine label={CRM_TEXT.date2} value={today} />
           </div>
         </div>
       </div>
 
       <div className="oa-pdf-footer">
-        YOU WIN ESTATES — ASSIGNMENT OF CONTRACT
+        {CRM_TEXT.youWinEstatesAssignmentOfContract}
       </div>
     </div>,
     document.body,

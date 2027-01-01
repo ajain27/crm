@@ -31,12 +31,13 @@ import PageHero from "../elements/PageHero";
 import { PAGE_HEROES } from "../crm/components/pageHeroes";
 import Pagination from "../pagination/Pagination";
 import { usePagination } from "../pagination/usePagination";
+import { INVOICE_GENERATOR_TEXT } from "../../constants/strings";
 
 const SELLER = {
-  name: "You Win Concepts",
-  tagline: "PROFESSIONAL AI & DIGITAL SOLUTIONS",
+  name: INVOICE_GENERATOR_TEXT.youWinConcepts,
+  tagline: INVOICE_GENERATOR_TEXT.professionalAiDigitalSolutions,
   address: "1309 Coffeen Avenue STE 1200",
-  city: "Sheridan, Wyoming 82801",
+  city: INVOICE_GENERATOR_TEXT.sheridanWyoming82801,
   website: "https://www.youwinconcepts.com/",
   email: "info@youwinconcepts.com",
   phone: "347-450-3572",
@@ -45,7 +46,7 @@ const SELLER = {
 const BANK = {
   accountNumber: "200001376409",
   routingNumber: "064209588",
-  beneficiary: "You Win Concepts",
+  beneficiary: INVOICE_GENERATOR_TEXT.youWinConcepts,
 };
 
 function genInvoiceNumber() {
@@ -240,14 +241,14 @@ async function sendViaResend({
   });
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || `HTTP ${res.status}`);
+    throw new Error(err.error || INVOICE_GENERATOR_TEXT.http(res.status));
   }
 }
 
 export default function InvoiceGenerator({ currentUser }) {
   const [invoiceNum, setInvoiceNum] = useState(genInvoiceNumber);
   const [date, setDate] = useState(todayISO);
-  const [dueDate, setDueDate] = useState("Due Upon Receipt");
+  const [dueDate, setDueDate] = useState(INVOICE_GENERATOR_TEXT.dueUponReceipt);
   const [clientName, setClientName] = useState("");
   const [clientAddress, setClientAddress] = useState("");
   const [clientWebsite, setClientWebsite] = useState("");
@@ -287,7 +288,11 @@ export default function InvoiceGenerator({ currentUser }) {
   function handleSetupFeeChange(val) {
     setSetupFee(val);
     setLines((prev) => [
-      { ...prev[0], title: val ? "Setup Fee" : "", amount: val },
+      {
+        ...prev[0],
+        title: val ? INVOICE_GENERATOR_TEXT.setupFee : "",
+        amount: val,
+      },
       ...prev.slice(1),
     ]);
   }
@@ -331,7 +336,7 @@ export default function InvoiceGenerator({ currentUser }) {
   function resetForm() {
     setInvoiceNum(genInvoiceNumber());
     setDate(todayISO());
-    setDueDate("Due Upon Receipt");
+    setDueDate(INVOICE_GENERATOR_TEXT.dueUponReceipt);
     setClientName("");
     setClientAddress("");
     setClientWebsite("");
@@ -430,7 +435,10 @@ export default function InvoiceGenerator({ currentUser }) {
   async function handleSendInvoice() {
     const toEmail = modal.email.trim();
     if (!toEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toEmail)) {
-      setModal((m) => ({ ...m, error: "Please enter a valid email address." }));
+      setModal((m) => ({
+        ...m,
+        error: INVOICE_GENERATOR_TEXT.pleaseEnterAValidEmailAddress,
+      }));
       return;
     }
     setModal((m) => ({ ...m, status: "sending", error: "" }));
@@ -458,9 +466,12 @@ export default function InvoiceGenerator({ currentUser }) {
             ...lines[0],
             title:
               numPayments > 1
-                ? `Setup Fee (${pNum} of ${numPayments})`
-                : "Setup Fee",
-            subtitle: numPayments > 1 ? `Total setup: ${fmt(setupFeeAmt)}` : "",
+                ? INVOICE_GENERATOR_TEXT.setupFeeOf(pNum, numPayments)
+                : INVOICE_GENERATOR_TEXT.setupFee,
+            subtitle:
+              numPayments > 1
+                ? INVOICE_GENERATOR_TEXT.totalSetup(fmt(setupFeeAmt))
+                : "",
             amount: String(installmentAmt),
             months: "",
           });
@@ -488,7 +499,12 @@ export default function InvoiceGenerator({ currentUser }) {
           tInvoices > 1 ? `${invoiceNum}-P${pNum}` : invoiceNum;
         const subject =
           tInvoices > 1
-            ? `Invoice ${pInvoiceNum} (${pNum} of ${tInvoices}) from ${SELLER.name}`
+            ? INVOICE_GENERATOR_TEXT.invoiceOfFrom(
+                pInvoiceNum,
+                pNum,
+                tInvoices,
+                SELLER.name,
+              )
             : `Invoice ${invoiceNum} from ${SELLER.name}`;
         const html = buildInvoiceHtml({
           invoiceNum: pInvoiceNum,
@@ -571,7 +587,7 @@ export default function InvoiceGenerator({ currentUser }) {
             onClick={() => window.print()}
           >
             <Printer size={15} />
-            Print / PDF
+            {INVOICE_GENERATOR_TEXT.printPdf}
           </button>
           <button
             className="primary-btn"
@@ -581,12 +597,12 @@ export default function InvoiceGenerator({ currentUser }) {
             disabled={!canSend}
             title={
               !canSend
-                ? "Enter client name, date, and at least one line item with an amount"
+                ? INVOICE_GENERATOR_TEXT.enterClientNameDateAndAt
                 : undefined
             }
           >
             <Send size={15} />
-            Send Invoice
+            {INVOICE_GENERATOR_TEXT.sendInvoice}
           </button>
         </div>
       </PageHero>
@@ -614,49 +630,52 @@ export default function InvoiceGenerator({ currentUser }) {
                 <CheckCircle size={40} className="ig-email-success-icon" />
                 <p className="ig-email-success-title">
                   {numPayments > 1 && modal.sentCount === 0
-                    ? "Payments Scheduled!"
-                    : "Invoice Sent!"}
+                    ? INVOICE_GENERATOR_TEXT.paymentsScheduled
+                    : INVOICE_GENERATOR_TEXT.invoiceSent}
                 </p>
                 <p className="ig-email-success-sub">
                   {numPayments === 1 ? (
                     <>
-                      Sent to <strong>{modal.email}</strong> from {SELLER.email}
+                      {INVOICE_GENERATOR_TEXT.sentTo}{" "}
+                      <strong>{modal.email}</strong>{" "}
+                      {INVOICE_GENERATOR_TEXT.from} {SELLER.email}
                     </>
                   ) : (
                     <>
                       {modal.sentCount > 0 && (
                         <span>
-                          {modal.sentCount} payment
-                          {modal.sentCount > 1 ? "s" : ""} sent
-                          immediately.{" "}
+                          {modal.sentCount} {INVOICE_GENERATOR_TEXT.payment}
+                          {modal.sentCount > 1 ? "s" : ""}{" "}
+                          {INVOICE_GENERATOR_TEXT.sentImmediately}{" "}
                         </span>
                       )}
                       {modal.scheduledCount > 0 && (
                         <span>
-                          {modal.scheduledCount} payment
-                          {modal.scheduledCount > 1 ? "s" : ""} scheduled for
-                          their due dates.
+                          {modal.scheduledCount}{" "}
+                          {INVOICE_GENERATOR_TEXT.payment}
+                          {modal.scheduledCount > 1 ? "s" : ""}{" "}
+                          {INVOICE_GENERATOR_TEXT.scheduledForTheirDueDates}
                         </span>
                       )}
                     </>
                   )}
                 </p>
                 <button className="primary-btn" onClick={resetForm}>
-                  Done
+                  {INVOICE_GENERATOR_TEXT.done}
                 </button>
               </div>
             ) : (
               <>
                 <div className="ig-email-modal-header">
                   <Send size={18} />
-                  <h3>Send Invoice</h3>
+                  <h3>{INVOICE_GENERATOR_TEXT.sendInvoice}</h3>
                 </div>
                 <p className="ig-email-modal-sub">
-                  The invoice will be emailed as a styled HTML document from{" "}
+                  {INVOICE_GENERATOR_TEXT.theInvoiceWillBeEmailedAs}{" "}
                   <strong>{SELLER.email}</strong>.
                 </p>
                 <label className="field">
-                  <span>Client Email Address</span>
+                  <span>{INVOICE_GENERATOR_TEXT.clientEmailAddress}</span>
                   <input
                     ref={emailInputRef}
                     type="email"
@@ -669,7 +688,7 @@ export default function InvoiceGenerator({ currentUser }) {
                       }))
                     }
                     onKeyDown={(e) => e.key === "Enter" && handleSendInvoice()}
-                    placeholder="client@example.com"
+                    placeholder={INVOICE_GENERATOR_TEXT.clientExampleCom}
                     autoFocus
                     disabled={modal.status === "sending"}
                   />
@@ -685,7 +704,7 @@ export default function InvoiceGenerator({ currentUser }) {
                     onClick={() => setModal((m) => ({ ...m, open: false }))}
                     disabled={modal.status === "sending"}
                   >
-                    Cancel
+                    {INVOICE_GENERATOR_TEXT.cancel}
                   </button>
                   <button
                     className="primary-btn"
@@ -694,11 +713,12 @@ export default function InvoiceGenerator({ currentUser }) {
                   >
                     {modal.status === "sending" ? (
                       <>
-                        <Loader size={14} className="ig-spin" /> Sending…
+                        <Loader size={14} className="ig-spin" />{" "}
+                        {INVOICE_GENERATOR_TEXT.sending}
                       </>
                     ) : (
                       <>
-                        <Send size={14} /> Send
+                        <Send size={14} /> {INVOICE_GENERATOR_TEXT.send}
                       </>
                     )}
                   </button>
@@ -713,12 +733,12 @@ export default function InvoiceGenerator({ currentUser }) {
       <section className="panel ig-form-panel" data-reveal>
         <div className="panel-header">
           <FileText size={16} />
-          <h2>Invoice Details</h2>
+          <h2>{INVOICE_GENERATOR_TEXT.invoiceDetails}</h2>
         </div>
 
         <div className="ig-meta-grid">
           <label className="field">
-            <span>Invoice #</span>
+            <span>{INVOICE_GENERATOR_TEXT.invoice}</span>
             <div className="ig-num-row">
               <input
                 value={invoiceNum}
@@ -730,14 +750,14 @@ export default function InvoiceGenerator({ currentUser }) {
                 type="button"
                 className="secondary-btn ig-refresh"
                 onClick={refreshNum}
-                title="Generate new number"
+                title={INVOICE_GENERATOR_TEXT.generateNewNumber}
               >
                 <RefreshCw size={13} />
               </button>
             </div>
           </label>
           <label className="field">
-            <span>Date</span>
+            <span>{INVOICE_GENERATOR_TEXT.date}</span>
             <input
               type="date"
               value={date}
@@ -745,7 +765,7 @@ export default function InvoiceGenerator({ currentUser }) {
             />
           </label>
           <label className="field">
-            <span>Due Date</span>
+            <span>{INVOICE_GENERATOR_TEXT.dueDate}</span>
             <input
               value={dueDate}
               readOnly
@@ -757,31 +777,31 @@ export default function InvoiceGenerator({ currentUser }) {
 
         <div className="ig-client-grid">
           <label className="field">
-            <span>Client / Company Name *</span>
+            <span>{INVOICE_GENERATOR_TEXT.clientCompanyName}</span>
             <input
               value={clientName}
               onChange={(e) => setClientName(e.target.value)}
-              placeholder="e.g. Cloud Med Spas"
+              placeholder={INVOICE_GENERATOR_TEXT.eGCloudMedSpas}
             />
           </label>
           <label className="field">
-            <span>Client Address</span>
+            <span>{INVOICE_GENERATOR_TEXT.clientAddress}</span>
             <input
               value={clientAddress}
               onChange={(e) => setClientAddress(e.target.value)}
-              placeholder="123 Main St, City, State"
+              placeholder={INVOICE_GENERATOR_TEXT.n123MainStCityState}
             />
           </label>
           <label className="field">
-            <span>Client Website</span>
+            <span>{INVOICE_GENERATOR_TEXT.clientWebsite}</span>
             <input
               value={clientWebsite}
               onChange={(e) => setClientWebsite(e.target.value)}
-              placeholder="https://..."
+              placeholder={INVOICE_GENERATOR_TEXT.https}
             />
           </label>
           <label className="field">
-            <span>Setup Fee</span>
+            <span>{INVOICE_GENERATOR_TEXT.setupFee}</span>
             <CurrencyInput
               value={setupFee}
               onChange={(e) => handleSetupFeeChange(e.target.value)}
@@ -793,21 +813,29 @@ export default function InvoiceGenerator({ currentUser }) {
         {/* Line items */}
         <div className="ig-lines-block">
           <div className="ig-lines-top">
-            <h3>Line Items</h3>
+            <h3>{INVOICE_GENERATOR_TEXT.lineItems}</h3>
             <button
               type="button"
               className="secondary-btn ig-add-btn"
               onClick={addLine}
             >
-              <Plus size={13} /> Add Line
+              <Plus size={13} /> {INVOICE_GENERATOR_TEXT.addLine}
             </button>
           </div>
           <div className="ig-lines-scroll">
             <div className="ig-lines-head">
-              <span className="igc-desc">Description</span>
-              <span className="igc-amt">Amount / Rate</span>
-              <span className="igc-months">Months</span>
-              <span className="igc-total">Line Total</span>
+              <span className="igc-desc">
+                {INVOICE_GENERATOR_TEXT.description}
+              </span>
+              <span className="igc-amt">
+                {INVOICE_GENERATOR_TEXT.amountRate}
+              </span>
+              <span className="igc-months">
+                {INVOICE_GENERATOR_TEXT.months}
+              </span>
+              <span className="igc-total">
+                {INVOICE_GENERATOR_TEXT.lineTotal}
+              </span>
               <span className="igc-del" />
             </div>
             {lines.map((line) => {
@@ -820,7 +848,9 @@ export default function InvoiceGenerator({ currentUser }) {
                       onChange={(e) =>
                         updateLine(line.id, "title", e.target.value)
                       }
-                      placeholder="e.g. Setup Fee  /  Monthly Maintenance"
+                      placeholder={
+                        INVOICE_GENERATOR_TEXT.eGSetupFeeMonthlyMaintenance
+                      }
                       className="ig-line-title-input"
                     />
                     <input
@@ -828,7 +858,9 @@ export default function InvoiceGenerator({ currentUser }) {
                       onChange={(e) =>
                         updateLine(line.id, "subtitle", e.target.value)
                       }
-                      placeholder="Additional description (optional)"
+                      placeholder={
+                        INVOICE_GENERATOR_TEXT.additionalDescriptionOptional
+                      }
                       className="ig-line-sub-input"
                     />
                   </div>
@@ -856,7 +888,8 @@ export default function InvoiceGenerator({ currentUser }) {
                     </span>
                     {parseAmt(line.months) > 0 && parseAmt(line.amount) > 0 && (
                       <span className="igc-hint">
-                        {line.amount} × {line.months} mo
+                        {line.amount} × {line.months}{" "}
+                        {INVOICE_GENERATOR_TEXT.mo}
                       </span>
                     )}
                   </div>
@@ -879,7 +912,7 @@ export default function InvoiceGenerator({ currentUser }) {
         {/* Payment Options */}
         <div className="ig-payment-options">
           <label className="field ig-payment-num-field">
-            <span>Number of Payments</span>
+            <span>{INVOICE_GENERATOR_TEXT.numberOfPayments}</span>
             <input
               type="text"
               value={numPaymentsRaw}
@@ -891,21 +924,26 @@ export default function InvoiceGenerator({ currentUser }) {
           {totalInvoices > 1 && (
             <div className="ig-schedule-block">
               <div className="ig-schedule-header">
-                <span>Payment Schedule — {totalInvoices} invoices</span>
+                <span>
+                  {INVOICE_GENERATOR_TEXT.paymentSchedule} {totalInvoices}{" "}
+                  {INVOICE_GENERATOR_TEXT.invoices}
+                </span>
                 <span className="ig-schedule-per">
                   {totalInvoices !== numPayments && monthlyRate > 0 ? (
                     <span className="ig-schedule-breakdown">
-                      {numPayments} setup installments +{" "}
-                      {totalInvoices - numPayments} monthly-only
+                      {numPayments} {INVOICE_GENERATOR_TEXT.setupInstallments}{" "}
+                      {totalInvoices - numPayments}{" "}
+                      {INVOICE_GENERATOR_TEXT.monthlyOnly}
                     </span>
                   ) : (
                     <>
-                      {fmt(setupFeeAmt / numPayments + monthlyRate)} per invoice
+                      {fmt(setupFeeAmt / numPayments + monthlyRate)}{" "}
+                      {INVOICE_GENERATOR_TEXT.perInvoice}
                       {monthlyRate > 0 && (
                         <span className="ig-schedule-breakdown">
                           {" "}
                           ({fmt(setupFeeAmt / numPayments)} + {fmt(monthlyRate)}
-                          /mo)
+                          {INVOICE_GENERATOR_TEXT.mo2}
                         </span>
                       )}
                     </>
@@ -922,7 +960,9 @@ export default function InvoiceGenerator({ currentUser }) {
                   (hasMonthly ? monthlyRate : 0);
                 return (
                   <div key={i} className="ig-schedule-row">
-                    <span className="ig-schedule-pnum">Invoice {pNum}</span>
+                    <span className="ig-schedule-pnum">
+                      {INVOICE_GENERATOR_TEXT.invoice2} {pNum}
+                    </span>
                     <span className="ig-schedule-amt">{fmt(rowAmt)}</span>
                     <input
                       type="date"
@@ -945,10 +985,10 @@ export default function InvoiceGenerator({ currentUser }) {
         style={{ "--reveal-delay": "80ms" }}
       >
         <div className="panel-header ig-preview-header">
-          <h2>Preview</h2>
+          <h2>{INVOICE_GENERATOR_TEXT.preview}</h2>
           <button className="primary-btn" onClick={() => window.print()}>
             <Printer size={14} />
-            Print / Save PDF
+            {INVOICE_GENERATOR_TEXT.printSavePdf}
           </button>
         </div>
 
@@ -960,19 +1000,21 @@ export default function InvoiceGenerator({ currentUser }) {
               <p className="ig-inv-tagline">{SELLER.tagline}</p>
             </div>
             <div className="ig-inv-title-block">
-              <p className="ig-inv-title-word">INVOICE</p>
+              <p className="ig-inv-title-word">
+                {INVOICE_GENERATOR_TEXT.invoice3}
+              </p>
               <table className="ig-inv-meta-tbl">
                 <tbody>
                   <tr>
-                    <td>Invoice #:</td>
+                    <td>{INVOICE_GENERATOR_TEXT.invoice4}</td>
                     <td>{invoiceNum}</td>
                   </tr>
                   <tr>
-                    <td>Date:</td>
+                    <td>{INVOICE_GENERATOR_TEXT.date2}</td>
                     <td>{fmtDate(date)}</td>
                   </tr>
                   <tr>
-                    <td>Due Date:</td>
+                    <td>{INVOICE_GENERATOR_TEXT.dueDate2}</td>
                     <td>{dueDate}</td>
                   </tr>
                 </tbody>
@@ -985,29 +1027,39 @@ export default function InvoiceGenerator({ currentUser }) {
           {/* Billing addresses */}
           <div className="ig-inv-billing">
             <div className="ig-inv-from">
-              <p className="ig-inv-billing-label">BILLED FROM</p>
+              <p className="ig-inv-billing-label">
+                {INVOICE_GENERATOR_TEXT.billedFrom}
+              </p>
               <p className="ig-inv-billing-name">{SELLER.name}</p>
               <p>{SELLER.address}</p>
               <p>{SELLER.city}</p>
               <p>
-                <strong>Website:</strong> <span>{SELLER.website}</span>
+                <strong>{INVOICE_GENERATOR_TEXT.website}</strong>{" "}
+                <span>{SELLER.website}</span>
               </p>
               <p>
-                <strong>Email:</strong> {SELLER.email}
+                <strong>{INVOICE_GENERATOR_TEXT.email}</strong> {SELLER.email}
               </p>
               <p>
-                <strong>Phone:</strong> {SELLER.phone}
+                <strong>{INVOICE_GENERATOR_TEXT.phone}</strong> {SELLER.phone}
               </p>
             </div>
             <div className="ig-inv-to">
-              <p className="ig-inv-billing-label">BILLED TO</p>
+              <p className="ig-inv-billing-label">
+                {INVOICE_GENERATOR_TEXT.billedTo}
+              </p>
               <p className="ig-inv-billing-name">
-                {clientName || <em className="ig-placeholder">Client Name</em>}
+                {clientName || (
+                  <em className="ig-placeholder">
+                    {INVOICE_GENERATOR_TEXT.clientName}
+                  </em>
+                )}
               </p>
               {clientAddress && <p>{clientAddress}</p>}
               {clientWebsite && (
                 <p>
-                  <strong>Website:</strong> {clientWebsite}
+                  <strong>{INVOICE_GENERATOR_TEXT.website}</strong>{" "}
+                  {clientWebsite}
                 </p>
               )}
             </div>
@@ -1017,10 +1069,16 @@ export default function InvoiceGenerator({ currentUser }) {
           <table className="ig-inv-table">
             <thead>
               <tr>
-                <th className="ig-th-desc">DESCRIPTION</th>
-                <th className="ig-th-amt">AMOUNT / RATE</th>
-                <th className="ig-th-months">MONTHS</th>
-                <th className="ig-th-total">TOTAL</th>
+                <th className="ig-th-desc">
+                  {INVOICE_GENERATOR_TEXT.description2}
+                </th>
+                <th className="ig-th-amt">
+                  {INVOICE_GENERATOR_TEXT.amountRate2}
+                </th>
+                <th className="ig-th-months">
+                  {INVOICE_GENERATOR_TEXT.months2}
+                </th>
+                <th className="ig-th-total">{INVOICE_GENERATOR_TEXT.total}</th>
               </tr>
             </thead>
             <tbody>
@@ -1054,24 +1112,24 @@ export default function InvoiceGenerator({ currentUser }) {
           <div className="ig-inv-footer">
             <div className="ig-inv-bank">
               <p className="ig-inv-bank-title">
-                DIRECT WIRE / ACH PAYMENT DETAILS
+                {INVOICE_GENERATOR_TEXT.directWireAchPaymentDetails}
               </p>
               <table className="ig-inv-bank-tbl">
                 <tbody>
                   <tr>
-                    <td>Account Number:</td>
+                    <td>{INVOICE_GENERATOR_TEXT.accountNumber}</td>
                     <td>
                       <strong>{BANK.accountNumber}</strong>
                     </td>
                   </tr>
                   <tr>
-                    <td>Routing Number:</td>
+                    <td>{INVOICE_GENERATOR_TEXT.routingNumber}</td>
                     <td>
                       <strong>{BANK.routingNumber}</strong>
                     </td>
                   </tr>
                   <tr>
-                    <td>Beneficiary:</td>
+                    <td>{INVOICE_GENERATOR_TEXT.beneficiary}</td>
                     <td>
                       <strong>{BANK.beneficiary}</strong>
                     </td>
@@ -1081,7 +1139,7 @@ export default function InvoiceGenerator({ currentUser }) {
             </div>
             <div className="ig-inv-totals">
               <div className="ig-totals-total">
-                <span>Total Due:</span>
+                <span>{INVOICE_GENERATOR_TEXT.totalDue}</span>
                 <span>{fmt(total)}</span>
               </div>
             </div>
@@ -1089,18 +1147,21 @@ export default function InvoiceGenerator({ currentUser }) {
 
           {/* Notes */}
           <div className="ig-inv-notes">
-            <p className="ig-inv-notes-label">NOTES &amp; TERMS</p>
-            <p>
-              • Payment is due upon receipt. Please reference Invoice #{" "}
-              {invoiceNum} on all wire/ACH remittance transfers.
+            <p className="ig-inv-notes-label">
+              {INVOICE_GENERATOR_TEXT.notesTerms}
             </p>
             <p>
-              • For billing questions, contact {SELLER.email} or call{" "}
-              {SELLER.phone}.
+              {INVOICE_GENERATOR_TEXT.paymentIsDueUponReceiptPlease}{" "}
+              {invoiceNum}{" "}
+              {INVOICE_GENERATOR_TEXT.onAllWireAchRemittanceTransfers}
+            </p>
+            <p>
+              {INVOICE_GENERATOR_TEXT.forBillingQuestionsContact} {SELLER.email}{" "}
+              {INVOICE_GENERATOR_TEXT.orCall} {SELLER.phone}.
             </p>
           </div>
 
-          <p className="ig-inv-page-num">Page 1 of 1</p>
+          <p className="ig-inv-page-num">{INVOICE_GENERATOR_TEXT.page1Of1}</p>
         </div>
       </section>
 
@@ -1112,10 +1173,10 @@ export default function InvoiceGenerator({ currentUser }) {
           style={{ "--reveal-delay": "100ms" }}
         >
           <div className="panel-header">
-            <h2>Scheduled Payments</h2>
+            <h2>{INVOICE_GENERATOR_TEXT.scheduledPayments}</h2>
             <span className="ig-history-count">
               {scheduledPayments.filter((p) => p.status === "pending").length}{" "}
-              pending
+              {INVOICE_GENERATOR_TEXT.pending}
             </span>
           </div>
           <div className="ig-sched-accordion">
@@ -1155,10 +1216,10 @@ export default function InvoiceGenerator({ currentUser }) {
                       />
                       <span className="ig-sched-group-name">{clientName}</span>
                       <span className="ig-history-count">
-                        {pendingCount} pending
+                        {pendingCount} {INVOICE_GENERATOR_TEXT.pending}
                       </span>
                       <span className="ig-sched-group-total">
-                        {payments.length} invoice
+                        {payments.length} {INVOICE_GENERATOR_TEXT.invoice5}
                         {payments.length !== 1 ? "s" : ""}
                       </span>
                     </button>
@@ -1170,11 +1231,11 @@ export default function InvoiceGenerator({ currentUser }) {
                         >
                           <thead>
                             <TableRow>
-                              <th>Invoice #</th>
-                              <th>Payment</th>
-                              <th>Due Date</th>
-                              <th>Amount</th>
-                              <th>Status</th>
+                              <th>{INVOICE_GENERATOR_TEXT.invoice}</th>
+                              <th>{INVOICE_GENERATOR_TEXT.payment2}</th>
+                              <th>{INVOICE_GENERATOR_TEXT.dueDate}</th>
+                              <th>{INVOICE_GENERATOR_TEXT.amount}</th>
+                              <th>{INVOICE_GENERATOR_TEXT.status}</th>
                               <th></th>
                             </TableRow>
                           </thead>
@@ -1185,7 +1246,8 @@ export default function InvoiceGenerator({ currentUser }) {
                                   {p.invoiceNum}
                                 </td>
                                 <td className="ig-history-email">
-                                  {p.paymentNum} of {p.totalPayments}
+                                  {p.paymentNum} {INVOICE_GENERATOR_TEXT.of}{" "}
+                                  {p.totalPayments}
                                 </td>
                                 <td>{fmtDate(p.dueDate)}</td>
                                 <td className="ig-history-total">
@@ -1201,7 +1263,9 @@ export default function InvoiceGenerator({ currentUser }) {
                                 <td>
                                   <button
                                     className="ig-history-del"
-                                    title="Cancel scheduled payment"
+                                    title={
+                                      INVOICE_GENERATOR_TEXT.cancelScheduledPayment
+                                    }
                                     onClick={async () => {
                                       await deleteScheduledPaymentById(p.id);
                                       setScheduledPayments((prev) =>
@@ -1233,7 +1297,7 @@ export default function InvoiceGenerator({ currentUser }) {
           style={{ "--reveal-delay": "120ms" }}
         >
           <div className="panel-header">
-            <h2>Sent Invoices</h2>
+            <h2>{INVOICE_GENERATOR_TEXT.sentInvoices}</h2>
             <span className="ig-history-count">{sentInvoices.length}</span>
           </div>
           <div className="ig-history-table-wrap">
@@ -1243,12 +1307,12 @@ export default function InvoiceGenerator({ currentUser }) {
             >
               <thead>
                 <TableRow>
-                  <th>Invoice #</th>
-                  <th>Client</th>
-                  <th>Sent To</th>
-                  <th>Date</th>
-                  <th>Total</th>
-                  <th>Sent At</th>
+                  <th>{INVOICE_GENERATOR_TEXT.invoice}</th>
+                  <th>{INVOICE_GENERATOR_TEXT.client}</th>
+                  <th>{INVOICE_GENERATOR_TEXT.sentTo2}</th>
+                  <th>{INVOICE_GENERATOR_TEXT.date}</th>
+                  <th>{INVOICE_GENERATOR_TEXT.total2}</th>
+                  <th>{INVOICE_GENERATOR_TEXT.sentAt}</th>
                   <th></th>
                 </TableRow>
               </thead>
@@ -1272,7 +1336,7 @@ export default function InvoiceGenerator({ currentUser }) {
                     <td>
                       <button
                         className="ig-history-del"
-                        title="Remove from history"
+                        title={INVOICE_GENERATOR_TEXT.removeFromHistory}
                         onClick={async () => {
                           await deleteInvoiceById(inv.id);
                           setSentInvoices((p) =>
@@ -1294,7 +1358,8 @@ export default function InvoiceGenerator({ currentUser }) {
             setCurrentPage={sentPages.setPage}
           >
             <span className="table-footer-count">
-              {sentPages.from}–{sentPages.to} of {sentPages.total} sent
+              {sentPages.from}–{sentPages.to} {INVOICE_GENERATOR_TEXT.of}{" "}
+              {sentPages.total} {INVOICE_GENERATOR_TEXT.sent}
             </span>
           </Pagination>
         </section>

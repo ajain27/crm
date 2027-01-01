@@ -2,6 +2,7 @@ import { parseCsv } from "./countyRecords/countyRecordsCsv";
 import { joinName, splitName, todayStr } from "./leadUtils";
 import { fmtCurrencyInput } from "../../utils/utils";
 import { leadsToRows } from "./leadExport";
+import { LEADS_TEXT } from "../../constants/strings.js";
 
 // Turns an uploaded CSV into residential, PPL, cold calling or commercial
 // leads. Columns are matched by header name
@@ -195,8 +196,7 @@ function readCsvRows(text, fieldHeaders, identifying) {
 
   if (!identifying.some((f) => f in columnFor)) {
     return {
-      error:
-        "Couldn't find any lead columns. The first row should be headers like Name, Email, Phone and Address.",
+      error: LEADS_TEXT.couldntFindAnyLeadColumnsThe,
     };
   }
 

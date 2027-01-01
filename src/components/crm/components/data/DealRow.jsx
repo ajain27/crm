@@ -14,6 +14,7 @@ import {
 } from "../../../leads/components/LeadTableCells";
 import { callCountOf } from "./comps/notesTable";
 import { dealLeadDetail, isDealRejected, isDealWithdrawn } from "../crmConfig";
+import { CRM_TEXT } from "../../../../constants/strings";
 
 function formatFullAddress(deal) {
   const stateZip = [deal.state, deal.zipCode].filter(Boolean).join(" ");
@@ -72,7 +73,7 @@ function DealRow({
     >
       <AccordionHeaderCell
         id={deal.id}
-        label="Address"
+        label={CRM_TEXT.address}
         value={
           group.length > 1 ? (
             <span className="leads-seller-addresses">
@@ -95,17 +96,23 @@ function DealRow({
           subtitle: group.map(formatFullAddress).join("  ·  "),
         }}
       />
-      <ReadOnlyCell value={deal.arv ? currency(deal.arv) : "—"} label="ARV" />
-      <ReadOnlyCell value={deal.mao ? currency(deal.mao) : "—"} label="MAO" />
+      <ReadOnlyCell
+        value={deal.arv ? currency(deal.arv) : "—"}
+        label={CRM_TEXT.arv}
+      />
+      <ReadOnlyCell
+        value={deal.mao ? currency(deal.mao) : "—"}
+        label={CRM_TEXT.mao}
+      />
       <ReadOnlyCell
         value={deal.rehabCost ? currency(deal.rehabCost) : "—"}
-        label="Rehab"
+        label={CRM_TEXT.rehab}
       />
-      <td data-label="Offer Sent">
+      <td data-label={CRM_TEXT.offerSent}>
         <Badge value={deal.offerStatus || "Not Sent"} />
       </td>
       {/* The seller heads the card, so only the table shows this. */}
-      <td className="acc-col-hide-mobile" data-label="Seller">
+      <td className="acc-col-hide-mobile" data-label={CRM_TEXT.seller}>
         <span className="readonly-input">
           {sellerName || "—"}
           <SellerPropertiesBadge count={group.length} />
@@ -145,7 +152,10 @@ function DealRow({
       )}
       {/* Card-only (an open card reads like a lead's): the address and the
           full notes. */}
-      <td className="acc-col-card-only dt-card-contact" data-label="Address">
+      <td
+        className="acc-col-card-only dt-card-contact"
+        data-label={CRM_TEXT.address}
+      >
         {group.map(formatFullAddress).filter(Boolean).join("  ·  ") || "—"}
       </td>
       <NotesCell className="acc-col-card-only" notes={deal.notes} />

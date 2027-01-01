@@ -6,6 +6,7 @@
 // Loaded only when About opens (marked and mermaid are large).
 import { marked } from "marked";
 import techDocMarkdown from "../../../docs/TECHNICAL_DOCUMENTATION.md?raw";
+import { ABOUT_TEXT } from "../../constants/strings.js";
 
 export { techDocMarkdown };
 
@@ -82,7 +83,9 @@ export async function renderTechDoc(container, markdown = techDocMarkdown) {
       figure.innerHTML = svg;
     } catch (err) {
       figure.classList.add("is-broken");
-      figure.textContent = `Diagram couldn't be drawn: ${err?.message || err}`;
+      figure.textContent = ABOUT_TEXT.diagramCouldntBeDrawn(
+        err?.message || err,
+      );
     }
     code.parentElement.replaceWith(figure);
   }

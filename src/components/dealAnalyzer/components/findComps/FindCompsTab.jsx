@@ -18,6 +18,7 @@ import {
 } from "../../../propertyHistory/PropertyHistoryViews";
 import { historyToSave } from "../../../propertyHistory/propertyHistory";
 import TabReport from "../pdfExport/TabReport";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 // v5: comps found by Muse. Searches saved under older keys (the app's own
 // search) are no longer read.
@@ -133,9 +134,9 @@ export function toFindCompsResult(api, address) {
 }
 
 const LISTING_SITES = [
-  ["zillow", "Zillow"],
-  ["redfin", "Redfin"],
-  ["realtor", "Realtor.com"],
+  ["zillow", DEAL_ANALYZER_TEXT.zillow],
+  ["redfin", DEAL_ANALYZER_TEXT.redfin],
+  ["realtor", DEAL_ANALYZER_TEXT.realtorCom],
 ];
 
 function loadCache() {
@@ -208,37 +209,42 @@ export function compsReportProps(result, subject, address) {
   const comps = result.comparables || [];
   return {
     filename: "comps-report",
-    tagline: "Comparable Sales Report",
+    tagline: DEAL_ANALYZER_TEXT.comparableSalesReport,
     verdict: {
-      label: result.lot ? "Lot value" : "Estimated ARV",
+      label: result.lot
+        ? DEAL_ANALYZER_TEXT.lotValue
+        : DEAL_ANALYZER_TEXT.estimatedArv,
       value: fmt(result.price),
       positive: result.price > 0,
     },
     sections: [
       {
-        title: "Property",
+        title: DEAL_ANALYZER_TEXT.property,
         rows: [
-          { label: "Address", value: subject?.formattedAddress || address },
           {
-            label: "Facts",
+            label: DEAL_ANALYZER_TEXT.address,
+            value: subject?.formattedAddress || address,
+          },
+          {
+            label: DEAL_ANALYZER_TEXT.facts,
             value: subject ? factsText(subject) || null : null,
           },
           {
-            label: "Rent Estimate",
+            label: DEAL_ANALYZER_TEXT.rentEstimate,
             value:
               result.rentEstimate != null
                 ? `${fmt(result.rentEstimate)}/mo`
                 : null,
           },
           {
-            label: "Online Value Estimate",
+            label: DEAL_ANALYZER_TEXT.onlineValueEstimate,
             value:
               result.valueEstimate != null ? fmt(result.valueEstimate) : null,
           },
         ],
       },
       {
-        title: `Comparable Sales (${comps.length})`,
+        title: DEAL_ANALYZER_TEXT.comparableSales(comps.length),
         rows: comps.map((c, i) => ({
           label: `${i + 1}. ${c.formattedAddress}`,
           value: [
@@ -254,7 +260,7 @@ export function compsReportProps(result, subject, address) {
     ],
     formula: result.criteria
       ? {
-          text: `Rules: ${compsCriteriaText(result)}`,
+          text: DEAL_ANALYZER_TEXT.rules(compsCriteriaText(result)),
           calc: compsStatsText(result),
         }
       : null,
@@ -390,7 +396,7 @@ function FindCompsTab({ tab }) {
       address: searched,
       facts: {
         ...facts,
-        note: "The user corrected these facts: use them over what the sites say.",
+        note: DEAL_ANALYZER_TEXT.theUserCorrectedTheseFactsUse,
       },
       savedRequestId: result.museRequestId,
       onResult: (api) => {
@@ -439,7 +445,7 @@ function FindCompsTab({ tab }) {
       >
         {tab.prompts.map((prompt) => (
           <article key={prompt} className="deal-analyzer-card">
-            <strong>Review Focus</strong>
+            <strong>{DEAL_ANALYZER_TEXT.reviewFocus}</strong>
             <p>{prompt}</p>
           </article>
         ))}
@@ -452,19 +458,15 @@ function FindCompsTab({ tab }) {
       >
         <div className="panel-header deal-analyzer-form-header">
           <div>
-            <h2>Find Comparable Properties</h2>
-            <p>
-              Enter the full property address and Muse finds the best comparable
-              sales and the ARV. It takes a few minutes; you can close the
-              window and come back.
-            </p>
+            <h2>{DEAL_ANALYZER_TEXT.findComparableProperties}</h2>
+            <p>{DEAL_ANALYZER_TEXT.enterTheFullPropertyAddressAnd}</p>
           </div>
         </div>
 
         <div className="find-comps-search-section">
           <div className="find-comps-search-row">
             <div className="find-comps-input-wrap field">
-              <span>Property Address</span>
+              <span>{DEAL_ANALYZER_TEXT.propertyAddress}</span>
               <div className="find-comps-input-inner">
                 <MapPin size={16} className="find-comps-input-icon" />
                 <input
@@ -479,7 +481,7 @@ function FindCompsTab({ tab }) {
                     if (e.key === "Enter" && status !== "done")
                       handleFindComps();
                   }}
-                  placeholder="e.g. 5500 Grand Lake Dr, San Antonio, TX 78244"
+                  placeholder={DEAL_ANALYZER_TEXT.eG5500GrandLakeDr}
                 />
               </div>
 
@@ -506,7 +508,9 @@ function FindCompsTab({ tab }) {
                           <span
                             className="find-comps-suggestion-delete"
                             role="button"
-                            aria-label={`Delete ${entry.address}`}
+                            aria-label={DEAL_ANALYZER_TEXT.delete(
+                              entry.address,
+                            )}
                             onMouseDown={(e) =>
                               handleDeleteSuggestion(e, entry.address)
                             }
@@ -528,7 +532,7 @@ function FindCompsTab({ tab }) {
               disabled={!address.trim() || status === "done"}
             >
               <Search size={16} />
-              Find Comps
+              {DEAL_ANALYZER_TEXT.findComps}
             </button>
           </div>
         </div>
@@ -536,16 +540,18 @@ function FindCompsTab({ tab }) {
         {/* Only once there's an address to look up. */}
         {address.trim() && (
           <div className="find-comps-external">
-            <span className="find-comps-external-label">View property:</span>
+            <span className="find-comps-external-label">
+              {DEAL_ANALYZER_TEXT.viewProperty}
+            </span>
             <a
               href={zillowLink}
               target="_blank"
               rel="noopener noreferrer"
               className="find-comps-external-link"
-              aria-label="Open this property in Zillow"
+              aria-label={DEAL_ANALYZER_TEXT.openThisPropertyInZillow}
             >
               <ExternalLink size={13} />
-              Zillow
+              {DEAL_ANALYZER_TEXT.zillow}
             </a>
             {/* The property's other pages, once a search has found them. */}
             {LISTING_SITES.filter(
@@ -573,31 +579,37 @@ function FindCompsTab({ tab }) {
         {status === "done" && result && (
           <div className="find-comps-results">
             <div className="find-comps-results-header">
-              <span className="find-comps-results-label">Results for</span>
+              <span className="find-comps-results-label">
+                {DEAL_ANALYZER_TEXT.resultsFor}
+              </span>
               <strong className="find-comps-results-address">
                 {sp?.formattedAddress || address}
               </strong>
 
               <button className="find-comps-new-search" onClick={handleReset}>
-                ← New search
+                {DEAL_ANALYZER_TEXT.newSearch}
               </button>
             </div>
 
             <div className="find-comps-arv-row">
               <div className="find-comps-arv-card find-comps-arv-main">
-                <span>{result.lot ? "Lot value" : "Estimated ARV"}</span>
+                <span>
+                  {result.lot
+                    ? DEAL_ANALYZER_TEXT.lotValue
+                    : DEAL_ANALYZER_TEXT.estimatedArv}
+                </span>
                 <strong>{fmt(result.price)}</strong>
               </div>
               <div className="find-comps-arv-card">
-                <span>Rent Estimate</span>
+                <span>{DEAL_ANALYZER_TEXT.rentEstimate}</span>
                 <strong className="find-comps-muted">
                   {result.rentEstimate != null
-                    ? `${fmt(result.rentEstimate)}/mo`
+                    ? DEAL_ANALYZER_TEXT.mo(fmt(result.rentEstimate))
                     : "—"}
                 </strong>
               </div>
               <div className="find-comps-arv-card">
-                <span>Online Value Estimate</span>
+                <span>{DEAL_ANALYZER_TEXT.onlineValueEstimate}</span>
                 <strong className="find-comps-muted">
                   {fmt(result.valueEstimate)}
                 </strong>
@@ -617,7 +629,7 @@ function FindCompsTab({ tab }) {
                 {result.summary}{" "}
                 {comparables.length > 0 && (
                   <span className="find-comps-muted">
-                    (Comps found by Muse.)
+                    {DEAL_ANALYZER_TEXT.compsFoundByMuse}
                   </span>
                 )}
               </p>
@@ -625,7 +637,8 @@ function FindCompsTab({ tab }) {
 
             {result.criteria && (
               <p className="find-comps-rules find-comps-muted">
-                <strong>Rules:</strong> {compsCriteriaText(result)}
+                <strong>{DEAL_ANALYZER_TEXT.rules2}</strong>{" "}
+                {compsCriteriaText(result)}
                 <br />
                 {compsStatsText(result)}
               </p>
@@ -634,7 +647,8 @@ function FindCompsTab({ tab }) {
             {comparables.length > 0 && (
               <div className="find-comps-table-wrap">
                 <span className="find-comps-section-label">
-                  Comparable Sales ({comparables.length})
+                  {DEAL_ANALYZER_TEXT.comparableSales2}
+                  {comparables.length})
                 </span>
                 <div className="table-wrap">
                   <ResizableTable
@@ -643,15 +657,15 @@ function FindCompsTab({ tab }) {
                   >
                     <thead>
                       <TableRow>
-                        <th>Address</th>
-                        <th>Status</th>
-                        <th>Price</th>
-                        <th>Beds</th>
-                        <th>Baths</th>
-                        <th>Sq Ft</th>
-                        <th>Lot</th>
-                        <th>Built</th>
-                        <th>Distance</th>
+                        <th>{DEAL_ANALYZER_TEXT.address}</th>
+                        <th>{DEAL_ANALYZER_TEXT.status}</th>
+                        <th>{DEAL_ANALYZER_TEXT.price}</th>
+                        <th>{DEAL_ANALYZER_TEXT.beds}</th>
+                        <th>{DEAL_ANALYZER_TEXT.baths}</th>
+                        <th>{DEAL_ANALYZER_TEXT.sqFt}</th>
+                        <th>{DEAL_ANALYZER_TEXT.lot}</th>
+                        <th>{DEAL_ANALYZER_TEXT.built}</th>
+                        <th>{DEAL_ANALYZER_TEXT.distance}</th>
                       </TableRow>
                     </thead>
                     <tbody>
@@ -664,7 +678,9 @@ function FindCompsTab({ tab }) {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 title={
-                                  c.source ? `View on ${c.source}` : undefined
+                                  c.source
+                                    ? DEAL_ANALYZER_TEXT.viewOn(c.source)
+                                    : undefined
                                 }
                               >
                                 {c.formattedAddress}
@@ -712,7 +728,7 @@ function FindCompsTab({ tab }) {
                           <td>{c.yearBuilt ?? "—"}</td>
                           <td>
                             {typeof c.distance === "number"
-                              ? `${c.distance} mi`
+                              ? DEAL_ANALYZER_TEXT.mi(c.distance)
                               : "—"}
                           </td>
                         </TableRow>
@@ -726,7 +742,7 @@ function FindCompsTab({ tab }) {
                   setCurrentPage={setCompsPage}
                 >
                   <span className="table-footer-count">
-                    {comparables.length} comparable
+                    {comparables.length} {DEAL_ANALYZER_TEXT.comparable}
                     {comparables.length !== 1 ? "s" : ""}
                   </span>
                 </Pagination>
@@ -737,7 +753,7 @@ function FindCompsTab({ tab }) {
                 (undefined); null means none of the sites had any. */}
             {result.history === null && (
               <p className="find-comps-history find-comps-rules">
-                Muse found no price history for this property.
+                {DEAL_ANALYZER_TEXT.museFoundNoPriceHistoryFor}
               </p>
             )}
             {result.history && (

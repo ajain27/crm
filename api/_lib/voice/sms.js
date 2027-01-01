@@ -2,6 +2,7 @@ import twilio from "twilio";
 import { COL } from "./admin.js";
 import { phoneKey, toE164 } from "./phone.js";
 import { isStopMessage, smsThreadKey } from "../../../src/utils/smsShared.js";
+import { API_TEXT } from "../../../src/constants/strings.js";
 
 const text = (v) => String(v || "").trim();
 
@@ -39,14 +40,14 @@ export async function sendSmsMessage(
 ) {
   const target = toE164(to);
   if (!target) {
-    return { ok: false, status: 400, error: "Not a valid US phone number." };
+    return { ok: false, status: 400, error: API_TEXT.notAValidUsPhoneNumber };
   }
   const messageBody = String(body || "").trim();
   if (!messageBody) {
-    return { ok: false, status: 400, error: "Message cannot be empty." };
+    return { ok: false, status: 400, error: API_TEXT.messageCannotBeEmpty };
   }
   if (messageBody.length > 1600) {
-    return { ok: false, status: 400, error: "Message is too long (max 1,600 characters)." };
+    return { ok: false, status: 400, error: API_TEXT.messageIsTooLongMax1 };
   }
 
   const key = phoneKey(target);
@@ -56,7 +57,7 @@ export async function sendSmsMessage(
       return {
         ok: false,
         status: 403,
-        error: "This number is on the Do Not Call / STOP opt-out list.",
+        error: API_TEXT.thisNumberIsOnTheDo,
       };
     }
   }
@@ -108,7 +109,7 @@ export async function recordIncomingSms(db, params = {}) {
       await db.collection(COL.doNotCall).doc(key).set(
         {
           phone: from,
-          reason: "SMS STOP opt-out",
+          reason: API_TEXT.smsStopOptOut,
           addedAt: now,
         },
         { merge: true },

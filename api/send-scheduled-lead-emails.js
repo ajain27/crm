@@ -13,6 +13,7 @@ import {
   statesDueForSync,
 } from "./_lib/publicRecords/weeklySync.js";
 import { hasCronSecret } from "./_lib/publicRecords/access.js";
+import { API_TEXT } from "../src/constants/strings.js";
 
 // Local-testing-only override: when set (e.g. LOCAL_TEST_INTERVAL_SECONDS=15
 // in .env.local), each step fires N seconds after the previous one instead
@@ -80,14 +81,14 @@ export default async function handler(req, res) {
   if (cronSecret) {
     const auth = req.headers.authorization;
     if (auth !== `Bearer ${cronSecret}`) {
-      return res.status(401).json({ error: "Unauthorized" });
+      return res.status(401).json({ error: API_TEXT.unauthorized });
     }
   }
 
   const transport = getTransport();
   if (!transport) {
     return res.status(500).json({
-      error: "Email is not configured. Missing GMAIL_APP_PASSWORD.",
+      error: API_TEXT.emailIsNotConfiguredMissingGmail,
     });
   }
 
@@ -95,8 +96,7 @@ export default async function handler(req, res) {
     initAdmin();
   } catch {
     return res.status(500).json({
-      error:
-        "Firebase Admin not configured. Set FIREBASE_SERVICE_ACCOUNT (or the individual FIREBASE_* vars).",
+      error: API_TEXT.firebaseAdminNotConfiguredSetFirebase2,
     });
   }
 
@@ -125,7 +125,7 @@ export default async function handler(req, res) {
         totalNew: summary.totalNew,
       };
     } catch (err) {
-      return { ran: false, error: err.message || "Weekly sync failed" };
+      return { ran: false, error: err.message || API_TEXT.weeklySyncFailed };
     }
   }
 
@@ -133,7 +133,7 @@ export default async function handler(req, res) {
     const publicRecordsWeeklySync = await maybeRunWeeklyPublicRecords();
     return res.status(200).json({
       sent: 0,
-      message: "No automation emails due",
+      message: API_TEXT.noAutomationEmailsDue,
       publicRecordsWeeklySync,
     });
   }
@@ -147,7 +147,10 @@ export default async function handler(req, res) {
     const step = EMAIL_SEQUENCE[seq.currentStep];
 
     if (!lead.email || !step) {
-      errors.push({ id: docSnap.id, error: "Missing email or invalid step" });
+      errors.push({
+        id: docSnap.id,
+        error: API_TEXT.missingEmailOrInvalidStep,
+      });
       continue;
     }
 

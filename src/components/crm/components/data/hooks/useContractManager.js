@@ -5,6 +5,7 @@ import {
   MAX_ATTACHMENT_LABEL,
   prepareAttachment,
 } from "../../../../../utils/attachments";
+import { CRM_TEXT } from "../../../../../constants/strings.js";
 
 export function useContractManager({
   deals,
@@ -83,7 +84,7 @@ export function useContractManager({
 
     const unsupported = files.find((file) => !isSupportedContractType(file));
     if (unsupported) {
-      alert("Please choose PDF, ODF/ODT, or image files for the contract.");
+      alert(CRM_TEXT.pleaseChoosePdfOdfOdtOr);
       event.target.value = "";
       return;
     }
@@ -95,7 +96,10 @@ export function useContractManager({
     );
     if (oversized) {
       alert(
-        `"${oversized.name}" is larger than ${MAX_ATTACHMENT_LABEL}. Choose smaller files.`,
+        CRM_TEXT.isLargerThanChooseSmallerFiles(
+          oversized.name,
+          MAX_ATTACHMENT_LABEL,
+        ),
       );
       event.target.value = "";
       return;
@@ -132,9 +136,7 @@ export function useContractManager({
       .catch((error) => {
         console.error("Failed to upload contract", error);
         const detail = error?.message ? `\n\n${error.message}` : "";
-        alert(
-          `Unable to upload contract. Check your database connection.${detail}`,
-        );
+        alert(CRM_TEXT.unableToUploadContractCheckYour(detail));
       })
       .finally(() => {
         setUploadingDealId(null);
@@ -148,7 +150,10 @@ export function useContractManager({
     if (!versionToDelete) return;
     if (
       !window.confirm(
-        `Delete contract${versionToDelete?.name ? ` (${versionToDelete.name})` : ""} for ${deal.address}?`,
+        CRM_TEXT.deleteContractFor(
+          versionToDelete?.name ? ` (${versionToDelete.name})` : "",
+          deal.address,
+        ),
       )
     )
       return;

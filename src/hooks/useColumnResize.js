@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { APP_TEXT } from "../constants/strings.js";
 
 const MIN_WIDTH = 40;
 // For a column added back after the others were resized without it.
@@ -99,7 +100,7 @@ export function useColumnResize(storageKey, { shown, total } = {}) {
       if (th.querySelector(`:scope > .${HANDLE_CLASS}`)) return;
       const handle = document.createElement("span");
       handle.className = HANDLE_CLASS;
-      handle.title = "Drag to resize · double-click to reset";
+      handle.title = APP_TEXT.dragToResizeDoubleClickTo;
       handle.setAttribute("aria-hidden", "true");
       // Keep header clicks (sorting, select all) from firing.
       handle.addEventListener("click", (e) => e.stopPropagation());

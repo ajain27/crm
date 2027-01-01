@@ -1,5 +1,6 @@
 import { fmt } from "../fixAndFlip/fixAndFlipConfig";
 import { buildPieSlices } from "./pieChartGeometry";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 function WholesalePieChart({ summary }) {
   const result = buildPieSlices(summary);
@@ -12,7 +13,7 @@ function WholesalePieChart({ summary }) {
         className="deal-analyzer-section-label"
         style={{ padding: "0 0 0.75rem" }}
       >
-        ARV Allocation
+        {DEAL_ANALYZER_TEXT.arvAllocation}
       </div>
       <div className="deal-analyzer-pie-body">
         <div className="deal-analyzer-pie-svg-wrap">
@@ -38,7 +39,7 @@ function WholesalePieChart({ summary }) {
                 textTransform: "uppercase",
               }}
             >
-              ARV
+              {DEAL_ANALYZER_TEXT.arv}
             </text>
             <text
               x="120"

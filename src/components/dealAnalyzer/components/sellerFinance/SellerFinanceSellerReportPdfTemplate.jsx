@@ -4,6 +4,7 @@ import DealPdfLayout, {
   PdfRow,
   PdfSectionTitle,
 } from "../pdfExport/DealPdfLayout";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 // Seller-facing copy of the seller-finance report: only what the seller
 // cares about (what they're financing, what they collect up front, and what
@@ -34,33 +35,46 @@ const SellerFinanceSellerReportPdfTemplate = forwardRef(
       <DealPdfLayout
         ref={ref}
         tagline="Seller Finance — Seller Summary"
-        verdictLabel="Monthly Payment You Receive"
+        verdictLabel={DEAL_ANALYZER_TEXT.monthlyPaymentYouReceive}
         verdictValue={fmt(summary.sellerFinanceMonthly)}
         verdictPositive
       >
         {summary.propertyAddress && (
           <>
-            <PdfSectionTitle>Property</PdfSectionTitle>
-            <PdfRow label="Property Address" value={summary.propertyAddress} />
+            <PdfSectionTitle>{DEAL_ANALYZER_TEXT.property}</PdfSectionTitle>
+            <PdfRow
+              label={DEAL_ANALYZER_TEXT.propertyAddress}
+              value={summary.propertyAddress}
+            />
           </>
         )}
 
-        <PdfSectionTitle>Sale Breakdown</PdfSectionTitle>
-        <PdfRow label="Purchase Price" value={fmt(summary.purchasePrice)} />
+        <PdfSectionTitle>{DEAL_ANALYZER_TEXT.saleBreakdown}</PdfSectionTitle>
         <PdfRow
-          label="Down Payment (Cash at Closing)"
+          label={DEAL_ANALYZER_TEXT.purchasePrice}
+          value={fmt(summary.purchasePrice)}
+        />
+        <PdfRow
+          label={DEAL_ANALYZER_TEXT.downPaymentCashAtClosing}
           value={fmt(summary.downPaymentAmount)}
           tone="positive"
         />
         <PdfRow
-          label={`Amount You're Financing (${summary.sellerFinanceDisplayPct}%)`}
+          label={DEAL_ANALYZER_TEXT.amountYoureFinancing(
+            summary.sellerFinanceDisplayPct,
+          )}
           value={fmt(summary.sellerFinanceAmount)}
         />
 
-        <PdfSectionTitle>Promissory Note Terms</PdfSectionTitle>
-        <PdfRow label="Note Rate" value={`${summary.sellerFinanceRatePct}%`} />
+        <PdfSectionTitle>
+          {DEAL_ANALYZER_TEXT.promissoryNoteTerms}
+        </PdfSectionTitle>
         <PdfRow
-          label="Payment Type"
+          label={DEAL_ANALYZER_TEXT.noteRate}
+          value={`${summary.sellerFinanceRatePct}%`}
+        />
+        <PdfRow
+          label={DEAL_ANALYZER_TEXT.paymentType}
           value={
             summary.isInterestOnly
               ? "Interest only"
@@ -70,23 +84,27 @@ const SellerFinanceSellerReportPdfTemplate = forwardRef(
           }
         />
         <PdfRow
-          label="Note Term"
+          label={DEAL_ANALYZER_TEXT.noteTerm}
           value={`${summary.sellerFinanceTermYears} years`}
         />
         <PdfRow
           label={
             summary.isInterestOnly
-              ? "Monthly Payment (Interest Only)"
+              ? DEAL_ANALYZER_TEXT.monthlyPaymentInterestOnly
               : summary.isHybrid
-                ? `Monthly Payment (Months 1–${summary.sellerFinanceHybridIoMonths}, Interest Only)`
-                : "Monthly Payment"
+                ? DEAL_ANALYZER_TEXT.monthlyPaymentMonths1InterestOnly(
+                    summary.sellerFinanceHybridIoMonths,
+                  )
+                : DEAL_ANALYZER_TEXT.monthlyPayment2
           }
           value={fmt(summary.sellerFinanceMonthly)}
           tone="positive"
         />
         {summary.isHybrid && summary.sellerFinanceHybridPhase2Monthly > 0 && (
           <PdfRow
-            label={`Monthly Payment (Month ${summary.sellerFinanceHybridIoMonths + 1}+, Amortized)`}
+            label={DEAL_ANALYZER_TEXT.monthlyPaymentMonthAmortized(
+              summary.sellerFinanceHybridIoMonths + 1,
+            )}
             value={fmt(summary.sellerFinanceHybridPhase2Monthly)}
             tone="positive"
           />
@@ -94,8 +112,8 @@ const SellerFinanceSellerReportPdfTemplate = forwardRef(
         <PdfRow
           label={
             summary.sellerFinanceBalloonIsFullPrincipal
-              ? "Principal Due"
-              : "Balloon Due"
+              ? DEAL_ANALYZER_TEXT.principalDue
+              : DEAL_ANALYZER_TEXT.balloonDue
           }
           value={
             summary.sellerFinanceBalloonYears > 0
@@ -104,14 +122,14 @@ const SellerFinanceSellerReportPdfTemplate = forwardRef(
           }
         />
 
-        <PdfSectionTitle>Your Return</PdfSectionTitle>
+        <PdfSectionTitle>{DEAL_ANALYZER_TEXT.yourReturn}</PdfSectionTitle>
         <PdfRow
-          label="Total Payments Collected Over Note"
+          label={DEAL_ANALYZER_TEXT.totalPaymentsCollectedOverNote}
           value={fmt(summary.sellerNoteTotalReceived)}
           tone="positive"
         />
         <PdfRow
-          label="Extra Income From Note Interest"
+          label={DEAL_ANALYZER_TEXT.extraIncomeFromNoteInterest}
           value={fmt(summary.sellerNoteTotalInterest)}
           bold
           tone="positive"
@@ -119,12 +137,11 @@ const SellerFinanceSellerReportPdfTemplate = forwardRef(
 
         {summary.isHybrid ? (
           <p className="mm-pdf-formula">
-            Extra Income From Interest = (Interest-Only Payment × IO Months) +
-            (Amortized Payment × Months After) +{" "}
+            {DEAL_ANALYZER_TEXT.extraIncomeFromInterestInterestOnly}{" "}
             {summary.sellerFinanceBalloonIsFullPrincipal
-              ? "Principal Repaid"
-              : "Balloon"}{" "}
-            − Amount Financed
+              ? DEAL_ANALYZER_TEXT.principalRepaid
+              : DEAL_ANALYZER_TEXT.balloon}{" "}
+            {DEAL_ANALYZER_TEXT.amountFinanced}
             <br />({fmt(summary.sellerFinanceMonthly)} × {ioMonthsCollected}) +
             ({fmt(summary.sellerFinanceHybridPhase2Monthly || 0)} ×{" "}
             {amortizedMonthsCollected}) + {fmt(summary.sellerFinanceBalloon)} −{" "}
@@ -133,11 +150,11 @@ const SellerFinanceSellerReportPdfTemplate = forwardRef(
           </p>
         ) : (
           <p className="mm-pdf-formula">
-            Extra Income From Interest = (Monthly Payment × Months Collected) +{" "}
+            {DEAL_ANALYZER_TEXT.extraIncomeFromInterestMonthlyPayment}{" "}
             {summary.sellerFinanceBalloonIsFullPrincipal
-              ? "Principal Repaid"
-              : "Balloon"}{" "}
-            − Amount Financed
+              ? DEAL_ANALYZER_TEXT.principalRepaid
+              : DEAL_ANALYZER_TEXT.balloon}{" "}
+            {DEAL_ANALYZER_TEXT.amountFinanced}
             <br />({fmt(summary.sellerFinanceMonthly)} ×{" "}
             {summary.sellerNoteMonthsElapsed}) +{" "}
             {fmt(summary.sellerFinanceBalloon)} −{" "}

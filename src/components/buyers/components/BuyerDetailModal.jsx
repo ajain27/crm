@@ -4,6 +4,7 @@ import { Field } from "../../elements/elements";
 import { formatPhone } from "../../../utils/utils";
 import { STATE_OPTIONS } from "../../../constants/stateOptions";
 import ModalActions, { ActionButton } from "../../elements/ModalActions";
+import { BUYERS_TEXT } from "../../../constants/strings";
 
 const toTypes = (value) =>
   Array.isArray(value) ? value : value ? [value] : [];
@@ -64,17 +65,17 @@ function BuyerDetailModal({ buyer, onClose, onSave, propertyTypes = [] }) {
     <Modal
       isOpen
       onClose={onClose}
-      title={buyer.fullName || "Buyer Details"}
+      title={buyer.fullName || BUYERS_TEXT.buyerDetails}
       className="buyer-detail-modal"
       style={{ maxWidth: "640px" }}
       actions={
         <ModalActions
           end={
             <>
-              <ActionButton label="Cancel" onClick={onClose} />
+              <ActionButton label={BUYERS_TEXT.cancel} onClick={onClose} />
               <ActionButton
                 busy={saving}
-                label={saving ? "Saving…" : "Save Changes"}
+                label={saving ? BUYERS_TEXT.saving : BUYERS_TEXT.saveChanges}
                 tone="primary"
                 onClick={handleSave}
                 disabled={!isComplete || saving}
@@ -92,26 +93,26 @@ function BuyerDetailModal({ buyer, onClose, onSave, propertyTypes = [] }) {
         }}
       >
         <Field
-          label="Full Name"
+          label={BUYERS_TEXT.fullName}
           name="fullName"
           id="buyer-detail-fullName"
           value={draft.fullName || ""}
           onChange={handleChange}
-          placeholder="John Smith"
+          placeholder={BUYERS_TEXT.johnSmith}
           required
         />
         <Field
-          label="Email"
+          label={BUYERS_TEXT.email}
           name="email"
           id="buyer-detail-email"
           type="email"
           value={draft.email || ""}
           onChange={handleChange}
-          placeholder="john@example.com"
+          placeholder={BUYERS_TEXT.johnExampleCom}
           required
         />
         <Field
-          label="Phone Number"
+          label={BUYERS_TEXT.phoneNumber}
           name="phone"
           id="buyer-detail-phone"
           value={draft.phone || ""}
@@ -123,16 +124,16 @@ function BuyerDetailModal({ buyer, onClose, onSave, propertyTypes = [] }) {
           placeholder="555-867-5309"
         />
         <Field
-          label="City (They buy in)"
+          label={BUYERS_TEXT.cityTheyBuyIn}
           name="city"
           id="buyer-detail-city"
           value={draft.city || ""}
           onChange={handleChange}
-          placeholder="Austin"
+          placeholder={BUYERS_TEXT.austin}
         />
         <label className="field">
           <span>
-            State <span className="required-marker">*</span>
+            {BUYERS_TEXT.state} <span className="required-marker">*</span>
           </span>
           <select
             name="state"
@@ -149,7 +150,7 @@ function BuyerDetailModal({ buyer, onClose, onSave, propertyTypes = [] }) {
         </label>
 
         <div className="field buyer-buys-field">
-          <span>Property Types They Buy</span>
+          <span>{BUYERS_TEXT.propertyTypesTheyBuy}</span>
           <div className="buyer-type-checkboxes">
             {propertyTypes.map((type) => (
               <label
@@ -169,12 +170,12 @@ function BuyerDetailModal({ buyer, onClose, onSave, propertyTypes = [] }) {
         </div>
 
         <label className="field buyer-notes-field">
-          <span>Notes</span>
+          <span>{BUYERS_TEXT.notes}</span>
           <textarea
             name="notes"
             value={draft.notes || ""}
             onChange={handleChange}
-            placeholder="Add any notes about this buyer..."
+            placeholder={BUYERS_TEXT.addAnyNotesAboutThisBuyer}
             rows={5}
           />
         </label>

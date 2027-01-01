@@ -2,6 +2,7 @@ import { useState } from "react";
 import { PhoneCall } from "lucide-react";
 import { sellerNameOf } from "../leadUtils";
 import { ActionButton } from "../../elements/ModalActions";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // Asks how a call went when one is added. Saving counts the call and adds
 // what was typed to the lead's notes (with the date); Cancel doesn't
@@ -19,25 +20,25 @@ export default function CallNotesModal({ lead, callNumber, onSave, onClose }) {
       <div
         className="ppc-bad-popup"
         role="dialog"
-        aria-label="Call notes"
+        aria-label={LEADS_TEXT.callNotes}
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="ppc-bad-popup-title">
-          <PhoneCall size={15} /> Call {callNumber}
+          <PhoneCall size={15} /> {LEADS_TEXT.call} {callNumber}
         </h3>
         <p className="ppc-bad-popup-name">
-          {sellerNameOf(lead) || lead.address || "This lead"}
+          {sellerNameOf(lead) || lead.address || LEADS_TEXT.thisLead}
         </p>
         <label className="ppc-bad-popup-label" htmlFor="call-notes">
-          How did the call go?{" "}
+          {LEADS_TEXT.howDidTheCallGo}{" "}
           <span style={{ color: "var(--muted)", fontWeight: 400 }}>
-            (added to the notes)
+            {LEADS_TEXT.addedToTheNotes}
           </span>
         </label>
         <textarea
           id="call-notes"
           className="ppc-bad-popup-textarea"
-          placeholder="e.g. Spoke with the owner, wants $120k, call back next week…"
+          placeholder={LEADS_TEXT.eGSpokeWithTheOwner}
           rows={4}
           value={details}
           onChange={(e) => setDetails(e.target.value)}
@@ -48,8 +49,12 @@ export default function CallNotesModal({ lead, callNumber, onSave, onClose }) {
           autoFocus
         />
         <div className="ppc-bad-popup-actions">
-          <ActionButton label="Cancel" onClick={onClose} />
-          <ActionButton label="Save call" tone="primary" onClick={save} />
+          <ActionButton label={LEADS_TEXT.cancel} onClick={onClose} />
+          <ActionButton
+            label={LEADS_TEXT.saveCall}
+            tone="primary"
+            onClick={save}
+          />
         </div>
       </div>
     </div>

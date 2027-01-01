@@ -6,6 +6,7 @@ import {
   fmtCurrencyInput,
 } from "../fixAndFlip/fixAndFlipConfig";
 import TabReport from "../pdfExport/TabReport";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 const CURRENCY_FIELDS = new Set(["arv", "repairs", "wholesaleFee"]);
 
@@ -65,7 +66,7 @@ function NovationTab({ tab }) {
       >
         {tab.prompts.map((prompt) => (
           <article key={prompt} className="deal-analyzer-card">
-            <strong>Review Focus</strong>
+            <strong>{DEAL_ANALYZER_TEXT.reviewFocus}</strong>
             <p>{prompt}</p>
           </article>
         ))}
@@ -78,41 +79,40 @@ function NovationTab({ tab }) {
       >
         <div className="panel-header deal-analyzer-form-header">
           <div>
-            <h2>Novation Inputs</h2>
-            <p>
-              Enter the ARV, repair costs, and assignment fee to calculate the
-              offer price.
-            </p>
+            <h2>{DEAL_ANALYZER_TEXT.novationInputs}</h2>
+            <p>{DEAL_ANALYZER_TEXT.enterTheArvRepairCostsAnd}</p>
           </div>
         </div>
 
-        <div className="deal-analyzer-section-label">Property &amp; Deal</div>
+        <div className="deal-analyzer-section-label">
+          {DEAL_ANALYZER_TEXT.propertyDeal}
+        </div>
         <div className="deal-analyzer-form-grid">
           <Field
             currency
-            label="ARV"
+            label={DEAL_ANALYZER_TEXT.arv}
             name="arv"
             value={form.arv}
             onChange={handleChange}
-            placeholder="e.g. $250,000"
+            placeholder={DEAL_ANALYZER_TEXT.eG250000}
             required
           />
           <Field
             currency
-            label="Repairs"
+            label={DEAL_ANALYZER_TEXT.repairs}
             name="repairs"
             value={form.repairs}
             onChange={handleChange}
-            placeholder="e.g. $20,000"
+            placeholder={DEAL_ANALYZER_TEXT.eG20000}
             required
           />
           <Field
             currency
-            label="Assignment Fee"
+            label={DEAL_ANALYZER_TEXT.assignmentFee}
             name="wholesaleFee"
             value={form.wholesaleFee}
             onChange={handleChange}
-            placeholder="e.g. $10,000"
+            placeholder={DEAL_ANALYZER_TEXT.eG10000}
             required
           />
         </div>
@@ -124,7 +124,7 @@ function NovationTab({ tab }) {
             onClick={handleCalculate}
             disabled={!isFormComplete}
           >
-            Calculate Offer Price
+            {DEAL_ANALYZER_TEXT.calculateOfferPrice}
           </button>
         </div>
 
@@ -134,15 +134,15 @@ function NovationTab({ tab }) {
               className={`deal-analyzer-verdict ${summary.offerPrice > 0 ? "deal-analyzer-verdict-positive" : "deal-analyzer-verdict-negative"}`}
             >
               <div>
-                <span>Offer Price</span>
+                <span>{DEAL_ANALYZER_TEXT.offerPrice}</span>
                 <strong>
                   <AnimatedAmount value={summary.offerPrice} format={fmt} />
                 </strong>
               </div>
               <strong>
                 {summary.offerPrice > 0
-                  ? "Offer Available"
-                  : "No Offer Possible"}
+                  ? DEAL_ANALYZER_TEXT.offerAvailable
+                  : DEAL_ANALYZER_TEXT.noOfferPossible}
               </strong>
             </div>
 
@@ -151,31 +151,31 @@ function NovationTab({ tab }) {
               style={{ marginTop: "1.25rem" }}
             >
               <div>
-                <span>ARV</span>
+                <span>{DEAL_ANALYZER_TEXT.arv}</span>
                 <strong>
                   <AnimatedAmount value={summary.arv} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>90% of ARV</span>
+                <span>{DEAL_ANALYZER_TEXT.n90OfArv}</span>
                 <strong>
                   <AnimatedAmount value={summary.arv * 0.9} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Repairs</span>
+                <span>{DEAL_ANALYZER_TEXT.repairs}</span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount value={summary.repairs} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Assignment Fee</span>
+                <span>{DEAL_ANALYZER_TEXT.assignmentFee}</span>
                 <strong className="deal-analyzer-return-positive">
                   <AnimatedAmount value={summary.wholesaleFee} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Offer Price</span>
+                <span>{DEAL_ANALYZER_TEXT.offerPrice}</span>
                 <strong
                   className={
                     summary.offerPrice >= 0
@@ -192,7 +192,7 @@ function NovationTab({ tab }) {
               className="deal-analyzer-calculation"
               style={{ marginTop: "1rem" }}
             >
-              Offer Price = (ARV × 90%) − Repairs − Assignment Fee
+              {DEAL_ANALYZER_TEXT.offerPriceArv90RepairsAssignment}
               <span>
                 ({fmt(summary.arv)} × 90%) − {fmt(summary.repairs)} −{" "}
                 {fmt(summary.wholesaleFee)} = {fmt(summary.offerPrice)}
@@ -207,10 +207,10 @@ function NovationTab({ tab }) {
                 className="deal-analyzer-section-label"
                 style={{ gridColumn: "1 / -1", marginTop: 0 }}
               >
-                10% ARV Reserve Breakdown
+                {DEAL_ANALYZER_TEXT.n10ArvReserveBreakdown}
               </div>
               <div>
-                <span>Agent Commissions (6%)</span>
+                <span>{DEAL_ANALYZER_TEXT.agentCommissions6}</span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
                     value={summary.agentCommission}
@@ -219,13 +219,13 @@ function NovationTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Buffer (3%)</span>
+                <span>{DEAL_ANALYZER_TEXT.buffer3}</span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount value={summary.buffer} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Closing Costs (1%)</span>
+                <span>{DEAL_ANALYZER_TEXT.closingCosts1}</span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount value={summary.closingCosts} format={fmt} />
                 </strong>
@@ -236,28 +236,35 @@ function NovationTab({ tab }) {
               filename="novation-report"
               tagline="Novation Deal Summary"
               verdict={{
-                label: "Offer Price",
+                label: DEAL_ANALYZER_TEXT.offerPrice,
                 value: fmt(summary.offerPrice),
                 positive: summary.offerPrice > 0,
               }}
               sections={[
                 {
-                  title: "Breakdown",
+                  title: DEAL_ANALYZER_TEXT.breakdown,
                   rows: [
-                    { label: "ARV", value: fmt(summary.arv), tone: "positive" },
-                    { label: "90% of ARV", value: fmt(summary.arv * 0.9) },
                     {
-                      label: "Repairs",
+                      label: DEAL_ANALYZER_TEXT.arv,
+                      value: fmt(summary.arv),
+                      tone: "positive",
+                    },
+                    {
+                      label: DEAL_ANALYZER_TEXT.n90OfArv,
+                      value: fmt(summary.arv * 0.9),
+                    },
+                    {
+                      label: DEAL_ANALYZER_TEXT.repairs,
                       value: fmt(summary.repairs),
                       tone: "negative",
                     },
                     {
-                      label: "Assignment Fee",
+                      label: DEAL_ANALYZER_TEXT.assignmentFee,
                       value: fmt(summary.wholesaleFee),
                       tone: "positive",
                     },
                     {
-                      label: "Offer Price",
+                      label: DEAL_ANALYZER_TEXT.offerPrice,
                       value: fmt(summary.offerPrice),
                       bold: true,
                       tone: summary.offerPrice >= 0 ? "positive" : "negative",
@@ -265,20 +272,20 @@ function NovationTab({ tab }) {
                   ],
                 },
                 {
-                  title: "10% ARV Reserve Breakdown",
+                  title: DEAL_ANALYZER_TEXT.n10ArvReserveBreakdown,
                   rows: [
                     {
-                      label: "Agent Commissions (6%)",
+                      label: DEAL_ANALYZER_TEXT.agentCommissions6,
                       value: fmt(summary.agentCommission),
                       tone: "negative",
                     },
                     {
-                      label: "Buffer (3%)",
+                      label: DEAL_ANALYZER_TEXT.buffer3,
                       value: fmt(summary.buffer),
                       tone: "negative",
                     },
                     {
-                      label: "Closing Costs (1%)",
+                      label: DEAL_ANALYZER_TEXT.closingCosts1,
                       value: fmt(summary.closingCosts),
                       tone: "negative",
                     },
@@ -286,7 +293,7 @@ function NovationTab({ tab }) {
                 },
               ]}
               formula={{
-                text: "Offer Price = (ARV × 90%) − Repairs − Assignment Fee",
+                text: DEAL_ANALYZER_TEXT.offerPriceArv90RepairsAssignment,
                 calc: `(${fmt(summary.arv)} × 90%) − ${fmt(summary.repairs)} − ${fmt(summary.wholesaleFee)} = ${fmt(summary.offerPrice)}`,
               }}
             />

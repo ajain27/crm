@@ -18,6 +18,7 @@ import { fetchRedfinCsv } from "./comps/sales.js";
 import { sameHome } from "./comps/subject.js";
 import { fetchRedfinDetails } from "./redfinListing.js";
 import { missingScraperKey, scrapeHtml } from "./scraper.js";
+import { API_TEXT } from "../../src/constants/strings.js";
 
 // Zillow fills its results in after the page loads.
 const ZILLOW_WAIT_MS = 2000;
@@ -68,11 +69,11 @@ const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 // How a home is being sold, from Zillow's flags.
 function saleTypeOf(sub = {}, fallback = null) {
-  if (sub.is_FSBO || sub.isFSBO) return "For sale by owner";
+  if (sub.is_FSBO || sub.isFSBO) return API_TEXT.forSaleByOwner;
   if (sub.is_bankOwned || sub.isBankOwned) return "Bank owned";
   if (sub.is_foreclosure || sub.isForeclosure) return "Foreclosure";
   if (sub.is_newHome || sub.isNewHome) return "New construction";
-  if (sub.is_FSBA || sub.isFSBA) return "For sale by agent";
+  if (sub.is_FSBA || sub.isFSBA) return API_TEXT.forSaleByAgent;
   return fallback;
 }
 

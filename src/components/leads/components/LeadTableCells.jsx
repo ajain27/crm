@@ -18,6 +18,7 @@ import { requestRedfinUrl } from "../../../services/compsService";
 import PhoneResult from "./PhoneResult";
 import DialLink from "../dialer/DialLink";
 import CompsNoteView from "../../crm/components/data/comps/CompsNoteView";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 const EMPTY = "—";
 
@@ -55,11 +56,11 @@ export function ZillowLink({ address }) {
       target="_blank"
       rel="noopener noreferrer"
       className="leads-mls-link"
-      title={`View ${address} on Zillow`}
+      title={LEADS_TEXT.viewOnZillow(address)}
       onClick={stopPropagation}
     >
       <ExternalLink size={12} />
-      Zillow
+      {LEADS_TEXT.zillow}
     </a>
   ) : null;
 }
@@ -93,11 +94,11 @@ export function RedfinLink({ address, url }) {
       target="_blank"
       rel="noopener noreferrer"
       className="leads-mls-link"
-      title={`View ${address} on Redfin`}
+      title={LEADS_TEXT.viewOnRedfin(address)}
       onClick={handleClick}
     >
       <ExternalLink size={12} />
-      Redfin
+      {LEADS_TEXT.redfin}
     </a>
   ) : null;
 }
@@ -126,8 +127,8 @@ export function CopyButton({ text, label }) {
       type="button"
       className="leads-text-link leads-copy-btn"
       onClick={handleClick}
-      title={copied ? "Copied" : label}
-      aria-label={copied ? "Copied" : label}
+      title={copied ? LEADS_TEXT.copied : label}
+      aria-label={copied ? LEADS_TEXT.copied : label}
     >
       {copied ? <Check size={14} /> : <Copy size={14} />}
     </button>
@@ -140,7 +141,7 @@ export function EmailLink({ email }) {
       <a href={`mailto:${email}`} className="leads-contact-link">
         {email}
       </a>
-      <CopyButton text={email} label={`Copy ${email}`} />
+      <CopyButton text={email} label={LEADS_TEXT.copy(email)} />
     </span>
   ) : (
     EMPTY
@@ -201,16 +202,18 @@ export function TextLink({ phone, body: bodyProp = "", lead }) {
         href={href}
         className="leads-text-link"
         title={
-          body ? `Text ${phone} (the message is copied too)` : `Text ${phone}`
+          body
+            ? LEADS_TEXT.textTheMessageIsCopiedToo(phone)
+            : LEADS_TEXT.text(phone)
         }
-        aria-label={`Text ${phone}`}
+        aria-label={LEADS_TEXT.text(phone)}
         onClick={handleClick}
       >
         <MessageSquare size={14} />
       </a>
       {copied && (
         <span className="leads-text-copied" role="status">
-          Message copied
+          {LEADS_TEXT.messageCopied}
         </span>
       )}
     </span>
@@ -232,7 +235,7 @@ export function PhoneLink({
       <DialLink phone={phone} contact={contact} onDial={onDial} />
       <PhoneResult phone={phone} results={results} />
       <TextLink phone={phone} body={textBody} lead={lead} />
-      <CopyButton text={displayPhone(phone)} label={`Copy ${phone}`} />
+      <CopyButton text={displayPhone(phone)} label={LEADS_TEXT.copy(phone)} />
     </span>
   ) : (
     EMPTY
@@ -241,7 +244,7 @@ export function PhoneLink({
 
 export function EmailCell({ email, className }) {
   return (
-    <ActionCell className={className} data-label="Email">
+    <ActionCell className={className} data-label={LEADS_TEXT.email}>
       <EmailLink email={email} />
     </ActionCell>
   );
@@ -291,7 +294,7 @@ export function PhoneCell({
     );
   const hasActions = (onDial || onChat) && all.length > 0;
   return (
-    <ActionCell className={className} data-label="Phone">
+    <ActionCell className={className} data-label={LEADS_TEXT.phone}>
       {hasActions ? (
         <span className="leads-phone-dial">
           {links}
@@ -304,10 +307,10 @@ export function PhoneCell({
                   e.stopPropagation();
                   onDial();
                 }}
-                title="Call through the power dialer, from the business number"
+                title={LEADS_TEXT.callThroughThePowerDialerFrom}
               >
                 <Phone size={13} />
-                Call
+                {LEADS_TEXT.call}
               </button>
             )}
             {onChat && (
@@ -318,10 +321,10 @@ export function PhoneCell({
                   e.stopPropagation();
                   onChat();
                 }}
-                title="Open live SMS chat with this lead"
+                title={LEADS_TEXT.openLiveSmsChatWithThis}
               >
                 <MessageSquare size={13} />
-                Chat
+                {LEADS_TEXT.chat}
               </button>
             )}
           </span>
@@ -346,7 +349,7 @@ export function ExtraDetails({
   if (!entries.length) return null;
   return (
     <div className={className}>
-      <div className={labelClassName}>More details</div>
+      <div className={labelClassName}>{LEADS_TEXT.moreDetails}</div>
       <dl className="notes-qa-table ldm-extra-details">
         {entries.map(([label, value]) => (
           <div key={label} className="notes-qa-row">
@@ -369,7 +372,7 @@ export function ExtraDetails({
 
 export function SourceCell({ source }) {
   return (
-    <td data-label="Source">
+    <td data-label={LEADS_TEXT.source}>
       {source ? <span className="leads-source-badge">{source}</span> : EMPTY}
     </td>
   );
@@ -379,7 +382,7 @@ export function NotesCell({ notes, className = "" }) {
   return (
     <td
       className={`leads-notes-cell acc-col-block ${className}`.trim()}
-      data-label="Notes"
+      data-label={LEADS_TEXT.notes}
     >
       {notes ? (
         <>
@@ -398,7 +401,7 @@ export function NotesCell({ notes, className = "" }) {
 
 export function DateAddedCell({ date }) {
   return (
-    <td className="leads-date-cell" data-label="Added">
+    <td className="leads-date-cell" data-label={LEADS_TEXT.added}>
       {formatDate(date)}
     </td>
   );
@@ -407,7 +410,9 @@ export function DateAddedCell({ date }) {
 // "2 properties" beside a seller with more than one lead in the list.
 export function SellerPropertiesBadge({ count }) {
   return count > 1 ? (
-    <span className="leads-seller-properties">{count} properties</span>
+    <span className="leads-seller-properties">
+      {count} {LEADS_TEXT.properties}
+    </span>
   ) : null;
 }
 
@@ -428,11 +433,11 @@ export function DeleteCell({ onDelete }) {
     <ActionCell className="acc-col-action-mobile" guardWholeCell>
       <button
         className="leads-delete-btn acc-delete-btn"
-        title="Delete lead"
+        title={LEADS_TEXT.deleteLead}
         onClick={onDelete}
       >
         <Trash2 size={14} />
-        <span className="acc-delete-label">Delete</span>
+        <span className="acc-delete-label">{LEADS_TEXT.delete}</span>
       </button>
     </ActionCell>
   );
@@ -446,14 +451,14 @@ export function CrmCell({ isBad = false, onAdd }) {
         className="leads-crm-btn"
         title={
           isBad
-            ? "Mark lead as good before adding to CRM"
-            : "Add to CRM pipeline"
+            ? LEADS_TEXT.markLeadAsGoodBeforeAdding
+            : LEADS_TEXT.addToCrmPipeline
         }
         disabled={isBad}
         onClick={onAdd}
       >
         <CheckCheck size={14} />
-        CRM
+        {LEADS_TEXT.crm}
       </button>
     </ActionCell>
   );
@@ -475,26 +480,26 @@ export function AutomationCell({
       {running ? (
         <button
           className="leads-automation-btn leads-automation-btn--stop"
-          title="Stop email automation"
+          title={LEADS_TEXT.stopEmailAutomation}
           onClick={onStop}
           disabled={requireEmailToStop && !lead.email}
         >
-          Stop Automation
+          {LEADS_TEXT.stopAutomation}
         </button>
       ) : (
         <button
           className="leads-automation-btn"
           title={
             isBad
-              ? "Mark lead as good before restarting automation"
+              ? LEADS_TEXT.markLeadAsGoodBeforeRestarting
               : lead.email
-                ? "Start the email follow-up sequence"
-                : "Add an email address to enable automation"
+                ? LEADS_TEXT.startTheEmailFollowUpSequence
+                : LEADS_TEXT.addAnEmailAddressToEnable
           }
           onClick={onRun}
           disabled={!lead.email || isBad}
         >
-          Run Automation
+          {LEADS_TEXT.runAutomation}
         </button>
       )}
     </ActionCell>
@@ -510,7 +515,9 @@ export function QualityCell({ quality, onMarkGood, onMarkBad, onClear }) {
       <div className="ppc-quality-btns">
         <button
           className={`ppc-quality-btn ppc-quality-good${isGood ? " ppc-quality-active" : ""}`}
-          title={isGood ? "Clear good rating" : "Mark as good lead"}
+          title={
+            isGood ? LEADS_TEXT.clearGoodRating : LEADS_TEXT.markAsGoodLead
+          }
           aria-pressed={isGood}
           onClick={isGood ? onClear : onMarkGood}
         >
@@ -518,7 +525,7 @@ export function QualityCell({ quality, onMarkGood, onMarkBad, onClear }) {
         </button>
         <button
           className={`ppc-quality-btn ppc-quality-bad${isBad ? " ppc-quality-active" : ""}`}
-          title={isBad ? "Clear bad rating" : "Mark as bad lead"}
+          title={isBad ? LEADS_TEXT.clearBadRating : LEADS_TEXT.markAsBadLead}
           aria-pressed={isBad}
           onClick={isBad ? onClear : onMarkBad}
         >
@@ -544,34 +551,42 @@ export function qualityRowClass(quality) {
 export function CallCell({ count, onChange }) {
   const calls = Number(count) || 0;
   return (
-    <ActionCell className="lead-call-cell" data-label="Called" guardWholeCell>
+    <ActionCell
+      className="lead-call-cell"
+      data-label={LEADS_TEXT.called}
+      guardWholeCell
+    >
       {calls === 0 ? (
         <button
           type="button"
           className="lead-call-btn"
           onClick={() => onChange(1)}
-          title="Mark as called"
+          title={LEADS_TEXT.markAsCalled}
         >
           <PhoneOff size={13} />
-          Not called
+          {LEADS_TEXT.notCalled}
         </button>
       ) : (
-        <span className="lead-call-stepper" role="group" aria-label="Calls">
+        <span
+          className="lead-call-stepper"
+          role="group"
+          aria-label={LEADS_TEXT.calls}
+        >
           <button
             type="button"
             onClick={() => onChange(calls - 1)}
-            aria-label="One call fewer"
+            aria-label={LEADS_TEXT.oneCallFewer}
           >
             −
           </button>
           <span className="lead-call-count">
             <PhoneCall size={13} />
-            Called {calls}×
+            {LEADS_TEXT.called} {calls}×
           </span>
           <button
             type="button"
             onClick={() => onChange(calls + 1)}
-            aria-label="One more call"
+            aria-label={LEADS_TEXT.oneMoreCall}
           >
             +
           </button>
@@ -606,7 +621,7 @@ export function CardSelectCheckbox({ checked, onToggle }) {
       className="buyer-checkbox"
       checked={checked}
       onChange={onToggle}
-      aria-label="Select lead"
+      aria-label={LEADS_TEXT.selectLead}
     />
   );
 }
@@ -657,7 +672,7 @@ export function SelectPageCheckbox({ ids, listState }) {
 export function SelectAllHeader(props) {
   return (
     <th className="buyer-checkbox-cell">
-      <SelectAllCheckbox {...props} label="Select all leads" />
+      <SelectAllCheckbox {...props} label={LEADS_TEXT.selectAllLeads} />
     </th>
   );
 }

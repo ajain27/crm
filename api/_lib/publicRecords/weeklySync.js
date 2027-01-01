@@ -11,6 +11,7 @@ import {
   newPublicRecords,
 } from "../../../src/utils/publicRecordsShared.js";
 import { pullStatePublicRecords } from "./fetcher.js";
+import { API_TEXT } from "../../../src/constants/strings.js";
 
 const WEEKLY_INTERVAL_MS = 7 * 24 * 60 * 60 * 1000;
 const RECORDS_COLLECTION = "publicRecords";
@@ -197,7 +198,7 @@ export async function runWeeklyPublicRecordsSync({
     } catch (err) {
       results[code] = {
         ok: false,
-        error: err.message || "Pull failed",
+        error: err.message || API_TEXT.pullFailed,
         fetchedCount: 0,
         newCount: 0,
         records: [],

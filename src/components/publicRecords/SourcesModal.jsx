@@ -13,6 +13,7 @@ import {
   CATEGORY_BY_ID,
   DISTRESS_CATEGORIES,
 } from "../../utils/publicRecordsShared";
+import { PUBLIC_RECORDS_TEXT } from "../../constants/strings";
 
 export default function SourcesModal({
   isOpen,
@@ -45,15 +46,15 @@ export default function SourcesModal({
     setError("");
     const cleanUrl = url.trim();
     if (!/^https?:\/\//i.test(cleanUrl)) {
-      setError(
-        "Enter a valid https:// ArcGIS FeatureServer or Socrata JSON URL.",
-      );
+      setError(PUBLIC_RECORDS_TEXT.enterAValidHttpsArcgisFeatureserver);
       return;
     }
     const feed = {
       id: `custom-${stateInfo.code.toLowerCase()}-${Date.now()}`,
       state: stateInfo.code,
-      name: name.trim() || `${county.trim() || stateInfo.name} Open Data Feed`,
+      name:
+        name.trim() ||
+        PUBLIC_RECORDS_TEXT.openDataFeed(county.trim() || stateInfo.name),
       url: cleanUrl,
       category,
       county: county.trim(),
@@ -69,7 +70,10 @@ export default function SourcesModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`${stateInfo.name} (${stateInfo.code}) Government Data Sources`}
+      title={PUBLIC_RECORDS_TEXT.governmentDataSources(
+        stateInfo.name,
+        stateInfo.code,
+      )}
       style={{
         width: "min(780px, 96vw)",
         maxWidth: "min(780px, 96vw)",
@@ -81,12 +85,8 @@ export default function SourcesModal({
         <div className="pr-skip-section">
           <div className="pr-skip-section-head">
             <div>
-              <h4>Automated Weekly Government Feeds</h4>
-              <p>
-                Pulled automatically every 7 days from official Socrata SODA &
-                Esri ArcGIS open-data endpoints (plus live public catalog
-                discovery).
-              </p>
+              <h4>{PUBLIC_RECORDS_TEXT.automatedWeeklyGovernmentFeeds}</h4>
+              <p>{PUBLIC_RECORDS_TEXT.pulledAutomaticallyEvery7DaysFrom}</p>
             </div>
           </div>
 
@@ -110,7 +110,7 @@ export default function SourcesModal({
                           <strong>{src.name}</strong>
                           {src.discovered && (
                             <span className="pr-badge pr-badge--muted">
-                              Auto-discovered
+                              {PUBLIC_RECORDS_TEXT.autoDiscovered}
                             </span>
                           )}
                           <span
@@ -120,7 +120,9 @@ export default function SourcesModal({
                           </span>
                         </div>
                         <div className="pr-source-sub">
-                          <span>{src.count || 0} records pulled</span>
+                          <span>
+                            {src.count || 0} {PUBLIC_RECORDS_TEXT.recordsPulled}
+                          </span>
                           {src.error && (
                             <span className="pr-amount-due">({src.error})</span>
                           )}
@@ -133,7 +135,7 @@ export default function SourcesModal({
                         target="_blank"
                         rel="noopener noreferrer"
                         className="pr-icon-link"
-                        title="Open official portal"
+                        title={PUBLIC_RECORDS_TEXT.openOfficialPortal}
                       >
                         <ExternalLink size={15} />
                       </a>
@@ -144,19 +146,24 @@ export default function SourcesModal({
             </div>
           ) : (
             <p className="pr-muted-note">
-              Click "Pull {stateInfo.name} Now" to query live government
-              endpoints and view source statuses here.
+              {PUBLIC_RECORDS_TEXT.clickPull} {stateInfo.name}{" "}
+              {PUBLIC_RECORDS_TEXT.nowToQueryLiveGovernmentEndpoints}
             </p>
           )}
         </div>
 
         {/* Custom Government API Endpoints */}
         <div className="pr-skip-section">
-          <h4>Add Custom County Open-Data Endpoint ({stateInfo.code})</h4>
+          <h4>
+            {PUBLIC_RECORDS_TEXT.addCustomCountyOpenDataEndpoint}
+            {stateInfo.code})
+          </h4>
           <p className="pr-muted-note">
-            Paste any county or city ArcGIS <code>FeatureServer/0</code> or
-            Socrata <code>.json</code> endpoint to include it in every weekly
-            pull.
+            {PUBLIC_RECORDS_TEXT.pasteAnyCountyOrCityArcgis}{" "}
+            <code>{PUBLIC_RECORDS_TEXT.featureserver0}</code>{" "}
+            {PUBLIC_RECORDS_TEXT.orSocrata}{" "}
+            <code>{PUBLIC_RECORDS_TEXT.json}</code>{" "}
+            {PUBLIC_RECORDS_TEXT.endpointToIncludeItInEvery}
           </p>
 
           {stateCustomFeeds.length > 0 && (
@@ -179,7 +186,7 @@ export default function SourcesModal({
                     type="button"
                     className="pr-icon-btn danger"
                     onClick={() => onRemoveCustomFeed(f.id)}
-                    aria-label={`Remove ${f.name}`}
+                    aria-label={PUBLIC_RECORDS_TEXT.remove(f.name)}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -193,18 +200,18 @@ export default function SourcesModal({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Feed name (e.g. Oakland County Tax Delinquent)"
+              placeholder={PUBLIC_RECORDS_TEXT.feedNameEGOaklandCounty}
             />
             <input
               type="text"
               value={county}
               onChange={(e) => setCounty(e.target.value)}
-              placeholder="County"
+              placeholder={PUBLIC_RECORDS_TEXT.county}
             />
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              aria-label="Distress category"
+              aria-label={PUBLIC_RECORDS_TEXT.distressCategory2}
             >
               {DISTRESS_CATEGORIES.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -217,11 +224,11 @@ export default function SourcesModal({
               className="pr-span-2"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder="https://.../FeatureServer/0  or  https://data.../resource/xxxx.json"
+              placeholder={PUBLIC_RECORDS_TEXT.httpsFeatureserver0OrHttpsData}
               required
             />
             <button type="submit" className="primary-btn pr-btn-sm">
-              <Plus size={14} /> Add Feed
+              <Plus size={14} /> {PUBLIC_RECORDS_TEXT.addFeed}
             </button>
           </form>
           {error && <p className="pr-amount-due">{error}</p>}
@@ -231,12 +238,11 @@ export default function SourcesModal({
         {portals.length > 0 && (
           <div className="pr-skip-section">
             <h4>
-              Official {stateInfo.name} County Portals (Probate & Tax Rolls)
+              {PUBLIC_RECORDS_TEXT.official} {stateInfo.name}{" "}
+              {PUBLIC_RECORDS_TEXT.countyPortalsProbateTaxRolls}
             </h4>
             <p className="pr-muted-note">
-              Counties that publish probate dockets or delinquent tax rolls as
-              downloadable files can be exported from these official portals and
-              imported directly via "Import County CSV".
+              {PUBLIC_RECORDS_TEXT.countiesThatPublishProbateDocketsOr}
             </p>
             <div className="pr-free-links-grid">
               {portals.map((p) => {

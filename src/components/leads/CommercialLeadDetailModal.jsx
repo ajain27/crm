@@ -27,6 +27,7 @@ import MuseAnalysisModal from "../museAnalysis/MuseAnalysisModal";
 import MuseAnalysisSection from "../museAnalysis/MuseAnalysisSection";
 import SpeakButton from "../elements/SpeakButton";
 import AnalyzeWithAiButton from "../museAnalysis/AnalyzeWithAiButton";
+import { LEADS_TEXT } from "../../constants/strings";
 
 function Field({ label, action, children }) {
   return (
@@ -101,7 +102,9 @@ export default function CommercialLeadDetailModal({
     } catch (error) {
       console.error("Failed to save lead", error);
       alert(
-        `Unable to save lead. Check your database connection.${error?.message ? `\n\n${error.message}` : ""}`,
+        LEADS_TEXT.unableToSaveLeadCheckYour(
+          error?.message ? `\n\n${error.message}` : "",
+        ),
       );
     } finally {
       setSaving(false);
@@ -117,7 +120,7 @@ export default function CommercialLeadDetailModal({
       <Modal
         isOpen={isOpen}
         onClose={onClose}
-        title={draft.name || draft.address || "Commercial Lead"}
+        title={draft.name || draft.address || LEADS_TEXT.commercialLead}
         className="lead-detail-modal"
         style={{ width: "min(1180px, 96vw)", maxWidth: "min(1180px, 96vw)" }}
         actions={
@@ -127,7 +130,7 @@ export default function CommercialLeadDetailModal({
                 {onDelete && (
                   <ActionButton
                     icon={Trash2}
-                    label="Delete"
+                    label={LEADS_TEXT.delete}
                     tone="danger"
                     onClick={onDelete}
                     disabled={saving}
@@ -135,10 +138,10 @@ export default function CommercialLeadDetailModal({
                 )}
                 <ActionButton
                   icon={Calculator}
-                  label="Analyze"
+                  label={LEADS_TEXT.analyze}
                   onClick={() => setAnalyzeOpen(true)}
                   disabled={saving}
-                  title="Wholesale and novation numbers from the ARV"
+                  title={LEADS_TEXT.wholesaleAndNovationNumbersFromThe}
                 />
                 {lead?.id && (
                   <AnalyzeWithAiButton
@@ -153,13 +156,13 @@ export default function CommercialLeadDetailModal({
             end={
               <>
                 <ActionButton
-                  label="Cancel"
+                  label={LEADS_TEXT.cancel}
                   onClick={onClose}
                   disabled={saving}
                 />
                 <ActionButton
                   busy={saving}
-                  label={saving ? "Saving…" : "Save Changes"}
+                  label={saving ? LEADS_TEXT.saving : LEADS_TEXT.saveChanges}
                   tone="primary"
                   onClick={handleSave}
                   disabled={saving}
@@ -171,9 +174,9 @@ export default function CommercialLeadDetailModal({
       >
         <LeadTabBar
           tabs={[
-            { id: "details", label: "Details" },
+            { id: "details", label: LEADS_TEXT.details },
             ...HISTORY_TABS,
-            { id: "messages", label: "Messages" },
+            { id: "messages", label: LEADS_TEXT.messages },
           ]}
           tab={tab}
           setTab={setTab}
@@ -207,18 +210,18 @@ export default function CommercialLeadDetailModal({
             <div className="ldm-body">
               <LeadMainPhotoRow photosState={photosState} stacked>
                 <div className="ldm-section">
-                  <div className="ldm-section-label">Property</div>
+                  <div className="ldm-section-label">{LEADS_TEXT.property}</div>
                   <div className="ldm-grid">
-                    <Field label="Name">
+                    <Field label={LEADS_TEXT.name}>
                       <input
                         className="ldm-input ldm-wide"
                         value={draft.name || ""}
                         onChange={(e) => set("name", e.target.value)}
-                        placeholder="e.g. Office Building, Retail Strip…"
+                        placeholder={LEADS_TEXT.eGOfficeBuildingRetailStrip}
                       />
                     </Field>
                     <Field
-                      label="Address"
+                      label={LEADS_TEXT.address}
                       action={
                         <>
                           <ZillowLink address={draft.address} />
@@ -230,16 +233,16 @@ export default function CommercialLeadDetailModal({
                         className="ldm-input ldm-wide"
                         value={draft.address || ""}
                         onChange={(address) => set("address", address)}
-                        placeholder="e.g. 500 Commerce St, Dallas, TX 75201"
+                        placeholder={LEADS_TEXT.eG500CommerceStDallas}
                       />
                     </Field>
-                    <Field label="Property Type">
+                    <Field label={LEADS_TEXT.propertyType}>
                       <select
                         className="ldm-input"
                         value={draft.propertyType || ""}
                         onChange={(e) => set("propertyType", e.target.value)}
                       >
-                        <option value="">Select type…</option>
+                        <option value="">{LEADS_TEXT.selectType}</option>
                         {COMMERCIAL_PROPERTY_TYPES.map((t) => (
                           <option key={t} value={t}>
                             {t}
@@ -247,13 +250,13 @@ export default function CommercialLeadDetailModal({
                         ))}
                       </select>
                     </Field>
-                    <Field label="State">
+                    <Field label={LEADS_TEXT.state}>
                       <select
                         className="ldm-input"
                         value={draft.state || ""}
                         onChange={(e) => set("state", e.target.value)}
                       >
-                        <option value="">Select state…</option>
+                        <option value="">{LEADS_TEXT.selectState}</option>
                         {STATE_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
@@ -266,15 +269,15 @@ export default function CommercialLeadDetailModal({
               </LeadMainPhotoRow>
 
               <div className="ldm-section">
-                <div className="ldm-section-label">Source</div>
+                <div className="ldm-section-label">{LEADS_TEXT.source}</div>
                 <div className="ldm-grid">
-                  <Field label="Source">
+                  <Field label={LEADS_TEXT.source}>
                     <select
                       className="ldm-input"
                       value={draft.source || ""}
                       onChange={(e) => set("source", e.target.value)}
                     >
-                      <option value="">Select source…</option>
+                      <option value="">{LEADS_TEXT.selectSource}</option>
                       {SOURCES.map((s) => (
                         <option key={s} value={s}>
                           {s}
@@ -286,12 +289,16 @@ export default function CommercialLeadDetailModal({
               </div>
 
               <div className="ldm-section">
-                <div className="ldm-section-label">Seller</div>
+                <div className="ldm-section-label">{LEADS_TEXT.seller}</div>
                 <div className="ldm-grid">
                   {["firstName", "lastName"].map((field) => (
                     <Field
                       key={field}
-                      label={field === "firstName" ? "First Name" : "Last Name"}
+                      label={
+                        field === "firstName"
+                          ? LEADS_TEXT.firstName
+                          : LEADS_TEXT.lastName
+                      }
                     >
                       <input
                         className="ldm-input"
@@ -303,27 +310,29 @@ export default function CommercialLeadDetailModal({
                           )
                         }
                         placeholder={
-                          field === "firstName" ? "First name" : "Last name"
+                          field === "firstName"
+                            ? LEADS_TEXT.firstName2
+                            : LEADS_TEXT.lastName2
                         }
                       />
                     </Field>
                   ))}
-                  <Field label="Seller Email">
+                  <Field label={LEADS_TEXT.sellerEmail}>
                     <input
                       className="ldm-input"
                       type="email"
                       value={draft.sellerEmail || ""}
                       onChange={(e) => set("sellerEmail", e.target.value)}
-                      placeholder="seller@email.com"
+                      placeholder={LEADS_TEXT.sellerEmailCom}
                     />
                   </Field>
                 </div>
               </div>
 
               <div className="ldm-section">
-                <div className="ldm-section-label">Contact</div>
+                <div className="ldm-section-label">{LEADS_TEXT.contact}</div>
                 <div className="ldm-grid">
-                  <Field label="Phone">
+                  <Field label={LEADS_TEXT.phone}>
                     <input
                       className="ldm-input"
                       type="tel"
@@ -334,7 +343,7 @@ export default function CommercialLeadDetailModal({
                       placeholder="555-000-0000"
                     />
                   </Field>
-                  <Field label="Phone 2">
+                  <Field label={LEADS_TEXT.phone2}>
                     <input
                       className="ldm-input"
                       type="tel"
@@ -345,13 +354,13 @@ export default function CommercialLeadDetailModal({
                       placeholder="555-000-0000"
                     />
                   </Field>
-                  <Field label="Website">
+                  <Field label={LEADS_TEXT.website}>
                     <input
                       className="ldm-input"
                       type="url"
                       value={draft.website || ""}
                       onChange={(e) => set("website", e.target.value)}
-                      placeholder="https://loopnet.com/…"
+                      placeholder={LEADS_TEXT.httpsLoopnetCom}
                     />
                   </Field>
                 </div>
@@ -362,17 +371,17 @@ export default function CommercialLeadDetailModal({
 
               <div className="ldm-section">
                 <div className="ldm-section-label ldm-notes-label">
-                  Notes
+                  {LEADS_TEXT.notes}
                   <SpeakButton
                     text={draft.notes}
-                    label="Read the notes aloud"
+                    label={LEADS_TEXT.readTheNotesAloud}
                   />
                 </div>
                 <textarea
                   className="ldm-notes"
                   value={draft.notes || ""}
                   onChange={(e) => set("notes", e.target.value)}
-                  placeholder="Add notes about this lead…"
+                  placeholder={LEADS_TEXT.addNotesAboutThisLead}
                   rows={5}
                 />
               </div>
@@ -386,7 +395,7 @@ export default function CommercialLeadDetailModal({
 
             <div className="cldm-map">
               <div className="ldm-section-label ldm-notes-label">
-                Location
+                {LEADS_TEXT.location}
                 {mapAddress && (
                   <a
                     className="ldm-notes-toggle"
@@ -394,7 +403,7 @@ export default function CommercialLeadDetailModal({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Open in Google Maps
+                    {LEADS_TEXT.openInGoogleMaps}
                   </a>
                 )}
               </div>
@@ -414,7 +423,7 @@ export default function CommercialLeadDetailModal({
                 />
               ) : (
                 <div className="comps-map cldm-map-empty">
-                  Add an address to see the property on the map.
+                  {LEADS_TEXT.addAnAddressToSeeThe}
                 </div>
               )}
             </div>

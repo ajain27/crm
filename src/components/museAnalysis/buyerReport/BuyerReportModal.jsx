@@ -10,9 +10,10 @@ import { trimFieldOnBlur } from "../../../utils/utils";
 import { buyerNumbers } from "../../../utils/buyerReportShared";
 import BuyerReportPages from "./BuyerReportPages";
 import { buyerReportFilename, buyerReportPdf } from "./buyerReportPdf";
+import { MUSE_ANALYSIS_TEXT } from "../../../constants/strings";
 
 const CONTACT_KEY = "buyerReportContact";
-const DEFAULT_CONTACT = "You Win Estates · youwinestates@gmail.com";
+const DEFAULT_CONTACT = MUSE_ANALYSIS_TEXT.youWinEstatesYouwinestatesGmailCom;
 const PAGE_WIDTH = 816;
 
 const amount = (text) => Number(String(text).replace(/[^\d.]/g, "")) || 0;
@@ -74,11 +75,11 @@ export default function BuyerReportModal({
   const buyRange = { low: amount(low), high: amount(high) };
   const profit = buyerNumbers(report, buyRange.high).profit;
   const problem = !(buyRange.low > 0 && buyRange.high > 0)
-    ? "Enter both prices."
+    ? MUSE_ANALYSIS_TEXT.enterBothPrices
     : buyRange.low > buyRange.high
-      ? "The lowest price is above the highest."
+      ? MUSE_ANALYSIS_TEXT.theLowestPriceIsAboveThe
       : profit <= 0
-        ? "At the highest price the buyer wouldn't make a profit. Lower it."
+        ? MUSE_ANALYSIS_TEXT.atTheHighestPriceTheBuyer
         : "";
   const shown = problem ? report : { ...report, buyRange };
   const pages = {
@@ -103,12 +104,12 @@ export default function BuyerReportModal({
     try {
       const blob = await buyerReportPdf(
         printRef.current,
-        `Investment Property Report: ${address}`,
+        MUSE_ANALYSIS_TEXT.investmentPropertyReport(address),
       );
       downloadPdfBlob(blob, buyerReportFilename(address));
     } catch (err) {
       console.error("Couldn't make the buyer PDF", err);
-      setError("Couldn't make the PDF. Try again.");
+      setError(MUSE_ANALYSIS_TEXT.couldntMakeThePdfTryAgain);
     } finally {
       setSaving(false);
     }
@@ -119,7 +120,7 @@ export default function BuyerReportModal({
     <Modal
       isOpen
       onClose={onClose}
-      title="Buyer PDF"
+      title={MUSE_ANALYSIS_TEXT.buyerPdf}
       className="br-modal"
       style={{ width: "min(900px, 96vw)", maxWidth: "min(900px, 96vw)" }}
       actions={
@@ -127,20 +128,27 @@ export default function BuyerReportModal({
           start={
             <ActionButton
               icon={RefreshCw}
-              label="Ask Muse again"
+              label={MUSE_ANALYSIS_TEXT.askMuseAgain}
               onClick={onRefresh}
               busy={refreshing}
               disabled={refreshing}
-              title="Have Muse research the property again for a new report"
+              title={MUSE_ANALYSIS_TEXT.haveMuseResearchThePropertyAgain}
             />
           }
           end={
             <>
-              <ActionButton label="Close" onClick={onClose} />
+              <ActionButton
+                label={MUSE_ANALYSIS_TEXT.close}
+                onClick={onClose}
+              />
               <ActionButton
                 icon={Download}
                 tone="primary"
-                label={loadingPhoto ? "Loading photo…" : "Download PDF"}
+                label={
+                  loadingPhoto
+                    ? MUSE_ANALYSIS_TEXT.loadingPhoto
+                    : MUSE_ANALYSIS_TEXT.downloadPdf
+                }
                 onClick={download}
                 busy={saving || loadingPhoto}
                 disabled={saving || loadingPhoto || Boolean(problem)}
@@ -153,15 +161,15 @@ export default function BuyerReportModal({
       <div>
         <div className="br-settings">
           <label>
-            Buyer pays from
+            {MUSE_ANALYSIS_TEXT.buyerPaysFrom}
             <CurrencyInput value={low} onValueChange={setLow} />
           </label>
           <label>
-            up to
+            {MUSE_ANALYSIS_TEXT.upTo}
             <CurrencyInput value={high} onValueChange={setHigh} />
           </label>
           <label className="br-settings-wide">
-            Your contact line
+            {MUSE_ANALYSIS_TEXT.yourContactLine}
             <input
               value={contact}
               onChange={handleContact}
@@ -176,10 +184,12 @@ export default function BuyerReportModal({
           </p>
         )}
         <p className="br-settings-note">
-          Researched by Muse from the address alone
+          {MUSE_ANALYSIS_TEXT.researchedByMuseFromTheAddress}
           {completedAt &&
-            ` on ${new Date(completedAt).toLocaleDateString("en-US")}`}
-          . Nothing from your notes, the seller or your contract is in it.
+            MUSE_ANALYSIS_TEXT.on(
+              new Date(completedAt).toLocaleDateString("en-US"),
+            )}
+          {MUSE_ANALYSIS_TEXT.nothingFromYourNotesTheSeller}
         </p>
         <div className="br-preview" ref={previewRef}>
           <div style={{ zoom }}>

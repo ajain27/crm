@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { fmtCurrencyInput } from "../../../utils/utils";
+import { PM_DEALS_TEXT } from "../../../constants/strings.js";
 
 function createEmptyForm() {
   return {
@@ -70,7 +71,7 @@ export function usePMDealAdd({ setDeals, currentUser, savePmDeal, today }) {
       setDeals((p) => [deal, ...p]);
       setForm(createEmptyForm());
     } catch {
-      alert("Failed to save deal. Check your connection.");
+      alert(PM_DEALS_TEXT.failedToSaveDealCheckYour);
     } finally {
       setSaving(false);
     }

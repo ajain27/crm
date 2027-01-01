@@ -6,6 +6,7 @@ import CurrencyInput from "../../../../elements/CurrencyInput";
 import ModalActions, { ActionButton } from "../../../../elements/ModalActions";
 import { requestClauseDraft } from "../../../../../services/clauseService";
 import { offerAgreementText } from "./offerAgreementText";
+import { CRM_TEXT } from "../../../../../constants/strings";
 
 const MAX_DAYS = 365;
 const MAX_CLAUSE_LENGTH = 2000;
@@ -77,34 +78,32 @@ export default function OfferOptionsModal({
 
   const emdAmount = parseInt(form.emdAmount, 10) || 0;
   const inspectionDays = parseInt(form.inspectionDays, 10) || 0;
-  const emdError = emdAmount > 0 ? "" : "Enter an EMD amount.";
+  const emdError = emdAmount > 0 ? "" : CRM_TEXT.enterAnEmdAmount;
   const emdDays = parseInt(form.emdDays, 10) || 0;
   // The EMD is due well inside the inspection period, while it's refundable.
   const emdDaysError =
-    emdDays >= 1 && emdDays <= 30
-      ? ""
-      : "Enter between 1 and 30 business days.";
+    emdDays >= 1 && emdDays <= 30 ? "" : CRM_TEXT.enterBetween1And30Business;
   const daysError =
     inspectionDays >= 1 && inspectionDays <= MAX_DAYS
       ? ""
-      : `Enter between 1 and ${MAX_DAYS} days.`;
+      : CRM_TEXT.enterBetween1AndDays(MAX_DAYS);
   const closingDays = parseInt(form.closingDays, 10) || 0;
   // The EMD goes hard once inspection ends without closing, so closing
   // can't be due before the inspection period is over.
   const closingError =
     closingDays < 1 || closingDays > MAX_DAYS
-      ? `Enter between 1 and ${MAX_DAYS} days.`
+      ? CRM_TEXT.enterBetween1AndDays(MAX_DAYS)
       : !daysError && closingDays < inspectionDays
-        ? "Closing can't be before the inspection period ends."
+        ? CRM_TEXT.closingCantBeBeforeTheInspection
         : "";
 
   const clauseText = form.clauseText.trim();
   const clauseError = !form.addClause
     ? ""
     : !clauseText
-      ? "Type the clause, or choose No."
+      ? CRM_TEXT.typeTheClauseOrChooseNo
       : clauseText.length > MAX_CLAUSE_LENGTH
-        ? `Keep the clause under ${MAX_CLAUSE_LENGTH} characters.`
+        ? CRM_TEXT.keepTheClauseUnderCharacters(MAX_CLAUSE_LENGTH)
         : "";
   const hasError =
     !!emdError || !!emdDaysError || !!daysError || !!closingError;
@@ -180,7 +179,7 @@ export default function OfferOptionsModal({
       generate(clause);
     } catch (err) {
       setDrafting(false);
-      setClauseFailure(err.message || "Writing the clause failed.");
+      setClauseFailure(err.message || CRM_TEXT.writingTheClauseFailed);
     }
   }
 
@@ -188,7 +187,7 @@ export default function OfferOptionsModal({
   function generateAsTyped() {
     const text = clauseText.replace(/\s+/g, " ");
     generate({
-      title: "ADDITIONAL TERMS",
+      title: CRM_TEXT.additionalTerms,
       subsections: [
         {
           heading: "",
@@ -205,7 +204,7 @@ export default function OfferOptionsModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Generate Offer"
+      title={CRM_TEXT.generateOffer}
       className="offer-options-modal"
       style={{
         width: "min(460px, 95vw)",
@@ -216,10 +215,12 @@ export default function OfferOptionsModal({
         <ModalActions
           end={
             <>
-              <ActionButton label="Cancel" onClick={onClose} />
+              <ActionButton label={CRM_TEXT.cancel} onClick={onClose} />
               <ActionButton
                 busy={drafting}
-                label={drafting ? "Writing clause (about 30s)…" : "Generate"}
+                label={
+                  drafting ? CRM_TEXT.writingClauseAbout30s : CRM_TEXT.generate
+                }
                 tone="primary"
                 onClick={handleSubmit}
                 disabled={hasError || drafting}
@@ -231,7 +232,7 @@ export default function OfferOptionsModal({
     >
       <form className="offer-options-body" onSubmit={handleSubmit}>
         <fieldset className="offer-options-choice">
-          <legend>Is this a commercial deal?</legend>
+          <legend>{CRM_TEXT.isThisACommercialDeal}</legend>
           <label>
             <input
               type="radio"
@@ -240,8 +241,8 @@ export default function OfferOptionsModal({
               onChange={() => chooseCommercial(false)}
             />
             <span>
-              <strong>No, residential</strong>
-              <small>The Purchase and Sale Agreement.</small>
+              <strong>{CRM_TEXT.noResidential}</strong>
+              <small>{CRM_TEXT.thePurchaseAndSaleAgreement}</small>
             </span>
           </label>
           <label>
@@ -252,15 +253,15 @@ export default function OfferOptionsModal({
               onChange={() => chooseCommercial(true)}
             />
             <span>
-              <strong>Yes, commercial</strong>
-              <small>A business or a multifamily property.</small>
+              <strong>{CRM_TEXT.yesCommercial}</strong>
+              <small>{CRM_TEXT.aBusinessOrAMultifamilyProperty}</small>
             </span>
           </label>
         </fieldset>
 
         {form.commercial && (
           <fieldset className="offer-options-choice">
-            <legend>What kind of commercial property?</legend>
+            <legend>{CRM_TEXT.whatKindOfCommercialProperty}</legend>
             <label>
               <input
                 type="radio"
@@ -271,11 +272,8 @@ export default function OfferOptionsModal({
                 }
               />
               <span>
-                <strong>Business</strong>
-                <small>
-                  The Commercial Purchase and Sale Agreement: lot and building
-                  only, seller removes equipment and inventory.
-                </small>
+                <strong>{CRM_TEXT.business}</strong>
+                <small>{CRM_TEXT.theCommercialPurchaseAndSaleAgreement}</small>
               </span>
             </label>
             <label>
@@ -288,31 +286,28 @@ export default function OfferOptionsModal({
                 }
               />
               <span>
-                <strong>Multifamily</strong>
-                <small>
-                  The Multifamily Purchase and Sale Agreement: sold with the
-                  leases, rent roll and records, rent and deposit prorations.
-                </small>
+                <strong>{CRM_TEXT.multifamily}</strong>
+                <small>{CRM_TEXT.theMultifamilyPurchaseAndSaleAgreement}</small>
               </span>
             </label>
           </fieldset>
         )}
 
         <label className="field">
-          <span>Seller Name</span>
+          <span>{CRM_TEXT.sellerName}</span>
           <input
             value={form.sellerName}
             onChange={(e) =>
               setForm((p) => ({ ...p, sellerName: e.target.value }))
             }
-            placeholder="Seller's first and last name"
-            aria-label="Seller Name"
+            placeholder={CRM_TEXT.sellersFirstAndLastName}
+            aria-label={CRM_TEXT.sellerName}
           />
         </label>
 
         {!form.commercial && (
           <fieldset className="offer-options-choice">
-            <legend>Assignment</legend>
+            <legend>{CRM_TEXT.assignment2}</legend>
             <label>
               <input
                 type="radio"
@@ -323,11 +318,8 @@ export default function OfferOptionsModal({
                 }
               />
               <span>
-                <strong>With assignment</strong>
-                <small>
-                  Buyer is "You Win Estates, and/or assigns", with the
-                  assignment &amp; novation clause.
-                </small>
+                <strong>{CRM_TEXT.withAssignment}</strong>
+                <small>{CRM_TEXT.buyerIsYouWinEstatesAnd}</small>
               </span>
             </label>
             <label>
@@ -340,31 +332,28 @@ export default function OfferOptionsModal({
                 }
               />
               <span>
-                <strong>No assignment</strong>
-                <small>
-                  Buyer is "You Win Estates" only; the assignment clause is
-                  removed.
-                </small>
+                <strong>{CRM_TEXT.noAssignment}</strong>
+                <small>{CRM_TEXT.buyerIsYouWinEstatesOnly}</small>
               </span>
             </label>
           </fieldset>
         )}
 
         <label className="field">
-          <span>Earnest Money Deposit (EMD)</span>
+          <span>{CRM_TEXT.earnestMoneyDepositEmd}</span>
           <CurrencyInput
             value={form.emdAmount}
             onValueChange={(v) =>
               setForm((p) => ({ ...p, emdAmount: digitsOnly(v) }))
             }
             placeholder="$100"
-            aria-label="Earnest Money Deposit"
+            aria-label={CRM_TEXT.earnestMoneyDeposit}
           />
           {emdError && <span className="field-error">{emdError}</span>}
         </label>
 
         <label className="field">
-          <span>EMD Due (business days after acceptance)</span>
+          <span>{CRM_TEXT.emdDueBusinessDaysAfterAcceptance}</span>
           <input
             type="number"
             min={1}
@@ -374,13 +363,13 @@ export default function OfferOptionsModal({
               setForm((p) => ({ ...p, emdDays: digitsOnly(e.target.value) }))
             }
             placeholder="3"
-            aria-label="EMD Due"
+            aria-label={CRM_TEXT.emdDue}
           />
           {emdDaysError && <span className="field-error">{emdDaysError}</span>}
         </label>
 
         <label className="field">
-          <span>Inspection Period (days)</span>
+          <span>{CRM_TEXT.inspectionPeriodDays}</span>
           <input
             type="number"
             min={1}
@@ -393,13 +382,13 @@ export default function OfferOptionsModal({
               }))
             }
             placeholder={form.commercial ? "30" : "14"}
-            aria-label="Inspection Period"
+            aria-label={CRM_TEXT.inspectionPeriod}
           />
           {daysError && <span className="field-error">{daysError}</span>}
         </label>
 
         <label className="field">
-          <span>Closing Timeline (days after acceptance)</span>
+          <span>{CRM_TEXT.closingTimelineDaysAfterAcceptance}</span>
           <input
             type="number"
             min={1}
@@ -412,13 +401,13 @@ export default function OfferOptionsModal({
               }))
             }
             placeholder={form.commercial ? "60" : "21"}
-            aria-label="Closing Timeline"
+            aria-label={CRM_TEXT.closingTimeline}
           />
           {closingError && <span className="field-error">{closingError}</span>}
         </label>
 
         <fieldset className="offer-options-choice">
-          <legend>Add a clause?</legend>
+          <legend>{CRM_TEXT.addAClause}</legend>
           <label>
             <input
               type="radio"
@@ -430,7 +419,7 @@ export default function OfferOptionsModal({
               }}
             />
             <span>
-              <strong>No</strong>
+              <strong>{CRM_TEXT.no}</strong>
             </span>
           </label>
           <label>
@@ -441,18 +430,15 @@ export default function OfferOptionsModal({
               onChange={() => setForm((p) => ({ ...p, addClause: true }))}
             />
             <span>
-              <strong>Yes, add a clause</strong>
-              <small>
-                Type it in your own words; it's written up as a contract clause
-                and added at the end of the agreement.
-              </small>
+              <strong>{CRM_TEXT.yesAddAClause}</strong>
+              <small>{CRM_TEXT.typeItInYourOwnWords}</small>
             </span>
           </label>
         </fieldset>
 
         {form.addClause && (
           <label className="field">
-            <span>Clause</span>
+            <span>{CRM_TEXT.clause}</span>
             <textarea
               rows={4}
               value={form.clauseText}
@@ -463,8 +449,8 @@ export default function OfferOptionsModal({
               onBlur={(e) =>
                 setForm((p) => ({ ...p, clauseText: e.target.value.trim() }))
               }
-              placeholder="e.g. Seller can stay in the house for 2 weeks after closing for free"
-              aria-label="Clause"
+              placeholder={CRM_TEXT.eGSellerCanStayIn}
+              aria-label={CRM_TEXT.clause}
               disabled={drafting}
             />
             {clauseError && (clauseTouched || form.clauseText !== "") && (
@@ -472,13 +458,13 @@ export default function OfferOptionsModal({
             )}
             {clauseFailure && (
               <span className="field-error" role="alert">
-                Couldn't write up the clause: {clauseFailure}{" "}
+                {CRM_TEXT.couldntWriteUpTheClause} {clauseFailure}{" "}
                 <button
                   type="button"
                   className="offer-options-link"
                   onClick={generateAsTyped}
                 >
-                  Add it as typed
+                  {CRM_TEXT.addItAsTyped}
                 </button>
               </span>
             )}

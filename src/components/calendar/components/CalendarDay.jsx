@@ -1,3 +1,5 @@
+import { CALENDAR_TEXT } from "../../../constants/strings";
+
 export function CalendarDay({
   day,
   isToday,
@@ -49,7 +51,7 @@ export function CalendarDay({
                 className="follow-up-more"
                 onClick={() => onMoreClick(day)}
                 style={{ cursor: "pointer" }}
-                title="Click to see all events for this day"
+                title={CALENDAR_TEXT.clickToSeeAllEventsFor}
               >
                 +{moreCount}
               </div>

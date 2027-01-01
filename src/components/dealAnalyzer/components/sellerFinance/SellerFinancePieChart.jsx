@@ -1,4 +1,5 @@
 import { fmt } from "../../../../utils/utils";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 function polarToCartesian(cx, cy, r, angleDeg) {
   const rad = ((angleDeg - 90) * Math.PI) / 180;
@@ -30,16 +31,36 @@ function donutPath(cx, cy, outerR, innerR, startDeg, endDeg) {
 }
 
 const SLICE_CONFIG = [
-  { key: "sellerNotePayment", label: "Seller Note Payment", color: "#3b82f6" },
-  { key: "lenderMonthlyPayment", label: "Lender Payment", color: "#eab308" },
-  { key: "monthlyTaxes", label: "Property Taxes", color: "#06b6d4" },
-  { key: "monthlyInsurance", label: "Insurance", color: "#a855f7" },
+  {
+    key: "sellerNotePayment",
+    label: DEAL_ANALYZER_TEXT.sellerNotePayment,
+    color: "#3b82f6",
+  },
+  {
+    key: "lenderMonthlyPayment",
+    label: DEAL_ANALYZER_TEXT.lenderPayment,
+    color: "#eab308",
+  },
+  {
+    key: "monthlyTaxes",
+    label: DEAL_ANALYZER_TEXT.propertyTaxes,
+    color: "#06b6d4",
+  },
+  {
+    key: "monthlyInsurance",
+    label: DEAL_ANALYZER_TEXT.insurance2,
+    color: "#a855f7",
+  },
   {
     key: "applianceInsuranceAmt",
-    label: "Appliance Insurance",
+    label: DEAL_ANALYZER_TEXT.applianceInsurance,
     color: "#f43f5e",
   },
-  { key: "propMgmtFee", label: "Property Mgmt", color: "#f97316" },
+  {
+    key: "propMgmtFee",
+    label: DEAL_ANALYZER_TEXT.propertyMgmt,
+    color: "#f97316",
+  },
 ];
 
 // Monthly expense breakdown for one phase of the note — the caller passes
@@ -119,7 +140,7 @@ function SellerFinancePieChart({
                 textTransform: "uppercase",
               }}
             >
-              Monthly
+              {DEAL_ANALYZER_TEXT.monthly}
             </text>
             <text
               x="120"
@@ -156,7 +177,7 @@ function SellerFinancePieChart({
       </div>
 
       <div className="deal-analyzer-pie-cashflow">
-        <span>Cash Flow (Rent − Total Expenses)</span>
+        <span>{DEAL_ANALYZER_TEXT.cashFlowRentTotalExpenses}</span>
         <strong
           className={
             isCashFlowNegative

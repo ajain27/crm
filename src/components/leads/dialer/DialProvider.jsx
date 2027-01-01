@@ -13,6 +13,7 @@ import PowerDialer from "./PowerDialer";
 import { DialContext } from "./dialContext";
 import { CONTACT_OUTCOMES, callNoteLine } from "./dialerQueue";
 import useCallNotesToDeals from "./useCallNotesToDeals";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 const NO_DEALS = [];
 
@@ -46,7 +47,7 @@ export default function DialProvider({
       // Without an extension, which is typed on the dialer's keypad.
       const number = toE164(String(phone || "").replace(/\s*(x|ext).*$/i, ""));
       if (!number) {
-        alert(`${phone} isn't a US phone number that can be dialed.`);
+        alert(LEADS_TEXT.isntAUsPhoneNumberThat(phone));
         return;
       }
       openRef.current = true;
@@ -63,7 +64,7 @@ export default function DialProvider({
       } catch (err) {
         openRef.current = false;
         console.error("Couldn't open the dialer", err);
-        alert("Couldn't open the power dialer. Check your connection.");
+        alert(LEADS_TEXT.couldntOpenThePowerDialerCheck);
       }
     },
     [userId],

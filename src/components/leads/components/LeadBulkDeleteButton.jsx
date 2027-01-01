@@ -1,4 +1,5 @@
 import { Trash2, X } from "lucide-react";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // "Delete (N)" for a lead list's selected rows, and Cancel to unselect
 // them. Hidden until something is selected. `onDelete` resolves true when the leads were deleted, which
@@ -22,7 +23,8 @@ export default function LeadBulkDeleteButton({
         onClick={handleClick}
       >
         <Trash2 size={13} />
-        Delete ({selectedLeads.length})
+        {LEADS_TEXT.delete2}
+        {selectedLeads.length})
       </button>
       <button
         type="button"
@@ -30,7 +32,7 @@ export default function LeadBulkDeleteButton({
         onClick={listState.clearSelection}
       >
         <X size={13} />
-        Cancel
+        {LEADS_TEXT.cancel}
       </button>
     </>
   );

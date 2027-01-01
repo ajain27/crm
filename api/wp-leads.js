@@ -4,6 +4,7 @@
 // (vercel.json).
 import fetchLeads from "./_lib/wpLeads/fetchLeads.js";
 import deleteLead from "./_lib/wpLeads/deleteLead.js";
+import { API_TEXT } from "../src/constants/strings.js";
 
 export default async function handler(req, res) {
   if (req.method === "OPTIONS") {
@@ -14,5 +15,5 @@ export default async function handler(req, res) {
   }
   if (req.method === "GET") return fetchLeads(req, res);
   if (req.method === "POST") return deleteLead(req, res);
-  return res.status(405).json({ error: "Method not allowed" });
+  return res.status(405).json({ error: API_TEXT.methodNotAllowed });
 }

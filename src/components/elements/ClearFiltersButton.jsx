@@ -1,15 +1,19 @@
 import { RefreshCw } from "lucide-react";
+import { ELEMENTS_TEXT } from "../../constants/strings";
 
 export default function ClearFiltersButton({
   onClear,
   hasActiveFilters = true,
-  label = "Clear Filters",
+  label = ELEMENTS_TEXT.clearFilters,
   iconSize = 14,
   className = "secondary-btn",
   title,
 }) {
   const resolvedTitle =
-    title ?? (hasActiveFilters ? "Clear all filters" : "No filters applied");
+    title ??
+    (hasActiveFilters
+      ? ELEMENTS_TEXT.clearAllFilters
+      : ELEMENTS_TEXT.noFiltersApplied);
   return (
     <button
       type="button"

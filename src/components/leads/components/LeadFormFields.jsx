@@ -2,6 +2,7 @@ import { forwardRef } from "react";
 import { MapPin, Phone, Tag } from "lucide-react";
 import { SOURCES } from "../leadUtils";
 import CurrencyInput from "../../elements/CurrencyInput";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // A labelled form cell in the "Add Lead" grids. Pass `icon` to show a
 // lucide icon inside the input.
@@ -74,18 +75,23 @@ export function LeadSelectField({
 export function SourceSelectField({ value, onChange }) {
   return (
     <LeadSelectField
-      label="Source"
+      label={LEADS_TEXT.source}
       icon={Tag}
       name="source"
       value={value}
       onChange={onChange}
       options={SOURCES}
-      placeholder="Select source…"
+      placeholder={LEADS_TEXT.selectSource}
     />
   );
 }
 
-export function PhoneField({ label = "Phone", name, value, onChange }) {
+export function PhoneField({
+  label = LEADS_TEXT.phone,
+  name,
+  value,
+  onChange,
+}) {
   return (
     <LeadField label={label} icon={Phone}>
       <input
@@ -144,7 +150,7 @@ export const AddressField = forwardRef(function AddressField(
 ) {
   return (
     <LeadField
-      label="Property Address"
+      label={LEADS_TEXT.propertyAddress}
       required
       action={action}
       icon={MapPin}

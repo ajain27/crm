@@ -1,5 +1,6 @@
 import { fillBlanks } from "./leadImport";
 import { leadTabLabel, leadTabOf, uniqueById } from "./leadUtils";
+import { LEADS_TEXT } from "../../constants/strings.js";
 
 const normalize = (text) =>
   String(text || "")
@@ -83,7 +84,7 @@ export function findAddressConflict({
 
 // `"1 Main St, Dallas" is already in PPL Leads.`
 export function addressConflictMessage(address, conflict) {
-  return `"${String(address).trim()}" is already in ${conflict.where}.`;
+  return LEADS_TEXT.isAlreadyIn(String(address).trim(), conflict.where);
 }
 
 // Records sharing an address. For each address the record with the most

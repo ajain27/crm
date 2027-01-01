@@ -14,6 +14,7 @@ import MuseStopwatch from "../../../../museAnalysis/MuseStopwatch";
 import { duration } from "../../../../onMarketDeals/marketDeals";
 import { ago } from "../../../../museAnalysis/ago";
 import ModalActions, { ActionButton } from "../../../../elements/ModalActions";
+import { CRM_TEXT } from "../../../../../constants/strings";
 
 const money = (n) =>
   typeof n === "number" && Number.isFinite(n)
@@ -84,8 +85,8 @@ export default function RunCompsModal({
   onSaveNote,
   onApply,
   onClose,
-  noteSavedLabel = "Saved to the deal's notes",
-  applyLabel = "Use ARV & Sq Ft",
+  noteSavedLabel = CRM_TEXT.savedToTheDealsNotes,
+  applyLabel = CRM_TEXT.useArvSqFt,
 }) {
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
@@ -114,7 +115,7 @@ export default function RunCompsModal({
       await saveNote.current(formatCompsNote(data), data);
       setNoteSaved(true);
     } catch {
-      setError("Comps ran, but the note couldn't be saved.");
+      setError(CRM_TEXT.compsRanButTheNoteCouldnt);
     }
   }
 
@@ -128,7 +129,7 @@ export default function RunCompsModal({
       if (useArv) setApplied(true);
     } catch (err) {
       console.error("Couldn't save the comps", err);
-      setError("Couldn't save the comps. Try again.");
+      setError(CRM_TEXT.couldntSaveTheCompsTryAgain);
     } finally {
       setSaving(false);
     }
@@ -141,7 +142,7 @@ export default function RunCompsModal({
       await requestMuseComps(address, { ...facts, lotSize });
     } catch (err) {
       console.error("Couldn't ask Muse for comps", err);
-      setError("Couldn't send the request to Muse.");
+      setError(CRM_TEXT.couldntSendTheRequestToMuse);
     }
   }
 
@@ -155,7 +156,7 @@ export default function RunCompsModal({
       console.error("Couldn't cancel the comps request", err);
       settled.current = false;
       setCancelling(false);
-      setError("Couldn't cancel the request. Try again.");
+      setError(CRM_TEXT.couldntCancelTheRequestTryAgain);
     }
   }
 
@@ -168,9 +169,9 @@ export default function RunCompsModal({
       setError("");
       finish({ ...latest.comps, museRequestId: latest.id });
     } else if (latest.status === "failed" || latest.status === "done") {
-      setError(latest.error || "Muse couldn't find comps.");
+      setError(latest.error || CRM_TEXT.museCouldntFindComps);
     } else if (latest.status === "cancelled") {
-      setError("The request was cancelled.");
+      setError(CRM_TEXT.theRequestWasCancelled);
     }
   }
 
@@ -197,7 +198,7 @@ export default function RunCompsModal({
       if (settled.current) return;
       if (err) {
         // Can't tell whether Muse was already asked, so don't ask again.
-        setError("Couldn't load the comps request.");
+        setError(CRM_TEXT.couldntLoadTheCompsRequest);
       } else if (opening) resumeOrAsk();
       else follow(latest);
     });
@@ -217,7 +218,7 @@ export default function RunCompsModal({
     <Modal
       isOpen
       onClose={onClose}
-      title={`Comps — ${address}`}
+      title={CRM_TEXT.comps(address)}
       className="run-comps-modal"
       style={{
         width: "min(860px, 96vw)",
@@ -237,7 +238,7 @@ export default function RunCompsModal({
             <>
               {!result && waiting && (
                 <ActionButton
-                  label="Cancel request"
+                  label={CRM_TEXT.cancelRequest}
                   tone="danger"
                   busy={cancelling}
                   disabled={cancelling}
@@ -245,12 +246,15 @@ export default function RunCompsModal({
                 />
               )}
               {!result && error && !waiting && (
-                <ActionButton label="Ask Muse again" onClick={resumeOrAsk} />
+                <ActionButton
+                  label={CRM_TEXT.askMuseAgain}
+                  onClick={resumeOrAsk}
+                />
               )}
               {manualSave && result && (
                 <>
                   <ActionButton
-                    label={noteSaved ? "Saved" : "Save comps"}
+                    label={noteSaved ? CRM_TEXT.saved : CRM_TEXT.saveComps}
                     disabled={saving || noteSaved}
                     onClick={() => saveChosen(false)}
                   />
@@ -258,14 +262,14 @@ export default function RunCompsModal({
                     <ActionButton
                       label={
                         applied
-                          ? "In use"
+                          ? CRM_TEXT.inUse
                           : result.lot
-                            ? "Use lot value"
-                            : "Use ARV"
+                            ? CRM_TEXT.useLotValue
+                            : CRM_TEXT.useArv
                       }
                       disabled={saving || applied}
                       onClick={() => saveChosen(true)}
-                      title="Saves the comps and fills this value in Analyze"
+                      title={CRM_TEXT.savesTheCompsAndFillsThis}
                     />
                   )}
                 </>
@@ -274,9 +278,9 @@ export default function RunCompsModal({
                 <ActionButton
                   label={
                     applied
-                      ? "Filled in — Save Changes to keep"
+                      ? CRM_TEXT.filledInSaveChangesToKeep
                       : result.lot
-                        ? "Use lot value"
+                        ? CRM_TEXT.useLotValue
                         : applyLabel
                   }
                   disabled={applied}
@@ -291,7 +295,11 @@ export default function RunCompsModal({
                   }}
                 />
               )}
-              <ActionButton label="Close" tone="primary" onClick={onClose} />
+              <ActionButton
+                label={CRM_TEXT.close}
+                tone="primary"
+                onClick={onClose}
+              />
             </>
           }
         />
@@ -303,10 +311,10 @@ export default function RunCompsModal({
             <YweSpinner
               label={
                 request?.status === "in-progress"
-                  ? "Muse is finding comps… You can close this window; click Run comps again later to see them."
+                  ? CRM_TEXT.museIsFindingCompsYouCan
                   : waiting
-                    ? "Waiting for Muse to pick this up. Muse checks every few minutes. You can close this window; click Run comps again later to see the comps."
-                    : "Asking Muse for comps…"
+                    ? CRM_TEXT.waitingForMuseToPickThis
+                    : CRM_TEXT.askingMuseForComps
               }
             />
           </div>
@@ -315,8 +323,8 @@ export default function RunCompsModal({
         {loading && request?.status === "pending" && <MuseCheckIn />}
         {loading && waiting && request.refused?.error && (
           <p className="run-comps-error">
-            Muse answered {ago(request.refused.at)}, but the answer was sent
-            back to fix: {request.refused.error}
+            {CRM_TEXT.museAnswered} {ago(request.refused.at)}
+            {CRM_TEXT.butTheAnswerWasSentBack} {request.refused.error}
           </p>
         )}
 
@@ -328,22 +336,25 @@ export default function RunCompsModal({
               <div>
                 <span>
                   {result.lot
-                    ? `Lot value (${Math.round(result.lot.share * 100)}% of new builds)`
-                    : "ARV estimate"}
+                    ? CRM_TEXT.lotValueOfNewBuilds(
+                        Math.round(result.lot.share * 100),
+                      )
+                    : CRM_TEXT.arvEstimate}
                 </span>
                 <strong>{money(result.arvEstimate)}</strong>
               </div>
               {result.lot && (
                 <div>
                   <span>
-                    New builds, average of {result.lot.newBuildCount} sold
+                    {CRM_TEXT.newBuildsAverageOf} {result.lot.newBuildCount}{" "}
+                    {CRM_TEXT.sold}
                   </span>
                   <strong>{money(result.lot.newBuildAverage)}</strong>
                 </div>
               )}
               {result.valueEstimates?.average != null && (
                 <div>
-                  <span>Zestimate · Redfin Estimate</span>
+                  <span>{CRM_TEXT.zestimateRedfinEstimate}</span>
                   <strong>
                     {money(result.valueEstimates.zestimate)} ·{" "}
                     {money(result.valueEstimates.redfinEstimate)}
@@ -351,18 +362,22 @@ export default function RunCompsModal({
                 </div>
               )}
               <div>
-                <span>Rent estimate</span>
-                <strong>{money(result.rentEstimate)}/mo</strong>
-              </div>
-              <div>
-                <span>Property</span>
+                <span>{CRM_TEXT.rentEstimate}</span>
                 <strong>
-                  {num(p.beds)} bd · {num(p.baths)} ba · {num(p.sqft)} sq ft
-                  {p.lotSqft ? ` · lot ${num(p.lotSqft)} sq ft` : ""}
+                  {money(result.rentEstimate)}
+                  {CRM_TEXT.mo}
                 </strong>
               </div>
               <div>
-                <span>Built · Annual tax</span>
+                <span>{CRM_TEXT.property}</span>
+                <strong>
+                  {num(p.beds)} {CRM_TEXT.bd} {num(p.baths)} {CRM_TEXT.ba}{" "}
+                  {num(p.sqft)} {CRM_TEXT.sqFt2}
+                  {p.lotSqft ? CRM_TEXT.lotSqFt(num(p.lotSqft)) : ""}
+                </strong>
+              </div>
+              <div>
+                <span>{CRM_TEXT.builtAnnualTax}</span>
                 <strong>
                   {p.yearBuilt ?? "—"} · {money(p.annualTax)}
                 </strong>
@@ -375,17 +390,20 @@ export default function RunCompsModal({
 
             <h3 className="run-comps-heading">
               {result.topComps.length === 0
-                ? "No comps"
-                : `Top ${result.topComps.length} comp${result.topComps.length === 1 ? "" : "s"}`}
+                ? CRM_TEXT.noComps
+                : CRM_TEXT.topComp(
+                    result.topComps.length,
+                    result.topComps.length === 1 ? "" : "s",
+                  )}
               {result.topComps.length > 0 && (
                 <span className="run-comps-method">
-                  {" · found by Muse"}
-                  {took > 0 && ` in ${duration(took)}`}
+                  {CRM_TEXT.foundByMuse}
+                  {took > 0 && CRM_TEXT.in(duration(took))}
                 </span>
               )}
             </h3>
             {result.topComps.length === 0 ? (
-              <p className="run-comps-muted">Muse found no comps.</p>
+              <p className="run-comps-muted">{CRM_TEXT.museFoundNoComps}</p>
             ) : (
               <ol className="run-comps-list">
                 {result.topComps.map((comp, i) => {
@@ -398,7 +416,7 @@ export default function RunCompsModal({
                       </div>
                       <div className="run-comps-muted">
                         {compDetailsText(comp)}
-                        {ppsf ? ` · ${money(ppsf)}/sq ft` : ""}
+                        {ppsf ? CRM_TEXT.sqFt(money(ppsf)) : ""}
                       </div>
                       {comp.reason && (
                         <div className="run-comps-reason">{comp.reason}</div>
@@ -412,7 +430,8 @@ export default function RunCompsModal({
                             className="leads-mls-link"
                           >
                             <ExternalLink size={12} />
-                            View on {comp.source || "the listing site"}
+                            {CRM_TEXT.viewOn}{" "}
+                            {comp.source || CRM_TEXT.theListingSite}
                           </a>
                         )}
                         <StreetViewButton

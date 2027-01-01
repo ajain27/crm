@@ -4,6 +4,14 @@ import { randomUUID } from "crypto";
 import nodemailer from "nodemailer";
 import { AUTOMATION_SENDER_EMAIL } from "../src/constants/emailSequence.js";
 import { handleMuse } from "./_lib/museAnalysis.js";
+import { API_TEXT } from "../src/constants/strings.js";
+import {
+  LEAD_DEFAULTS,
+  NO,
+  PPC_SOURCE_TERMS,
+  WEBHOOK_LEAD_FIELDS,
+  WEBHOOK_SECRET_HEADER,
+} from "../src/constants/wordpressLeads.js";
 
 function initAdmin() {
   if (getApps().length) return;
@@ -39,18 +47,7 @@ function todayStr() {
 
 function isPpcSource(source) {
   const normalized = String(source || "").toLowerCase();
-  return [
-    "website",
-    "ppc",
-    "google ad",
-    "google ads",
-    "adwords",
-    "paid search",
-    "facebook ad",
-    "facebook ads",
-    "meta ad",
-    "meta ads",
-  ].some((term) => normalized.includes(term));
+  return PPC_SOURCE_TERMS.some((term) => normalized.includes(term));
 }
 
 function escapeHtml(value) {
@@ -85,18 +82,8 @@ async function getNotificationEmails(db, userId) {
 }
 
 function leadNotificationHtml(lead) {
-  const rows = [
-    ["Name", lead.sellerName],
-    ["Email", lead.email],
-    ["Phone", lead.phone],
-    ["Address", lead.address],
-    ["Source", lead.source],
-    ["Deal Type", lead.dealType],
-    ["Agent", lead.agentName],
-    ["Agent Phone", lead.agentPhone],
-    ["Listing URL", lead.url],
-    ["Notes", lead.notes],
-  ]
+  const rows = Object.entries(API_TEXT.leadEmailLabels)
+    .map(([key, label]) => [label, lead[key]])
     .filter(([, value]) => value)
     .map(
       ([label, value]) =>
@@ -106,7 +93,7 @@ function leadNotificationHtml(lead) {
 
   return `
     <div style="font-family:Arial,sans-serif;line-height:1.45;color:#0f172a;">
-      <h2 style="margin:0 0 12px;">New PPC lead submitted</h2>
+      <h2 style="margin:0 0 12px;">${API_TEXT.newPpcLeadSubmitted}</h2>
       <table style="border-collapse:collapse;">${rows}</table>
     </div>
   `;
@@ -137,18 +124,18 @@ async function sendLeadNotification(db, userId, lead) {
   const info = await transport.sendMail({
     from: `"You Win Estates" <${user}>`,
     to,
-    subject: `New PPC lead${lead.sellerName ? `: ${lead.sellerName}` : ""}`,
+    subject: API_TEXT.newPpcLeadSubject(lead.sellerName),
     html: leadNotificationHtml(lead),
     text: [
-      "New PPC lead submitted",
-      `Name: ${lead.sellerName || ""}`,
-      `Email: ${lead.email || ""}`,
-      `Phone: ${lead.phone || ""}`,
-      `Address: ${lead.address || ""}`,
-      `Source: ${lead.source || ""}`,
-      `Deal Type: ${lead.dealType || ""}`,
-      `Listing URL: ${lead.url || ""}`,
-      `Notes: ${lead.notes || ""}`,
+      API_TEXT.newPpcLeadSubmitted,
+      API_TEXT.name(lead.sellerName || ""),
+      API_TEXT.email(lead.email || ""),
+      API_TEXT.phone(lead.phone || ""),
+      API_TEXT.address(lead.address || ""),
+      API_TEXT.source(lead.source || ""),
+      API_TEXT.dealType(lead.dealType || ""),
+      API_TEXT.listingUrl(lead.url || ""),
+      API_TEXT.notes(lead.notes || ""),
     ].join("\n"),
   });
 
@@ -157,52 +144,40 @@ async function sendLeadNotification(db, userId, lead) {
 
 // Maps flexible WordPress / Zapier field names → lead shape
 function mapToLead(body, userId) {
-  const get = (...keys) => {
-    for (const k of keys) {
-      const v = body[k];
-      if (v !== undefined && v !== null && String(v).trim() !== "") {
-        return String(v).trim();
+  const field = (name) => {
+    for (const key of WEBHOOK_LEAD_FIELDS[name]) {
+      const value = body[key];
+      if (value !== undefined && value !== null && String(value).trim()) {
+        return String(value).trim();
       }
     }
     return "";
   };
 
-  const source =
-    get("source", "utm_source", "lead_source", "campaign_source") || "Website";
+  const source = field("source") || LEAD_DEFAULTS.source;
 
   return {
+    ...LEAD_DEFAULTS,
     id: randomUUID(),
     userId,
-    leadType: "residential",
     dateAdded: todayStr(),
     dateAddedAt: new Date().toISOString(),
     source,
     ppcSource: isPpcSource(source),
-    dealType: get("deal_type", "dealType") || "Wholesale",
-    address: get("address", "property_address", "propertyAddress"),
-    sellerName: get(
-      "seller-name",
-      "seller_name",
-      "sellerName",
-      "full_name",
-      "fullName",
-      "your-name",
-      "name",
-    ),
-    email: get("email", "seller_email", "sellerEmail"),
-    phone: get("phone", "seller_phone", "sellerPhone"),
-    agentName: get("agent_name", "agentName"),
-    agentPhone: get("agent_phone", "agentPhone"),
-    url: get("url", "listing_url", "listingUrl", "mls_url"),
-    followUpDate: get("follow_up_date", "followUpDate"),
-    notes: get("notes", "message", "comments"),
-    onMarket: get("on_market", "onMarket") || "No",
-    listedPrice: get("listed_price", "listedPrice", "asking_price"),
-    rent: get("rent", "monthly_rent"),
-    occupied: get("occupied") || "No",
-    offerStatus: "Not Sent",
-    sellerAccepted: "No",
-    offerPrice: "",
+    dealType: field("dealType") || LEAD_DEFAULTS.dealType,
+    address: field("address"),
+    sellerName: field("sellerName"),
+    email: field("email"),
+    phone: field("phone"),
+    agentName: field("agentName"),
+    agentPhone: field("agentPhone"),
+    url: field("url"),
+    followUpDate: field("followUpDate"),
+    notes: field("notes"),
+    onMarket: field("onMarket") || NO,
+    listedPrice: field("listedPrice"),
+    rent: field("rent"),
+    occupied: field("occupied") || NO,
     wpLeadId: body.wp_lead_id ? Number(body.wp_lead_id) : null,
   };
 }
@@ -217,7 +192,7 @@ export default async function handler(req, res) {
       return await handleMuse(getFirestore(), req, res);
     } catch (err) {
       console.error("lead-webhook muse failed:", err);
-      return res.status(500).json({ error: "Internal error" });
+      return res.status(500).json({ error: API_TEXT.internalError });
     }
   }
 
@@ -225,22 +200,22 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
   res.setHeader(
     "Access-Control-Allow-Headers",
-    "Content-Type, x-webhook-secret",
+    `Content-Type, ${WEBHOOK_SECRET_HEADER}`,
   );
 
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST")
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({ error: API_TEXT.methodNotAllowed });
 
   // Validate secret — sent as header or query param
-  const secret = req.headers["x-webhook-secret"] || req.query.secret;
+  const secret = req.headers[WEBHOOK_SECRET_HEADER] || req.query.secret;
   if (!process.env.WEBHOOK_SECRET || secret !== process.env.WEBHOOK_SECRET) {
-    return res.status(401).json({ error: "Unauthorized" });
+    return res.status(401).json({ error: API_TEXT.unauthorized });
   }
 
   const userId = process.env.WEBHOOK_USER_ID;
   if (!userId) {
-    return res.status(500).json({ error: "WEBHOOK_USER_ID not configured" });
+    return res.status(500).json({ error: API_TEXT.webhookUserIdNotConfigured });
   }
 
   try {
@@ -251,7 +226,7 @@ export default async function handler(req, res) {
 
     if (!lead.address && !lead.sellerName && !lead.email && !lead.phone) {
       return res.status(400).json({
-        error: "Lead must have at least an address, name, email, or phone",
+        error: API_TEXT.leadMustHaveAtLeastAn,
       });
     }
 
@@ -267,6 +242,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ success: true, id: lead.id, notification });
   } catch (err) {
     console.error("lead-webhook error:", err);
-    return res.status(500).json({ error: "Failed to save lead" });
+    return res.status(500).json({ error: API_TEXT.failedToSaveLead });
   }
 }

@@ -42,6 +42,7 @@ import {
   filterHedgeFunds,
 } from "./hedgeFundsHelpers";
 import "./HedgeFunds.css";
+import { HEDGE_FUNDS_TEXT } from "../../constants/strings";
 
 const ASSET_COLOR = {
   "Single Family": "green",
@@ -57,8 +58,7 @@ const FUND_DIAL_OUTCOMES = DIAL_OUTCOMES.filter(
   (o) => !["crm", "bad"].includes(o.id),
 );
 
-const LOAD_ERROR =
-  "Couldn't load the hedge funds. Check your connection and refresh the page.";
+const LOAD_ERROR = HEDGE_FUNDS_TEXT.couldntLoadTheHedgeFundsCheck;
 
 const DEFAULT_FILTERS = {
   assetType: "",
@@ -232,11 +232,11 @@ export default function HedgeFunds({ currentUser }) {
   async function handleSaveFund(e) {
     e.preventDefault();
     if (!form.name.trim()) {
-      setFormError("Fund or company name is required.");
+      setFormError(HEDGE_FUNDS_TEXT.fundOrCompanyNameIsRequired);
       return;
     }
     if (!form.states.length) {
-      setFormError("Select at least one state.");
+      setFormError(HEDGE_FUNDS_TEXT.selectAtLeastOneState);
       return;
     }
     setSaving(true);
@@ -257,16 +257,17 @@ export default function HedgeFunds({ currentUser }) {
           : [saved, ...prev];
       });
       setModalFund(null);
-      setBanner(`Saved ${saved.name}.`);
+      setBanner(HEDGE_FUNDS_TEXT.saved(saved.name));
     } catch (err) {
-      setFormError(err.message || "Could not save hedge fund.");
+      setFormError(err.message || HEDGE_FUNDS_TEXT.couldNotSaveHedgeFund);
     } finally {
       setSaving(false);
     }
   }
 
   async function handleDeleteFund(fund) {
-    if (!window.confirm(`Remove ${fund.name} from Hedge Funds?`)) return;
+    if (!window.confirm(HEDGE_FUNDS_TEXT.removeFromHedgeFunds(fund.name)))
+      return;
     await deleteHedgeFundById(fund.id);
     setFunds((prev) => prev.filter((f) => f.id !== fund.id));
   }
@@ -279,12 +280,13 @@ export default function HedgeFunds({ currentUser }) {
       // Read again: the page may have opened without the saved ones.
       setFunds(await fetchAllHedgeFunds());
       if (added.length === 0) {
-        setBanner(
-          "All default MI, GA, WA, and OH hedge funds are already loaded.",
-        );
+        setBanner(HEDGE_FUNDS_TEXT.allDefaultMiGaWaAnd);
       } else {
         setBanner(
-          `Added ${added.length} hedge fund${added.length === 1 ? "" : "s"} from the default directory.`,
+          HEDGE_FUNDS_TEXT.addedHedgeFundFromTheDefault(
+            added.length,
+            added.length === 1 ? "" : "s",
+          ),
         );
       }
     } catch (err) {
@@ -297,31 +299,35 @@ export default function HedgeFunds({ currentUser }) {
 
   const activeStateLabel =
     activeState === "ALL"
-      ? "All States (MI, GA, WA, OH)"
+      ? HEDGE_FUNDS_TEXT.allStatesMiGaWaOh
       : HEDGE_FUND_STATES.find((s) => s.code === activeState)?.name ||
         activeState;
 
   return (
     <div className="hf-root">
       <div className="leads-stats-row" data-reveal>
-        <SimpleStat label="Total Funds" value={stats.total} colorTheme="blue" />
         <SimpleStat
-          label="Single Family"
+          label={HEDGE_FUNDS_TEXT.totalFunds}
+          value={stats.total}
+          colorTheme="blue"
+        />
+        <SimpleStat
+          label={HEDGE_FUNDS_TEXT.singleFamily}
           value={stats.singleFamily}
           colorTheme="green"
         />
         <SimpleStat
-          label="Multifamily"
+          label={HEDGE_FUNDS_TEXT.multifamily}
           value={stats.multifamily}
           colorTheme="blue"
         />
         <SimpleStat
-          label="Land Buyers"
+          label={HEDGE_FUNDS_TEXT.landBuyers}
           value={stats.land}
           colorTheme="orange"
         />
         <SimpleStat
-          label="Commercial / Debt / BTR"
+          label={HEDGE_FUNDS_TEXT.commercialDebtBtr}
           value={stats.other}
           colorTheme="purple"
         />
@@ -340,7 +346,7 @@ export default function HedgeFunds({ currentUser }) {
             listState.clearSelection();
           }}
         >
-          All States
+          {HEDGE_FUNDS_TEXT.allStates}
           <span className="deal-tab-count">{stateCounts.ALL}</span>
         </button>
         {HEDGE_FUND_STATES.map((st) => (
@@ -360,21 +366,17 @@ export default function HedgeFunds({ currentUser }) {
       </div>
 
       <LeadListPanel
-        title={`Hedge Funds · ${activeStateLabel}`}
+        title={HEDGE_FUNDS_TEXT.hedgeFunds(activeStateLabel)}
         totalCount={funds.length}
         filteredLeads={filteredFunds}
         listState={listState}
         resizeKey={`hedge-funds-${activeState}`}
         statusMessage={banner || undefined}
         loading={loading}
-        loadingLabel={"Loading hedge funds…"}
-        noLeadsSubtitle={
-          "No hedge funds yet — add one or load the default directory"
-        }
-        noLeadsMessage={
-          "No hedge funds saved yet. Click Load Defaults to import MI, GA, WA, and OH real estate hedge funds."
-        }
-        noMatchMessage="No hedge funds match the current search or filters."
+        loadingLabel={HEDGE_FUNDS_TEXT.loadingHedgeFunds}
+        noLeadsSubtitle={HEDGE_FUNDS_TEXT.noHedgeFundsYetAddOne}
+        noLeadsMessage={HEDGE_FUNDS_TEXT.noHedgeFundsSavedYetClick}
+        noMatchMessage={HEDGE_FUNDS_TEXT.noHedgeFundsMatchTheCurrent}
         actions={
           <>
             <PowerDialButton
@@ -389,7 +391,9 @@ export default function HedgeFunds({ currentUser }) {
               disabled={seeding}
             >
               <RefreshCw size={13} />
-              {seeding ? "Loading…" : "Load Defaults"}
+              {seeding
+                ? HEDGE_FUNDS_TEXT.loading
+                : HEDGE_FUNDS_TEXT.loadDefaults}
             </button>
             <button
               type="button"
@@ -403,7 +407,7 @@ export default function HedgeFunds({ currentUser }) {
               disabled={filteredFunds.length === 0}
             >
               <Download size={13} />
-              Export CSV
+              {HEDGE_FUNDS_TEXT.exportCsv}
             </button>
             <button
               type="button"
@@ -411,7 +415,7 @@ export default function HedgeFunds({ currentUser }) {
               onClick={openAddModal}
             >
               <Plus size={14} />
-              Add Fund
+              {HEDGE_FUNDS_TEXT.addFund}
             </button>
           </>
         }
@@ -420,15 +424,15 @@ export default function HedgeFunds({ currentUser }) {
             <LeadSearchInput
               value={listState.search}
               onChange={listState.setSearch}
-              placeholder="Search name, contact, phone, email, market…"
+              placeholder={HEDGE_FUNDS_TEXT.searchNameContactPhoneEmailMarket}
             />
             <select
               className="leads-filter-select"
               value={listState.filters.assetType || ""}
               onChange={(e) => listState.setFilter("assetType", e.target.value)}
-              aria-label="Filter by asset type"
+              aria-label={HEDGE_FUNDS_TEXT.filterByAssetType}
             >
-              <option value="">All asset types</option>
+              <option value="">{HEDGE_FUNDS_TEXT.allAssetTypes}</option>
               {ASSET_TYPE_OPTIONS.map((type) => (
                 <option key={type} value={type}>
                   {type}
@@ -443,14 +447,14 @@ export default function HedgeFunds({ currentUser }) {
           <>
             <thead>
               <TableRow>
-                <th>Fund / Buyer</th>
-                <th>States</th>
-                <th>Asset Types</th>
-                <th>Contact</th>
-                <th>Phone</th>
-                <th>Email</th>
-                <th>Website</th>
-                <th>Notes / Strategy</th>
+                <th>{HEDGE_FUNDS_TEXT.fundBuyer}</th>
+                <th>{HEDGE_FUNDS_TEXT.states}</th>
+                <th>{HEDGE_FUNDS_TEXT.assetTypes}</th>
+                <th>{HEDGE_FUNDS_TEXT.contact}</th>
+                <th>{HEDGE_FUNDS_TEXT.phone}</th>
+                <th>{HEDGE_FUNDS_TEXT.email}</th>
+                <th>{HEDGE_FUNDS_TEXT.website}</th>
+                <th>{HEDGE_FUNDS_TEXT.notesStrategy}</th>
                 <th></th>
               </TableRow>
             </thead>
@@ -469,7 +473,7 @@ export default function HedgeFunds({ currentUser }) {
                   >
                     <AccordionHeaderCell
                       id={fund.id}
-                      label="Fund / Buyer"
+                      label={HEDGE_FUNDS_TEXT.fundBuyer}
                       value={
                         <div className="hf-name-cell">
                           <strong>{fund.name}</strong>
@@ -488,7 +492,7 @@ export default function HedgeFunds({ currentUser }) {
                         ),
                       }}
                     />
-                    <td data-label="States">
+                    <td data-label={HEDGE_FUNDS_TEXT.states}>
                       <div className="hf-badge-row">
                         {states.map((st) => (
                           <span key={st} className="hf-badge hf-badge--blue">
@@ -497,7 +501,7 @@ export default function HedgeFunds({ currentUser }) {
                         ))}
                       </div>
                     </td>
-                    <td data-label="Asset Types">
+                    <td data-label={HEDGE_FUNDS_TEXT.assetTypes}>
                       <div className="hf-badge-row">
                         {types.map((t) => (
                           <span
@@ -509,8 +513,13 @@ export default function HedgeFunds({ currentUser }) {
                         ))}
                       </div>
                     </td>
-                    <td data-label="Contact">{fund.contactName || "—"}</td>
-                    <td data-label="Phone" onClick={(e) => e.stopPropagation()}>
+                    <td data-label={HEDGE_FUNDS_TEXT.contact}>
+                      {fund.contactName || "—"}
+                    </td>
+                    <td
+                      data-label={HEDGE_FUNDS_TEXT.phone}
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       {fund.phone ? (
                         <span className="leads-phone-dial">
                           <span className="hf-contact-cell">
@@ -531,18 +540,23 @@ export default function HedgeFunds({ currentUser }) {
                             onClick={() =>
                               setDialerQueue([dialLeadOfHedgeFund(fund)])
                             }
-                            aria-label={`Call ${fund.name}`}
-                            title={`Call ${fund.name} through the power dialer, from the business number`}
+                            aria-label={HEDGE_FUNDS_TEXT.call(fund.name)}
+                            title={HEDGE_FUNDS_TEXT.callThroughThePowerDialerFrom(
+                              fund.name,
+                            )}
                           >
                             <Phone size={12} />
-                            Call
+                            {HEDGE_FUNDS_TEXT.call2}
                           </button>
                         </span>
                       ) : (
                         "—"
                       )}
                     </td>
-                    <td data-label="Email" onClick={(e) => e.stopPropagation()}>
+                    <td
+                      data-label={HEDGE_FUNDS_TEXT.email}
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       {fund.email ? (
                         <div className="hf-contact-cell">
                           <a className="hf-link" href={`mailto:${fund.email}`}>
@@ -555,7 +569,7 @@ export default function HedgeFunds({ currentUser }) {
                       )}
                     </td>
                     <td
-                      data-label="Website"
+                      data-label={HEDGE_FUNDS_TEXT.website}
                       onClick={(e) => e.stopPropagation()}
                     >
                       {fund.website ? (
@@ -601,7 +615,9 @@ export default function HedgeFunds({ currentUser }) {
         <Modal
           isOpen
           title={
-            modalFund === "new" ? "Add Hedge Fund" : `Edit ${modalFund.name}`
+            modalFund === "new"
+              ? HEDGE_FUNDS_TEXT.addHedgeFund
+              : HEDGE_FUNDS_TEXT.edit(modalFund.name)
           }
           onClose={() => setModalFund(null)}
           actions={
@@ -609,14 +625,18 @@ export default function HedgeFunds({ currentUser }) {
               end={
                 <>
                   <ActionButton
-                    label="Cancel"
+                    label={HEDGE_FUNDS_TEXT.cancel}
                     onClick={() => setModalFund(null)}
                   />
                   <ActionButton
                     type="submit"
                     form="hf-fund-form"
                     tone="primary"
-                    label={saving ? "Saving…" : "Save Fund"}
+                    label={
+                      saving
+                        ? HEDGE_FUNDS_TEXT.saving
+                        : HEDGE_FUNDS_TEXT.saveFund
+                    }
                     busy={saving}
                     disabled={saving}
                   />
@@ -628,27 +648,27 @@ export default function HedgeFunds({ currentUser }) {
           <form id="hf-fund-form" className="hf-form" onSubmit={handleSaveFund}>
             <div className="hf-form-grid">
               <label className="hf-field">
-                <span>Fund / Buyer Name *</span>
+                <span>{HEDGE_FUNDS_TEXT.fundBuyerName}</span>
                 <input
                   value={form.name}
                   onChange={(e) =>
                     setForm((p) => ({ ...p, name: e.target.value }))
                   }
-                  placeholder="e.g. Invitation Homes"
+                  placeholder={HEDGE_FUNDS_TEXT.eGInvitationHomes}
                 />
               </label>
               <label className="hf-field">
-                <span>Contact Name / Desk</span>
+                <span>{HEDGE_FUNDS_TEXT.contactNameDesk}</span>
                 <input
                   value={form.contactName}
                   onChange={(e) =>
                     setForm((p) => ({ ...p, contactName: e.target.value }))
                   }
-                  placeholder="e.g. Portfolio Acquisitions"
+                  placeholder={HEDGE_FUNDS_TEXT.eGPortfolioAcquisitions}
                 />
               </label>
               <label className="hf-field">
-                <span>Phone</span>
+                <span>{HEDGE_FUNDS_TEXT.phone}</span>
                 <input
                   value={form.phone}
                   onChange={(e) =>
@@ -658,40 +678,40 @@ export default function HedgeFunds({ currentUser }) {
                 />
               </label>
               <label className="hf-field">
-                <span>Email</span>
+                <span>{HEDGE_FUNDS_TEXT.email}</span>
                 <input
                   type="email"
                   value={form.email}
                   onChange={(e) =>
                     setForm((p) => ({ ...p, email: e.target.value }))
                   }
-                  placeholder="acquisitions@fund.com"
+                  placeholder={HEDGE_FUNDS_TEXT.acquisitionsFundCom}
                 />
               </label>
               <label className="hf-field">
-                <span>Website</span>
+                <span>{HEDGE_FUNDS_TEXT.website}</span>
                 <input
                   value={form.website}
                   onChange={(e) =>
                     setForm((p) => ({ ...p, website: e.target.value }))
                   }
-                  placeholder="https://example.com"
+                  placeholder={HEDGE_FUNDS_TEXT.httpsExampleCom}
                 />
               </label>
               <label className="hf-field">
-                <span>Target Markets</span>
+                <span>{HEDGE_FUNDS_TEXT.targetMarkets}</span>
                 <input
                   value={form.markets}
                   onChange={(e) =>
                     setForm((p) => ({ ...p, markets: e.target.value }))
                   }
-                  placeholder="Detroit, MI; Atlanta, GA"
+                  placeholder={HEDGE_FUNDS_TEXT.detroitMiAtlantaGa}
                 />
               </label>
             </div>
 
             <div className="hf-check-group">
-              <span className="hf-field">States *</span>
+              <span className="hf-field">{HEDGE_FUNDS_TEXT.states2}</span>
               <div className="hf-check-row">
                 {HEDGE_FUND_STATES.map((st) => {
                   const checked = form.states.includes(st.code);
@@ -713,7 +733,7 @@ export default function HedgeFunds({ currentUser }) {
             </div>
 
             <div className="hf-check-group">
-              <span className="hf-field">Asset Types</span>
+              <span className="hf-field">{HEDGE_FUNDS_TEXT.assetTypes}</span>
               <div className="hf-check-row">
                 {ASSET_TYPE_OPTIONS.map((type) => {
                   const checked = form.assetTypes.includes(type);
@@ -735,36 +755,36 @@ export default function HedgeFunds({ currentUser }) {
             </div>
 
             <label className="hf-field">
-              <span>Address</span>
+              <span>{HEDGE_FUNDS_TEXT.address}</span>
               <input
                 value={form.address}
                 onChange={(e) =>
                   setForm((p) => ({ ...p, address: e.target.value }))
                 }
-                placeholder="Office or mailing address"
+                placeholder={HEDGE_FUNDS_TEXT.officeOrMailingAddress}
               />
             </label>
 
             <label className="hf-field">
-              <span>Strategy</span>
+              <span>{HEDGE_FUNDS_TEXT.strategy}</span>
               <input
                 value={form.strategy}
                 onChange={(e) =>
                   setForm((p) => ({ ...p, strategy: e.target.value }))
                 }
-                placeholder="e.g. Bulk SFR, value-add multifamily, raw land"
+                placeholder={HEDGE_FUNDS_TEXT.eGBulkSfrValueAdd}
               />
             </label>
 
             <label className="hf-field">
-              <span>Notes</span>
+              <span>{HEDGE_FUNDS_TEXT.notes}</span>
               <textarea
                 rows={3}
                 value={form.notes}
                 onChange={(e) =>
                   setForm((p) => ({ ...p, notes: e.target.value }))
                 }
-                placeholder="Buy box, min units, deal submission notes…"
+                placeholder={HEDGE_FUNDS_TEXT.buyBoxMinUnitsDealSubmission}
               />
             </label>
 

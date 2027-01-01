@@ -1,13 +1,14 @@
 import { useState, useMemo } from "react";
 import { createDefaultFilters } from "../crmConfig";
 import { dealSearchValues, matchesQuery } from "../../../leads/globalSearch";
+import { CRM_TEXT } from "../../../../constants/strings.js";
 
 export function useDealsFilter({ deals }) {
   const [filters, setFilters] = useState(createDefaultFilters);
 
   const states = useMemo(
     () => [
-      "All",
+      CRM_TEXT.all,
       ...new Set(
         deals
           .map((d) => d.state)
@@ -20,7 +21,7 @@ export function useDealsFilter({ deals }) {
 
   const propertyTypes = useMemo(
     () => [
-      "All",
+      CRM_TEXT.all,
       ...new Set(
         deals
           .map((d) => d.propertyType)
@@ -33,7 +34,7 @@ export function useDealsFilter({ deals }) {
 
   const years = useMemo(
     () => [
-      "All",
+      CRM_TEXT.all,
       ...new Set(
         deals
           .map((d) => (d.offerDate ? d.offerDate.substring(0, 4) : null))

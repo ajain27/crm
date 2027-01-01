@@ -20,6 +20,7 @@ import OfferAgreementPdfTemplate from "./OfferAgreementPdfTemplate";
 import { useGenerateReport } from "../pdfExport/useGenerateReport";
 import GenerateReportButton from "../pdfExport/GenerateReportButton";
 import PdfReportPreviewModal from "../pdfExport/PdfReportPreviewModal";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 const PROP_MGMT_PCT = 10;
 
@@ -687,7 +688,7 @@ function SellerFinanceTab({ tab }) {
       >
         {tab.prompts.map((prompt) => (
           <article key={prompt} className="deal-analyzer-card">
-            <strong>Review Focus</strong>
+            <strong>{DEAL_ANALYZER_TEXT.reviewFocus}</strong>
             <p>{prompt}</p>
           </article>
         ))}
@@ -700,136 +701,140 @@ function SellerFinanceTab({ tab }) {
       >
         <div className="panel-header deal-analyzer-form-header">
           <div>
-            <h2>Seller Finance Inputs</h2>
-            <p>
-              Enter the purchase price and the seller-financed note first, then
-              add any additional lenders — the lender amount will auto-fill with
-              the selected lender LTV share of the purchase price.
-            </p>
+            <h2>{DEAL_ANALYZER_TEXT.sellerFinanceInputs}</h2>
+            <p>{DEAL_ANALYZER_TEXT.enterThePurchasePriceAndThe}</p>
           </div>
         </div>
 
-        <div className="deal-analyzer-section-label">Property</div>
+        <div className="deal-analyzer-section-label">
+          {DEAL_ANALYZER_TEXT.property}
+        </div>
         <div className="deal-analyzer-form-grid seller-finance-property-grid">
           <Field
             ref={addressInputRef}
-            label="Property Address"
+            label={DEAL_ANALYZER_TEXT.propertyAddress}
             name="propertyAddress"
             value={form.propertyAddress}
             onChange={handleChange}
-            placeholder="e.g. 123 Main St, Austin, TX"
+            placeholder={DEAL_ANALYZER_TEXT.eG123MainStAustin}
           />
           <Field
             currency
-            label="Purchase Price"
+            label={DEAL_ANALYZER_TEXT.purchasePrice}
             name="purchasePrice"
             value={form.purchasePrice}
             onChange={handleChange}
             onBlur={handleBlur}
-            placeholder="e.g. $250,000"
+            placeholder={DEAL_ANALYZER_TEXT.eG250000}
             required
           />
         </div>
 
         <div className="deal-analyzer-section-label">
-          Seller Financing — Promissory Note
+          {DEAL_ANALYZER_TEXT.sellerFinancingPromissoryNote}
         </div>
         <div className="deal-analyzer-form-grid">
           <Field
-            label="Seller Financing (%)"
+            label={DEAL_ANALYZER_TEXT.sellerFinancing4}
             name="sellerFinancePct"
             value={form.sellerFinancePct}
             onChange={handleChange}
             onBlur={handleBlur}
-            placeholder="e.g. 20"
+            placeholder={DEAL_ANALYZER_TEXT.eG20}
             required
           />
           {isFullySellerFinanced && (
             <Field
               currency
-              label="Down Payment (Optional)"
+              label={DEAL_ANALYZER_TEXT.downPaymentOptional}
               name="downPayment"
               value={form.downPayment}
               onChange={handleChange}
               onBlur={handleBlur}
-              placeholder="e.g. $30,000"
+              placeholder={DEAL_ANALYZER_TEXT.eG30000}
             />
           )}
           {sellerFinanceAmount > 0 && (
             <label className="field deal-analyzer-output">
               <span>
-                Seller Financing Amount
+                {DEAL_ANALYZER_TEXT.sellerFinancingAmount}
                 {isFullySellerFinanced && downPaymentAmt > 0
-                  ? " (After Down Payment)"
+                  ? DEAL_ANALYZER_TEXT.afterDownPayment
                   : ""}
               </span>
               <input value={fmt(sellerFinanceAmount)} readOnly tabIndex={-1} />
             </label>
           )}
           <Field
-            label="Interest Rate (% / year)"
+            label={DEAL_ANALYZER_TEXT.interestRateYear}
             name="sellerFinanceRate"
             value={form.sellerFinanceRate}
             onChange={handleChange}
             onBlur={handleBlur}
-            placeholder="e.g. 6"
+            placeholder={DEAL_ANALYZER_TEXT.eG6}
             required
           />
           <label className="field">
-            <span>Payment Type</span>
+            <span>{DEAL_ANALYZER_TEXT.paymentType}</span>
             <select
               name="sellerFinancePaymentType"
               value={form.sellerFinancePaymentType}
               onChange={handleChange}
             >
               <option value="amortized">
-                Amortized (principal + interest)
+                {DEAL_ANALYZER_TEXT.amortizedPrincipalInterest}
               </option>
-              <option value="interestOnly">Interest only</option>
+              <option value="interestOnly">
+                {DEAL_ANALYZER_TEXT.interestOnly2}
+              </option>
               <option value="hybrid">
-                Hybrid (interest only, then amortized)
+                {DEAL_ANALYZER_TEXT.hybridInterestOnlyThenAmortized}
               </option>
             </select>
           </label>
           <Field
-            label="Note Term (Years)"
+            label={DEAL_ANALYZER_TEXT.noteTermYears}
             name="sellerFinanceTermYears"
             value={form.sellerFinanceTermYears}
             onChange={handleChange}
-            placeholder="e.g. 10"
+            placeholder={DEAL_ANALYZER_TEXT.eG10}
             required
           />
           {isHybrid && (
             <Field
-              label="Interest-Only Period (Months)"
+              label={DEAL_ANALYZER_TEXT.interestOnlyPeriodMonths}
               name="sellerFinanceHybridMonths"
               value={form.sellerFinanceHybridMonths}
               onChange={handleChange}
-              placeholder="e.g. 12"
+              placeholder={DEAL_ANALYZER_TEXT.eG12}
               required
             />
           )}
           <Field
             label={
               isInterestOnly
-                ? "Principal Due at (Years)"
-                : "Balloon Payment at (Years)"
+                ? DEAL_ANALYZER_TEXT.principalDueAtYears
+                : DEAL_ANALYZER_TEXT.balloonPaymentAtYears
             }
             name="sellerFinanceBalloonYears"
             value={form.sellerFinanceBalloonYears}
             onChange={handleChange}
             placeholder={
               isInterestOnly
-                ? "Defaults to note term (optional)"
-                : "e.g. 5 (optional)"
+                ? DEAL_ANALYZER_TEXT.defaultsToNoteTermOptional
+                : DEAL_ANALYZER_TEXT.eG5Optional
             }
           />
           {sellerFinanceAmount > 0 && totalPayments > 0 && (
             <label className="field deal-analyzer-output">
               <span>
                 {isHybrid
-                  ? `Monthly Payment (Months 1–${sellerFinanceHybridIoMonths || "N"}, Interest Only)`
-                  : `Monthly Payment${isInterestOnly ? " (interest only)" : ""}`}
+                  ? DEAL_ANALYZER_TEXT.monthlyPaymentMonths1InterestOnly(
+                      sellerFinanceHybridIoMonths || "N",
+                    )
+                  : DEAL_ANALYZER_TEXT.monthlyPayment3(
+                      isInterestOnly ? DEAL_ANALYZER_TEXT.interestOnly3 : "",
+                    )}
               </span>
               <input value={fmt(sellerFinanceMonthly)} readOnly tabIndex={-1} />
             </label>
@@ -839,8 +844,9 @@ function SellerFinanceTab({ tab }) {
             sellerFinanceHybridPhase2Monthly > 0 && (
               <label className="field deal-analyzer-output">
                 <span>
-                  Monthly Payment (Month {sellerFinanceHybridIoMonths + 1}+,
-                  Amortized)
+                  {DEAL_ANALYZER_TEXT.monthlyPaymentMonth}{" "}
+                  {sellerFinanceHybridIoMonths + 1}
+                  {DEAL_ANALYZER_TEXT.amortized2}
                 </span>
                 <input
                   value={fmt(sellerFinanceHybridPhase2Monthly)}
@@ -853,9 +859,9 @@ function SellerFinanceTab({ tab }) {
             <label className="field deal-analyzer-output">
               <span>
                 {sellerFinanceBalloonIsFullPrincipal
-                  ? "Principal Due"
-                  : "Balloon Payment"}{" "}
-                at Year {sellerFinanceBalloonDueYears}
+                  ? DEAL_ANALYZER_TEXT.principalDue
+                  : DEAL_ANALYZER_TEXT.balloonPayment}{" "}
+                {DEAL_ANALYZER_TEXT.atYear} {sellerFinanceBalloonDueYears}
               </span>
               <input value={fmt(sellerFinanceBalloon)} readOnly tabIndex={-1} />
             </label>
@@ -867,7 +873,7 @@ function SellerFinanceTab({ tab }) {
             <AdditionalLenders
               leadingField={
                 <label className="field">
-                  <span>Lender LTV (%)</span>
+                  <span>{DEAL_ANALYZER_TEXT.lenderLtv}</span>
                   <select
                     name="lenderLtvPct"
                     value={form.lenderLtvPct}
@@ -888,63 +894,63 @@ function SellerFinanceTab({ tab }) {
             />
 
             <div className="deal-analyzer-section-label">
-              Lender Fees &amp; Closing Costs
+              {DEAL_ANALYZER_TEXT.lenderFeesClosingCosts}
             </div>
             <div className="deal-analyzer-form-grid">
               <Field
                 currency
-                label="Origination Fees"
+                label={DEAL_ANALYZER_TEXT.originationFees}
                 name="originationFees"
                 value={form.originationFees}
                 onChange={handleChange}
                 onBlur={handleBlur}
-                placeholder="e.g. $2,500"
+                placeholder={DEAL_ANALYZER_TEXT.eG2500}
               />
               <Field
                 currency
-                label="Doc Fees"
+                label={DEAL_ANALYZER_TEXT.docFees}
                 name="legalFees"
                 value={form.legalFees}
                 onChange={handleChange}
                 onBlur={handleBlur}
-                placeholder="e.g. $1,000"
+                placeholder={DEAL_ANALYZER_TEXT.eG1000}
               />
               <Field
                 currency
-                label="Appraisal Fees"
+                label={DEAL_ANALYZER_TEXT.appraisalFees}
                 name="appraisalFees"
                 value={form.appraisalFees}
                 onChange={handleChange}
                 onBlur={handleBlur}
-                placeholder="e.g. $500"
+                placeholder={DEAL_ANALYZER_TEXT.eG500}
               />
               <Field
                 currency
-                label="Underwriting Fees"
+                label={DEAL_ANALYZER_TEXT.underwritingFees}
                 name="underwritingFees"
                 value={form.underwritingFees}
                 onChange={handleChange}
                 onBlur={handleBlur}
-                placeholder="e.g. $500"
+                placeholder={DEAL_ANALYZER_TEXT.eG500}
               />
               {totalLenderFees > 0 && (
                 <label className="field deal-analyzer-output">
-                  <span>Total Lender Fees</span>
+                  <span>{DEAL_ANALYZER_TEXT.totalLenderFees}</span>
                   <input value={fmt(totalLenderFees)} readOnly tabIndex={-1} />
                 </label>
               )}
               <Field
                 currency
-                label="Closing Costs"
+                label={DEAL_ANALYZER_TEXT.closingCosts}
                 name="closingCosts"
                 value={form.closingCosts}
                 onChange={handleChange}
                 onBlur={handleBlur}
-                placeholder="e.g. $2,500"
+                placeholder={DEAL_ANALYZER_TEXT.eG2500}
               />
               {totalCashToClose > 0 && (
                 <label className="field deal-analyzer-output deal-analyzer-output-red">
-                  <span>Total Cash to Close Costs</span>
+                  <span>{DEAL_ANALYZER_TEXT.totalCashToCloseCosts}</span>
                   <input value={fmt(totalCashToClose)} readOnly tabIndex={-1} />
                 </label>
               )}
@@ -959,19 +965,21 @@ function SellerFinanceTab({ tab }) {
                 buyerCashToClose > 0 ? "deal-analyzer-output-red" : ""
               }`}
             >
-              <span>Buyer Cash to Close</span>
+              <span>{DEAL_ANALYZER_TEXT.buyerCashToClose}</span>
               <input value={fmt(buyerCashToClose)} readOnly tabIndex={-1} />
             </label>
             {cashBackToBuyer > 0 && (
               <label className="field deal-analyzer-output deal-analyzer-output-positive">
-                <span>Cash Back to Buyer</span>
+                <span>{DEAL_ANALYZER_TEXT.cashBackToBuyer}</span>
                 <input value={fmt(cashBackToBuyer)} readOnly tabIndex={-1} />
               </label>
             )}
           </div>
         )}
 
-        <div className="deal-analyzer-section-label">Rent &amp; Cash Flow</div>
+        <div className="deal-analyzer-section-label">
+          {DEAL_ANALYZER_TEXT.rentCashFlow}
+        </div>
         <div className="deal-analyzer-form-grid">
           <div style={{ gridColumn: "1 / -1" }}>
             <a
@@ -980,32 +988,32 @@ function SellerFinanceTab({ tab }) {
               rel="noopener noreferrer"
               className="deal-analyzer-rent-estimate-btn"
             >
-              Get Rent Estimate ↗
+              {DEAL_ANALYZER_TEXT.getRentEstimate}
             </a>
           </div>
           <Field
             currency
-            label="Monthly Rent"
+            label={DEAL_ANALYZER_TEXT.monthlyRent}
             name="monthlyRent"
             value={form.monthlyRent}
             onChange={handleChange}
             onBlur={handleBlur}
-            placeholder="e.g. $2,200"
+            placeholder={DEAL_ANALYZER_TEXT.eG2200}
             required
           />
           <Field
             currency
-            label="Yearly Property Tax"
+            label={DEAL_ANALYZER_TEXT.yearlyPropertyTax}
             name="yearlyTaxes"
             value={form.yearlyTaxes}
             onChange={handleChange}
             onBlur={handleBlur}
-            placeholder="e.g. $3,000"
+            placeholder={DEAL_ANALYZER_TEXT.eG3000}
           />
           {monthlyTaxes > 0 && (
             <label className="field deal-analyzer-output">
               <span>
-                Monthly Property Tax{" "}
+                {DEAL_ANALYZER_TEXT.monthlyPropertyTax}{" "}
                 <span className="deal-analyzer-auto-badge">÷ 12</span>
               </span>
               <input value={fmt(monthlyTaxes)} readOnly tabIndex={-1} />
@@ -1013,17 +1021,17 @@ function SellerFinanceTab({ tab }) {
           )}
           <Field
             currency
-            label="Yearly Insurance"
+            label={DEAL_ANALYZER_TEXT.yearlyInsurance}
             name="yearlyInsurance"
             value={form.yearlyInsurance}
             onChange={handleChange}
             onBlur={handleBlur}
-            placeholder="e.g. $1,200"
+            placeholder={DEAL_ANALYZER_TEXT.eG1200}
           />
           {monthlyInsurance > 0 && (
             <label className="field deal-analyzer-output">
               <span>
-                Monthly Insurance{" "}
+                {DEAL_ANALYZER_TEXT.monthlyInsurance}{" "}
                 <span className="deal-analyzer-auto-badge">÷ 12</span>
               </span>
               <input value={fmt(monthlyInsurance)} readOnly tabIndex={-1} />
@@ -1031,28 +1039,31 @@ function SellerFinanceTab({ tab }) {
           )}
           <Field
             currency
-            label="Appliance Insurance (Monthly)"
+            label={DEAL_ANALYZER_TEXT.applianceInsuranceMonthly}
             name="applianceInsurance"
             value={form.applianceInsurance}
             onChange={handleChange}
             onBlur={handleBlur}
-            placeholder="e.g. $50"
+            placeholder={DEAL_ANALYZER_TEXT.eG50}
           />
           {propMgmtFee > 0 && (
             <label className="field deal-analyzer-output">
-              <span>Property Management ({PROP_MGMT_PCT}%)</span>
+              <span>
+                {DEAL_ANALYZER_TEXT.propertyManagement2}
+                {PROP_MGMT_PCT}%)
+              </span>
               <input value={fmt(propMgmtFee)} readOnly tabIndex={-1} />
             </label>
           )}
           {(sellerFinanceMonthly > 0 || lenderMonthlyPayment > 0) && (
             <label className="field deal-analyzer-output">
-              <span>Total Monthly Debt Service</span>
+              <span>{DEAL_ANALYZER_TEXT.totalMonthlyDebtService}</span>
               <input value={fmt(totalMonthlyPayment)} readOnly tabIndex={-1} />
             </label>
           )}
           {totalMonthlyExpenses > 0 && (
             <label className="field deal-analyzer-output">
-              <span>Total Monthly Expenses</span>
+              <span>{DEAL_ANALYZER_TEXT.totalMonthlyExpenses}</span>
               <input value={fmt(totalMonthlyExpenses)} readOnly tabIndex={-1} />
             </label>
           )}
@@ -1065,8 +1076,10 @@ function SellerFinanceTab({ tab }) {
               }`}
             >
               <span>
-                Cash Flow
-                {isHybrid ? ` (Months 1–${sellerFinanceHybridIoMonths})` : ""}
+                {DEAL_ANALYZER_TEXT.cashFlow}
+                {isHybrid
+                  ? DEAL_ANALYZER_TEXT.months1(sellerFinanceHybridIoMonths)
+                  : ""}
               </span>
               <input value={fmt(cashFlow)} readOnly tabIndex={-1} />
             </label>
@@ -1079,7 +1092,10 @@ function SellerFinanceTab({ tab }) {
                   : "deal-analyzer-output-positive"
               }`}
             >
-              <span>Cash Flow (Month {sellerFinanceHybridIoMonths + 1}+)</span>
+              <span>
+                {DEAL_ANALYZER_TEXT.cashFlowMonth3}{" "}
+                {sellerFinanceHybridIoMonths + 1}+)
+              </span>
               <input value={fmt(cashFlowAfterIo)} readOnly tabIndex={-1} />
             </label>
           )}
@@ -1092,7 +1108,7 @@ function SellerFinanceTab({ tab }) {
             onClick={handleCalculate}
             disabled={!isFormComplete}
           >
-            Calculate
+            {DEAL_ANALYZER_TEXT.calculate}
           </button>
         </div>
 
@@ -1106,9 +1122,11 @@ function SellerFinanceTab({ tab }) {
               }`}
             >
               <span>
-                Monthly Cash Flow
+                {DEAL_ANALYZER_TEXT.monthlyCashFlow}
                 {summary.isHybrid
-                  ? ` (Months 1–${summary.sellerFinanceHybridIoMonths})`
+                  ? DEAL_ANALYZER_TEXT.months1(
+                      summary.sellerFinanceHybridIoMonths,
+                    )
                   : ""}
               </span>
               <strong>
@@ -1116,9 +1134,10 @@ function SellerFinanceTab({ tab }) {
               </strong>
               {summary.hasHybridPhase2 && (
                 <p className="deal-analyzer-verdict-reason">
-                  Drops to {fmt(summary.cashFlowAfterIo)}/mo from month{" "}
-                  {summary.sellerFinanceHybridIoMonths + 1} on, once the note
-                  amortizes.
+                  {DEAL_ANALYZER_TEXT.dropsTo} {fmt(summary.cashFlowAfterIo)}
+                  {DEAL_ANALYZER_TEXT.moFromMonth}{" "}
+                  {summary.sellerFinanceHybridIoMonths + 1}{" "}
+                  {DEAL_ANALYZER_TEXT.onOnceTheNoteAmortizes}
                 </p>
               )}
             </div>
@@ -1131,17 +1150,18 @@ function SellerFinanceTab({ tab }) {
                 className="deal-analyzer-section-label"
                 style={{ gridColumn: "1 / -1", marginTop: 0 }}
               >
-                Capital Stack
+                {DEAL_ANALYZER_TEXT.capitalStack}
               </div>
               <div>
-                <span>Purchase Price</span>
+                <span>{DEAL_ANALYZER_TEXT.purchasePrice}</span>
                 <strong>
                   <AnimatedAmount value={summary.purchasePrice} format={fmt} />
                 </strong>
               </div>
               <div>
                 <span>
-                  Seller Financing ({summary.sellerFinanceDisplayPct}%)
+                  {DEAL_ANALYZER_TEXT.sellerFinancing5}
+                  {summary.sellerFinanceDisplayPct}%)
                 </span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
@@ -1152,7 +1172,7 @@ function SellerFinanceTab({ tab }) {
               </div>
               {summary.downPaymentAmount > 0 && (
                 <div>
-                  <span>Down Payment (Cash at Closing)</span>
+                  <span>{DEAL_ANALYZER_TEXT.downPaymentCashAtClosing}</span>
                   <strong className="deal-analyzer-return-negative">
                     <AnimatedAmount
                       value={summary.downPaymentAmount}
@@ -1164,7 +1184,8 @@ function SellerFinanceTab({ tab }) {
               {summary.lenderTotal > 0 && (
                 <div>
                   <span>
-                    Lender Total ({summary.lenderCount} lender
+                    {DEAL_ANALYZER_TEXT.lenderTotal}
+                    {summary.lenderCount} {DEAL_ANALYZER_TEXT.lender}
                     {summary.lenderCount !== 1 ? "s" : ""})
                   </span>
                   <strong className="deal-analyzer-return-negative">
@@ -1174,7 +1195,7 @@ function SellerFinanceTab({ tab }) {
               )}
               {summary.originationFeesAmt > 0 && (
                 <div>
-                  <span>Origination Fees</span>
+                  <span>{DEAL_ANALYZER_TEXT.originationFees}</span>
                   <strong className="deal-analyzer-return-negative">
                     <AnimatedAmount
                       value={summary.originationFeesAmt}
@@ -1185,7 +1206,7 @@ function SellerFinanceTab({ tab }) {
               )}
               {summary.legalFeesAmt > 0 && (
                 <div>
-                  <span>Doc Fees</span>
+                  <span>{DEAL_ANALYZER_TEXT.docFees}</span>
                   <strong className="deal-analyzer-return-negative">
                     <AnimatedAmount value={summary.legalFeesAmt} format={fmt} />
                   </strong>
@@ -1193,7 +1214,7 @@ function SellerFinanceTab({ tab }) {
               )}
               {summary.appraisalFeesAmt > 0 && (
                 <div>
-                  <span>Appraisal Fees</span>
+                  <span>{DEAL_ANALYZER_TEXT.appraisalFees}</span>
                   <strong className="deal-analyzer-return-negative">
                     <AnimatedAmount
                       value={summary.appraisalFeesAmt}
@@ -1204,7 +1225,7 @@ function SellerFinanceTab({ tab }) {
               )}
               {summary.underwritingFeesAmt > 0 && (
                 <div>
-                  <span>Underwriting Fees</span>
+                  <span>{DEAL_ANALYZER_TEXT.underwritingFees}</span>
                   <strong className="deal-analyzer-return-negative">
                     <AnimatedAmount
                       value={summary.underwritingFeesAmt}
@@ -1215,7 +1236,7 @@ function SellerFinanceTab({ tab }) {
               )}
               {summary.closingCostsAmt > 0 && (
                 <div>
-                  <span>Closing Costs</span>
+                  <span>{DEAL_ANALYZER_TEXT.closingCosts}</span>
                   <strong className="deal-analyzer-return-negative">
                     <AnimatedAmount
                       value={summary.closingCostsAmt}
@@ -1226,7 +1247,7 @@ function SellerFinanceTab({ tab }) {
               )}
               <div>
                 <span>
-                  <strong>Buyer Cash to Close</strong>
+                  <strong>{DEAL_ANALYZER_TEXT.buyerCashToClose}</strong>
                 </span>
                 <strong
                   className={
@@ -1244,7 +1265,7 @@ function SellerFinanceTab({ tab }) {
               {summary.cashBackToBuyer > 0 && (
                 <div>
                   <span>
-                    <strong>Cash Back to Buyer</strong>
+                    <strong>{DEAL_ANALYZER_TEXT.cashBackToBuyer}</strong>
                   </span>
                   <strong className="deal-analyzer-return-positive">
                     <AnimatedAmount
@@ -1259,23 +1280,27 @@ function SellerFinanceTab({ tab }) {
                 className="deal-analyzer-section-label"
                 style={{ gridColumn: "1 / -1" }}
               >
-                Seller Note — Promissory Note
+                {DEAL_ANALYZER_TEXT.sellerNotePromissoryNote}
               </div>
               <div>
-                <span>Note Rate</span>
+                <span>{DEAL_ANALYZER_TEXT.noteRate}</span>
                 <strong>{summary.sellerFinanceRatePct}%</strong>
               </div>
               <div>
-                <span>Note Term</span>
-                <strong>{summary.sellerFinanceTermYears} years</strong>
+                <span>{DEAL_ANALYZER_TEXT.noteTerm}</span>
+                <strong>
+                  {summary.sellerFinanceTermYears} {DEAL_ANALYZER_TEXT.years}
+                </strong>
               </div>
               <div>
                 <span>
-                  Seller Note Monthly Payment
+                  {DEAL_ANALYZER_TEXT.sellerNoteMonthlyPayment2}
                   {summary.isInterestOnly
-                    ? " (Interest Only)"
+                    ? DEAL_ANALYZER_TEXT.interestOnly
                     : summary.isHybrid
-                      ? ` (Months 1–${summary.sellerFinanceHybridIoMonths}, Interest Only)`
+                      ? DEAL_ANALYZER_TEXT.months1InterestOnly2(
+                          summary.sellerFinanceHybridIoMonths,
+                        )
                       : ""}
                 </span>
                 <strong className="deal-analyzer-return-negative">
@@ -1289,8 +1314,9 @@ function SellerFinanceTab({ tab }) {
                 summary.sellerFinanceHybridPhase2Monthly > 0 && (
                   <div>
                     <span>
-                      Seller Note Monthly Payment (Month{" "}
-                      {summary.sellerFinanceHybridIoMonths + 1}+, Amortized)
+                      {DEAL_ANALYZER_TEXT.sellerNoteMonthlyPaymentMonth}{" "}
+                      {summary.sellerFinanceHybridIoMonths + 1}
+                      {DEAL_ANALYZER_TEXT.amortized2}
                     </span>
                     <strong className="deal-analyzer-return-negative">
                       <AnimatedAmount
@@ -1303,13 +1329,16 @@ function SellerFinanceTab({ tab }) {
               <div>
                 <span>
                   {summary.sellerFinanceBalloonIsFullPrincipal
-                    ? "Principal Due"
-                    : "Balloon Due"}
+                    ? DEAL_ANALYZER_TEXT.principalDue
+                    : DEAL_ANALYZER_TEXT.balloonDue}
                 </span>
                 <strong className="deal-analyzer-return-negative">
                   {summary.sellerFinanceBalloonYears > 0
-                    ? `${fmt(summary.sellerFinanceBalloon)} at year ${summary.sellerFinanceBalloonYears}`
-                    : "None"}
+                    ? DEAL_ANALYZER_TEXT.atYear2(
+                        fmt(summary.sellerFinanceBalloon),
+                        summary.sellerFinanceBalloonYears,
+                      )
+                    : DEAL_ANALYZER_TEXT.none}
                 </strong>
               </div>
 
@@ -1319,14 +1348,18 @@ function SellerFinanceTab({ tab }) {
                     className="deal-analyzer-section-label"
                     style={{ gridColumn: "1 / -1" }}
                   >
-                    Lender Payments
+                    {DEAL_ANALYZER_TEXT.lenderPayments}
                   </div>
                   {summary.lenderBreakdown.map((lender) => (
                     <div key={lender.id}>
                       <span>
-                        Lender {lender.index} ({fmt(lender.amount)}
+                        {DEAL_ANALYZER_TEXT.lender3} {lender.index} (
+                        {fmt(lender.amount)}
                         {lender.rate > 0 ? ` @ ${lender.rate}%` : ""}
-                        {lender.term > 0 ? `, ${lender.term} yr` : ""})
+                        {lender.term > 0
+                          ? DEAL_ANALYZER_TEXT.yr3(lender.term)
+                          : ""}
+                        )
                       </span>
                       {lender.term > 0 ? (
                         <strong className="deal-analyzer-return-negative">
@@ -1337,13 +1370,13 @@ function SellerFinanceTab({ tab }) {
                         </strong>
                       ) : (
                         <strong className="deal-analyzer-return-negative">
-                          Add a term to amortize
+                          {DEAL_ANALYZER_TEXT.addATermToAmortize}
                         </strong>
                       )}
                     </div>
                   ))}
                   <div>
-                    <span>Total Lender Payment</span>
+                    <span>{DEAL_ANALYZER_TEXT.totalLenderPayment}</span>
                     <strong className="deal-analyzer-return-negative">
                       <AnimatedAmount
                         value={summary.lenderMonthlyPayment}
@@ -1358,10 +1391,10 @@ function SellerFinanceTab({ tab }) {
                 className="deal-analyzer-section-label"
                 style={{ gridColumn: "1 / -1" }}
               >
-                Cash Flow
+                {DEAL_ANALYZER_TEXT.cashFlow}
               </div>
               <div>
-                <span>Monthly Rent</span>
+                <span>{DEAL_ANALYZER_TEXT.monthlyRent}</span>
                 <strong className="deal-analyzer-return-positive">
                   <AnimatedAmount
                     value={summary.monthlyRentAmount}
@@ -1370,7 +1403,7 @@ function SellerFinanceTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Total Monthly Debt Service</span>
+                <span>{DEAL_ANALYZER_TEXT.totalMonthlyDebtService}</span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
                     value={summary.totalMonthlyPayment}
@@ -1380,7 +1413,7 @@ function SellerFinanceTab({ tab }) {
               </div>
               {summary.monthlyTaxes > 0 && (
                 <div>
-                  <span>Property Tax (÷ 12 monthly)</span>
+                  <span>{DEAL_ANALYZER_TEXT.propertyTax12Monthly}</span>
                   <strong className="deal-analyzer-return-negative">
                     <AnimatedAmount value={summary.monthlyTaxes} format={fmt} />
                   </strong>
@@ -1388,7 +1421,7 @@ function SellerFinanceTab({ tab }) {
               )}
               {summary.monthlyInsurance > 0 && (
                 <div>
-                  <span>Insurance (÷ 12 monthly)</span>
+                  <span>{DEAL_ANALYZER_TEXT.insurance12Monthly}</span>
                   <strong className="deal-analyzer-return-negative">
                     <AnimatedAmount
                       value={summary.monthlyInsurance}
@@ -1399,7 +1432,7 @@ function SellerFinanceTab({ tab }) {
               )}
               {summary.applianceInsuranceAmt > 0 && (
                 <div>
-                  <span>Appliance Insurance</span>
+                  <span>{DEAL_ANALYZER_TEXT.applianceInsurance}</span>
                   <strong className="deal-analyzer-return-negative">
                     <AnimatedAmount
                       value={summary.applianceInsuranceAmt}
@@ -1410,7 +1443,10 @@ function SellerFinanceTab({ tab }) {
               )}
               {summary.propMgmtFee > 0 && (
                 <div>
-                  <span>Property Management ({PROP_MGMT_PCT}%)</span>
+                  <span>
+                    {DEAL_ANALYZER_TEXT.propertyManagement2}
+                    {PROP_MGMT_PCT}%)
+                  </span>
                   <strong className="deal-analyzer-return-negative">
                     <AnimatedAmount value={summary.propMgmtFee} format={fmt} />
                   </strong>
@@ -1418,7 +1454,7 @@ function SellerFinanceTab({ tab }) {
               )}
               <div>
                 <span>
-                  <strong>Total Monthly Expenses</strong>
+                  <strong>{DEAL_ANALYZER_TEXT.totalMonthlyExpenses}</strong>
                 </span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
@@ -1430,7 +1466,8 @@ function SellerFinanceTab({ tab }) {
               {summary.hasHybridPhase2 && (
                 <div>
                   <span>
-                    Cash Flow (Month {summary.sellerFinanceHybridIoMonths + 1}
+                    {DEAL_ANALYZER_TEXT.cashFlowMonth3}{" "}
+                    {summary.sellerFinanceHybridIoMonths + 1}
                     +)
                   </span>
                   <strong
@@ -1455,15 +1492,15 @@ function SellerFinanceTab({ tab }) {
                   className="deal-analyzer-section-label"
                   style={{ marginTop: "1.25rem" }}
                 >
-                  Rent Sensitivity — If Achieved Rent Is Higher
+                  {DEAL_ANALYZER_TEXT.rentSensitivityIfAchievedRentIs}
                 </div>
                 <div className="deal-analyzer-summary-grid">
                   {summary.rentSensitivity.map((row) => (
                     <div key={row.increment}>
                       <span>
                         {row.increment === 0
-                          ? "Current Rent"
-                          : `Rent +$${row.increment}`}{" "}
+                          ? DEAL_ANALYZER_TEXT.currentRent
+                          : DEAL_ANALYZER_TEXT.rent2(row.increment)}{" "}
                         ({fmt(row.rent)})
                       </span>
                       <strong
@@ -1484,7 +1521,8 @@ function SellerFinanceTab({ tab }) {
                           }
                           style={{ fontSize: "0.8rem", opacity: 0.85 }}
                         >
-                          {fmt(row.cashFlowAfterIo)} after month{" "}
+                          {fmt(row.cashFlowAfterIo)}{" "}
+                          {DEAL_ANALYZER_TEXT.afterMonth}{" "}
                           {summary.sellerFinanceHybridIoMonths + 1}
                         </strong>
                       )}
@@ -1495,11 +1533,13 @@ function SellerFinanceTab({ tab }) {
             )}
 
             <SellerFinancePieChart
-              title={`Monthly Expenses Breakdown${
+              title={DEAL_ANALYZER_TEXT.monthlyExpensesBreakdown2(
                 summary.isHybrid
-                  ? ` (Months 1–${summary.sellerFinanceHybridIoMonths})`
-                  : ""
-              }`}
+                  ? DEAL_ANALYZER_TEXT.months1(
+                      summary.sellerFinanceHybridIoMonths,
+                    )
+                  : "",
+              )}
               sellerNotePayment={summary.sellerFinanceMonthly}
               lenderMonthlyPayment={summary.lenderMonthlyPayment}
               monthlyTaxes={summary.monthlyTaxes}
@@ -1511,9 +1551,9 @@ function SellerFinanceTab({ tab }) {
 
             {summary.hasHybridPhase2 && (
               <SellerFinancePieChart
-                title={`Monthly Expenses Breakdown (Month ${
-                  summary.sellerFinanceHybridIoMonths + 1
-                }+, Amortized)`}
+                title={DEAL_ANALYZER_TEXT.monthlyExpensesBreakdownMonthAmortized(
+                  summary.sellerFinanceHybridIoMonths + 1,
+                )}
                 sellerNotePayment={summary.sellerFinanceHybridPhase2Monthly}
                 lenderMonthlyPayment={summary.lenderMonthlyPayment}
                 monthlyTaxes={summary.monthlyTaxes}
@@ -1528,23 +1568,23 @@ function SellerFinanceTab({ tab }) {
               className="deal-analyzer-calculation"
               style={{ marginTop: "1rem" }}
             >
-              Buyer Cash at Closing = Purchase Price − Seller Financing − Lender
-              Total ({summary.lenderLtvPct}% of price) + Lender Fees + Closing
-              Costs (any financing above the purchase price pays the fees and
-              closing costs first; if it's more than enough, the rest goes back
-              to the buyer as cash back)
+              {DEAL_ANALYZER_TEXT.buyerCashAtClosingPurchasePrice}
+              {summary.lenderLtvPct}
+              {DEAL_ANALYZER_TEXT.ofPriceLenderFeesClosingCosts}
               <span>
                 {fmt(summary.purchasePrice)} −{" "}
                 {fmt(summary.sellerFinanceAmount)} − {fmt(summary.lenderTotal)}{" "}
                 + {fmt(summary.totalLenderFees)} +{" "}
                 {fmt(summary.closingCostsAmt)} ={" "}
                 {summary.cashBackToBuyer > 0
-                  ? `${fmt(summary.cashBackToBuyer)} cash back to buyer`
-                  : `${fmt(summary.buyerCashToClose)} cash to close`}
+                  ? DEAL_ANALYZER_TEXT.cashBackToBuyer2(
+                      fmt(summary.cashBackToBuyer),
+                    )
+                  : DEAL_ANALYZER_TEXT.cashToClose(
+                      fmt(summary.buyerCashToClose),
+                    )}
               </span>
-              Monthly Cash Flow = Monthly Rent − (Seller Note Payment + Lender
-              Payments + Property Tax + Insurance + Appliance Insurance +
-              Property Management)
+              {DEAL_ANALYZER_TEXT.monthlyCashFlowMonthlyRentSeller}
               <span>
                 {fmt(summary.monthlyRentAmount)} − (
                 {fmt(summary.sellerFinanceMonthly)} +{" "}
@@ -1553,26 +1593,20 @@ function SellerFinanceTab({ tab }) {
                 {fmt(summary.applianceInsuranceAmt)} +{" "}
                 {fmt(summary.propMgmtFee)}) = {fmt(summary.cashFlow)}
               </span>
-              <span>
-                Negative cash flow is flagged red; positive cash flow is flagged
-                green.
-              </span>
+              <span>{DEAL_ANALYZER_TEXT.negativeCashFlowIsFlaggedRed}</span>
               <span>
                 {summary.isInterestOnly
-                  ? "The seller note is interest only (M = P x annual rate / 12), with the full principal due as a balloon. "
+                  ? DEAL_ANALYZER_TEXT.theSellerNoteIsInterestOnly
                   : summary.isHybrid
-                    ? `The seller note is interest only for the first ${summary.sellerFinanceHybridIoMonths} months, then amortizes the full principal over the remaining term (fully paying off by term end unless a balloon cuts it short). `
-                    : "The seller note is fully amortized. "}
-                Amortized payments use `M = P x [r(1 + r)^n / ((1 + r)^n - 1)]`,
-                where `r = annual interest / 12` and `n = term x 12`. A lender
-                without a term contributes $0 until one is entered.
+                    ? DEAL_ANALYZER_TEXT.theSellerNoteIsInterestOnly2(
+                        summary.sellerFinanceHybridIoMonths,
+                      )
+                    : DEAL_ANALYZER_TEXT.theSellerNoteIsFullyAmortized}
+                {DEAL_ANALYZER_TEXT.amortizedPaymentsUseMPX}
               </span>
               {summary.monthlyRentAmount > 0 && (
                 <span>
-                  Rent Sensitivity holds debt service, taxes, insurance and
-                  appliance insurance fixed and re-runs cash flow at $50
-                  increments of achieved rent — property management (10%) moves
-                  with rent since it's a percentage of it.
+                  {DEAL_ANALYZER_TEXT.rentSensitivityHoldsDebtServiceTaxes}
                 </span>
               )}
             </div>
@@ -1584,19 +1618,19 @@ function SellerFinanceTab({ tab }) {
               <GenerateReportButton
                 onClick={handleGenerateFullReport}
                 exporting={exportingFullReport}
-                label="Generate Full Report"
+                label={DEAL_ANALYZER_TEXT.generateFullReport}
                 bare
               />
               <GenerateReportButton
                 onClick={handleGenerateSellerReport}
                 exporting={exportingSellerReport}
-                label="Generate Seller Copy"
+                label={DEAL_ANALYZER_TEXT.generateSellerCopy}
                 bare
               />
               <GenerateReportButton
                 onClick={handleGenerateOffer}
                 exporting={exportingOffer}
-                label="Generate Offer"
+                label={DEAL_ANALYZER_TEXT.generateOffer}
                 bare
               />
             </div>

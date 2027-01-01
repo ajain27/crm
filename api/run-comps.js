@@ -14,6 +14,7 @@ import {
   MAX_AGREEMENT_LENGTH,
   MAX_CLAUSE_LENGTH,
 } from "./_lib/clause.js";
+import { API_TEXT } from "../src/constants/strings.js";
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
@@ -21,7 +22,7 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({ error: API_TEXT.methodNotAllowed });
   }
 
   // { draftClause: "text", agreement, sectionNumber } → { title,
@@ -32,11 +33,11 @@ export default async function handler(req, res) {
     const text = String(req.body.draftClause || "").trim();
     if (!text || text.length > MAX_CLAUSE_LENGTH) {
       return res.status(400).json({
-        error: `Type the clause (up to ${MAX_CLAUSE_LENGTH} characters).`,
+        error: API_TEXT.typeTheClauseUpToCharacters(MAX_CLAUSE_LENGTH),
       });
     }
     if (!process.env.ANTHROPIC_API_KEY) {
-      return res.status(500).json({ error: "Missing ANTHROPIC_API_KEY." });
+      return res.status(500).json({ error: API_TEXT.missingAnthropicApiKey });
     }
     const agreement = String(req.body.agreement || "").slice(
       0,
@@ -54,7 +55,7 @@ export default async function handler(req, res) {
       console.error("run-comps draft clause error:", err);
       return res
         .status(502)
-        .json({ error: err.message || "Writing the clause failed." });
+        .json({ error: err.message || API_TEXT.writingTheClauseFailed });
     }
   }
 
@@ -62,12 +63,12 @@ export default async function handler(req, res) {
   if (address.length < 8 || address.length > 200) {
     return res
       .status(400)
-      .json({ error: "Enter the property's full address." });
+      .json({ error: API_TEXT.enterThePropertysFullAddress });
   }
 
   if (req.body?.redfinLink) {
     if (!process.env.SERPER_API_KEY) {
-      return res.status(500).json({ error: "Missing SERPER_API_KEY." });
+      return res.status(500).json({ error: API_TEXT.missingSerperApiKey });
     }
     try {
       const url = await findRedfinUrl(address, process.env.SERPER_API_KEY);
@@ -88,7 +89,7 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error("run-comps error:", err);
     return res.status(err.status || 502).json({
-      error: err.message || "Running comps failed.",
+      error: err.message || API_TEXT.runningCompsFailed,
     });
   }
 }

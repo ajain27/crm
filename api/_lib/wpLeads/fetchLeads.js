@@ -1,4 +1,21 @@
 import { createHash } from "crypto";
+import { API_TEXT } from "../../../src/constants/strings.js";
+import {
+  LEAD_DEFAULTS,
+  LEAD_LIST_KEYS,
+  NO,
+  WEBHOOK_SECRET_HEADER,
+  WP_ALL_PARAM,
+  WP_LEAD_FIELDS,
+  WP_LEAD_ID_PREFIX,
+  WP_LEAD_LIST_PATHS,
+  WP_OFFSET_PARAMS,
+  WP_PAGE_PARAMS,
+  WP_PAGE_SIZE_PARAMS,
+  WP_TOTAL_PAGES_HEADER,
+  YES,
+  YES_VALUES,
+} from "../../../src/constants/wordpressLeads.js";
 
 function todayStr() {
   const d = new Date();
@@ -23,7 +40,7 @@ function normalizeDateTime(value) {
   return date.toISOString();
 }
 
-function getField(source, ...keys) {
+function getField(source, keys) {
   for (const key of keys) {
     const value = source?.[key];
     if (value !== undefined && value !== null && String(value).trim() !== "") {
@@ -35,19 +52,15 @@ function getField(source, ...keys) {
 
 function parseLeadList(payload) {
   if (Array.isArray(payload)) return payload;
-  if (Array.isArray(payload?.leads)) return payload.leads;
-  if (Array.isArray(payload?.data)) return payload.data;
-  if (Array.isArray(payload?.items)) return payload.items;
-  if (Array.isArray(payload?.rows)) return payload.rows;
-  return [];
+  const key = LEAD_LIST_KEYS.find((name) => Array.isArray(payload?.[name]));
+  return key ? payload[key] : [];
 }
 
 function yesNo(value) {
   const normalized = String(value || "")
     .trim()
     .toLowerCase();
-  if (!normalized) return "No";
-  return ["yes", "true", "1", "listed"].includes(normalized) ? "Yes" : "No";
+  return YES_VALUES.includes(normalized) ? YES : NO;
 }
 
 function stableLeadId({
@@ -59,7 +72,7 @@ function stableLeadId({
   dateAdded,
 }) {
   if (wpLeadId) {
-    return `wp-lead-${String(wpLeadId).replace(/[^A-Za-z0-9_-]/g, "-")}`;
+    return `${WP_LEAD_ID_PREFIX}${String(wpLeadId).replace(/[^A-Za-z0-9_-]/g, "-")}`;
   }
 
   const fingerprint = [sellerName, email, phone, address, dateAdded]
@@ -70,48 +83,23 @@ function stableLeadId({
     )
     .join("|");
 
-  return `wp-lead-${createHash("sha1").update(fingerprint).digest("hex")}`;
+  return `${WP_LEAD_ID_PREFIX}${createHash("sha1").update(fingerprint).digest("hex")}`;
 }
 
 function normalizeWpLead(raw) {
-  const wpLeadId = getField(raw, "wp_lead_id", "wpLeadId", "id", "ID");
-  const source =
-    getField(raw, "source", "utm_source", "lead_source", "campaign_source") ||
-    "Website";
-  const address = getField(
-    raw,
-    "address",
-    "property_address",
-    "propertyAddress",
-    "property",
-    "Property Address",
-  );
-  const sellerName = getField(
-    raw,
-    "Name",
-    "seller-name",
-    "seller_name",
-    "sellerName",
-    "full_name",
-    "fullName",
-    "your-name",
-    "name",
-  );
-  const email = getField(raw, "Email", "email", "seller_email", "sellerEmail");
-  const phone = getField(raw, "Phone", "phone", "seller_phone", "sellerPhone");
-  const rawDate = getField(
-    raw,
-    "Date",
-    "date",
-    "dateAdded",
-    "date_added",
-    "created_at",
-    "createdAt",
-  );
+  const field = (name) => getField(raw, WP_LEAD_FIELDS[name]);
+  const wpLeadId = field("wpLeadId");
+  const address = field("address");
+  const sellerName = field("sellerName");
+  const email = field("email");
+  const phone = field("phone");
+  const condition = field("condition");
+  const timeline = field("timeline");
+  const rawDate = field("date");
   const dateAdded = normalizeDate(rawDate);
-  const dateAddedAt = normalizeDateTime(rawDate);
 
   return {
+    ...LEAD_DEFAULTS,
     id: stableLeadId({
       wpLeadId,
       sellerName,
@@ -120,81 +108,60 @@ function normalizeWpLead(raw) {
       address,
       dateAdded,
     }),
-    leadType: "residential",
-    source,
+    source: field("source") || LEAD_DEFAULTS.source,
     ppcSource: true,
-    dealType: getField(raw, "deal_type", "dealType") || "Wholesale",
+    dealType: field("dealType") || LEAD_DEFAULTS.dealType,
     address,
     sellerName,
     email,
     phone,
-    agentName: getField(raw, "agent_name", "agentName"),
-    agentPhone: getField(raw, "agent_phone", "agentPhone"),
-    url: getField(raw, "url", "listing_url", "listingUrl", "mls_url"),
-    followUpDate: getField(raw, "follow_up_date", "followUpDate"),
+    agentName: field("agentName"),
+    agentPhone: field("agentPhone"),
+    url: field("url"),
+    followUpDate: field("followUpDate"),
     notes: [
-      getField(raw, "notes", "message", "comments"),
-      getField(raw, "condition", "Condition")
-        ? `Condition: ${getField(raw, "condition", "Condition")}`
-        : "",
-      getField(raw, "timeline", "Timeline")
-        ? `Timeline: ${getField(raw, "timeline", "Timeline")}`
-        : "",
+      field("notes"),
+      condition && API_TEXT.leadCondition(condition),
+      timeline && API_TEXT.leadTimeline(timeline),
     ]
       .filter(Boolean)
       .join("\n"),
-    onMarket: yesNo(
-      getField(raw, "on_market", "onMarket", "mls_listed", "MLS Listed"),
-    ),
-    listedPrice: getField(
-      raw,
-      "listed_price",
-      "listedPrice",
-      "asking_price",
-      "estimated_value",
-      "estimatedValue",
-      "Estimated Value",
-    ),
-    rent: getField(raw, "rent", "monthly_rent"),
-    occupied: getField(raw, "occupied") || "No",
-    offerStatus: "Not Sent",
-    sellerAccepted: "No",
-    offerPrice: "",
+    onMarket: yesNo(field("onMarket")),
+    listedPrice: field("listedPrice"),
+    rent: field("rent"),
+    occupied: field("occupied") || NO,
     dateAdded,
-    dateAddedAt,
+    dateAddedAt: normalizeDateTime(rawDate),
     wpLeadId: wpLeadId ? Number(wpLeadId) || wpLeadId : null,
   };
 }
 
-function withPaginationParams(baseUrl, page, perPage) {
+function withParams(baseUrl, groups) {
   const url = new URL(baseUrl);
-  url.searchParams.set("page", String(page));
-  url.searchParams.set("paged", String(page));
-  url.searchParams.set("per_page", String(perPage));
-  url.searchParams.set("perPage", String(perPage));
-  url.searchParams.set("limit", String(perPage));
-  url.searchParams.set("number", String(perPage));
-  url.searchParams.set("posts_per_page", String(perPage));
-  url.searchParams.set("all", "1");
+  for (const [names, value] of groups) {
+    for (const name of names) url.searchParams.set(name, String(value));
+  }
   return url;
+}
+
+function withPaginationParams(baseUrl, page, perPage) {
+  return withParams(baseUrl, [
+    [WP_PAGE_PARAMS, page],
+    [WP_PAGE_SIZE_PARAMS, perPage],
+    [[WP_ALL_PARAM], 1],
+  ]);
 }
 
 function withOffsetParams(baseUrl, offset, limit) {
-  const url = new URL(baseUrl);
-  url.searchParams.set("offset", String(offset));
-  url.searchParams.set("start", String(offset));
-  url.searchParams.set("skip", String(offset));
-  url.searchParams.set("per_page", String(limit));
-  url.searchParams.set("perPage", String(limit));
-  url.searchParams.set("limit", String(limit));
-  url.searchParams.set("number", String(limit));
-  url.searchParams.set("posts_per_page", String(limit));
-  url.searchParams.set("all", "1");
-  return url;
+  return withParams(baseUrl, [
+    [WP_OFFSET_PARAMS, offset],
+    [WP_PAGE_SIZE_PARAMS, limit],
+    [[WP_ALL_PARAM], 1],
+  ]);
 }
 
 function rawLeadKey(row) {
-  const id = getField(row, "wp_lead_id", "wpLeadId", "id", "ID");
+  const id = getField(row, WP_LEAD_FIELDS.wpLeadId);
   if (id) return `wp:${id}`;
   return JSON.stringify(row);
 }
@@ -211,7 +178,7 @@ async function fetchLeadRows(url, headers, method = "GET") {
     return {
       ok: false,
       status: response.status,
-      error: data.message || data.error || "WordPress fetch failed",
+      error: data.message || data.error || API_TEXT.wordpressFetchFailed,
       rows: [],
       totalPages: 0,
     };
@@ -220,7 +187,7 @@ async function fetchLeadRows(url, headers, method = "GET") {
   return {
     ok: true,
     rows: parseLeadList(data),
-    totalPages: Number(response.headers.get("x-wp-totalpages") || 0),
+    totalPages: Number(response.headers.get(WP_TOTAL_PAGES_HEADER) || 0),
   };
 }
 
@@ -292,12 +259,7 @@ function uniqueValues(values) {
 function candidateLeadPaths() {
   return uniqueValues([
     process.env.WORDPRESS_LEADS_PATH,
-    "/wp-json/ywe/v1/leads",
-    "/wp-json/ywe/v1/lead",
-    "/wp-json/ywe/v1/leads/all",
-    "/wp-json/ywe/v1/all-leads",
-    "/wp-json/ywe/v1/get-leads",
-    "/wp-json/ywe/v1/list-leads",
+    ...WP_LEAD_LIST_PATHS,
   ]).map((path) => (path.startsWith("/") ? path : `/${path}`));
 }
 
@@ -353,12 +315,14 @@ async function fetchAllWordPressLeadsFromAnyRoute({ wpUrl, headers }) {
   return {
     ok: false,
     status: attempts.find((attempt) => attempt.status)?.status || 404,
-    error: `No WordPress lead list route returned leads. Tried: ${attempts
-      .map(
-        (attempt) =>
-          `${attempt.method} ${attempt.path}${attempt.status ? ` (${attempt.status})` : ""}`,
-      )
-      .join(", ")}`,
+    error: API_TEXT.noWordpressLeadListRouteReturned(
+      attempts
+        .map(
+          (attempt) =>
+            `${attempt.method} ${attempt.path}${attempt.status ? ` (${attempt.status})` : ""}`,
+        )
+        .join(", "),
+    ),
     attempts,
   };
 }
@@ -370,17 +334,19 @@ export default async function handler(req, res) {
 
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "GET") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({ error: API_TEXT.methodNotAllowed });
   }
 
   const wpUrl = (process.env.WORDPRESS_SITE_URL || "").replace(/\/+$/, "");
   if (!wpUrl) {
-    return res.status(500).json({ error: "WORDPRESS_SITE_URL not configured" });
+    return res
+      .status(500)
+      .json({ error: API_TEXT.wordpressSiteUrlNotConfigured });
   }
 
   const headers = {
     "Content-Type": "application/json",
-    "x-webhook-secret": process.env.WEBHOOK_SECRET || "",
+    [WEBHOOK_SECRET_HEADER]: process.env.WEBHOOK_SECRET || "",
   };
 
   try {
@@ -410,6 +376,8 @@ export default async function handler(req, res) {
     });
   } catch (err) {
     console.error("fetch-wp-leads error:", err);
-    return res.status(500).json({ error: "Failed to fetch WordPress leads" });
+    return res
+      .status(500)
+      .json({ error: API_TEXT.failedToFetchWordpressLeads });
   }
 }

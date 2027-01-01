@@ -114,6 +114,7 @@ import { useDealsData } from "./hooks/useDealsData";
 import { useDealsFilter } from "./hooks/useDealsFilter";
 import { useDealForm } from "./hooks/useDealForm";
 import { useProfileManager } from "./hooks/useProfileManager";
+import { CRM_TEXT } from "../../../constants/strings";
 
 // Pages that show their headline themselves, beside their own buttons.
 const OWN_HERO_VIEWS = new Set(["title-companies", "invoice-generator"]);
@@ -303,13 +304,18 @@ function Wholesale() {
     const conflict = findAddressConflict({ address: lead.address, leads });
     if (conflict) {
       alert(
-        `${addressConflictMessage(lead.address, conflict)} The deal stays in the CRM.`,
+        CRM_TEXT.theDealStaysInTheCrm(
+          addressConflictMessage(lead.address, conflict),
+        ),
       );
       return false;
     }
     if (
       !window.confirm(
-        `Move ${deal.address || "this deal"} to ${leadTabLabel(tab)}? It will be removed from the CRM, with its contracts and photos.`,
+        CRM_TEXT.moveToItWillBeRemoved(
+          deal.address || CRM_TEXT.thisDeal,
+          leadTabLabel(tab),
+        ),
       )
     )
       return false;
@@ -330,16 +336,19 @@ function Wholesale() {
     const groups = findAddressDuplicates(deals, dealAddress);
     const count = groups.reduce((n, g) => n + g.duplicates.length, 0);
     if (count === 0) {
-      alert("No deals share an address.");
+      alert(CRM_TEXT.noDealsShareAnAddress);
       return;
     }
     const plural = (n) => (n === 1 ? "deal" : "deals");
     if (
       !window.confirm(
-        `Remove ${count} duplicate ${plural(count)}?\n\n` +
-          `${groups.length} ${groups.length === 1 ? "address has" : "addresses have"} more than one deal. ` +
-          "The deal with the most details is kept for each, and any details only the others had are copied to it. " +
-          "The others are deleted, with their contracts and photos.",
+        CRM_TEXT.removeDuplicate(count, plural(count)) +
+          CRM_TEXT.moreThanOneDeal(
+            groups.length,
+            groups.length === 1 ? CRM_TEXT.addressHas : CRM_TEXT.addressesHave,
+          ) +
+          CRM_TEXT.theDealWithTheMostDetails +
+          CRM_TEXT.theOthersAreDeletedWithTheir,
       )
     )
       return;
@@ -378,10 +387,10 @@ function Wholesale() {
     );
     alert(
       [
-        `Removed ${removed.size} duplicate ${plural(removed.size)}.`,
+        CRM_TEXT.removedDuplicate(removed.size, plural(removed.size)),
         saved.size &&
-          `Copied missing details to ${saved.size} ${plural(saved.size)}.`,
-        failed && `${failed} couldn't be removed — try again.`,
+          CRM_TEXT.copiedMissingDetailsTo(saved.size, plural(saved.size)),
+        failed && CRM_TEXT.couldntBeRemovedTryAgain(failed),
       ]
         .filter(Boolean)
         .join("\n"),
@@ -476,7 +485,7 @@ function Wholesale() {
     currentUser,
     timeoutMs: IDLE_LOGOUT_MS,
     onTimeout: () => {
-      alert("You have been logged out after 30 minutes of inactivity.");
+      alert(CRM_TEXT.youHaveBeenLoggedOutAfter);
       handleSignOut();
       setShowLogin(true);
     },
@@ -509,7 +518,7 @@ function Wholesale() {
   if (signingIn) {
     return (
       <div className="signing-in-screen">
-        <YweSpinner size="lg" label="Signing you in…" />
+        <YweSpinner size="lg" label={CRM_TEXT.signingYouIn} />
       </div>
     );
   }
@@ -544,7 +553,7 @@ function Wholesale() {
         <Modal
           isOpen={addDealOpen}
           onClose={closeAddDeal}
-          title="Add Property Lead"
+          title={CRM_TEXT.addPropertyLead}
           className="leads-add-modal"
           style={{
             width: "min(960px, 96vw)",
@@ -737,7 +746,11 @@ function Wholesale() {
         {/* Brand header — always visible; resizes with .main as the sidebar
             opens/closes since .main is the flex-1 sibling of .app-sidebar */}
         <div className="app-brand-header">
-          <img src={logo} alt="You Win Estates" className="app-brand-logo" />
+          <img
+            src={logo}
+            alt={CRM_TEXT.youWinEstates}
+            className="app-brand-logo"
+          />
         </div>
 
         {/* Each page opens with its typed headline; Title Companies and
@@ -763,8 +776,8 @@ function Wholesale() {
           data-reveal="zoom"
           style={{ "--reveal-delay": "300ms" }}
         >
-          <span>© 2026 You Win Estates</span>
-          <span>Proprietary CRM</span>
+          <span>{CRM_TEXT.n2026YouWinEstates}</span>
+          <span>{CRM_TEXT.proprietaryCrm}</span>
         </footer>
       </main>
       <NewVersionNotice />

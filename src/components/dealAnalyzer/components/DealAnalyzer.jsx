@@ -7,111 +7,104 @@ import NovationTab from "./novation/NovationTab";
 import RentalTab from "./rental/RentalTab";
 import FindCompsTab from "./findComps/FindCompsTab";
 import SellerFinanceTab from "./sellerFinance/SellerFinanceTab";
+import { DEAL_ANALYZER_TEXT } from "../../../constants/strings";
 
 const analyzerTabs = [
   {
     id: "find-comps",
-    label: "Find Comps",
+    label: DEAL_ANALYZER_TEXT.findComps,
     eyebrow: "Comparable Sales",
-    title: "Find property comps",
-    description:
-      "Search for comparable sold properties and After Repair Value estimates to validate your deal numbers before making an offer.",
+    title: DEAL_ANALYZER_TEXT.findPropertyComps,
+    description: DEAL_ANALYZER_TEXT.searchForComparableSoldPropertiesAnd,
     prompts: [
-      "Use sold comps within 0.5 miles and last 6 months",
-      "Match bed/bath count and similar square footage",
-      "Adjust for condition, lot size, and location differences",
+      DEAL_ANALYZER_TEXT.useSoldCompsWithin05,
+      DEAL_ANALYZER_TEXT.matchBedBathCountAndSimilar,
+      DEAL_ANALYZER_TEXT.adjustForConditionLotSizeAnd,
     ],
   },
   {
     id: "wholesale",
-    label: "Wholesale",
+    label: DEAL_ANALYZER_TEXT.wholesale,
     eyebrow: "Wholesale Analysis",
-    title: "MAO calculator",
-    description:
-      "Calculate the Maximum Allowable Offer based on ARV, rehab costs, your wholesale fee, and the buyer's target profit.",
+    title: DEAL_ANALYZER_TEXT.maoCalculator,
+    description: DEAL_ANALYZER_TEXT.calculateTheMaximumAllowableOfferBased,
     prompts: [
-      "Confirm ARV with recent sold comps",
-      "Verify rehab scope and cost estimates",
-      "Align wholesale fee with your buyers list expectations",
+      DEAL_ANALYZER_TEXT.confirmArvWithRecentSoldComps,
+      DEAL_ANALYZER_TEXT.verifyRehabScopeAndCostEstimates,
+      DEAL_ANALYZER_TEXT.alignWholesaleFeeWithYourBuyers,
     ],
   },
   {
     id: "rental",
-    label: "Rental",
+    label: DEAL_ANALYZER_TEXT.rental,
     eyebrow: "Rental Analysis",
-    title: "Cash flow & returns",
-    description:
-      "Evaluate a rental property's monthly cash flow, DSCR, cap rate, and cash-on-cash return using DSCR financing.",
+    title: DEAL_ANALYZER_TEXT.cashFlowReturns,
+    description: DEAL_ANALYZER_TEXT.evaluateARentalPropertysMonthlyCash,
     prompts: [
-      "Verify rent estimate with local market comps",
-      "Confirm DSCR rate and confirm the lender's qualifying ratio",
-      "Account for vacancy, maintenance, and management costs",
+      DEAL_ANALYZER_TEXT.verifyRentEstimateWithLocalMarket,
+      DEAL_ANALYZER_TEXT.confirmDscrRateAndConfirmThe,
+      DEAL_ANALYZER_TEXT.accountForVacancyMaintenanceAndManagement,
     ],
   },
   {
     id: "fix-flip",
-    label: "Fix N Flip",
+    label: DEAL_ANALYZER_TEXT.fixNFlip,
     eyebrow: "Rehab Analysis",
-    title: "Renovation profit check",
-    description:
-      "Pressure-test your acquisition, construction, and resale assumptions before committing to the project.",
+    title: DEAL_ANALYZER_TEXT.renovationProfitCheck,
+    description: DEAL_ANALYZER_TEXT.pressureTestYourAcquisitionConstructionAnd,
     prompts: [
-      "ARV support from nearby sold comps",
-      "Rehab scope, timeline, and contingency budget",
-      "Holding costs, closing costs, and target margin",
+      DEAL_ANALYZER_TEXT.arvSupportFromNearbySoldComps,
+      DEAL_ANALYZER_TEXT.rehabScopeTimelineAndContingencyBudget,
+      DEAL_ANALYZER_TEXT.holdingCostsClosingCostsAndTarget,
     ],
   },
   {
     id: "subto",
-    label: "Sub-To",
+    label: DEAL_ANALYZER_TEXT.subTo,
     eyebrow: "Creative Finance",
-    title: "Subject-to deal review",
-    description:
-      "Break down takeover terms, seller pain points, and the financing structure you need to validate before moving forward.",
+    title: DEAL_ANALYZER_TEXT.subjectToDealReview,
+    description: DEAL_ANALYZER_TEXT.breakDownTakeoverTermsSellerPain,
     prompts: [
-      "Existing loan balance, interest rate, and monthly payment",
-      "Seller cash needed at closing and arrears to cure",
-      "Exit path: hold, wrap, or novation strategy",
+      DEAL_ANALYZER_TEXT.existingLoanBalanceInterestRateAnd,
+      DEAL_ANALYZER_TEXT.sellerCashNeededAtClosingAnd,
+      DEAL_ANALYZER_TEXT.exitPathHoldWrapOrNovation,
     ],
   },
 
   {
     id: "multi-family",
-    label: "Multi-Family",
+    label: DEAL_ANALYZER_TEXT.multiFamily,
     eyebrow: "Multi-Family Analysis",
-    title: "Rental income & returns",
-    description:
-      "Analyze NOI, cap rate, cash flow, and cash-on-cash return to evaluate a multi-family acquisition.",
+    title: DEAL_ANALYZER_TEXT.rentalIncomeReturns,
+    description: DEAL_ANALYZER_TEXT.analyzeNoiCapRateCashFlow,
     prompts: [
-      "Confirm rents with local comps and current leases",
-      "Account for vacancy, management, and maintenance costs",
-      "Stress-test cash flow at higher vacancy rates",
+      DEAL_ANALYZER_TEXT.confirmRentsWithLocalCompsAnd,
+      DEAL_ANALYZER_TEXT.accountForVacancyManagementAndMaintenance,
+      DEAL_ANALYZER_TEXT.stressTestCashFlowAtHigher,
     ],
   },
   {
     id: "novation",
-    label: "Novation",
+    label: DEAL_ANALYZER_TEXT.novation,
     eyebrow: "Novation Analysis",
-    title: "List price profit check",
-    description:
-      "Analyze the spread between your contract price and the list price after accounting for selling costs and holding expenses.",
+    title: DEAL_ANALYZER_TEXT.listPriceProfitCheck,
+    description: DEAL_ANALYZER_TEXT.analyzeTheSpreadBetweenYourContract,
     prompts: [
-      "Confirm list price with recent sold comps",
-      "Verify agent commission and closing cost estimates",
-      "Account for holding period and monthly carrying costs",
+      DEAL_ANALYZER_TEXT.confirmListPriceWithRecentSold,
+      DEAL_ANALYZER_TEXT.verifyAgentCommissionAndClosingCost,
+      DEAL_ANALYZER_TEXT.accountForHoldingPeriodAndMonthly,
     ],
   },
   {
     id: "seller-finance",
-    label: "Seller Finance",
+    label: DEAL_ANALYZER_TEXT.sellerFinance,
     eyebrow: "Creative Finance",
-    title: "Seller-financed note review",
-    description:
-      "Combine any additional lenders with a seller-financed note to calculate the note's monthly payment and balloon due.",
+    title: DEAL_ANALYZER_TEXT.sellerFinancedNoteReview,
+    description: DEAL_ANALYZER_TEXT.combineAnyAdditionalLendersWithA,
     prompts: [
-      "Confirm the percentage of purchase price the seller is carrying",
-      "Verify the note's interest rate and term with the seller",
-      "Plan ahead for the balloon payment payoff or refinance",
+      DEAL_ANALYZER_TEXT.confirmThePercentageOfPurchasePrice,
+      DEAL_ANALYZER_TEXT.verifyTheNotesInterestRateAnd,
+      DEAL_ANALYZER_TEXT.planAheadForTheBalloonPayment,
     ],
   },
 ];
@@ -131,7 +124,7 @@ function DealAnalyzer() {
         <div
           className="deal-analyzer-tabs"
           role="tablist"
-          aria-label="Deal types"
+          aria-label={DEAL_ANALYZER_TEXT.dealTypes}
         >
           {analyzerTabs.map((tab) => (
             <button

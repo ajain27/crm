@@ -1,5 +1,6 @@
 import { PhoneForwarded } from "lucide-react";
 import { buildDialQueue } from "./dialerQueue";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // "Power dial (N)": the selected leads, or with none selected, every lead
 // in the list (as filtered) that hasn't been called yet.
@@ -15,8 +16,8 @@ export default function PowerDialButton({
     if (!queue.length) {
       alert(
         selectedLeads.length
-          ? "None of the selected leads has a phone number that can be dialed."
-          : "Every lead in this list has been called (or has no number to dial).",
+          ? LEADS_TEXT.noneOfTheSelectedLeadsHas
+          : LEADS_TEXT.everyLeadInThisListHas,
       );
       return;
     }
@@ -25,11 +26,15 @@ export default function PowerDialButton({
       doNotCall && `${doNotCall} marked Do Not Call`,
     ].filter(Boolean);
     const lines = [
-      `Call ${queue.length} ${selectedLeads.length ? "selected" : "uncalled"} lead${queue.length === 1 ? "" : "s"}, one after another. You talk through this computer's microphone (a headset works best).`,
-      "After each call, pick how it went; it's added to the lead's notes. A lead's numbers are called one by one until you talk to someone, then the next lead is dialed. Unanswered calls are logged as \"No answer\".",
-      left.length ? `Left out: ${left.join(", ")}.` : "",
+      LEADS_TEXT.callLeadOneAfterAnotherYou(
+        queue.length,
+        selectedLeads.length ? "selected" : "uncalled",
+        queue.length === 1 ? "" : "s",
+      ),
+      LEADS_TEXT.afterEachCallPickHowIt,
+      left.length ? LEADS_TEXT.leftOut(left.join(", ")) : "",
     ].filter(Boolean);
-    if (window.confirm(`${lines.join("\n\n")}\n\nStart dialing?`))
+    if (window.confirm(LEADS_TEXT.startDialing(lines.join("\n\n"))))
       onStart(queue);
   }
 
@@ -38,12 +43,12 @@ export default function PowerDialButton({
       type="button"
       className="leads-ai-call-btn"
       onClick={handleClick}
-      title="Call these leads one after another, through this computer"
+      title={LEADS_TEXT.callTheseLeadsOneAfterAnother}
     >
       <PhoneForwarded size={13} />
       {selectedLeads.length
-        ? `Power dial selected (${queue.length})`
-        : `Power dial (${queue.length})`}
+        ? LEADS_TEXT.powerDialSelected(queue.length)
+        : LEADS_TEXT.powerDial(queue.length)}
     </button>
   );
 }

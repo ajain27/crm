@@ -19,6 +19,7 @@ import {
   HoaSummaryRow,
   monthlyHoaFrom,
 } from "./Hoa";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 const PROP_MGMT_PCT = 10;
 const INSPECTION_COST = 375;
@@ -157,48 +158,45 @@ function RentalCashTab() {
     >
       <div className="panel-header deal-analyzer-form-header">
         <div>
-          <h2>Rental Inputs</h2>
-          <p>
-            Enter purchase details and monthly income and expenses to calculate
-            cash flow.
-          </p>
+          <h2>{DEAL_ANALYZER_TEXT.rentalInputs}</h2>
+          <p>{DEAL_ANALYZER_TEXT.enterPurchaseDetailsAndMonthlyIncome}</p>
         </div>
       </div>
 
       <div className="deal-analyzer-section-label">
-        Purchase &amp; Acquisition
+        {DEAL_ANALYZER_TEXT.purchaseAcquisition}
       </div>
       <div className="deal-analyzer-form-grid">
         <Field
           currency
-          label="Purchase Price"
+          label={DEAL_ANALYZER_TEXT.purchasePrice}
           name="purchasePrice"
           value={form.purchasePrice}
           onChange={handleChange}
-          placeholder="e.g. $200,000"
+          placeholder={DEAL_ANALYZER_TEXT.eG200000}
           required
         />
         <Field
-          label="Agent Commission (%)"
+          label={DEAL_ANALYZER_TEXT.agentCommission4}
           name="agentCommission"
           value={form.agentCommission}
           onChange={handleChange}
           onBlur={handleBlur}
-          placeholder="e.g. 3"
+          placeholder={DEAL_ANALYZER_TEXT.eG3}
         />
         {agentCommissionAmt > 0 && (
           <label className="field deal-analyzer-output">
-            <span>Agent Commission Amount</span>
+            <span>{DEAL_ANALYZER_TEXT.agentCommissionAmount}</span>
             <input value={fmt(agentCommissionAmt)} readOnly tabIndex={-1} />
           </label>
         )}
         <Field
           currency
-          label="Closing Costs"
+          label={DEAL_ANALYZER_TEXT.closingCosts}
           name="closingCosts"
           value={form.closingCosts}
           onChange={handleChange}
-          placeholder="e.g. $4,000"
+          placeholder={DEAL_ANALYZER_TEXT.eG4000}
         />
         <SellerCreditCarrybackField
           value={form.sellerCarryback}
@@ -209,25 +207,28 @@ function RentalCashTab() {
         />
       </div>
 
-      <div className="deal-analyzer-section-label">Income &amp; Expenses</div>
+      <div className="deal-analyzer-section-label">
+        {DEAL_ANALYZER_TEXT.incomeExpenses}
+      </div>
       <div className="deal-analyzer-form-grid">
         <Field
           currency
-          label="Estimated Monthly Rent"
+          label={DEAL_ANALYZER_TEXT.estimatedMonthlyRent}
           name="monthlyRent"
           value={form.monthlyRent}
           onChange={handleChange}
-          placeholder="e.g. $1,800"
+          placeholder={DEAL_ANALYZER_TEXT.eG18002}
           required
         />
         <label className="field deal-analyzer-output deal-analyzer-inline-badge-output">
           <span>
-            Property Management
+            {DEAL_ANALYZER_TEXT.propertyManagement}
             <span
               className="deal-analyzer-auto-badge"
               style={{ fontSize: "10px" }}
             >
-              {PROP_MGMT_PCT}% (RENT)
+              {PROP_MGMT_PCT}
+              {DEAL_ANALYZER_TEXT.rent}
             </span>
           </span>
           <input
@@ -238,32 +239,32 @@ function RentalCashTab() {
         </label>
         <Field
           currency
-          label="Yearly Home Insurance"
+          label={DEAL_ANALYZER_TEXT.yearlyHomeInsurance}
           name="yearlyInsurance"
           value={form.yearlyInsurance}
           onChange={handleChange}
-          placeholder="e.g. $1,200"
+          placeholder={DEAL_ANALYZER_TEXT.eG1200}
         />
         <Field
           currency
-          label="Yearly Property Taxes"
+          label={DEAL_ANALYZER_TEXT.yearlyPropertyTaxes}
           name="yearlyTaxes"
           value={form.yearlyTaxes}
           onChange={handleChange}
-          placeholder="e.g. $3,000"
+          placeholder={DEAL_ANALYZER_TEXT.eG3000}
         />
         <Field
           currency
-          label="Annual Miscellaneous Expense"
+          label={DEAL_ANALYZER_TEXT.annualMiscellaneousExpense}
           name="annualMiscExpense"
           value={form.annualMiscExpense}
           onChange={handleChange}
-          placeholder="e.g. $1,200"
+          placeholder={DEAL_ANALYZER_TEXT.eG1200}
         />
         {annualMiscExpense > 0 && (
           <label className="field deal-analyzer-output">
             <span>
-              Misc. Expense / Month{" "}
+              {DEAL_ANALYZER_TEXT.miscExpenseMonth}{" "}
               <span className="deal-analyzer-auto-badge">÷ 12</span>
             </span>
             <input value={fmt(monthlyMiscExpense)} readOnly tabIndex={-1} />
@@ -271,11 +272,11 @@ function RentalCashTab() {
         )}
         <Field
           currency
-          label="Monthly Home Warranty"
+          label={DEAL_ANALYZER_TEXT.monthlyHomeWarranty}
           name="monthlyHomeWarranty"
           value={form.monthlyHomeWarranty}
           onChange={handleChange}
-          placeholder="e.g. $50"
+          placeholder={DEAL_ANALYZER_TEXT.eG50}
         />
         <HoaFields form={form} onChange={handleChange} />
         <div style={{ gridColumn: "1 / -1" }}>
@@ -285,7 +286,7 @@ function RentalCashTab() {
             rel="noopener noreferrer"
             className="deal-analyzer-rent-estimate-btn"
           >
-            Get Rent Estimate ↗
+            {DEAL_ANALYZER_TEXT.getRentEstimate}
           </a>
         </div>
       </div>
@@ -297,7 +298,7 @@ function RentalCashTab() {
           onClick={handleCalculate}
           disabled={!isFormComplete}
         >
-          Calculate
+          {DEAL_ANALYZER_TEXT.calculate}
         </button>
       </div>
 
@@ -306,7 +307,7 @@ function RentalCashTab() {
           <div
             className={`deal-analyzer-final-verdict ${summary.monthlyCashFlow >= 0 ? "deal-analyzer-verdict-positive" : "deal-analyzer-verdict-negative"}`}
           >
-            <span>Monthly Cash Flow</span>
+            <span>{DEAL_ANALYZER_TEXT.monthlyCashFlow}</span>
             <strong>
               <AnimatedAmount value={summary.monthlyCashFlow} format={fmt} />
             </strong>
@@ -320,10 +321,10 @@ function RentalCashTab() {
               className="deal-analyzer-section-label"
               style={{ gridColumn: "1 / -1", marginTop: 0 }}
             >
-              Income
+              {DEAL_ANALYZER_TEXT.income}
             </div>
             <div>
-              <span>Monthly Rent</span>
+              <span>{DEAL_ANALYZER_TEXT.monthlyRent}</span>
               <strong className="deal-analyzer-return-positive">
                 <AnimatedAmount value={summary.monthlyRent} format={fmt} />
               </strong>
@@ -333,10 +334,13 @@ function RentalCashTab() {
               className="deal-analyzer-section-label"
               style={{ gridColumn: "1 / -1" }}
             >
-              Monthly Expenses
+              {DEAL_ANALYZER_TEXT.monthlyExpenses}
             </div>
             <div>
-              <span>Property Management ({PROP_MGMT_PCT}%)</span>
+              <span>
+                {DEAL_ANALYZER_TEXT.propertyManagement2}
+                {PROP_MGMT_PCT}%)
+              </span>
               <strong className="deal-analyzer-return-negative">
                 <AnimatedAmount value={summary.propMgmtFee} format={fmt} />
               </strong>
@@ -344,7 +348,8 @@ function RentalCashTab() {
             {summary.monthlyMiscExpense > 0 && (
               <div>
                 <span>
-                  Misc. Expenses (Annual {fmt(summary.annualMiscExpense)} ÷ 12)
+                  {DEAL_ANALYZER_TEXT.miscExpensesAnnual}{" "}
+                  {fmt(summary.annualMiscExpense)} ÷ 12)
                 </span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
@@ -356,7 +361,7 @@ function RentalCashTab() {
             )}
             {summary.monthlyHomeWarranty > 0 && (
               <div>
-                <span>Home Warranty</span>
+                <span>{DEAL_ANALYZER_TEXT.homeWarranty}</span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
                     value={summary.monthlyHomeWarranty}
@@ -368,7 +373,7 @@ function RentalCashTab() {
             <HoaSummaryRow summary={summary} fmt={fmt} />
             {summary.monthlyInsurance > 0 && (
               <div>
-                <span>Home Insurance (÷ 12 monthly)</span>
+                <span>{DEAL_ANALYZER_TEXT.homeInsurance12Monthly}</span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
                     value={summary.monthlyInsurance}
@@ -379,14 +384,14 @@ function RentalCashTab() {
             )}
             {summary.monthlyTaxes > 0 && (
               <div>
-                <span>Property Taxes (÷ 12 monthly)</span>
+                <span>{DEAL_ANALYZER_TEXT.propertyTaxes12Monthly}</span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount value={summary.monthlyTaxes} format={fmt} />
                 </strong>
               </div>
             )}
             <div>
-              <span>Total Monthly Expenses</span>
+              <span>{DEAL_ANALYZER_TEXT.totalMonthlyExpenses}</span>
               <strong className="deal-analyzer-return-negative">
                 <AnimatedAmount
                   value={summary.totalMonthlyExpenses}
@@ -399,23 +404,26 @@ function RentalCashTab() {
               className="deal-analyzer-section-label"
               style={{ gridColumn: "1 / -1" }}
             >
-              One-Time Costs
+              {DEAL_ANALYZER_TEXT.oneTimeCosts}
             </div>
             <div>
-              <span>Purchase Price</span>
+              <span>{DEAL_ANALYZER_TEXT.purchasePrice}</span>
               <strong className="deal-analyzer-return-negative">
                 <AnimatedAmount value={summary.purchasePrice} format={fmt} />
               </strong>
             </div>
             <div>
-              <span>Closing Costs</span>
+              <span>{DEAL_ANALYZER_TEXT.closingCosts}</span>
               <strong className="deal-analyzer-return-negative">
                 <AnimatedAmount value={summary.closingCosts} format={fmt} />
               </strong>
             </div>
             {summary.agentCommissionAmt > 0 && (
               <div>
-                <span>Agent Commission ({summary.agentCommissionPct}%)</span>
+                <span>
+                  {DEAL_ANALYZER_TEXT.agentCommission2}
+                  {summary.agentCommissionPct}%)
+                </span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
                     value={summary.agentCommissionAmt}
@@ -425,7 +433,7 @@ function RentalCashTab() {
               </div>
             )}
             <div>
-              <span>Inspection Cost</span>
+              <span>{DEAL_ANALYZER_TEXT.inspectionCost}</span>
               <strong className="deal-analyzer-return-negative">
                 <AnimatedAmount value={summary.inspectionCost} format={fmt} />
               </strong>
@@ -436,7 +444,7 @@ function RentalCashTab() {
               fmt={fmt}
             />
             <div>
-              <span>Total Funds Needed</span>
+              <span>{DEAL_ANALYZER_TEXT.totalFundsNeeded}</span>
               <strong className="deal-analyzer-return-negative">
                 <AnimatedAmount value={summary.totalFundsNeeded} format={fmt} />
               </strong>
@@ -446,10 +454,10 @@ function RentalCashTab() {
               className="deal-analyzer-section-label"
               style={{ gridColumn: "1 / -1" }}
             >
-              Returns
+              {DEAL_ANALYZER_TEXT.returns}
             </div>
             <div>
-              <span>Monthly Cash Flow</span>
+              <span>{DEAL_ANALYZER_TEXT.monthlyCashFlow}</span>
               <strong
                 className={
                   summary.monthlyCashFlow >= 0
@@ -461,7 +469,7 @@ function RentalCashTab() {
               </strong>
             </div>
             <div>
-              <span>Annual Cash Flow</span>
+              <span>{DEAL_ANALYZER_TEXT.annualCashFlow}</span>
               <strong
                 className={
                   summary.annualCashFlow >= 0
@@ -473,7 +481,7 @@ function RentalCashTab() {
               </strong>
             </div>
             <div>
-              <span>Cash-on-Cash Return</span>
+              <span>{DEAL_ANALYZER_TEXT.cashOnCashReturn2}</span>
               <strong
                 className={
                   summary.cashOnCash >= 0
@@ -485,7 +493,7 @@ function RentalCashTab() {
               </strong>
             </div>
             <div>
-              <span>Cap Rate</span>
+              <span>{DEAL_ANALYZER_TEXT.capRate}</span>
               <strong
                 className={
                   summary.capRate >= 0
@@ -504,8 +512,8 @@ function RentalCashTab() {
             className="deal-analyzer-calculation"
             style={{ marginTop: "1rem" }}
           >
-            Monthly Cash Flow = Rent − Prop. Mgmt
-            {summary.monthlyMiscExpense > 0 ? " − Misc." : ""}
+            {DEAL_ANALYZER_TEXT.monthlyCashFlowRentPropMgmt}
+            {summary.monthlyMiscExpense > 0 ? DEAL_ANALYZER_TEXT.misc : ""}
             <span>
               {fmt(summary.monthlyRent)} − {fmt(summary.propMgmtFee)}
               {summary.monthlyMiscExpense > 0
@@ -519,7 +527,7 @@ function RentalCashTab() {
             className="deal-analyzer-calculation"
             style={{ marginTop: "0.75rem" }}
           >
-            Annual Cash Flow = Monthly Cash Flow × 12
+            {DEAL_ANALYZER_TEXT.annualCashFlowMonthlyCashFlow}
             <span>
               {fmt(summary.monthlyCashFlow)} × 12 ={" "}
               {fmt(summary.annualCashFlow)}

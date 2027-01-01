@@ -4,6 +4,7 @@ import { useAddressAutocomplete } from "../../hooks/useAddressAutocomplete";
 import "./PMDealsTable.css";
 import CurrencyInput from "../elements/CurrencyInput";
 import Spinner from "../elements/Spinner";
+import { PM_DEALS_TEXT } from "../../constants/strings";
 
 export default function PMDealAddForm({
   form,
@@ -26,18 +27,16 @@ export default function PMDealAddForm({
     >
       <div className="panel-header">
         <div>
-          <h2>Add PML Deal</h2>
-          <p>
-            Payout = principal + flat interest. Late fee is $100/weekday after
-            the due date.
-          </p>
+          <h2>{PM_DEALS_TEXT.addPmlDeal}</h2>
+          <p>{PM_DEALS_TEXT.payoutPrincipalFlatInterestLateFee}</p>
         </div>
       </div>
 
       <form className="add-form pm-deals-form" onSubmit={onSubmit}>
         <div className="field">
           <span>
-            Property Address <span className="required-star">*</span>
+            {PM_DEALS_TEXT.propertyAddress}{" "}
+            <span className="required-star">*</span>
           </span>
           <input
             ref={addressInputRef}
@@ -45,36 +44,36 @@ export default function PMDealAddForm({
             value={form.propertyAddress}
             onChange={onChange}
             onBlur={onBlur}
-            placeholder="123 Main St, Austin, TX"
+            placeholder={PM_DEALS_TEXT.n123MainStAustinTx}
             required
           />
         </div>
 
         <div className="field">
-          <span>Borrower Company</span>
+          <span>{PM_DEALS_TEXT.borrowerCompany}</span>
           <input
             name="borrowerCompany"
             value={form.borrowerCompany}
             onChange={onChange}
             onBlur={onBlur}
-            placeholder="Acme LLC"
+            placeholder={PM_DEALS_TEXT.acmeLlc}
           />
         </div>
 
         <div className="field">
-          <span>Borrower Name</span>
+          <span>{PM_DEALS_TEXT.borrowerName}</span>
           <input
             name="borrowerName"
             value={form.borrowerName}
             onChange={onChange}
             onBlur={onBlur}
-            placeholder="John Smith"
+            placeholder={PM_DEALS_TEXT.johnSmith}
           />
         </div>
 
         <div className="field">
           <span>
-            Amount Lent <span className="required-star">*</span>
+            {PM_DEALS_TEXT.amountLent} <span className="required-star">*</span>
           </span>
           <CurrencyInput
             name="amountLent"
@@ -87,35 +86,36 @@ export default function PMDealAddForm({
 
         <div className="field">
           <span>
-            Interest Rate <span className="required-star">*</span>
+            {PM_DEALS_TEXT.interestRate}{" "}
+            <span className="required-star">*</span>
           </span>
           <input
             name="interestRate"
             value={form.interestRate}
             onChange={onChange}
             onBlur={onBlur}
-            placeholder="e.g. 22.5%"
+            placeholder={PM_DEALS_TEXT.eG225}
             required
           />
         </div>
 
         <div className="field">
           <span>
-            Months <span className="required-star">*</span>
+            {PM_DEALS_TEXT.months} <span className="required-star">*</span>
           </span>
           <input
             name="months"
             value={form.months}
             onChange={onChange}
             inputMode="numeric"
-            placeholder="e.g. 12"
+            placeholder={PM_DEALS_TEXT.eG12}
             required
           />
         </div>
 
         <div className="field">
           <span>
-            Lend Date <span className="required-star">*</span>
+            {PM_DEALS_TEXT.lendDate} <span className="required-star">*</span>
           </span>
           <input
             type="date"
@@ -136,7 +136,7 @@ export default function PMDealAddForm({
           ) : (
             <Plus size={14} />
           )}
-          {saving ? "Saving…" : "Add Deal"}
+          {saving ? PM_DEALS_TEXT.saving : PM_DEALS_TEXT.addDeal}
         </button>
       </form>
     </section>

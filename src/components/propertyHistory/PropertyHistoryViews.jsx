@@ -1,6 +1,7 @@
 import TableRow from "../elements/TableRow";
 import ResizableTable from "../elements/ResizableTable";
 import "./PropertyHistory.css";
+import { PROPERTY_HISTORY_TEXT } from "../../constants/strings";
 
 // A property's history as comps and the property-history lookup return it
 // ({ timeline, sales, taxes }), shown two ways: the price history (every
@@ -41,21 +42,24 @@ export function PriceHistory({ history }) {
   if (!timeline.length) {
     return (
       <p className="ph-empty">
-        Zillow, Redfin and Realtor.com show no price history for this property.
+        {PROPERTY_HISTORY_TEXT.zillowRedfinAndRealtorComShow}
       </p>
     );
   }
   return (
     <div className="ph-section">
-      <span className="ph-label">Price History ({timeline.length})</span>
+      <span className="ph-label">
+        {PROPERTY_HISTORY_TEXT.priceHistory}
+        {timeline.length})
+      </span>
       <div className="table-wrap">
         <ResizableTable resizeKey="price-history" className="compact-table">
           <thead>
             <TableRow>
-              <th>Date</th>
-              <th>Event</th>
-              <th>Price</th>
-              <th>Source</th>
+              <th>{PROPERTY_HISTORY_TEXT.date}</th>
+              <th>{PROPERTY_HISTORY_TEXT.event}</th>
+              <th>{PROPERTY_HISTORY_TEXT.price}</th>
+              <th>{PROPERTY_HISTORY_TEXT.source}</th>
             </TableRow>
           </thead>
           <tbody>
@@ -89,15 +93,17 @@ export function PropertyHistory({ history }) {
   if (!sales.length && !taxes.length) {
     return (
       <p className="ph-empty">
-        Zillow, Redfin and Realtor.com show no sales or tax history for this
-        property.
+        {PROPERTY_HISTORY_TEXT.zillowRedfinAndRealtorComShow2}
       </p>
     );
   }
   return (
     <>
       <div className="ph-section">
-        <span className="ph-label">Sales ({sales.length})</span>
+        <span className="ph-label">
+          {PROPERTY_HISTORY_TEXT.sales}
+          {sales.length})
+        </span>
         {sales.length ? (
           <div className="table-wrap">
             <ResizableTable
@@ -106,10 +112,10 @@ export function PropertyHistory({ history }) {
             >
               <thead>
                 <TableRow>
-                  <th>Sold</th>
-                  <th>Price</th>
-                  <th>Change From Prior Sale</th>
-                  <th>Years Since Prior Sale</th>
+                  <th>{PROPERTY_HISTORY_TEXT.sold}</th>
+                  <th>{PROPERTY_HISTORY_TEXT.price}</th>
+                  <th>{PROPERTY_HISTORY_TEXT.changeFromPriorSale}</th>
+                  <th>{PROPERTY_HISTORY_TEXT.yearsSincePriorSale}</th>
                 </TableRow>
               </thead>
               <tbody>
@@ -137,12 +143,12 @@ export function PropertyHistory({ history }) {
             </ResizableTable>
           </div>
         ) : (
-          <p className="ph-muted">No recorded sales.</p>
+          <p className="ph-muted">{PROPERTY_HISTORY_TEXT.noRecordedSales}</p>
         )}
       </div>
       {taxes.length > 0 && (
         <div className="ph-section">
-          <span className="ph-label">Tax History</span>
+          <span className="ph-label">{PROPERTY_HISTORY_TEXT.taxHistory}</span>
           <div className="table-wrap">
             <ResizableTable
               resizeKey="property-history-taxes"
@@ -150,9 +156,9 @@ export function PropertyHistory({ history }) {
             >
               <thead>
                 <TableRow>
-                  <th>Year</th>
-                  <th>Property Tax</th>
-                  <th>Assessed Value</th>
+                  <th>{PROPERTY_HISTORY_TEXT.year}</th>
+                  <th>{PROPERTY_HISTORY_TEXT.propertyTax}</th>
+                  <th>{PROPERTY_HISTORY_TEXT.assessedValue}</th>
                 </TableRow>
               </thead>
               <tbody>

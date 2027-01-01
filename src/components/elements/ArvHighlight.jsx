@@ -1,3 +1,5 @@
+import { ELEMENTS_TEXT } from "../../constants/strings";
+
 const money = (n) => `$${Math.round(n).toLocaleString("en-US")}`;
 
 // The after repair value, big and bold. `arv` is the value entered on the
@@ -14,20 +16,24 @@ export default function ArvHighlight({ arv, compsArv, compsDate, lot, aiArv }) {
   const run = compsDate ? ` · run ${compsDate}` : "";
   let caption = null;
   if (lot && estimate)
-    caption = `${Math.round(lot.share * 100)}% of the ${money(lot.newBuildAverage)} new-build average${run}`;
-  else if (estimate && !entered) caption = `Comps estimate${run}`;
+    caption = ELEMENTS_TEXT.ofTheNewBuildAverage(
+      Math.round(lot.share * 100),
+      money(lot.newBuildAverage),
+      run,
+    );
+  else if (estimate && !entered) caption = ELEMENTS_TEXT.compsEstimate(run);
   else if (estimate && Math.round(estimate) !== Math.round(entered))
-    caption = `Comps estimate ${money(estimate)}${run}`;
-  else if (estimate) caption = `Matches comps${run}`;
+    caption = ELEMENTS_TEXT.compsEstimate2(money(estimate), run);
+  else if (estimate) caption = ELEMENTS_TEXT.matchesComps(run);
   else if (!entered)
     caption = aiArv
-      ? "From the AI analysis; run comps to confirm"
-      : "Run comps to get one";
+      ? ELEMENTS_TEXT.fromTheAiAnalysisRunComps
+      : ELEMENTS_TEXT.runCompsToGetOne;
 
   return (
     <div className="arv-highlight">
       <span className="arv-highlight-label">
-        {lot ? "Lot value" : "After repair value"}
+        {lot ? ELEMENTS_TEXT.lotValue : ELEMENTS_TEXT.afterRepairValue}
       </span>
       <strong className="arv-highlight-value">
         {value ? money(value) : aiArv || "—"}

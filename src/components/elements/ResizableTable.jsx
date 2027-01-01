@@ -3,6 +3,7 @@ import { useColumnDrag } from "../../hooks/useColumnDrag";
 import { useColumnResize } from "../../hooks/useColumnResize";
 import { useTableColumns } from "../../hooks/useTableColumns";
 import { TableColumnsContext, columnsOf } from "./tableColumns";
+import { ELEMENTS_TEXT } from "../../constants/strings";
 
 // The app's <table>. Its columns can be:
 // - resized, by dragging the right edge of a header (double-click resets);
@@ -57,15 +58,15 @@ export default function ResizableTable({
         {hidden.length > 0 && (
           <caption className="removed-columns">
             <div className="removed-columns-bar">
-              <span>Removed columns:</span>
+              <span>{ELEMENTS_TEXT.removedColumns}</span>
               {hidden.map((c) => (
                 <button
                   key={c.id}
                   type="button"
                   className="removed-columns-btn"
                   onClick={() => restore(c.id)}
-                  aria-label={`Add back ${c.label} column`}
-                  title="Add this column back"
+                  aria-label={ELEMENTS_TEXT.addBackColumn(c.label)}
+                  title={ELEMENTS_TEXT.addThisColumnBack}
                 >
                   <Plus size={12} />
                   {c.label}
@@ -75,9 +76,9 @@ export default function ResizableTable({
                 type="button"
                 className="removed-columns-reset"
                 onClick={reset}
-                title="Show every column, in the original order"
+                title={ELEMENTS_TEXT.showEveryColumnInTheOriginal}
               >
-                Reset columns
+                {ELEMENTS_TEXT.resetColumns}
               </button>
             </div>
           </caption>

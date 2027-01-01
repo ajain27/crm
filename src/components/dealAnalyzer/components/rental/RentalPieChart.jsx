@@ -1,4 +1,5 @@
 import { fmt } from "../../../../utils/utils";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 function polarToCartesian(cx, cy, r, angleDeg) {
   const rad = ((angleDeg - 90) * Math.PI) / 180;
@@ -30,15 +31,43 @@ function donutPath(cx, cy, outerR, innerR, startDeg, endDeg) {
 }
 
 const SLICE_CONFIG = [
-  { key: "loanMortgage", label: "Mortgage", color: "#3b82f6" },
-  { key: "helocPayment", label: "HELOC Payment", color: "#3b82f6" },
-  { key: "lenderMonthlyPayment", label: "Add. Lender", color: "#eab308" },
-  { key: "propMgmtFee", label: "Property Mgmt", color: "#f97316" },
-  { key: "monthlyInsurance", label: "Insurance", color: "#a855f7" },
-  { key: "monthlyTaxes", label: "Property Taxes", color: "#06b6d4" },
-  { key: "monthlyMiscExpense", label: "Misc Expense", color: "#f43f5e" },
-  { key: "monthlyHomeWarranty", label: "Home Warranty", color: "#16a34a" },
-  { key: "monthlyHoa", label: "HOA", color: "#64748b" },
+  { key: "loanMortgage", label: DEAL_ANALYZER_TEXT.mortgage, color: "#3b82f6" },
+  {
+    key: "helocPayment",
+    label: DEAL_ANALYZER_TEXT.helocPayment,
+    color: "#3b82f6",
+  },
+  {
+    key: "lenderMonthlyPayment",
+    label: DEAL_ANALYZER_TEXT.addLender2,
+    color: "#eab308",
+  },
+  {
+    key: "propMgmtFee",
+    label: DEAL_ANALYZER_TEXT.propertyMgmt,
+    color: "#f97316",
+  },
+  {
+    key: "monthlyInsurance",
+    label: DEAL_ANALYZER_TEXT.insurance2,
+    color: "#a855f7",
+  },
+  {
+    key: "monthlyTaxes",
+    label: DEAL_ANALYZER_TEXT.propertyTaxes,
+    color: "#06b6d4",
+  },
+  {
+    key: "monthlyMiscExpense",
+    label: DEAL_ANALYZER_TEXT.miscExpense,
+    color: "#f43f5e",
+  },
+  {
+    key: "monthlyHomeWarranty",
+    label: DEAL_ANALYZER_TEXT.homeWarranty,
+    color: "#16a34a",
+  },
+  { key: "monthlyHoa", label: DEAL_ANALYZER_TEXT.hoa3, color: "#64748b" },
 ];
 
 function RentalPieChart({ summary }) {
@@ -70,7 +99,7 @@ function RentalPieChart({ summary }) {
         className="deal-analyzer-section-label"
         style={{ padding: "0 0 0.75rem" }}
       >
-        Monthly Expenses Breakdown
+        {DEAL_ANALYZER_TEXT.monthlyExpensesBreakdown}
       </div>
       <div className="deal-analyzer-pie-body">
         <div className="deal-analyzer-pie-svg-wrap">
@@ -96,7 +125,7 @@ function RentalPieChart({ summary }) {
                 textTransform: "uppercase",
               }}
             >
-              Monthly
+              {DEAL_ANALYZER_TEXT.monthly}
             </text>
             <text
               x="120"

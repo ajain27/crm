@@ -13,6 +13,7 @@ import { usePagination } from "../pagination/usePagination";
 import YweSpinner from "../loader/YweSpinner";
 import FavoriteButton from "./FavoriteButton";
 import { matchesSearch, money, pricePerSqft } from "./marketDeals";
+import { ON_MARKET_DEALS_TEXT } from "../../constants/strings";
 
 const EMPTY = "—";
 const count = (n) => (n > 0 ? n.toLocaleString("en-US") : EMPTY);
@@ -24,40 +25,55 @@ const openHouse = (l) =>
 // is what's displayed. `first` is the direction a first click sorts in.
 const COLUMNS = [
   {
-    label: "Price",
+    label: ON_MARKET_DEALS_TEXT.price,
     value: (l) => l.price,
     show: (l) => money(l.price),
     className: "omd-imported-price",
   },
   {
-    label: "Type",
+    label: ON_MARKET_DEALS_TEXT.type,
     value: (l) => l.propertyType,
     className: "omd-imported-type",
   },
-  { label: "Beds", value: (l) => l.beds },
-  { label: "Baths", value: (l) => l.baths },
-  { label: "Sq Ft", value: (l) => l.sqft, show: (l) => count(l.sqft) },
+  { label: ON_MARKET_DEALS_TEXT.beds, value: (l) => l.beds },
+  { label: ON_MARKET_DEALS_TEXT.baths, value: (l) => l.baths },
   {
-    label: "Lot Sq Ft",
+    label: ON_MARKET_DEALS_TEXT.sqFt,
+    value: (l) => l.sqft,
+    show: (l) => count(l.sqft),
+  },
+  {
+    label: ON_MARKET_DEALS_TEXT.lotSqFt,
     value: (l) => l.lotSqft,
     show: (l) => count(l.lotSqft),
   },
-  { label: "Year Built", value: (l) => l.yearBuilt },
-  { label: "Days on Market", value: (l) => l.daysOnMarket, first: "desc" },
+  { label: ON_MARKET_DEALS_TEXT.yearBuilt, value: (l) => l.yearBuilt },
   {
-    label: "$/Sq Ft",
+    label: ON_MARKET_DEALS_TEXT.daysOnMarket,
+    value: (l) => l.daysOnMarket,
+    first: "desc",
+  },
+  {
+    label: ON_MARKET_DEALS_TEXT.sqFt2,
     value: pricePerSqft,
     show: (l) => money(pricePerSqft(l)),
   },
-  { label: "HOA/Month", value: (l) => l.hoa, show: (l) => money(l.hoa) },
-  { label: "Location", value: (l) => l.location },
-  { label: "Status", value: (l) => l.statusText },
+  {
+    label: ON_MARKET_DEALS_TEXT.hoaMonth,
+    value: (l) => l.hoa,
+    show: (l) => money(l.hoa),
+  },
+  { label: ON_MARKET_DEALS_TEXT.location, value: (l) => l.location },
+  { label: ON_MARKET_DEALS_TEXT.status, value: (l) => l.statusText },
   // Few homes have one: shown when any does.
-  { label: "Open House", value: openHouse, optional: true },
-  { label: "MLS #", value: (l) => l.mls },
-  { label: "Source", value: (l) => l.mlsSource },
+  { label: ON_MARKET_DEALS_TEXT.openHouse, value: openHouse, optional: true },
+  { label: ON_MARKET_DEALS_TEXT.mls, value: (l) => l.mls },
+  { label: ON_MARKET_DEALS_TEXT.source, value: (l) => l.mlsSource },
 ];
-const ADDRESS = { label: "Address", value: (l) => l.address };
+const ADDRESS = {
+  label: ON_MARKET_DEALS_TEXT.address,
+  value: (l) => l.address,
+};
 
 const ANY_PRICE = { min: "", max: "" };
 const amount = (text) => Number(String(text || "").replace(/[^\d.]/g, "")) || 0;
@@ -78,7 +94,7 @@ function SortHeader({ column, sort, onSort, ...props }) {
         type="button"
         className={`sort-header${direction ? " active" : ""}`}
         onClick={() => onSort(column)}
-        title={`Sort by ${column.label}`}
+        title={ON_MARKET_DEALS_TEXT.sortBy(column.label)}
       >
         {column.label}
         <span className="sort-indicator" aria-hidden="true">
@@ -108,7 +124,7 @@ export default function ImportedListings({
 }) {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState({
-    label: "Days on Market",
+    label: ON_MARKET_DEALS_TEXT.daysOnMarket,
     direction: "desc",
   });
 
@@ -148,14 +164,15 @@ export default function ImportedListings({
 
   function removeShown() {
     const what = `${shown.length} ${label.toLowerCase()} ${shown.length === 1 ? "home" : "homes"}`;
-    if (!window.confirm(`Remove ${what} from On Market Deals?`)) return;
+    if (!window.confirm(ON_MARKET_DEALS_TEXT.removeFromOnMarketDeals(what)))
+      return;
     onDelete(shown.map((l) => l.id));
   }
 
   if (loading) {
     return (
       <section className="panel omd-results">
-        <YweSpinner label="Loading imported homes…" />
+        <YweSpinner label={ON_MARKET_DEALS_TEXT.loadingImportedHomes} />
       </section>
     );
   }
@@ -165,13 +182,13 @@ export default function ImportedListings({
         <div className="omd-empty omd-import-empty">
           <strong>
             {inCrmCount
-              ? `All your ${label.toLowerCase()} homes are in the CRM`
-              : `No ${label.toLowerCase()} homes yet`}
+              ? ON_MARKET_DEALS_TEXT.allYourHomesAreInThe(label.toLowerCase())
+              : ON_MARKET_DEALS_TEXT.noHomesYet(label.toLowerCase())}
           </strong>
           <ol>
-            <li>On Redfin, search a city or ZIP.</li>
-            <li>Scroll to the end of the results and click Download All.</li>
-            <li>Click Import CSV and choose the downloaded file.</li>
+            <li>{ON_MARKET_DEALS_TEXT.onRedfinSearchACityOr}</li>
+            <li>{ON_MARKET_DEALS_TEXT.scrollToTheEndOfThe}</li>
+            <li>{ON_MARKET_DEALS_TEXT.clickImportCsvAndChooseThe}</li>
           </ol>
           <LeadImportButton onImport={onImport} />
         </div>
@@ -186,27 +203,31 @@ export default function ImportedListings({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onClear={() => setSearch("")}
-          placeholder="Search address, city, ZIP, MLS#…"
-          label={`Search ${label.toLowerCase()} homes`}
+          placeholder={ON_MARKET_DEALS_TEXT.searchAddressCityZipMls}
+          label={ON_MARKET_DEALS_TEXT.searchHomes(label.toLowerCase())}
         />
-        <div className="omd-price-filter" role="group" aria-label="Price range">
-          <span>Price</span>
+        <div
+          className="omd-price-filter"
+          role="group"
+          aria-label={ON_MARKET_DEALS_TEXT.priceRange}
+        >
+          <span>{ON_MARKET_DEALS_TEXT.price}</span>
           <CurrencyInput
             value={priceRange.min}
             onValueChange={(value) =>
               onPriceRange({ ...priceRange, min: value })
             }
-            placeholder="Min"
-            aria-label="Lowest price"
+            placeholder={ON_MARKET_DEALS_TEXT.min}
+            aria-label={ON_MARKET_DEALS_TEXT.lowestPrice}
           />
-          <span>to</span>
+          <span>{ON_MARKET_DEALS_TEXT.to}</span>
           <CurrencyInput
             value={priceRange.max}
             onValueChange={(value) =>
               onPriceRange({ ...priceRange, max: value })
             }
-            placeholder="Max"
-            aria-label="Highest price"
+            placeholder={ON_MARKET_DEALS_TEXT.max}
+            aria-label={ON_MARKET_DEALS_TEXT.highestPrice}
           />
           {priced && (
             <button
@@ -214,18 +235,20 @@ export default function ImportedListings({
               className="omd-link-btn"
               onClick={() => onPriceRange(ANY_PRICE)}
             >
-              Clear
+              {ON_MARKET_DEALS_TEXT.clear}
             </button>
           )}
         </div>
         {inCrmCount > 0 && (
           <span className="omd-hint">
-            {inCrmCount} in the CRM, not shown here
+            {inCrmCount} {ON_MARKET_DEALS_TEXT.inTheCrmNotShownHere}
           </span>
         )}
         {shown.length > 0 && (
           <button type="button" className="omd-link-btn" onClick={removeShown}>
-            {filtered ? `Remove these ${shown.length}` : "Remove all"}
+            {filtered
+              ? ON_MARKET_DEALS_TEXT.removeThese(shown.length)
+              : ON_MARKET_DEALS_TEXT.removeAll}
           </button>
         )}
       </div>
@@ -241,8 +264,10 @@ export default function ImportedListings({
               setCurrentPage={pages.setPage}
             >
               <span className="table-footer-count">
-                {pages.from}–{pages.to} of {pages.total}{" "}
-                {pages.total === 1 ? "home" : "homes"}
+                {pages.from}–{pages.to} {ON_MARKET_DEALS_TEXT.of} {pages.total}{" "}
+                {pages.total === 1
+                  ? ON_MARKET_DEALS_TEXT.home
+                  : ON_MARKET_DEALS_TEXT.homes}
               </span>
             </Pagination>
           }
@@ -263,8 +288,8 @@ export default function ImportedListings({
                   onSort={handleSort}
                 />
               ))}
-              <th>Link</th>
-              <th aria-label="Actions" />
+              <th>{ON_MARKET_DEALS_TEXT.link}</th>
+              <th aria-label={ON_MARKET_DEALS_TEXT.actions} />
             </TableRow>
           </thead>
           <tbody>
@@ -280,7 +305,7 @@ export default function ImportedListings({
                 >
                   <AccordionHeaderCell
                     id={l.id}
-                    label="Address"
+                    label={ON_MARKET_DEALS_TEXT.address}
                     value={
                       <span className="omd-address">
                         <strong>{l.street}</strong>
@@ -302,7 +327,7 @@ export default function ImportedListings({
                       {cellText(c, l)}
                     </td>
                   ))}
-                  <ActionCell data-label="Link">
+                  <ActionCell data-label={ON_MARKET_DEALS_TEXT.link}>
                     {l.redfinUrl ? (
                       <a
                         href={l.redfinUrl}
@@ -311,7 +336,7 @@ export default function ImportedListings({
                         className="leads-mls-link"
                       >
                         <ExternalLink size={12} />
-                        Redfin
+                        {ON_MARKET_DEALS_TEXT.redfin}
                       </a>
                     ) : (
                       EMPTY
@@ -324,7 +349,7 @@ export default function ImportedListings({
                         className="omd-open-btn omd-imported-open"
                         onClick={() => onOpen(l)}
                       >
-                        View details
+                        {ON_MARKET_DEALS_TEXT.viewDetails}
                       </button>
                       <FavoriteButton
                         favorite={Boolean(favorites[l.id])}
@@ -333,10 +358,14 @@ export default function ImportedListings({
                       <button
                         type="button"
                         className="leads-delete-btn"
-                        aria-label={`Remove ${l.street}`}
-                        title="Remove this home"
+                        aria-label={ON_MARKET_DEALS_TEXT.remove(l.street)}
+                        title={ON_MARKET_DEALS_TEXT.removeThisHome}
                         onClick={() => {
-                          if (window.confirm(`Remove ${l.address}?`))
+                          if (
+                            window.confirm(
+                              ON_MARKET_DEALS_TEXT.remove2(l.address),
+                            )
+                          )
                             onDelete([l.id]);
                         }}
                       >
@@ -352,10 +381,10 @@ export default function ImportedListings({
       ) : (
         <p className="omd-empty">
           {backwards
-            ? "The lowest price is above the highest."
+            ? ON_MARKET_DEALS_TEXT.theLowestPriceIsAboveThe
             : priced
-              ? "No homes match these filters."
-              : `No homes match "${search.trim()}".`}
+              ? ON_MARKET_DEALS_TEXT.noHomesMatchTheseFilters
+              : ON_MARKET_DEALS_TEXT.noHomesMatch(search.trim())}
         </p>
       )}
     </section>

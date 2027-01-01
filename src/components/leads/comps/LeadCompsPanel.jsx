@@ -14,6 +14,7 @@ import {
 } from "./compsCopy";
 import "./LeadComps.css";
 import ResizableTable from "../../elements/ResizableTable";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // "123 Main St, Dallas, TX 75201" → ["123 Main St", "Dallas, TX 75201"]
 function addressLines(address) {
@@ -67,7 +68,9 @@ function PropertyCell({ home, isSubject }) {
         <span className="lcp-address">
           <span className="lcp-street">
             {street}
-            {isSubject && <span className="lcp-subject-badge">Subject</span>}
+            {isSubject && (
+              <span className="lcp-subject-badge">{LEADS_TEXT.subject}</span>
+            )}
             {CONDITION_LABELS[home.condition] && (
               <span
                 className={`lcp-condition lcp-condition--${home.condition}`}
@@ -85,8 +88,8 @@ function PropertyCell({ home, isSubject }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="lcp-icon-link"
-                title="View listing"
-                aria-label={`View listing for ${street}`}
+                title={LEADS_TEXT.viewListing}
+                aria-label={LEADS_TEXT.viewListingFor(street)}
                 onClick={(e) => e.stopPropagation()}
               >
                 <ExternalLink size={12} />
@@ -127,10 +130,10 @@ function CopyCompsButton({ comps, lead }) {
     <button type="button" className="lcp-copy-btn" onClick={handleClick}>
       {state === "copied" ? <Check size={13} /> : <Copy size={13} />}
       {state === "copied"
-        ? "Copied"
+        ? LEADS_TEXT.copied
         : state === "failed"
-          ? "Couldn't copy"
-          : "Copy comps"}
+          ? LEADS_TEXT.couldntCopy
+          : LEADS_TEXT.copyComps}
     </button>
   );
 }
@@ -165,13 +168,16 @@ export default function LeadCompsPanel({ comps, lead }) {
     <div className="lcp">
       <div className="lcp-stats">
         <Stat
-          label={comps.lot ? "Lot value" : "After repair value"}
+          label={comps.lot ? LEADS_TEXT.lotValue : LEADS_TEXT.afterRepairValue}
           value={money(
             comps.lot ? comps.arv : (parseMoney(lead.arv) ?? comps.arv),
           )}
           note={
             comps.lot ? (
-              `${Math.round(comps.lot.share * 100)}% of the ${money(comps.lot.newBuildAverage)} new-build average`
+              LEADS_TEXT.ofTheNewBuildAverage(
+                Math.round(comps.lot.share * 100),
+                money(comps.lot.newBuildAverage),
+              )
             ) : comps.estimates?.average != null ? (
               <>
                 <EstimateLink
@@ -185,8 +191,12 @@ export default function LeadCompsPanel({ comps, lead }) {
             ) : null
           }
         />
-        <Stat label="Median price / sq ft" value={money(ppsf)} />
-        <Stat label="Rent estimate" value={money(comps.rent)} suffix="/mo" />
+        <Stat label={LEADS_TEXT.medianPriceSqFt} value={money(ppsf)} />
+        <Stat
+          label={LEADS_TEXT.rentEstimate}
+          value={money(comps.rent)}
+          suffix="/mo"
+        />
       </div>
 
       <div className="lcp-main">
@@ -194,16 +204,18 @@ export default function LeadCompsPanel({ comps, lead }) {
           <ResizableTable resizeKey="lead-comps" className="lcp-table">
             <thead>
               <TableRow>
-                <th>Property</th>
-                <th>Dist.</th>
-                <th>Bd</th>
-                <th>Ba</th>
-                <th>Sq ft</th>
-                <th>Lot</th>
-                <th>Built</th>
-                <th>$/sq ft</th>
+                <th>{LEADS_TEXT.property}</th>
+                <th>{LEADS_TEXT.dist}</th>
+                <th>{LEADS_TEXT.bd}</th>
+                <th>{LEADS_TEXT.ba}</th>
+                <th>{LEADS_TEXT.sqFt}</th>
+                <th>{LEADS_TEXT.lot}</th>
+                <th>{LEADS_TEXT.built}</th>
+                <th>{LEADS_TEXT.sqFt2}</th>
                 <th className="lcp-right">
-                  {rows.some(isListing) ? "Price" : "Last sale"}
+                  {rows.some(isListing)
+                    ? LEADS_TEXT.price
+                    : LEADS_TEXT.lastSale}
                 </th>
               </TableRow>
             </thead>
@@ -233,7 +245,7 @@ export default function LeadCompsPanel({ comps, lead }) {
                       {isSubject
                         ? "—"
                         : home.distance != null
-                          ? `${home.distance} mi`
+                          ? LEADS_TEXT.mi(home.distance)
                           : "—"}
                     </td>
                     <td>{num(home.beds)}</td>
@@ -251,15 +263,15 @@ export default function LeadCompsPanel({ comps, lead }) {
                           {isListing(home) && (
                             <span className="lcp-muted lcp-sold">
                               {home.status === "pending"
-                                ? "Pending"
-                                : "For sale"}
+                                ? LEADS_TEXT.pending
+                                : LEADS_TEXT.forSale}
                               {home.statusDate &&
-                                ` since ${shortDate(home.statusDate)}`}
+                                LEADS_TEXT.since(shortDate(home.statusDate))}
                             </span>
                           )}
                           {home.soldDate && (
                             <span className="lcp-muted lcp-sold">
-                              Sold on {shortDate(home.soldDate)}
+                              {LEADS_TEXT.soldOn} {shortDate(home.soldDate)}
                             </span>
                           )}
                         </>
@@ -267,7 +279,7 @@ export default function LeadCompsPanel({ comps, lead }) {
                       {home.differs && (
                         <span
                           className="lcp-differs"
-                          title={`Outside the comp rules: ${home.differs}`}
+                          title={LEADS_TEXT.outsideTheCompRules(home.differs)}
                         >
                           {home.differs}
                         </span>
@@ -279,11 +291,13 @@ export default function LeadCompsPanel({ comps, lead }) {
             </tbody>
           </ResizableTable>
           {rows.length === 0 && (
-            <p className="lcp-muted lcp-empty">No homes sold nearby.</p>
+            <p className="lcp-muted lcp-empty">
+              {LEADS_TEXT.noHomesSoldNearby}
+            </p>
           )}
           <div className="lcp-footer">
             <p className="lcp-muted lcp-footnote">
-              {comps.date ? `Comps run ${comps.date}` : ""}
+              {comps.date ? LEADS_TEXT.compsRun(comps.date) : ""}
             </p>
             <CopyCompsButton comps={comps} lead={lead} />
           </div>

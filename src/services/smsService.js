@@ -1,3 +1,5 @@
+import { APP_TEXT } from "../constants/strings.js";
+
 // Frontend client for sending outbound SMS via /api/voice?action=sms-send.
 
 export async function requestSendSms(payload) {
@@ -13,7 +15,7 @@ export async function requestSendSms(payload) {
     data = null;
   }
   if (!res.ok) {
-    throw new Error(data?.error || `Failed to send SMS (HTTP ${res.status}).`);
+    throw new Error(data?.error || APP_TEXT.failedToSendSmsHttp(res.status));
   }
   return data;
 }

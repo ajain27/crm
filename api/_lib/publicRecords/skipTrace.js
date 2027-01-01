@@ -22,6 +22,7 @@ import {
   parseSkipTraceText,
 } from "../../../src/utils/publicRecordsShared.js";
 import { missingScraperKey, scrapeHtml } from "../scraper.js";
+import { API_TEXT } from "../../../src/constants/strings.js";
 
 const FETCH_TIMEOUT_MS = 10000;
 const MAX_CRAWL_URLS = 4;
@@ -558,17 +559,17 @@ export async function skipTraceRecord(record, env = process.env) {
 
   let status = "not_found";
   let message =
-    "No publicly indexed phone number was found automatically for this address yet. You can check the links below or add a number manually.";
+    API_TEXT.noPubliclyIndexedPhoneNumberWas;
 
   if (phones.length > 0 || emails.length > 0) {
     status = "found";
     const srcText = sourcesHit.size
-      ? ` via ${[...sourcesHit].slice(0, 3).join(", ")}`
+      ? API_TEXT.via([...sourcesHit].slice(0, 3).join(", "))
       : "";
-    message = `Found ${phones.length} phone${phones.length === 1 ? "" : "s"} and ${emails.length} email${emails.length === 1 ? "" : "s"}${srcText} and saved to lead.`;
+    message = API_TEXT.foundPhoneAndEmailAndSaved(phones.length, phones.length === 1 ? "" : "s", emails.length, emails.length === 1 ? "" : "s", srcText);
   } else if (foundOwnerName && foundOwnerName !== knownOwner) {
     status = "owner_found";
-    message = `Found owner "${foundOwnerName}" automatically and saved. No public phone was indexed yet.`;
+    message = API_TEXT.foundOwnerAutomaticallyAndSavedNo(foundOwnerName);
   }
 
   // Whether "no phone number" can be believed: at least one search provider
@@ -582,7 +583,7 @@ export async function skipTraceRecord(record, env = process.env) {
     );
   if (!phones.length && !lookupFinished) {
     message +=
-      " The lookup didn't finish: a search service failed or is out of credits, so try again later.";
+      API_TEXT.theLookupDidntFinishASearch;
   }
 
   const updatedUrls = buildSkipTraceUrls({

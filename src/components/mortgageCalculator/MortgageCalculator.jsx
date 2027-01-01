@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { calculateMonthlyPayment } from "../../utils/utils";
 import CurrencyInput from "../elements/CurrencyInput";
+import { MORTGAGE_CALCULATOR_TEXT } from "../../constants/strings";
 
 function sanitizeNumericInput(value, { allowDecimal = false, maxLength } = {}) {
   let s = value.replace(/[^\d.]/g, "");
@@ -61,18 +62,19 @@ function MortgageCalculator() {
     const years = parseInt(loanTerm.replace(/[^\d]/g, ""), 10);
 
     if (!homePrice || isNaN(price) || price <= 0)
-      return "Enter a home price greater than 0.";
+      return MORTGAGE_CALCULATOR_TEXT.enterAHomePriceGreaterThan;
     if (downPaymentPercent && (isNaN(downPct) || downPct < 0 || downPct > 100))
-      return "Down payment must be between 0 and 100.";
+      return MORTGAGE_CALCULATOR_TEXT.downPaymentMustBeBetween0;
     if (!interestRate || isNaN(rate) || rate < 0)
-      return "Enter a valid interest rate.";
+      return MORTGAGE_CALCULATOR_TEXT.enterAValidInterestRate;
     if (!loanTerm || isNaN(years) || years <= 0)
-      return "Enter a loan term greater than 0 years.";
+      return MORTGAGE_CALCULATOR_TEXT.enterALoanTermGreaterThan;
     if (propertyTax && parseNum(propertyTax) < 0)
-      return "Property tax cannot be negative.";
+      return MORTGAGE_CALCULATOR_TEXT.propertyTaxCannotBeNegative;
     if (homeInsurance && parseNum(homeInsurance) < 0)
-      return "Home insurance cannot be negative.";
-    if (hoa && parseNum(hoa) < 0) return "HOA cannot be negative.";
+      return MORTGAGE_CALCULATOR_TEXT.homeInsuranceCannotBeNegative;
+    if (hoa && parseNum(hoa) < 0)
+      return MORTGAGE_CALCULATOR_TEXT.hoaCannotBeNegative;
     return "";
   }, [
     homePrice,
@@ -145,30 +147,32 @@ function MortgageCalculator() {
       >
         <div className="panel-header">
           <div>
-            <h2>Loan Details</h2>
+            <h2>{MORTGAGE_CALCULATOR_TEXT.loanDetails}</h2>
             <p>
-              Enter your purchase price, financing terms, and carrying costs.
+              {MORTGAGE_CALCULATOR_TEXT.enterYourPurchasePriceFinancingTerms}
             </p>
           </div>
         </div>
 
-        <div className="mc-section-label">Purchase &amp; Financing</div>
+        <div className="mc-section-label">
+          {MORTGAGE_CALCULATOR_TEXT.purchaseFinancing}
+        </div>
         <div className="mc-form-grid">
           <label className="field">
-            <span>Home Price</span>
+            <span>{MORTGAGE_CALCULATOR_TEXT.homePrice}</span>
             <CurrencyInput
               value={homePrice}
               onValueChange={(v) => {
                 setHomePrice(sanitizeNumericInput(v, { allowDecimal: true }));
                 setHasCalculated(false);
               }}
-              placeholder="e.g. $350,000"
+              placeholder={MORTGAGE_CALCULATOR_TEXT.eG350000}
             />
           </label>
 
           <label className="field">
             <span>
-              Down Payment (%)
+              {MORTGAGE_CALCULATOR_TEXT.downPayment}
               {downPaymentPreview && (
                 <span className="mc-field-hint"> — {downPaymentPreview}</span>
               )}
@@ -183,13 +187,13 @@ function MortgageCalculator() {
                 );
                 setHasCalculated(false);
               }}
-              placeholder="e.g. 20"
+              placeholder={MORTGAGE_CALCULATOR_TEXT.eG20}
               maxLength={2}
             />
           </label>
 
           <label className="field">
-            <span>Interest Rate (% / year)</span>
+            <span>{MORTGAGE_CALCULATOR_TEXT.interestRateYear}</span>
             <input
               type="text"
               inputMode="decimal"
@@ -200,12 +204,12 @@ function MortgageCalculator() {
                 );
                 setHasCalculated(false);
               }}
-              placeholder="e.g. 6.5"
+              placeholder={MORTGAGE_CALCULATOR_TEXT.eG65}
             />
           </label>
 
           <label className="field">
-            <span>Loan Term (Years)</span>
+            <span>{MORTGAGE_CALCULATOR_TEXT.loanTermYears}</span>
             <input
               type="text"
               inputMode="numeric"
@@ -214,26 +218,26 @@ function MortgageCalculator() {
                 setLoanTerm(sanitizeNumericInput(e.target.value));
                 setHasCalculated(false);
               }}
-              placeholder="e.g. 30"
+              placeholder={MORTGAGE_CALCULATOR_TEXT.eG30}
             />
           </label>
         </div>
 
         <div className="mc-form-grid">
           <label className="field">
-            <span>Annual Property Tax</span>
+            <span>{MORTGAGE_CALCULATOR_TEXT.annualPropertyTax}</span>
             <CurrencyInput
               value={propertyTax}
               onValueChange={(v) => {
                 setPropertyTax(sanitizeNumericInput(v, { allowDecimal: true }));
                 setHasCalculated(false);
               }}
-              placeholder="e.g. $4,200"
+              placeholder={MORTGAGE_CALCULATOR_TEXT.eG4200}
             />
           </label>
 
           <label className="field">
-            <span>Annual Home Insurance</span>
+            <span>{MORTGAGE_CALCULATOR_TEXT.annualHomeInsurance}</span>
             <CurrencyInput
               value={homeInsurance}
               onValueChange={(v) => {
@@ -242,19 +246,19 @@ function MortgageCalculator() {
                 );
                 setHasCalculated(false);
               }}
-              placeholder="e.g. $1,800"
+              placeholder={MORTGAGE_CALCULATOR_TEXT.eG1800}
             />
           </label>
 
           <label className="field">
-            <span>Monthly HOA</span>
+            <span>{MORTGAGE_CALCULATOR_TEXT.monthlyHoa}</span>
             <CurrencyInput
               value={hoa}
               onValueChange={(v) => {
                 setHoa(sanitizeNumericInput(v, { allowDecimal: true }));
                 setHasCalculated(false);
               }}
-              placeholder="e.g. $200"
+              placeholder={MORTGAGE_CALCULATOR_TEXT.eG200}
             />
           </label>
         </div>
@@ -266,7 +270,7 @@ function MortgageCalculator() {
             onClick={handleCalculate}
             disabled={!canCalculate}
           >
-            Calculate Mortgage
+            {MORTGAGE_CALCULATOR_TEXT.calculateMortgage}
           </button>
           {hasCalculated && !breakdown && (
             <p className="mc-error">{validationMessage}</p>
@@ -278,14 +282,16 @@ function MortgageCalculator() {
             {/* Monthly payment banner */}
             <div className="mc-summary-banner">
               <div>
-                <span>Estimated Monthly Payment</span>
+                <span>{MORTGAGE_CALCULATOR_TEXT.estimatedMonthlyPayment}</span>
                 <strong>{fmt(breakdown.total)}</strong>
               </div>
               <div className="mc-banner-meta">
-                <span>{fmt(breakdown.loanAmt)} loan</span>
+                <span>
+                  {fmt(breakdown.loanAmt)} {MORTGAGE_CALCULATOR_TEXT.loan}
+                </span>
                 <span>·</span>
                 <span>
-                  {loanTerm} yr @ {interestRate}%
+                  {loanTerm} {MORTGAGE_CALCULATOR_TEXT.yr} {interestRate}%
                 </span>
               </div>
             </div>
@@ -295,16 +301,34 @@ function MortgageCalculator() {
               className="mc-section-label"
               style={{ padding: "1.25rem 0 0.5rem" }}
             >
-              Monthly Breakdown
+              {MORTGAGE_CALCULATOR_TEXT.monthlyBreakdown}
             </div>
             <div className="mc-breakdown-grid">
               {[
-                { label: "Principal + Interest", value: breakdown.pi },
-                { label: "Property Tax / mo", value: breakdown.monthlyTax },
-                { label: "Home Insurance / mo", value: breakdown.monthlyIns },
-                { label: "HOA / mo", value: breakdown.monthlyHoa },
-                { label: "Down Payment", value: breakdown.downAmt },
-                { label: "Loan Amount", value: breakdown.loanAmt },
+                {
+                  label: MORTGAGE_CALCULATOR_TEXT.principalInterest,
+                  value: breakdown.pi,
+                },
+                {
+                  label: MORTGAGE_CALCULATOR_TEXT.propertyTaxMo,
+                  value: breakdown.monthlyTax,
+                },
+                {
+                  label: MORTGAGE_CALCULATOR_TEXT.homeInsuranceMo,
+                  value: breakdown.monthlyIns,
+                },
+                {
+                  label: MORTGAGE_CALCULATOR_TEXT.hoaMo,
+                  value: breakdown.monthlyHoa,
+                },
+                {
+                  label: MORTGAGE_CALCULATOR_TEXT.downPayment2,
+                  value: breakdown.downAmt,
+                },
+                {
+                  label: MORTGAGE_CALCULATOR_TEXT.loanAmount,
+                  value: breakdown.loanAmt,
+                },
               ].map(({ label, value }) => (
                 <div key={label} className="mc-breakdown-card">
                   <span>{label}</span>
@@ -317,21 +341,24 @@ function MortgageCalculator() {
               className="mc-section-label"
               style={{ padding: "1.25rem 0 0.5rem" }}
             >
-              Lifetime Totals
+              {MORTGAGE_CALCULATOR_TEXT.lifetimeTotals}
             </div>
             <div className="mc-breakdown-grid">
               {[
                 {
-                  label: "Total Interest Paid",
+                  label: MORTGAGE_CALCULATOR_TEXT.totalInterestPaid,
                   value: breakdown.totalInterest,
                 },
                 {
-                  label: "Total Principal + Interest",
+                  label: MORTGAGE_CALCULATOR_TEXT.totalPrincipalInterest,
                   value: breakdown.totalPI,
                 },
-                { label: "Total Carrying Costs", value: breakdown.totalExtras },
                 {
-                  label: "Total Mortgage Paid",
+                  label: MORTGAGE_CALCULATOR_TEXT.totalCarryingCosts,
+                  value: breakdown.totalExtras,
+                },
+                {
+                  label: MORTGAGE_CALCULATOR_TEXT.totalMortgagePaid,
                   value: breakdown.totalMortgage,
                 },
               ].map(({ label, value }) => (
@@ -341,7 +368,7 @@ function MortgageCalculator() {
                 </div>
               ))}
               <div className="mc-breakdown-card">
-                <span>Number of Payments</span>
+                <span>{MORTGAGE_CALCULATOR_TEXT.numberOfPayments}</span>
                 <strong>{breakdown.payments}</strong>
               </div>
             </div>
@@ -349,14 +376,26 @@ function MortgageCalculator() {
             {/* Monthly cost table */}
             <div className="mc-table">
               <div className="mc-table-header">
-                <span>Monthly Cost Breakdown</span>
-                <span>Amount</span>
+                <span>{MORTGAGE_CALCULATOR_TEXT.monthlyCostBreakdown}</span>
+                <span>{MORTGAGE_CALCULATOR_TEXT.amount}</span>
               </div>
               {[
-                { label: "Principal + Interest", value: breakdown.pi },
-                { label: "Property Tax", value: breakdown.monthlyTax },
-                { label: "Home Insurance", value: breakdown.monthlyIns },
-                { label: "HOA", value: breakdown.monthlyHoa },
+                {
+                  label: MORTGAGE_CALCULATOR_TEXT.principalInterest,
+                  value: breakdown.pi,
+                },
+                {
+                  label: MORTGAGE_CALCULATOR_TEXT.propertyTax,
+                  value: breakdown.monthlyTax,
+                },
+                {
+                  label: MORTGAGE_CALCULATOR_TEXT.homeInsurance,
+                  value: breakdown.monthlyIns,
+                },
+                {
+                  label: MORTGAGE_CALCULATOR_TEXT.hoa,
+                  value: breakdown.monthlyHoa,
+                },
               ].map(({ label, value }) => (
                 <div key={label} className="mc-table-row">
                   <span>{label}</span>
@@ -364,7 +403,7 @@ function MortgageCalculator() {
                 </div>
               ))}
               <div className="mc-table-row mc-table-total">
-                <span>Total Monthly Payment</span>
+                <span>{MORTGAGE_CALCULATOR_TEXT.totalMonthlyPayment}</span>
                 <span>{fmt(breakdown.total)}</span>
               </div>
             </div>

@@ -4,8 +4,9 @@ import Modal from "../modal/Modal";
 import YweSpinner from "../loader/YweSpinner";
 import useMinLoading from "../loader/useMinLoading";
 import "./About.css";
+import { ABOUT_TEXT } from "../../constants/strings";
 
-export const TECH_DOC_TITLE = "You Win Estates CRM — Technical Documentation";
+export const TECH_DOC_TITLE = ABOUT_TEXT.youWinEstatesCrmTechnicalDocumentation;
 
 // The About window: the technical documentation (docs/TECHNICAL_DOCUMENTATION.md,
 // with its diagrams), and a button that downloads it as a PDF. Both come
@@ -63,7 +64,7 @@ export default function AboutModal({ isOpen, onClose }) {
         onProgress: (done, total) => setProgress({ done, total }),
       });
     } catch (err) {
-      setError(`The PDF couldn't be made: ${err?.message || err}`);
+      setError(ABOUT_TEXT.thePdfCouldntBeMade(err?.message || err));
     } finally {
       setProgress(null);
     }
@@ -72,15 +73,15 @@ export default function AboutModal({ isOpen, onClose }) {
   const showLoading = useMinLoading(status === "loading");
   const downloadLabel = progress
     ? progress.total
-      ? `Making PDF… ${progress.done}/${progress.total}`
-      : "Making PDF…"
-    : "Download PDF";
+      ? ABOUT_TEXT.makingPdf(progress.done, progress.total)
+      : ABOUT_TEXT.makingPdf2
+    : ABOUT_TEXT.downloadPdf;
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="About — Technical Documentation"
+      title={ABOUT_TEXT.aboutTechnicalDocumentation}
       className="about-modal"
       style={{ width: "min(1040px, 96vw)", maxWidth: "min(1040px, 96vw)" }}
       headerActions={
@@ -98,11 +99,13 @@ export default function AboutModal({ isOpen, onClose }) {
       <div className="about-body">
         {lastUpdated && (
           <p className="about-meta">
-            Version of {lastUpdated}. Updated with every new or changed feature;
-            the PDF is made from what's shown here.
+            {ABOUT_TEXT.versionOf} {lastUpdated}
+            {ABOUT_TEXT.updatedWithEveryNewOrChanged}
           </p>
         )}
-        {showLoading && <YweSpinner label="Loading the documentation…" block />}
+        {showLoading && (
+          <YweSpinner label={ABOUT_TEXT.loadingTheDocumentation} block />
+        )}
         {error && (
           <p className="about-status is-error" role="alert">
             {error}

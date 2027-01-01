@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { prepareAttachment } from "../../../utils/attachments";
+import { PM_DEALS_TEXT } from "../../../constants/strings.js";
 
 export function usePMDealFiles({
   deals,
@@ -24,7 +25,7 @@ export function usePMDealFiles({
     try {
       attachment = await prepareAttachment(file);
     } catch (error) {
-      alert(error.message || "Couldn't read that file.");
+      alert(error.message || PM_DEALS_TEXT.couldntReadThatFile);
       e.target.value = "";
       return;
     }
@@ -48,7 +49,7 @@ export function usePMDealFiles({
       setDeals((p) => p.map((d) => (d.id === deal.id ? updated : d)));
       setFileDataCache((p) => ({ ...p, [fileId]: data }));
     } catch {
-      alert("Failed to upload file.");
+      alert(PM_DEALS_TEXT.failedToUploadFile);
     } finally {
       setUploadingId(null);
       e.target.value = "";
@@ -68,7 +69,7 @@ export function usePMDealFiles({
         setFileDataCache((p) => ({ ...p, [first.id]: fetched.data }));
       }
     } catch {
-      alert("Failed to load file.");
+      alert(PM_DEALS_TEXT.failedToLoadFile);
     } finally {
       setIsFetchingFile(false);
     }
@@ -84,7 +85,7 @@ export function usePMDealFiles({
         setFileDataCache((p) => ({ ...p, [fileId]: fetched.data }));
       }
     } catch {
-      alert("Failed to load file.");
+      alert(PM_DEALS_TEXT.failedToLoadFile);
     } finally {
       setIsFetchingFile(false);
     }
@@ -111,7 +112,7 @@ export function usePMDealFiles({
         setSelectedFileId(updatedFiles[0].id);
       }
     } catch {
-      alert("Failed to delete file.");
+      alert(PM_DEALS_TEXT.failedToDeleteFile);
     }
   }
 

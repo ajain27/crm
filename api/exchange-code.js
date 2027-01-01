@@ -1,4 +1,5 @@
 import axios from "axios";
+import { API_TEXT } from "../src/constants/strings.js";
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Credentials", "true");
@@ -18,7 +19,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({ error: API_TEXT.methodNotAllowed });
   }
 
   try {
@@ -27,7 +28,7 @@ export default async function handler(req, res) {
     if (!code || !redirectUri) {
       return res
         .status(400)
-        .json({ error: "Missing code or redirectUri" });
+        .json({ error: API_TEXT.missingCodeOrRedirecturi });
     }
 
     const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
@@ -36,7 +37,7 @@ export default async function handler(req, res) {
     if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
       console.error("Google credentials not configured");
       return res.status(500).json({
-        error: "Server not configured",
+        error: API_TEXT.serverNotConfigured,
         details: "Google credentials missing",
       });
     }
@@ -65,7 +66,7 @@ export default async function handler(req, res) {
       error.response?.data || error.message
     );
     return res.status(500).json({
-      error: "Failed to exchange code for token",
+      error: API_TEXT.failedToExchangeCodeForToken,
       details: error.response?.data?.error_description || error.message,
     });
   }

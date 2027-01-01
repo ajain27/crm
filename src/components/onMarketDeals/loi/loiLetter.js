@@ -2,6 +2,7 @@
 // from the listing and the user's last letter, the terms table, the email
 // to the listing agent. The PDF is LoiPdfTemplate, styled like the contracts.
 import { HOME_TYPES } from "../marketDeals";
+import { ON_MARKET_DEALS_TEXT } from "../../../constants/strings.js";
 
 // The user's details and standing terms, kept for the next letter.
 export const LOI_DEFAULTS_KEY = "omd-loi-defaults";
@@ -32,9 +33,9 @@ const REMEMBERED = [
 // The buyer, as on the contracts, until the user changes it.
 export const BUYER_REP = "Ankit Jain";
 const BUYER = {
-  company: "You Win Estates",
+  company: ON_MARKET_DEALS_TEXT.youWinEstates,
   signerName: BUYER_REP,
-  signerTitle: "Owner",
+  signerTitle: ON_MARKET_DEALS_TEXT.owner,
   signerPhone: "+1 206-822-8019",
   signerEmail: "youwinestates@gmail.com",
 };
@@ -47,16 +48,14 @@ const STANDING_TERMS = {
   titleCompanyCity: "",
   inspectionDays: "10",
   closingDays: "30",
-  closingCosts: "Buyer will pay the seller's standard closing costs",
-  commission:
-    "Seller to pay the real estate commission for the seller's (listing) side",
-  condition: "Property purchased as-is, where-is",
-  possession: "At closing and funding",
+  closingCosts: ON_MARKET_DEALS_TEXT.buyerWillPayTheSellersStandard,
+  commission: ON_MARKET_DEALS_TEXT.sellerToPayTheRealEstate,
+  condition: ON_MARKET_DEALS_TEXT.propertyPurchasedAsIsWhereIs,
+  possession: ON_MARKET_DEALS_TEXT.atClosingAndFunding,
   extraTerms: [],
   intro:
     "{company} is pleased to present the following terms for the purchase of your property. We are prepared to move directly to a written purchase contract on these terms:",
-  closingText:
-    "If these terms are acceptable, please sign below and return one copy. On receipt, we will prepare the purchase contract on these same terms and open escrow with {titleCompany}. This letter states our intent to proceed to a written purchase contract; it is not itself a purchase contract.",
+  closingText: ON_MARKET_DEALS_TEXT.ifTheseTermsAreAcceptablePlease,
   ccMe: true,
 };
 
@@ -239,20 +238,20 @@ export function loiTerms(form) {
     .join(" — ");
   const rows = [
     [
-      "Buyer",
+      ON_MARKET_DEALS_TEXT.buyer2,
       form.company.trim() ? `${form.company.trim()}, and/or assigns` : "",
     ],
-    ["Purchase price", form.price.trim()],
-    ["Earnest money", earnest],
-    ["Closing costs", form.closingCosts.trim()],
-    ["Commission", form.commission.trim()],
+    [ON_MARKET_DEALS_TEXT.purchasePrice, form.price.trim()],
+    [ON_MARKET_DEALS_TEXT.earnestMoney, earnest],
+    [ON_MARKET_DEALS_TEXT.closingCosts, form.closingCosts.trim()],
+    [ON_MARKET_DEALS_TEXT.commission, form.commission.trim()],
     [
-      "Inspection period",
+      ON_MARKET_DEALS_TEXT.inspectionPeriod,
       inspection ? `${inspection} from the executed purchase contract` : "",
     ],
-    ["Condition", form.condition.trim()],
-    ["Closing", closing],
-    ["Possession", form.possession.trim()],
+    [ON_MARKET_DEALS_TEXT.condition, form.condition.trim()],
+    [ON_MARKET_DEALS_TEXT.closing, closing],
+    [ON_MARKET_DEALS_TEXT.possession, form.possession.trim()],
     ...form.extraTerms.map((t) => [t.label.trim(), t.value.trim()]),
   ];
   return rows.filter(([label, value]) => label && value);
@@ -260,7 +259,7 @@ export function loiTerms(form) {
 
 // "Dear Mr. Rangel:" can't be guessed (no gender), so the full name.
 export function greeting(form) {
-  return `Dear ${form.sellerName.trim() || "Seller"}:`;
+  return ON_MARKET_DEALS_TEXT.dear(form.sellerName.trim() || "Seller");
 }
 
 // The street alone, for subjects and file names: "5100 S Karen St".
@@ -278,7 +277,9 @@ export function loiFilename(form) {
 }
 
 export function defaultSubject(form) {
-  return `Letter of Intent — ${streetOf(form.address) || "your listing"}`;
+  return ON_MARKET_DEALS_TEXT.letterOfIntent(
+    streetOf(form.address) || "your listing",
+  );
 }
 
 export function defaultMessage(form) {
@@ -294,9 +295,12 @@ export function defaultMessage(form) {
   return [
     `Hi ${first || "there"},`,
     "",
-    `Please find attached our letter of intent to purchase ${form.address.trim() || "your listing"}${form.price.trim() ? ` for ${form.price.trim()}` : ""}.`,
+    ON_MARKET_DEALS_TEXT.pleaseFindAttachedOurLetterOf(
+      form.address.trim() || "your listing",
+      form.price.trim() ? ` for ${form.price.trim()}` : "",
+    ),
     "",
-    "If your seller would like to move forward, please have them sign and return it, and we'll send over the purchase contract on the same terms. Happy to answer any questions.",
+    ON_MARKET_DEALS_TEXT.ifYourSellerWouldLikeTo,
     "",
     "Thanks,",
     signature,
@@ -320,7 +324,8 @@ export function loiProblems(form) {
 export function blobBase64(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Couldn't read the PDF."));
+    reader.onerror = () =>
+      reject(new Error(ON_MARKET_DEALS_TEXT.couldntReadThePdf));
     reader.onload = () => resolve(reader.result.split(",")[1]);
     reader.readAsDataURL(blob);
   });

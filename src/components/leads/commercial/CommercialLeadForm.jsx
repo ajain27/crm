@@ -13,6 +13,7 @@ import {
 } from "../components/LeadFormFields";
 import { COMMERCIAL_PROPERTY_TYPES } from "../leadsConfig";
 import Spinner from "../../elements/Spinner";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // `leadForm` is the useLeadForm() state for commercial leads. `inModal`
 // gives just the form, for the Add a lead window.
@@ -38,12 +39,12 @@ export default function CommercialLeadForm({ leadForm, inModal = false }) {
   const formEl = (
     <form className="add-form leads-add-form" onSubmit={handleSubmit}>
       <TextField
-        label="Name"
+        label={LEADS_TEXT.name}
         name="name"
         value={form.name}
         onChange={handleChange}
         onBlur={handleTrimBlur}
-        placeholder="e.g. Office Building, Retail Strip…"
+        placeholder={LEADS_TEXT.eGOfficeBuildingRetailStrip}
       />
 
       <AddressField
@@ -51,16 +52,16 @@ export default function CommercialLeadForm({ leadForm, inModal = false }) {
         value={form.address}
         onChange={handleChange}
         onBlur={handleAddressBlur}
-        placeholder="e.g. 500 Commerce St, Dallas, TX 75201"
+        placeholder={LEADS_TEXT.eG500CommerceStDallas}
       />
 
       <LeadSelectField
-        label="Property Type"
+        label={LEADS_TEXT.propertyType}
         name="propertyType"
         value={form.propertyType}
         onChange={handleChange}
         options={COMMERCIAL_PROPERTY_TYPES}
-        placeholder="Select type…"
+        placeholder={LEADS_TEXT.selectType}
       />
 
       <SourceSelectField value={form.source} onChange={handleChange} />
@@ -68,43 +69,43 @@ export default function CommercialLeadForm({ leadForm, inModal = false }) {
       {form.source === "Cold Call" && (
         <>
           <TextField
-            label="Seller Name"
+            label={LEADS_TEXT.sellerName}
             name="sellerName"
             value={form.sellerName}
             onChange={handleNameChange}
             onBlur={handleTrimBlur}
-            placeholder="Seller's name"
+            placeholder={LEADS_TEXT.sellersName}
           />
           <TextField
-            label="Seller Email"
+            label={LEADS_TEXT.sellerEmail}
             type="email"
             name="sellerEmail"
             value={form.sellerEmail}
             onChange={handleChange}
             onBlur={handleTrimBlur}
-            placeholder="seller@email.com"
+            placeholder={LEADS_TEXT.sellerEmailCom}
           />
         </>
       )}
 
       <LeadSelectField
-        label="State"
+        label={LEADS_TEXT.state}
         name="state"
         value={form.state}
         onChange={handleChange}
         options={STATE_OPTIONS}
-        placeholder="Select state…"
+        placeholder={LEADS_TEXT.selectState}
       />
 
       <TextField
-        label="Website"
+        label={LEADS_TEXT.website}
         icon={Globe}
         type="url"
         name="website"
         value={form.website}
         onChange={handleChange}
         onBlur={handleTrimBlur}
-        placeholder="https://loopnet.com/…"
+        placeholder={LEADS_TEXT.httpsLoopnetCom}
       />
 
       <PhoneField
@@ -113,12 +114,12 @@ export default function CommercialLeadForm({ leadForm, inModal = false }) {
         onChange={handlePhoneChange}
       />
 
-      <LeadField label="Notes" style={{ gridColumn: "1 / -1" }}>
+      <LeadField label={LEADS_TEXT.notes} style={{ gridColumn: "1 / -1" }}>
         <textarea
           name="notes"
           value={form.notes}
           onChange={handleChange}
-          placeholder="Add notes about this lead…"
+          placeholder={LEADS_TEXT.addNotesAboutThisLead}
           rows={3}
           style={{ width: "100%", resize: "vertical" }}
         />
@@ -136,7 +137,7 @@ export default function CommercialLeadForm({ leadForm, inModal = false }) {
         ) : (
           <Plus size={15} />
         )}
-        {saving ? "Saving…" : "Add Lead"}
+        {saving ? LEADS_TEXT.saving : LEADS_TEXT.addLead}
       </button>
     </form>
   );
@@ -151,8 +152,8 @@ export default function CommercialLeadForm({ leadForm, inModal = false }) {
     >
       <div className="panel-header">
         <div>
-          <h2>Add Commercial Lead</h2>
-          <p>Log a commercial property you want to track.</p>
+          <h2>{LEADS_TEXT.addCommercialLead}</h2>
+          <p>{LEADS_TEXT.logACommercialPropertyYouWant}</p>
         </div>
       </div>
 

@@ -23,6 +23,7 @@ import {
 } from "../../utils/publicRecordsShared";
 import { requestSkipTraceRecord } from "../../services/publicRecordsService";
 import { formatMoney } from "./publicRecordsHelpers";
+import { PUBLIC_RECORDS_TEXT } from "../../constants/strings";
 
 export default function SkipTraceModal({
   record,
@@ -169,7 +170,7 @@ export default function SkipTraceModal({
     } catch (err) {
       setStatusBanner({
         kind: "error",
-        text: err.message || "Skip trace request failed.",
+        text: err.message || PUBLIC_RECORDS_TEXT.skipTraceRequestFailed,
       });
     } finally {
       setRunningAuto(false);
@@ -187,16 +188,21 @@ export default function SkipTraceModal({
     if (totalFound === 0) {
       setStatusBanner({
         kind: "warn",
-        text: "No phone numbers or emails detected in the pasted text. Copy the profile section from TruePeopleSearch or FastPeopleSearch and try again.",
+        text: PUBLIC_RECORDS_TEXT.noPhoneNumbersOrEmailsDetected,
       });
       return;
     }
 
-    mergeParsedContacts(parsed, "Free Site Paste");
+    mergeParsedContacts(parsed, PUBLIC_RECORDS_TEXT.freeSitePaste);
     setPasteText("");
     setStatusBanner({
       kind: "success",
-      text: `Extracted ${parsed.phones.length} phone${parsed.phones.length === 1 ? "" : "s"} and ${parsed.emails.length} email${parsed.emails.length === 1 ? "" : "s"} from pasted profile.`,
+      text: PUBLIC_RECORDS_TEXT.extractedPhoneAndEmailFromPasted(
+        parsed.phones.length,
+        parsed.phones.length === 1 ? "" : "s",
+        parsed.emails.length,
+        parsed.emails.length === 1 ? "" : "s",
+      ),
     });
   }
 
@@ -272,7 +278,7 @@ export default function SkipTraceModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Skip Trace Property Owner"
+      title={PUBLIC_RECORDS_TEXT.skipTracePropertyOwner}
       className="pr-skip-modal"
       style={{
         width: "min(820px, 96vw)",
@@ -288,13 +294,17 @@ export default function SkipTraceModal({
             <div className="pr-skip-meta">
               {record.county && (
                 <span>
-                  {record.county} County, {record.state}
+                  {record.county} {PUBLIC_RECORDS_TEXT.county2} {record.state}
                 </span>
               )}
-              {record.parcelId && <span>Parcel: {record.parcelId}</span>}
+              {record.parcelId && (
+                <span>
+                  {PUBLIC_RECORDS_TEXT.parcel} {record.parcelId}
+                </span>
+              )}
               {record.amountDue > 0 && (
                 <span className="pr-amount-due">
-                  Due: {formatMoney(record.amountDue)}
+                  {PUBLIC_RECORDS_TEXT.due2} {formatMoney(record.amountDue)}
                 </span>
               )}
             </div>
@@ -323,11 +333,8 @@ export default function SkipTraceModal({
         <div className="pr-skip-section">
           <div className="pr-skip-section-head">
             <div>
-              <h4>1. Free Skip-Trace Lookup</h4>
-              <p>
-                Run an automated lookup or open pre-filled free people-search
-                profiles on TruePeopleSearch & FastPeopleSearch.
-              </p>
+              <h4>{PUBLIC_RECORDS_TEXT.n1FreeSkipTraceLookup}</h4>
+              <p>{PUBLIC_RECORDS_TEXT.runAnAutomatedLookupOrOpen}</p>
             </div>
             <button
               type="button"
@@ -337,10 +344,10 @@ export default function SkipTraceModal({
             >
               {runningAuto ? <Spinner size={14} /> : <Sparkles size={15} />}
               {runningAuto
-                ? "Searching..."
+                ? PUBLIC_RECORDS_TEXT.searching
                 : phones.length > 0 || emails.length > 0
-                  ? "Skip Trace Again"
-                  : "Auto Skip Trace"}
+                  ? PUBLIC_RECORDS_TEXT.skipTraceAgain
+                  : PUBLIC_RECORDS_TEXT.autoSkipTrace}
             </button>
           </div>
 
@@ -364,7 +371,9 @@ export default function SkipTraceModal({
                 className="pr-site-link pr-site-link--primary"
               >
                 <Search size={14} />
-                <span>CyberBackgroundChecks (Preferred)</span>
+                <span>
+                  {PUBLIC_RECORDS_TEXT.cyberbackgroundchecksPreferred}
+                </span>
                 <ExternalLink size={13} />
               </a>
             )}
@@ -376,7 +385,7 @@ export default function SkipTraceModal({
                 className="pr-site-link"
               >
                 <Search size={14} />
-                <span>TruePeopleSearch (Address)</span>
+                <span>{PUBLIC_RECORDS_TEXT.truepeoplesearchAddress}</span>
                 <ExternalLink size={13} />
               </a>
             )}
@@ -388,7 +397,7 @@ export default function SkipTraceModal({
                 className="pr-site-link"
               >
                 <Search size={14} />
-                <span>TruePeopleSearch (Owner Name)</span>
+                <span>{PUBLIC_RECORDS_TEXT.truepeoplesearchOwnerName}</span>
                 <ExternalLink size={13} />
               </a>
             )}
@@ -400,7 +409,7 @@ export default function SkipTraceModal({
                 className="pr-site-link"
               >
                 <Search size={14} />
-                <span>FastPeopleSearch (Address)</span>
+                <span>{PUBLIC_RECORDS_TEXT.fastpeoplesearchAddress}</span>
                 <ExternalLink size={13} />
               </a>
             )}
@@ -412,7 +421,7 @@ export default function SkipTraceModal({
                 className="pr-site-link"
               >
                 <Search size={14} />
-                <span>FastPeopleSearch (Owner Name)</span>
+                <span>{PUBLIC_RECORDS_TEXT.fastpeoplesearchOwnerName}</span>
                 <ExternalLink size={13} />
               </a>
             )}
@@ -424,7 +433,7 @@ export default function SkipTraceModal({
                 className="pr-site-link"
               >
                 <Phone size={14} />
-                <span>USPhoneBook</span>
+                <span>{PUBLIC_RECORDS_TEXT.usphonebook}</span>
                 <ExternalLink size={13} />
               </a>
             )}
@@ -435,12 +444,12 @@ export default function SkipTraceModal({
         <div className="pr-skip-section">
           <div className="pr-skip-section-head">
             <div>
-              <h4>2. Smart Paste from TruePeopleSearch / FastPeopleSearch</h4>
-              <p>
-                Copy the owner profile text from the opened site and paste it
-                here to auto-extract every phone number (wireless/landline),
-                email, and mailing address.
-              </p>
+              <h4>
+                {
+                  PUBLIC_RECORDS_TEXT.n2SmartPasteFromTruepeoplesearchFastpeoplesearch
+                }
+              </h4>
+              <p>{PUBLIC_RECORDS_TEXT.copyTheOwnerProfileTextFrom}</p>
             </div>
           </div>
           <div className="pr-paste-row">
@@ -449,7 +458,7 @@ export default function SkipTraceModal({
               className="pr-textarea"
               value={pasteText}
               onChange={(e) => setPasteText(e.target.value)}
-              placeholder="Paste copied profile text here (e.g., John Doe, Age 62 • (313) 555-0192 - Wireless • john@email.com)..."
+              placeholder={PUBLIC_RECORDS_TEXT.pasteCopiedProfileTextHereE}
             />
             <button
               type="button"
@@ -458,31 +467,31 @@ export default function SkipTraceModal({
               disabled={!pasteText.trim()}
             >
               <ClipboardPaste size={15} />
-              Parse & Fill
+              {PUBLIC_RECORDS_TEXT.parseFill}
             </button>
           </div>
         </div>
 
         {/* Step 3: Contact Details Form */}
         <div className="pr-skip-section">
-          <h4>3. Verified Owner & Contact Info</h4>
+          <h4>{PUBLIC_RECORDS_TEXT.n3VerifiedOwnerContactInfo}</h4>
           <div className="pr-form-grid">
             <label className="pr-field">
-              <span>Owner Name</span>
+              <span>{PUBLIC_RECORDS_TEXT.ownerName}</span>
               <input
                 type="text"
                 value={ownerName}
                 onChange={(e) => setOwnerName(e.target.value)}
-                placeholder="Property owner full name"
+                placeholder={PUBLIC_RECORDS_TEXT.propertyOwnerFullName}
               />
             </label>
             <label className="pr-field">
-              <span>Mailing Address</span>
+              <span>{PUBLIC_RECORDS_TEXT.mailingAddress}</span>
               <input
                 type="text"
                 value={mailingAddress}
                 onChange={(e) => setMailingAddress(e.target.value)}
-                placeholder="Current mailing address"
+                placeholder={PUBLIC_RECORDS_TEXT.currentMailingAddress}
               />
             </label>
           </div>
@@ -490,7 +499,8 @@ export default function SkipTraceModal({
           {/* Phones list */}
           <div className="pr-contact-group">
             <label className="pr-field-label">
-              Phone Numbers ({phones.length})
+              {PUBLIC_RECORDS_TEXT.phoneNumbers}
+              {phones.length})
             </label>
             {phones.length > 0 && (
               <div className="pr-contact-chips">
@@ -498,14 +508,16 @@ export default function SkipTraceModal({
                   <div key={`${p.number}-${idx}`} className="pr-contact-chip">
                     <Phone size={13} />
                     <strong>{p.number}</strong>
-                    <span className="pr-chip-tag">{p.type || "Unknown"}</span>
+                    <span className="pr-chip-tag">
+                      {p.type || PUBLIC_RECORDS_TEXT.unknown}
+                    </span>
                     <button
                       type="button"
                       className="pr-chip-remove"
                       onClick={() =>
                         setPhones((prev) => prev.filter((_, i) => i !== idx))
                       }
-                      aria-label={`Remove ${p.number}`}
+                      aria-label={PUBLIC_RECORDS_TEXT.remove(p.number)}
                     >
                       <Trash2 size={12} />
                     </button>
@@ -529,18 +541,18 @@ export default function SkipTraceModal({
               <select
                 value={newPhoneType}
                 onChange={(e) => setNewPhoneType(e.target.value)}
-                aria-label="Phone type"
+                aria-label={PUBLIC_RECORDS_TEXT.phoneType}
               >
-                <option value="Wireless">Wireless</option>
-                <option value="Landline">Landline</option>
-                <option value="Unknown">Unknown</option>
+                <option value="Wireless">{PUBLIC_RECORDS_TEXT.wireless}</option>
+                <option value="Landline">{PUBLIC_RECORDS_TEXT.landline}</option>
+                <option value="Unknown">{PUBLIC_RECORDS_TEXT.unknown}</option>
               </select>
               <button
                 type="button"
                 className="secondary-btn pr-btn-sm"
                 onClick={handleAddPhone}
               >
-                <Plus size={14} /> Add
+                <Plus size={14} /> {PUBLIC_RECORDS_TEXT.add}
               </button>
             </div>
           </div>
@@ -548,7 +560,8 @@ export default function SkipTraceModal({
           {/* Emails list */}
           <div className="pr-contact-group">
             <label className="pr-field-label">
-              Email Addresses ({emails.length})
+              {PUBLIC_RECORDS_TEXT.emailAddresses}
+              {emails.length})
             </label>
             {emails.length > 0 && (
               <div className="pr-contact-chips">
@@ -562,7 +575,7 @@ export default function SkipTraceModal({
                       onClick={() =>
                         setEmails((prev) => prev.filter((e) => e !== email))
                       }
-                      aria-label={`Remove ${email}`}
+                      aria-label={PUBLIC_RECORDS_TEXT.remove(email)}
                     >
                       <Trash2 size={12} />
                     </button>
@@ -581,26 +594,28 @@ export default function SkipTraceModal({
                     handleAddEmail();
                   }
                 }}
-                placeholder="owner@example.com"
+                placeholder={PUBLIC_RECORDS_TEXT.ownerExampleCom}
               />
               <button
                 type="button"
                 className="secondary-btn pr-btn-sm"
                 onClick={handleAddEmail}
               >
-                <Plus size={14} /> Add
+                <Plus size={14} /> {PUBLIC_RECORDS_TEXT.add}
               </button>
             </div>
           </div>
 
           <label className="pr-field">
-            <span>Notes</span>
+            <span>{PUBLIC_RECORDS_TEXT.notes}</span>
             <textarea
               rows={2}
               className="pr-textarea"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Call notes, motivation, heir contact info..."
+              placeholder={
+                PUBLIC_RECORDS_TEXT.callNotesMotivationHeirContactInfo
+              }
             />
           </label>
         </div>
@@ -608,7 +623,7 @@ export default function SkipTraceModal({
         {/* Footer actions */}
         <div className="pr-modal-footer">
           <button type="button" className="secondary-btn" onClick={onClose}>
-            Cancel
+            {PUBLIC_RECORDS_TEXT.cancel}
           </button>
           <div className="pr-modal-footer-right">
             <button
@@ -617,7 +632,9 @@ export default function SkipTraceModal({
               onClick={handleSave}
               disabled={saving}
             >
-              {saving ? "Saving..." : "Save Skip Trace"}
+              {saving
+                ? PUBLIC_RECORDS_TEXT.saving
+                : PUBLIC_RECORDS_TEXT.saveSkipTrace}
             </button>
             {onSendToLeads && (
               <button
@@ -627,7 +644,7 @@ export default function SkipTraceModal({
                 disabled={saving}
               >
                 <Send size={15} />
-                Save & Send to Leads
+                {PUBLIC_RECORDS_TEXT.saveSendToLeads}
               </button>
             )}
           </div>

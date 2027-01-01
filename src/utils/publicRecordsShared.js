@@ -1,3 +1,5 @@
+import { APP_TEXT } from "../constants/strings.js";
+
 // Shared constants, URL builders, text parsers, and normalization helpers
 // for the Public Records module. Lives under src/utils/ so both the browser
 // UI and server functions (api/_lib/publicRecords/) can import it directly.
@@ -54,35 +56,31 @@ export const TARGET_STATE_CODES = PUBLIC_RECORD_STATES.map((s) => s.code);
 export const DISTRESS_CATEGORIES = [
   {
     id: "tax_delinquent",
-    label: "Tax Delinquent",
-    shortLabel: "Tax Delinq.",
+    label: APP_TEXT.taxDelinquent,
+    shortLabel: APP_TEXT.taxDelinq,
     color: "red",
-    description:
-      "Delinquent property taxes, tax liens, or tax foreclosure parcels",
+    description: APP_TEXT.delinquentPropertyTaxesTaxLiensOr,
   },
   {
     id: "probate",
-    label: "Probate",
-    shortLabel: "Probate",
+    label: APP_TEXT.probate,
+    shortLabel: APP_TEXT.probate,
     color: "purple",
-    description:
-      "Estate filings, inherited homes, and probate property transfers",
+    description: APP_TEXT.estateFilingsInheritedHomesAndProbate,
   },
   {
     id: "vacant",
-    label: "Vacant",
-    shortLabel: "Vacant",
+    label: APP_TEXT.vacant,
+    shortLabel: APP_TEXT.vacant,
     color: "orange",
-    description:
-      "Registered vacant buildings, abandoned homes, and unoccupied properties",
+    description: APP_TEXT.registeredVacantBuildingsAbandonedHomesAnd,
   },
   {
     id: "distressed",
-    label: "Distressed",
-    shortLabel: "Distressed",
+    label: APP_TEXT.distressed,
+    shortLabel: APP_TEXT.distressed,
     color: "blue",
-    description:
-      "Blight violations, condemnations, demolition pipeline, and severe code enforcement",
+    description: APP_TEXT.blightViolationsCondemnationsDemolitionPipelineA,
   },
 ];
 

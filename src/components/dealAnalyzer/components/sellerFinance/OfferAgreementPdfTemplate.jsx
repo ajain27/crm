@@ -2,17 +2,18 @@ import { forwardRef } from "react";
 import { createPortal } from "react-dom";
 import { fmt } from "../../../../utils/utils";
 import "./OfferAgreementPdfTemplate.css";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 const SELLER = {
-  name: "YOU WIN ESTATES",
-  tagline: "REAL ESTATE INVESTMENT & ACQUISITIONS",
+  name: DEAL_ANALYZER_TEXT.youWinEstates2,
+  tagline: DEAL_ANALYZER_TEXT.realEstateInvestmentAcquisitions,
   web: "https://www.uvinestates.com/",
   email: "youwinestates@gmail.com",
   phone: "+1 206-822-8019",
 };
 
-const BUYER_NAME = "You Win Estates LLC";
-const BUYER_COMPANY = "You Win Estates LLC";
+const BUYER_NAME = DEAL_ANALYZER_TEXT.youWinEstatesLlc;
+const BUYER_COMPANY = DEAL_ANALYZER_TEXT.youWinEstatesLlc;
 const BUYER_REP = "Ankit Jain";
 const EMD_AMOUNT = 2000;
 
@@ -105,15 +106,15 @@ export function AgreementHeader() {
       </div>
       <div className="oa-pdf-contact">
         <p>
-          <strong>Web: </strong>
+          <strong>{DEAL_ANALYZER_TEXT.web} </strong>
           {SELLER.web}
         </p>
         <p>
-          <strong>Email: </strong>
+          <strong>{DEAL_ANALYZER_TEXT.email} </strong>
           {SELLER.email}
         </p>
         <p>
-          <strong>Phone: </strong>
+          <strong>{DEAL_ANALYZER_TEXT.phone} </strong>
           {SELLER.phone}
         </p>
       </div>
@@ -175,200 +176,162 @@ const OfferAgreementPdfTemplate = forwardRef(function OfferAgreementPdfTemplate(
         </div>
         <div className="oa-pdf-contact">
           <p>
-            <strong>Email: </strong>
+            <strong>{DEAL_ANALYZER_TEXT.email} </strong>
             {SELLER.email}
           </p>
           <p>
-            <strong>Phone: </strong>
+            <strong>{DEAL_ANALYZER_TEXT.phone} </strong>
             {SELLER.phone}
           </p>
         </div>
       </div>
 
       <div className="oa-pdf-title-bar">
-        <h1>PURCHASE AND SALE AGREEMENT</h1>
+        <h1>{DEAL_ANALYZER_TEXT.purchaseAndSaleAgreement}</h1>
       </div>
 
       <div className="oa-pdf-body">
         <p className="oa-pdf-intro">
-          This Purchase and Sale Agreement (<strong>"Agreement"</strong>) is
-          entered into and made effective as of the date of final mutual
-          acceptance execution below (<strong>"Effective Date"</strong>), by and
-          between the parties specified below:
+          {DEAL_ANALYZER_TEXT.thisPurchaseAndSaleAgreement}
+          <strong>{DEAL_ANALYZER_TEXT.agreement}</strong>
+          {DEAL_ANALYZER_TEXT.isEnteredIntoAndMadeEffective}
+          <strong>{DEAL_ANALYZER_TEXT.effectiveDate}</strong>
+          {DEAL_ANALYZER_TEXT.byAndBetweenThePartiesSpecified}
         </p>
 
         <div className="oa-pdf-fields">
-          <Field label="Effective Date:" value={todayFormatted()} />
-          <Field label="Seller Name(s):" value="" />
-          <Field label="Buyer Name:" value={BUYER_NAME} />
-          <Field label="Property Address:" value={summary.propertyAddress} />
+          <Field
+            label={DEAL_ANALYZER_TEXT.effectiveDate2}
+            value={todayFormatted()}
+          />
+          <Field label={DEAL_ANALYZER_TEXT.sellerNameS} value="" />
+          <Field label={DEAL_ANALYZER_TEXT.buyerName} value={BUYER_NAME} />
+          <Field
+            label={DEAL_ANALYZER_TEXT.propertyAddress2}
+            value={summary.propertyAddress}
+          />
         </div>
 
-        <Section number={1} title="PURCHASE PRICE & FINANCIAL TERMS">
+        <Section
+          number={1}
+          title={DEAL_ANALYZER_TEXT.purchasePriceFinancialTerms}
+        >
           <p>
-            Purchase Price:{" "}
+            {DEAL_ANALYZER_TEXT.purchasePrice2}{" "}
             <span className="oa-pdf-inline-field">
               {fmt(summary.purchasePrice)}
             </span>{" "}
-            &nbsp;&nbsp; Earnest Money Deposit (EMD):{" "}
+            {DEAL_ANALYZER_TEXT.earnestMoneyDepositEmd}{" "}
             <span className="oa-pdf-inline-field">{fmt(EMD_AMOUNT)}</span>
           </p>
-          <p>
-            The Purchase Price shall be paid at closing in immediately available
-            funds. The Earnest Money Deposit (EMD) shall be held by a mutually
-            acceptable escrow or title agent and is fully refundable to Buyer
-            during the Inspection Period defined below.
-          </p>
+          <p>{DEAL_ANALYZER_TEXT.thePurchasePriceShallBePaid}</p>
         </Section>
 
-        <Section number={2} title="SELLER FINANCING" isNew>
+        <Section number={2} title={DEAL_ANALYZER_TEXT.sellerFinancing} isNew>
           <p>
-            <strong>Down Payment:</strong>{" "}
+            <strong>{DEAL_ANALYZER_TEXT.downPayment5}</strong>{" "}
             {summary.isFullySellerFinanced ? (
               summary.downPaymentAmount > 0 ? (
                 <>
-                  Buyer shall pay a down payment of{" "}
+                  {DEAL_ANALYZER_TEXT.buyerShallPayADownPayment}{" "}
                   <span className="oa-pdf-inline-field">
                     {fmt(summary.downPaymentAmount)}
                   </span>{" "}
-                  at the time of Closing, in immediately available funds.
+                  {DEAL_ANALYZER_TEXT.atTheTimeOfClosingIn}
                 </>
               ) : (
-                <>
-                  Buyer shall pay no down payment at the time of Closing —
-                  Seller shall finance the full Purchase Price.
-                </>
+                <>{DEAL_ANALYZER_TEXT.buyerShallPayNoDownPayment}</>
               )
             ) : (
-              <>
-                Buyer shall pay a down payment equal to seventy percent (70%) of
-                the Purchase Price at the time of Closing, in immediately
-                available funds.
-              </>
+              <>{DEAL_ANALYZER_TEXT.buyerShallPayADownPayment2}</>
             )}
           </p>
           <p>
-            <strong>Seller-Financed Amount:</strong> The remaining balance of
-            the Purchase Price, in the amount of{" "}
+            <strong>{DEAL_ANALYZER_TEXT.sellerFinancedAmount}</strong>{" "}
+            {DEAL_ANALYZER_TEXT.theRemainingBalanceOfThePurchase}{" "}
             <span className="oa-pdf-inline-field">
               {fmt(summary.sellerFinanceAmount)}
             </span>{" "}
-            (the <strong>"Seller Financing"</strong>), shall be financed by
-            Seller.
+            {DEAL_ANALYZER_TEXT.the}{" "}
+            <strong>{DEAL_ANALYZER_TEXT.sellerFinancing2}</strong>
+            {DEAL_ANALYZER_TEXT.shallBeFinancedBySeller}
           </p>
           {summary.isHybrid && (
             <p>
-              <strong>Payment Structure:</strong> The Seller Financing shall be
-              structured on an interest-only basis for the first{" "}
-              {summary.sellerFinanceHybridIoMonths} months following Closing,
-              after which payments shall convert to a fully amortized
-              principal-and-interest schedule for the remainder of the note
-              term. Exact payment amounts will be set forth in the Promissory
-              Note at Closing.
+              <strong>{DEAL_ANALYZER_TEXT.paymentStructure}</strong>{" "}
+              {DEAL_ANALYZER_TEXT.theSellerFinancingShallBeStructured}{" "}
+              {summary.sellerFinanceHybridIoMonths}{" "}
+              {DEAL_ANALYZER_TEXT.monthsFollowingClosingAfterWhichPayments}
             </p>
           )}
           <p>
-            <strong>Lien Position:</strong> The Seller Financing shall be
-            secured by a promissory note and a deed of trust/mortgage against
-            the Property in a second lien position, subordinate to any
-            purchase-money financing obtained by Buyer to fund the down payment.
-            The interest rate, monthly payment, and term of the Seller Financing
-            shall be set forth in a separate Promissory Note and Deed of
-            Trust/Mortgage executed by the parties at Closing.
+            <strong>{DEAL_ANALYZER_TEXT.lienPosition}</strong>{" "}
+            {DEAL_ANALYZER_TEXT.theSellerFinancingShallBeSecured}
           </p>
         </Section>
 
-        <Section number={3} title="INSPECTION & DUE DILIGENCE">
+        <Section number={3} title={DEAL_ANALYZER_TEXT.inspectionDueDiligence}>
           <p>
-            Buyer shall have a feasibility and inspection period of fourteen
-            (14) calendar days following the Effective Date (
-            <strong>"Inspection Period"</strong>) to evaluate the Property.
-            Buyer, its consultants, and invited prospective partners or
-            representatives shall have reasonable access to inspect and show the
-            Property. Buyer may cancel this Agreement for any reason or no
-            reason during the Inspection Period by providing notice to Seller,
-            upon which this Agreement will terminate and the Earnest Money
-            Deposit shall be immediately refunded to Buyer in full.
+            {DEAL_ANALYZER_TEXT.buyerShallHaveAFeasibilityAnd}
+            <strong>{DEAL_ANALYZER_TEXT.inspectionPeriod}</strong>
+            {DEAL_ANALYZER_TEXT.toEvaluateThePropertyBuyerIts}
           </p>
         </Section>
 
-        <Section number={4} title="CLOSING & TARGETED TIMELINE">
-          <p>Targeted Closing Date: 21 days after mutual acceptance.</p>
-          <p>
-            If closing cannot be completed within the specified timeframe due to
-            closing administrative delays, title defects, or if the Buyer is
-            unable to close, this Agreement shall automatically become null and
-            void, the parties shall be released from all further obligations,
-            and the Earnest Money Deposit shall be promptly returned to Buyer,
-            unless extended or modified by the parties in writing.
-          </p>
+        <Section number={4} title={DEAL_ANALYZER_TEXT.closingTargetedTimeline}>
+          <p>{DEAL_ANALYZER_TEXT.targetedClosingDate21DaysAfter}</p>
+          <p>{DEAL_ANALYZER_TEXT.ifClosingCannotBeCompletedWithin}</p>
         </Section>
 
-        <Section number={5} title="CONDITION & RISK OF LOSS">
-          <p>
-            Seller shall maintain the Property in its current condition and keep
-            it fully insured against all loss, damage, or waste until the
-            closing date. In the event of damage to the Property prior to
-            closing, Buyer may elect to proceed with the transaction and collect
-            all applicable insurance proceeds.
-          </p>
+        <Section number={5} title={DEAL_ANALYZER_TEXT.conditionRiskOfLoss}>
+          <p>{DEAL_ANALYZER_TEXT.sellerShallMaintainThePropertyIn}</p>
         </Section>
 
-        <Section number={6} title="DEFAULT & REMEDIES">
-          <p>
-            If Buyer defaults under this Agreement, Seller's sole and exclusive
-            remedy shall be to retain the Earnest Money Deposit as liquidated
-            damages. If Seller defaults, Buyer may pursue all remedies allowed
-            by law, including specific performance.
-          </p>
+        <Section number={6} title={DEAL_ANALYZER_TEXT.defaultRemedies}>
+          <p>{DEAL_ANALYZER_TEXT.ifBuyerDefaultsUnderThisAgreement}</p>
         </Section>
 
-        <Section number={7} title="ENTIRE AGREEMENT">
-          <p>
-            This contract constitutes the final and entire agreement between the
-            parties and supersedes all prior discussions, negotiations,
-            representations, or oral agreements. No modification shall be
-            binding unless made in writing and signed by both parties.
-          </p>
+        <Section number={7} title={DEAL_ANALYZER_TEXT.entireAgreement}>
+          <p>{DEAL_ANALYZER_TEXT.thisContractConstitutesTheFinalAnd}</p>
         </Section>
 
-        <Section number={8} title="OFFER EXPIRATION & ACCEPTANCE">
-          <p>
-            This offer is strictly conditioned upon acceptance and is valid only
-            for twenty-four (24) hours after being transmitted and delivered to
-            Seller. If this Agreement is not fully executed by Seller and
-            returned within said twenty-four (24) hour period, this offer shall
-            automatically terminate, become null and void, and be of no further
-            legal effect without requirement of written notice.
-          </p>
+        <Section
+          number={8}
+          title={DEAL_ANALYZER_TEXT.offerExpirationAcceptance}
+        >
+          <p>{DEAL_ANALYZER_TEXT.thisOfferIsStrictlyConditionedUpon}</p>
         </Section>
 
         <div className="oa-pdf-warning">
-          THIS IS INTENDED TO BE A LEGALLY BINDING CONTRACT. IF YOU DO NOT
-          UNDERSTAND THE LEGAL EFFECT OF ANY PART OF THIS AGREEMENT, SEEK
-          INDEPENDENT LEGAL COUNSEL BEFORE SIGNING.
+          {DEAL_ANALYZER_TEXT.thisIsIntendedToBeA}
         </div>
 
         <div className="oa-pdf-signatures">
           <div className="oa-pdf-sig-box">
-            <h3>SELLER</h3>
-            <SigLine label="Signature" />
-            <SigLine label="Printed Name" />
-            <SigLine label="Date" value={todayFormatted()} />
+            <h3>{DEAL_ANALYZER_TEXT.seller2}</h3>
+            <SigLine label={DEAL_ANALYZER_TEXT.signature} />
+            <SigLine label={DEAL_ANALYZER_TEXT.printedName} />
+            <SigLine label={DEAL_ANALYZER_TEXT.date} value={todayFormatted()} />
           </div>
           <div className="oa-pdf-sig-box">
-            <h3>BUYER</h3>
-            <SigLine label="Company" value={BUYER_COMPANY} />
-            <SigLine label="Authorized Representative" value={BUYER_REP} />
-            <SigLine label="Signature" signature={COMPANY_SIGNATURE} />
-            <SigLine label="Date" value={todayFormatted()} />
+            <h3>{DEAL_ANALYZER_TEXT.buyer}</h3>
+            <SigLine label={DEAL_ANALYZER_TEXT.company} value={BUYER_COMPANY} />
+            <SigLine
+              label={DEAL_ANALYZER_TEXT.authorizedRepresentative}
+              value={BUYER_REP}
+            />
+            <SigLine
+              label={DEAL_ANALYZER_TEXT.signature}
+              signature={COMPANY_SIGNATURE}
+            />
+            <SigLine label={DEAL_ANALYZER_TEXT.date} value={todayFormatted()} />
             <p className="oa-pdf-sig-caption">{BUYER_NAME}</p>
           </div>
         </div>
       </div>
 
       <div className="oa-pdf-footer">
-        YOU WIN ESTATES — PURCHASE AND SALE AGREEMENT
+        {DEAL_ANALYZER_TEXT.youWinEstatesPurchaseAndSale}
       </div>
     </div>,
     document.body,

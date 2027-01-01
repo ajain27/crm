@@ -1,3 +1,5 @@
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings.js";
+
 export const REHAB_LOOKUP = {
   light: [30000, 40000, 55000, 75000, 100000],
   average: [55000, 70000, 85000, 125000, 175000],
@@ -47,13 +49,16 @@ export function isCheapMarket(state) {
 }
 
 export const REHAB_OPTIONS = [
-  { value: "", label: "Select One..." },
-  { value: "no-rehab", label: "No Rehab Needed" },
-  { value: "light", label: "Light Rehab (carpet and paint)" },
-  { value: "average", label: "Average Rehab (carpet/paint/kitchen/baths)" },
+  { value: "", label: DEAL_ANALYZER_TEXT.selectOne },
+  { value: "no-rehab", label: DEAL_ANALYZER_TEXT.noRehabNeeded },
+  { value: "light", label: DEAL_ANALYZER_TEXT.lightRehabCarpetAndPaint },
+  {
+    value: "average",
+    label: DEAL_ANALYZER_TEXT.averageRehabCarpetPaintKitchenBaths,
+  },
   {
     value: "heavy",
-    label: "Heavy Rehab (gut job - carpet/paint/roof/siding/windows, etc)",
+    label: DEAL_ANALYZER_TEXT.heavyRehabGutJobCarpetPaint,
   },
 ];
 

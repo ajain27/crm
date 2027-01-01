@@ -1,5 +1,6 @@
 import { Download } from "lucide-react";
 import Spinner from "../../../elements/Spinner";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 // `bare` skips the wrapping `.deal-analyzer-actions` div — use it when
 // rendering more than one report button so the caller supplies a single
@@ -7,7 +8,7 @@ import Spinner from "../../../elements/Spinner";
 export default function GenerateReportButton({
   onClick,
   exporting,
-  label = "Generate Report",
+  label = DEAL_ANALYZER_TEXT.generateReport,
   bare = false,
 }) {
   const button = (
@@ -22,7 +23,7 @@ export default function GenerateReportButton({
       ) : (
         <Download size={14} />
       )}
-      {exporting ? "Generating…" : label}
+      {exporting ? DEAL_ANALYZER_TEXT.generating : label}
     </button>
   );
 

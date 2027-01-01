@@ -1,5 +1,6 @@
 import PhotoGallery from "../../elements/photos/PhotoGallery";
 import MainPhoto from "../../elements/photos/MainPhoto";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // Photos in a lead window. Changes save straight away through
 // `onPhotosChange(leadId, photos)` and are mirrored into the window's
@@ -89,7 +90,7 @@ export function LeadPhotosSection({ photosState }) {
   if (!photosState.enabled) return null;
   return (
     <div className="ldm-section">
-      <div className="ldm-section-label">Photos</div>
+      <div className="ldm-section-label">{LEADS_TEXT.photos}</div>
       <PhotoGallery {...photosState.galleryProps} />
     </div>
   );

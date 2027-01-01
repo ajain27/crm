@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import "./MuseAnalysisModal.css";
+import { MUSE_ANALYSIS_TEXT } from "../../constants/strings";
 
 const two = (n) => String(n).padStart(2, "0");
 
@@ -22,7 +23,11 @@ export default function MuseStopwatch({ since }) {
   const start = Date.parse(since || "");
   if (!Number.isFinite(start)) return null;
   return (
-    <div className="muse-stopwatch" role="timer" aria-label="Time since asked">
+    <div
+      className="muse-stopwatch"
+      role="timer"
+      aria-label={MUSE_ANALYSIS_TEXT.timeSinceAsked}
+    >
       {clock(now - start)}
     </div>
   );

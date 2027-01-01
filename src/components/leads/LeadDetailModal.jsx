@@ -43,6 +43,7 @@ import MuseAnalysisSection from "../museAnalysis/MuseAnalysisSection";
 import SpeakButton from "../elements/SpeakButton";
 import AnalyzeWithAiButton from "../museAnalysis/AnalyzeWithAiButton";
 import DoNotCallSection from "./components/DoNotCallSection";
+import { LEADS_TEXT } from "../../constants/strings";
 
 function Field({ label, action, children }) {
   return (
@@ -187,8 +188,7 @@ export default function LeadDetailModal({
           (draft[key] ?? "") !== (loadedRef.current[key] ?? ""),
       );
     return (
-      !edited ||
-      window.confirm("Discard the changes you haven't saved to this property?")
+      !edited || window.confirm(LEADS_TEXT.discardTheChangesYouHaventSaved)
     );
   }
 
@@ -214,7 +214,9 @@ export default function LeadDetailModal({
     } catch (error) {
       console.error("Failed to save lead", error);
       alert(
-        `Unable to save lead. Check your database connection.${error?.message ? `\n\n${error.message}` : ""}`,
+        LEADS_TEXT.unableToSaveLeadCheckYour(
+          error?.message ? `\n\n${error.message}` : "",
+        ),
       );
     } finally {
       setSaving(false);
@@ -237,7 +239,7 @@ export default function LeadDetailModal({
         title={
           <span className="ldm-title">
             <span className="ddm-title-row">
-              <span>{draft.address || "Lead Details"}</span>
+              <span>{draft.address || LEADS_TEXT.leadDetails}</span>
               <Badge value={draft.dealType || "Wholesale"} />
             </span>
             {/* Here rather than above the Address input, so that field's
@@ -270,18 +272,18 @@ export default function LeadDetailModal({
                   !isNewProperty && (
                     <ActionButton
                       icon={HousePlus}
-                      label="Add Property"
+                      label={LEADS_TEXT.addProperty}
                       onClick={handleAddPropertyForSeller}
                       disabled={saving}
-                      title="Add another property this seller owns, with their details filled in"
+                      title={LEADS_TEXT.addAnotherPropertyThisSellerOwns}
                     />
                   )}
                 <ActionButton
                   icon={Calculator}
-                  label="Analyze"
+                  label={LEADS_TEXT.analyze}
                   onClick={() => setAnalyzeOpen(true)}
                   disabled={saving}
-                  title="Wholesale and novation numbers from the ARV"
+                  title={LEADS_TEXT.wholesaleAndNovationNumbersFromThe}
                 />
                 {lead?.id && !isNewProperty && (
                   <AnalyzeWithAiButton
@@ -294,10 +296,10 @@ export default function LeadDetailModal({
                 {canRunComps && (
                   <ActionButton
                     icon={ChartColumn}
-                    label="Run comps"
+                    label={LEADS_TEXT.runComps}
                     onClick={compsState.openRun}
                     disabled={saving || !String(draft.address || "").trim()}
-                    title="Muse finds comparable sales and the ARV"
+                    title={LEADS_TEXT.museFindsComparableSalesAndThe}
                   />
                 )}
               </>
@@ -305,13 +307,13 @@ export default function LeadDetailModal({
             end={
               <>
                 <ActionButton
-                  label="Cancel"
+                  label={LEADS_TEXT.cancel}
                   onClick={onClose}
                   disabled={saving}
                 />
                 <ActionButton
                   busy={saving}
-                  label={saving ? "Saving…" : "Save Changes"}
+                  label={saving ? LEADS_TEXT.saving : LEADS_TEXT.saveChanges}
                   tone="primary"
                   onClick={handleSave}
                   disabled={saving}
@@ -326,7 +328,7 @@ export default function LeadDetailModal({
             <div
               className="ldm-property-tabs"
               role="tablist"
-              aria-label="This seller's properties"
+              aria-label={LEADS_TEXT.thisSellersProperties}
             >
               {sellerProperties.map((property) => (
                 <button
@@ -339,14 +341,17 @@ export default function LeadDetailModal({
                   disabled={saving}
                 >
                   {String(property.address || "").split(",")[0] ||
-                    "New property"}
+                    LEADS_TEXT.newProperty}
                 </button>
               ))}
             </div>
           )}
           <LeadCompsTabBar
             compsState={compsState}
-            extraTabs={[...HISTORY_TABS, { id: "messages", label: "Messages" }]}
+            extraTabs={[
+              ...HISTORY_TABS,
+              { id: "messages", label: LEADS_TEXT.messages },
+            ]}
           />
 
           {activeTab === "messages" && (
@@ -404,9 +409,11 @@ export default function LeadDetailModal({
               >
                 <div className="main-photo-main">
                   <div className="ldm-section">
-                    <div className="ldm-section-label">Property</div>
+                    <div className="ldm-section-label">
+                      {LEADS_TEXT.property}
+                    </div>
                     <div className="ldm-grid">
-                      <Field label="Deal Type">
+                      <Field label={LEADS_TEXT.dealType}>
                         <select
                           className="ldm-input"
                           value={draft.dealType || "Wholesale"}
@@ -419,15 +426,15 @@ export default function LeadDetailModal({
                           ))}
                         </select>
                       </Field>
-                      <Field label="Address">
+                      <Field label={LEADS_TEXT.address}>
                         <AddressAutocompleteInput
                           className="ldm-input ldm-wide"
                           value={draft.address || ""}
                           onChange={(address) => set("address", address)}
-                          placeholder="e.g. 123 Main St, Dallas, TX 75201"
+                          placeholder={LEADS_TEXT.eG123MainStDallas}
                         />
                       </Field>
-                      <Field label="Source">
+                      <Field label={LEADS_TEXT.source}>
                         {isPpc || isPpl ? (
                           <input
                             className="ldm-input"
@@ -440,25 +447,25 @@ export default function LeadDetailModal({
                             value={draft.source}
                             onChange={(v) => set("source", v)}
                             options={LEAD_SOURCES}
-                            placeholder="Select source…"
+                            placeholder={LEADS_TEXT.selectSource}
                           />
                         )}
                       </Field>
                       {isRental && (
-                        <Field label="On Market">
+                        <Field label={LEADS_TEXT.onMarket}>
                           <select
                             className="ldm-input"
                             value={draft.onMarket || "No"}
                             onChange={(e) => set("onMarket", e.target.value)}
                           >
-                            <option value="No">No</option>
-                            <option value="Yes">Yes</option>
+                            <option value="No">{LEADS_TEXT.no}</option>
+                            <option value="Yes">{LEADS_TEXT.yes}</option>
                           </select>
                         </Field>
                       )}
                       {(isRental ? draft.onMarket === "Yes" : isMLS) && (
                         <>
-                          <Field label="Agent Name">
+                          <Field label={LEADS_TEXT.agentName}>
                             <input
                               className="ldm-input"
                               value={draft.agentName || ""}
@@ -468,10 +475,10 @@ export default function LeadDetailModal({
                                   e.target.value.replace(/[^a-zA-Z\s'.]/g, ""),
                                 )
                               }
-                              placeholder="Agent name"
+                              placeholder={LEADS_TEXT.agentName2}
                             />
                           </Field>
-                          <Field label="Agent Phone">
+                          <Field label={LEADS_TEXT.agentPhone}>
                             <input
                               className="ldm-input"
                               type="tel"
@@ -485,7 +492,7 @@ export default function LeadDetailModal({
                         </>
                       )}
                       {isRental && draft.onMarket === "Yes" && (
-                        <Field label="Listed Price">
+                        <Field label={LEADS_TEXT.listedPrice}>
                           <CurrencyInput
                             className="ldm-input"
                             value={draft.listedPrice || ""}
@@ -500,8 +507,8 @@ export default function LeadDetailModal({
                             key={field}
                             label={
                               field === "firstName"
-                                ? "Seller First Name"
-                                : "Seller Last Name"
+                                ? LEADS_TEXT.sellerFirstName
+                                : LEADS_TEXT.sellerLastName
                             }
                           >
                             <input
@@ -515,22 +522,22 @@ export default function LeadDetailModal({
                               }
                               placeholder={
                                 field === "firstName"
-                                  ? "First name"
-                                  : "Last name"
+                                  ? LEADS_TEXT.firstName2
+                                  : LEADS_TEXT.lastName2
                               }
                             />
                           </Field>
                         ))}
-                      <Field label="Email">
+                      <Field label={LEADS_TEXT.email}>
                         <input
                           className="ldm-input"
                           type="email"
                           value={draft.email || ""}
                           onChange={(e) => set("email", e.target.value)}
-                          placeholder="seller@email.com"
+                          placeholder={LEADS_TEXT.sellerEmailCom}
                         />
                       </Field>
-                      <Field label="Phone">
+                      <Field label={LEADS_TEXT.phone}>
                         <input
                           className="ldm-input"
                           type="tel"
@@ -541,7 +548,7 @@ export default function LeadDetailModal({
                           placeholder="555-000-0000"
                         />
                       </Field>
-                      <Field label="Phone 2">
+                      <Field label={LEADS_TEXT.phone2}>
                         <input
                           className="ldm-input"
                           type="tel"
@@ -557,9 +564,11 @@ export default function LeadDetailModal({
 
                   {isRental ? (
                     <div className="ldm-section">
-                      <div className="ldm-section-label">Rental Details</div>
+                      <div className="ldm-section-label">
+                        {LEADS_TEXT.rentalDetails}
+                      </div>
                       <div className="ldm-grid">
-                        <Field label="Rent">
+                        <Field label={LEADS_TEXT.rent}>
                           <CurrencyInput
                             className="ldm-input"
                             value={draft.rent || ""}
@@ -567,29 +576,33 @@ export default function LeadDetailModal({
                             placeholder="$0"
                           />
                         </Field>
-                        <Field label="Occupied">
+                        <Field label={LEADS_TEXT.occupied}>
                           <select
                             className="ldm-input"
                             value={draft.occupied || "No"}
                             onChange={(e) => set("occupied", e.target.value)}
                           >
-                            <option value="No">No</option>
-                            <option value="Yes">Yes</option>
+                            <option value="No">{LEADS_TEXT.no}</option>
+                            <option value="Yes">{LEADS_TEXT.yes}</option>
                           </select>
                         </Field>
-                        <Field label="Offer Status">
+                        <Field label={LEADS_TEXT.offerStatus}>
                           <select
                             className="ldm-input"
                             value={draft.offerStatus || "Not Sent"}
                             onChange={(e) => set("offerStatus", e.target.value)}
                           >
-                            <option value="Not Sent">Not Sent</option>
-                            <option value="Offer Sent">Offer Sent</option>
+                            <option value="Not Sent">
+                              {LEADS_TEXT.notSent}
+                            </option>
+                            <option value="Offer Sent">
+                              {LEADS_TEXT.offerSent}
+                            </option>
                           </select>
                         </Field>
                         {draft.offerStatus !== "Not Sent" && (
                           <>
-                            <Field label="Offer Price">
+                            <Field label={LEADS_TEXT.offerPrice}>
                               <CurrencyInput
                                 className="ldm-input"
                                 value={draft.offerPrice || ""}
@@ -599,7 +612,7 @@ export default function LeadDetailModal({
                                 placeholder="$0"
                               />
                             </Field>
-                            <Field label="Accepted">
+                            <Field label={LEADS_TEXT.accepted}>
                               <select
                                 className="ldm-input"
                                 value={draft.sellerAccepted || "No"}
@@ -607,9 +620,11 @@ export default function LeadDetailModal({
                                   set("sellerAccepted", e.target.value)
                                 }
                               >
-                                <option value="No">No</option>
-                                <option value="Waiting">Waiting</option>
-                                <option value="Yes">Yes</option>
+                                <option value="No">{LEADS_TEXT.no}</option>
+                                <option value="Waiting">
+                                  {LEADS_TEXT.waiting}
+                                </option>
+                                <option value="Yes">{LEADS_TEXT.yes}</option>
                               </select>
                             </Field>
                           </>
@@ -620,15 +635,17 @@ export default function LeadDetailModal({
                     <>
                       {hasSellerSection && (
                         <div className="ldm-section">
-                          <div className="ldm-section-label">Seller</div>
+                          <div className="ldm-section-label">
+                            {LEADS_TEXT.seller}
+                          </div>
                           <div className="ldm-grid">
                             {["firstName", "lastName"].map((field) => (
                               <Field
                                 key={field}
                                 label={
                                   field === "firstName"
-                                    ? "First Name"
-                                    : "Last Name"
+                                    ? LEADS_TEXT.firstName
+                                    : LEADS_TEXT.lastName
                                 }
                               >
                                 <input
@@ -645,14 +662,14 @@ export default function LeadDetailModal({
                                   }
                                   placeholder={
                                     field === "firstName"
-                                      ? "First name"
-                                      : "Last name"
+                                      ? LEADS_TEXT.firstName2
+                                      : LEADS_TEXT.lastName2
                                   }
                                 />
                               </Field>
                             ))}
                             {hasSellerSection && (
-                              <Field label="ARV">
+                              <Field label={LEADS_TEXT.arv}>
                                 <CurrencyInput
                                   className="ldm-input"
                                   value={draft.arv || ""}
@@ -663,12 +680,12 @@ export default function LeadDetailModal({
                                 />
                               </Field>
                             )}
-                            <Field label="Lot Size">
+                            <Field label={LEADS_TEXT.lotSize}>
                               <input
                                 className="ldm-input"
                                 value={draft.lotSize || ""}
                                 onChange={(e) => set("lotSize", e.target.value)}
-                                placeholder="Sq ft, or acres e.g. 0.25 ac"
+                                placeholder={LEADS_TEXT.sqFtOrAcresEG}
                               />
                             </Field>
                             <SellerDetailsFields
@@ -683,9 +700,11 @@ export default function LeadDetailModal({
 
                       {!isPpc && (
                         <div className="ldm-section">
-                          <div className="ldm-section-label">Follow-Up</div>
+                          <div className="ldm-section-label">
+                            {LEADS_TEXT.followUp}
+                          </div>
                           <div className="ldm-grid">
-                            <Field label="Follow-Up Date">
+                            <Field label={LEADS_TEXT.followUpDate}>
                               <input
                                 className="ldm-input"
                                 type="date"
@@ -712,11 +731,11 @@ export default function LeadDetailModal({
 
               <div className="ldm-section">
                 <div className="ldm-section-label ldm-notes-label">
-                  Notes
+                  {LEADS_TEXT.notes}
                   <span className="section-label-tools">
                     <SpeakButton
                       text={draft.notes}
-                      label="Read the notes aloud"
+                      label={LEADS_TEXT.readTheNotesAloud}
                     />
                     {hasFormatted && (
                       <button
@@ -724,7 +743,9 @@ export default function LeadDetailModal({
                         className="ldm-notes-toggle"
                         onClick={() => setEditingNotes((v) => !v)}
                       >
-                        {editingNotes ? "Show formatted" : "Edit notes"}
+                        {editingNotes
+                          ? LEADS_TEXT.showFormatted
+                          : LEADS_TEXT.editNotes}
                       </button>
                     )}
                   </span>
@@ -739,7 +760,7 @@ export default function LeadDetailModal({
                     className="ldm-notes"
                     value={draft.notes || ""}
                     onChange={(e) => set("notes", e.target.value)}
-                    placeholder="Add notes about this lead…"
+                    placeholder={LEADS_TEXT.addNotesAboutThisLead}
                     rows={hasFormatted ? 12 : 5}
                   />
                 )}

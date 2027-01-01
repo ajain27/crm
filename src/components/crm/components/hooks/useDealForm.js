@@ -13,6 +13,7 @@ import {
   findAddressConflict,
 } from "../../../leads/leadDuplicates";
 import { prepareAttachment } from "../../../../utils/attachments";
+import { CRM_TEXT } from "../../../../constants/strings.js";
 
 export function useDealForm({
   deals,
@@ -47,7 +48,7 @@ export function useDealForm({
       /\.odf$/i.test(file.name);
 
     if (!isSupportedType) {
-      alert("Please choose a PDF, ODF/ODT, or image file for the contract.");
+      alert(CRM_TEXT.pleaseChooseAPdfOdfOdt);
       event.target.value = "";
       return;
     }
@@ -64,7 +65,7 @@ export function useDealForm({
         contractVersions: [createContractVersion(attachment)],
       }));
     } catch (error) {
-      alert(error.message || "Couldn't read that file.");
+      alert(error.message || CRM_TEXT.couldntReadThatFile);
     }
   }
 
@@ -90,9 +91,7 @@ export function useDealForm({
     if (name === "closed" && value === "Yes") {
       const isReady = form.sellerAccepted === "Yes" && form.assigned === "Yes";
       if (!isReady) {
-        alert(
-          "Cannot close: Offer must be 'Accepted', and 'Assigned' must be 'Yes'.",
-        );
+        alert(CRM_TEXT.cannotCloseOfferMustBeAccepted2);
         return;
       }
     }
@@ -264,17 +263,17 @@ export function useDealForm({
 
         if (currentVals.arv > 0) {
           if (currentVals.rehabCost > currentVals.arv) {
-            alert("Rehab cost cannot be more than ARV.");
+            alert(CRM_TEXT.rehabCostCannotBeMoreThan);
             setForm((prev) => ({ ...prev, [name]: "" }));
             return;
           }
           if (currentVals.mao > currentVals.arv) {
-            alert("MAO cannot be more than ARV.");
+            alert(CRM_TEXT.maoCannotBeMoreThanArv);
             setForm((prev) => ({ ...prev, [name]: "" }));
             return;
           }
           if (currentVals.contractPrice > currentVals.arv) {
-            alert("Contract price cannot be more than ARV.");
+            alert(CRM_TEXT.contractPriceCannotBeMoreThan);
             setForm((prev) => ({ ...prev, [name]: "" }));
             return;
           }
@@ -326,7 +325,7 @@ export function useDealForm({
     event.preventDefault();
 
     if (!form.address.trim() || !form.state.trim()) {
-      alert("Please fill out the required address fields.");
+      alert(CRM_TEXT.pleaseFillOutTheRequiredAddress);
       return;
     }
 
@@ -335,12 +334,12 @@ export function useDealForm({
     const parseNumber = (val) => Number(String(val).replace(/[^0-9]/g, ""));
 
     if (form.offerStatus === "Offer Sent" && !form.contractPrice.trim()) {
-      alert("Please fill out Contract Price when the offer is sent.");
+      alert(CRM_TEXT.pleaseFillOutContractPriceWhen);
       return;
     }
 
     if (form.closed === "Yes" && !form.closedDate) {
-      alert("Please select the close date for a closed deal.");
+      alert(CRM_TEXT.pleaseSelectTheCloseDateFor);
       return;
     }
 
@@ -352,15 +351,15 @@ export function useDealForm({
 
     if (arvNum > 0) {
       if (rehabNum > arvNum) {
-        alert("Rehab cost cannot be more than ARV.");
+        alert(CRM_TEXT.rehabCostCannotBeMoreThan);
         return;
       }
       if (maoNum > arvNum) {
-        alert("MAO cannot be more than ARV.");
+        alert(CRM_TEXT.maoCannotBeMoreThanArv);
         return;
       }
       if (contractNum > arvNum) {
-        alert("Contract price cannot be more than ARV.");
+        alert(CRM_TEXT.contractPriceCannotBeMoreThan);
         return;
       }
     }
@@ -476,7 +475,7 @@ export function useDealForm({
       return true;
     } catch (error) {
       console.error("Failed to save property", error);
-      alert("Unable to save property. Check your database connection.");
+      alert(CRM_TEXT.unableToSavePropertyCheckYour);
     } finally {
       setTableLoading(false);
     }

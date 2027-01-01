@@ -5,6 +5,7 @@ import {
   parsePercent,
   fmtCurrencyInput,
 } from "../../../../utils/utils";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 export function createEmptyLender(
   amount = "",
@@ -113,7 +114,9 @@ export default function AdditionalLenders({
 
   return (
     <>
-      <div className="deal-analyzer-section-label">Additional Lenders</div>
+      <div className="deal-analyzer-section-label">
+        {DEAL_ANALYZER_TEXT.additionalLenders}
+      </div>
       <div className="deal-analyzer-form-grid">
         {lenders.map((lender, idx) => {
           const amount = parseCurrency(lender.amount);
@@ -135,36 +138,36 @@ export default function AdditionalLenders({
                 ))}
               <Field
                 currency
-                label={`Lender ${idx + 1} Amount`}
+                label={DEAL_ANALYZER_TEXT.lenderAmount(idx + 1)}
                 wrapperClassName={lender.auto ? "deal-analyzer-output" : ""}
                 name={`lender-amount-${lender.id}`}
                 value={lender.amount}
                 onChange={(e) => handleAmountChange(lender.id, e.target.value)}
-                placeholder="e.g. $25,000"
+                placeholder={DEAL_ANALYZER_TEXT.eG25000}
                 readOnly={lender.auto}
                 tabIndex={lender.auto ? -1 : undefined}
               />
               <Field
-                label={`Lender ${idx + 1} Rate (%)`}
+                label={DEAL_ANALYZER_TEXT.lenderRate(idx + 1)}
                 name={`lender-rate-${lender.id}`}
                 value={lender.rate}
                 onChange={(e) => handleRateChange(lender.id, e.target.value)}
                 onBlur={(e) => handleRateBlur(lender.id, e.target.value)}
-                placeholder="e.g. 10"
+                placeholder={DEAL_ANALYZER_TEXT.eG10}
               />
               <Field
-                label={`Lender ${idx + 1} Term (Years)`}
+                label={DEAL_ANALYZER_TEXT.lenderTermYears(idx + 1)}
                 name={`lender-term-${lender.id}`}
                 value={lender.term}
                 onChange={(e) => handleTermChange(lender.id, e.target.value)}
-                placeholder="e.g. 5"
+                placeholder={DEAL_ANALYZER_TEXT.eG5}
               />
               <button
                 type="button"
                 className="leads-delete-btn additional-lender-remove"
                 onClick={() => handleRemove(lender.id)}
-                title={`Remove lender ${idx + 1}`}
-                aria-label={`Remove lender ${idx + 1}`}
+                title={DEAL_ANALYZER_TEXT.removeLender(idx + 1)}
+                aria-label={DEAL_ANALYZER_TEXT.removeLender(idx + 1)}
                 style={{ marginBottom: "0.5rem" }}
               >
                 <Trash2 size={14} />
@@ -178,11 +181,13 @@ export default function AdditionalLenders({
                   }}
                 >
                   {term > 0
-                    ? `Monthly payment: $${monthlyPayment.toLocaleString(
-                        undefined,
-                        { minimumFractionDigits: 2, maximumFractionDigits: 2 },
-                      )}`
-                    : "Add a term to calculate the amortized monthly payment"}
+                    ? DEAL_ANALYZER_TEXT.monthlyPayment(
+                        monthlyPayment.toLocaleString(undefined, {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        }),
+                      )
+                    : DEAL_ANALYZER_TEXT.addATermToCalculateThe}
                 </span>
               )}
             </div>
@@ -196,7 +201,7 @@ export default function AdditionalLenders({
             style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
           >
             <Plus size={14} />
-            Add Lender
+            {DEAL_ANALYZER_TEXT.addLender}
           </button>
         </div>
       </div>

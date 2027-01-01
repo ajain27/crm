@@ -1,4 +1,5 @@
 import { parseCurrency, fmtCurrencyInput } from "../../utils/utils";
+import { RENTAL_MANAGEMENT_TEXT } from "../../constants/strings.js";
 
 export const TENANT_TYPES = ["Regular", "Section 8"];
 
@@ -11,9 +12,9 @@ export const PM_FEE_TYPES = [
 // How often the appliance insurance price is paid. Monthly unless set
 // otherwise (records saved before this choice existed are monthly).
 export const INSURANCE_PAID_EVERY = [
-  ["month", "Every month"],
-  ["year", "Every year"],
-  ["term", "Once for the whole term"],
+  ["month", RENTAL_MANAGEMENT_TEXT.everyMonth],
+  ["year", RENTAL_MANAGEMENT_TEXT.everyYear],
+  ["term", RENTAL_MANAGEMENT_TEXT.onceForTheWholeTerm],
 ];
 
 // Monthly property management fee: a flat amount, or a percent of `rent`.

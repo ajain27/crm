@@ -5,6 +5,7 @@ import ClearFiltersButton from "../elements/ClearFiltersButton";
 import { AccordionHeaderCell } from "../elements/elements";
 import "./PMDealsTable.css";
 import AccordionTable from "../elements/AccordionTable";
+import { PM_DEALS_TEXT } from "../../constants/strings";
 
 // When a borrower has more than one deal, number them "Deal 1", "Deal 2"…
 // (earliest lendDate first) so the accordion heading can tell them apart.
@@ -120,32 +121,34 @@ export default function PMDealsTable({
         style={{ cursor: "pointer" }}
       >
         {isGroupMember ? (
-          <td className="acc-group-deal-label" data-label="Deal">
-            Deal {dealNumbers[deal.id]}
+          <td className="acc-group-deal-label" data-label={PM_DEALS_TEXT.deal}>
+            {PM_DEALS_TEXT.deal} {dealNumbers[deal.id]}
           </td>
         ) : (
           <AccordionHeaderCell
             id={deal.id}
-            label="Borrower Name"
+            label={PM_DEALS_TEXT.borrowerName}
             value={headerValue}
           />
         )}
-        <td data-label="Company">{deal.borrowerCompany || "—"}</td>
-        <td className="pm-col-extra" data-label="Property Address">
+        <td data-label={PM_DEALS_TEXT.company}>
+          {deal.borrowerCompany || "—"}
+        </td>
+        <td className="pm-col-extra" data-label={PM_DEALS_TEXT.propertyAddress}>
           {deal.propertyAddress || "—"}
         </td>
-        <td data-label="Amount Lent">{fmt(principal)}</td>
-        <td className="pm-col-extra" data-label="Rate">
+        <td data-label={PM_DEALS_TEXT.amountLent}>{fmt(principal)}</td>
+        <td className="pm-col-extra" data-label={PM_DEALS_TEXT.rate}>
           {deal.interestRate}
         </td>
-        <td data-label="Term">{deal.months}</td>
-        <td className="pm-col-extra" data-label="Lend Date">
+        <td data-label={PM_DEALS_TEXT.term}>{deal.months}</td>
+        <td className="pm-col-extra" data-label={PM_DEALS_TEXT.lendDate}>
           {formatDate(deal.lendDate)}
         </td>
-        <td className="pm-col-extra" data-label="Due Date">
+        <td className="pm-col-extra" data-label={PM_DEALS_TEXT.dueDate}>
           {dueDate ? formatDate(dueDate) : "—"}
         </td>
-        <td className="pm-col-extra" data-label="Days Late">
+        <td className="pm-col-extra" data-label={PM_DEALS_TEXT.daysLate}>
           {dueDate ? (
             <span
               style={{
@@ -161,14 +164,14 @@ export default function PMDealsTable({
         </td>
         <td
           className="pm-col-extra"
-          data-label="Interest"
+          data-label={PM_DEALS_TEXT.interest}
           style={{ color: "#16a34a", fontWeight: 600 }}
         >
           {fmt(interest)}
         </td>
         <td
           className="pm-col-extra"
-          data-label="Late Fee"
+          data-label={PM_DEALS_TEXT.lateFee}
           style={{
             color: lateFee > 0 ? "#dc2626" : "inherit",
             fontWeight: lateFee > 0 ? 600 : "inherit",
@@ -178,7 +181,7 @@ export default function PMDealsTable({
         </td>
         <td
           className="pm-col-extra"
-          data-label="Total Payout"
+          data-label={PM_DEALS_TEXT.totalPayout}
           style={{ color: "#16a34a", fontWeight: 600 }}
         >
           {fmt(totalPayout)}
@@ -192,7 +195,7 @@ export default function PMDealsTable({
             className="pm-details-link"
             onClick={() => onRowClick(deal)}
           >
-            Details
+            {PM_DEALS_TEXT.details}
           </button>
         </td>
       </TableRow>
@@ -223,13 +226,20 @@ export default function PMDealsTable({
     >
       <div className="panel-header">
         <div>
-          <h2>PML Deals</h2>
+          <h2>{PM_DEALS_TEXT.pmlDeals}</h2>
           <p>
             {deals.length === 0
-              ? "No deals yet."
+              ? PM_DEALS_TEXT.noDealsYet
               : filteredDeals.length === deals.length
-                ? `${deals.length} deal${deals.length !== 1 ? "s" : ""}`
-                : `${filteredDeals.length} of ${deals.length} deal${deals.length !== 1 ? "s" : ""}`}
+                ? PM_DEALS_TEXT.deal2(
+                    deals.length,
+                    deals.length !== 1 ? "s" : "",
+                  )
+                : PM_DEALS_TEXT.ofDeal(
+                    filteredDeals.length,
+                    deals.length,
+                    deals.length !== 1 ? "s" : "",
+                  )}
           </p>
         </div>
         {deals.length > 0 && (
@@ -237,7 +247,7 @@ export default function PMDealsTable({
             <input
               value={filterBorrower}
               onChange={(e) => setFilterBorrower(e.target.value)}
-              placeholder="Filter by borrower…"
+              placeholder={PM_DEALS_TEXT.filterByBorrower}
               style={{
                 minWidth: 160,
                 border: "1px solid var(--input-border)",
@@ -251,7 +261,7 @@ export default function PMDealsTable({
             <input
               value={filterCompany}
               onChange={(e) => setFilterCompany(e.target.value)}
-              placeholder="Filter by company…"
+              placeholder={PM_DEALS_TEXT.filterByCompany}
               style={{
                 minWidth: 160,
                 border: "1px solid var(--input-border)",
@@ -268,7 +278,7 @@ export default function PMDealsTable({
                 setFilterCompany("");
               }}
               hasActiveFilters={Boolean(filterBorrower || filterCompany)}
-              label="Clear"
+              label={PM_DEALS_TEXT.clear}
             />
           </div>
         )}
@@ -276,11 +286,11 @@ export default function PMDealsTable({
 
       {deals.length === 0 ? (
         <div className="leads-empty">
-          <p>Add your first PM deal above.</p>
+          <p>{PM_DEALS_TEXT.addYourFirstPmDealAbove}</p>
         </div>
       ) : filteredDeals.length === 0 ? (
         <div className="leads-empty">
-          <p>No deals match your filters.</p>
+          <p>{PM_DEALS_TEXT.noDealsMatchYourFilters}</p>
         </div>
       ) : (
         <AccordionTable
@@ -289,19 +299,19 @@ export default function PMDealsTable({
         >
           <thead>
             <TableRow>
-              <th data-column="fixed">Borrower Name</th>
-              <th>Company</th>
-              <th className="pm-col-extra">Property Address</th>
-              <th>Amount Lent</th>
-              <th className="pm-col-extra">Rate</th>
-              <th>Term</th>
-              <th className="pm-col-extra">Lend Date</th>
-              <th className="pm-col-extra">Due Date</th>
-              <th className="pm-col-extra">Days Late</th>
-              <th className="pm-col-extra">Interest</th>
-              <th className="pm-col-extra">Late Fee</th>
-              <th className="pm-col-extra">Total Payout</th>
-              <th className="acc-col-hide-mobile">Details</th>
+              <th data-column="fixed">{PM_DEALS_TEXT.borrowerName}</th>
+              <th>{PM_DEALS_TEXT.company}</th>
+              <th className="pm-col-extra">{PM_DEALS_TEXT.propertyAddress}</th>
+              <th>{PM_DEALS_TEXT.amountLent}</th>
+              <th className="pm-col-extra">{PM_DEALS_TEXT.rate}</th>
+              <th>{PM_DEALS_TEXT.term}</th>
+              <th className="pm-col-extra">{PM_DEALS_TEXT.lendDate}</th>
+              <th className="pm-col-extra">{PM_DEALS_TEXT.dueDate}</th>
+              <th className="pm-col-extra">{PM_DEALS_TEXT.daysLate}</th>
+              <th className="pm-col-extra">{PM_DEALS_TEXT.interest}</th>
+              <th className="pm-col-extra">{PM_DEALS_TEXT.lateFee}</th>
+              <th className="pm-col-extra">{PM_DEALS_TEXT.totalPayout}</th>
+              <th className="acc-col-hide-mobile">{PM_DEALS_TEXT.details}</th>
             </TableRow>
           </thead>
           {groupedDeals.map((group) =>
@@ -313,7 +323,7 @@ export default function PMDealsTable({
                   label={
                     <AccordionHeaderCell
                       id={`group-${group.key}`}
-                      label="Borrower Name"
+                      label={PM_DEALS_TEXT.borrowerName}
                       value={`${group.borrowerName} · ${group.deals.length} deals`}
                     />
                   }
@@ -347,10 +357,12 @@ export default function PMDealsTable({
                     letterSpacing: "0.05em",
                   }}
                 >
-                  Totals ({filteredDeals.length})
+                  {PM_DEALS_TEXT.totals}
+                  {filteredDeals.length})
                   <div className="pm-totals-breakdown">
-                    Interest {fmt(totals.interest)} · Late Fee{" "}
-                    {fmt(totals.lateFee)} · Payout {fmt(totals.totalPayout)}
+                    {PM_DEALS_TEXT.interest} {fmt(totals.interest)}{" "}
+                    {PM_DEALS_TEXT.lateFee2} {fmt(totals.lateFee)}{" "}
+                    {PM_DEALS_TEXT.payout} {fmt(totals.totalPayout)}
                   </div>
                 </td>
               }

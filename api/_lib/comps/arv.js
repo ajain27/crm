@@ -1,6 +1,7 @@
 // Step 5: ARV, worked out in code from the final comps.
 
 import { COMP_RULES, isNum } from "./rules.js";
+import { API_TEXT } from "../../../src/constants/strings.js";
 
 // The value three quarters of the way up (interpolated). Comps mix
 // renovated and as-is sales; ARV is the after-repair value, so it sits
@@ -176,26 +177,36 @@ export function blendArv({ compsArv, estimates, state }) {
     return {
       arvEstimate: compsArv,
       note: stateName
-        ? `${stateName} doesn't publish sale prices, so comps can be off — and neither Zillow nor Redfin had an estimate to check against.`
+        ? API_TEXT.doesntPublishSalePricesSoComps(stateName)
         : null,
     };
   }
   if (!isNum(compsArv)) {
     return {
       arvEstimate: average,
-      note: `There were no comps, so the ARV is the ${estimateName} (${fmtMoney(average)}).`,
+      note: API_TEXT.thereWereNoCompsSoThe(estimateName, fmtMoney(average)),
     };
   }
   if (compsArv < average) {
     return {
       arvEstimate: average,
-      note: `The comps came to ${fmtMoney(compsArv)}, under the ${estimateName} (${fmtMoney(average)}) — what the house is worth as it stands. The value after repairs isn't lower than that, so the ARV is ${fmtMoney(average)}.`,
+      note: API_TEXT.theCompsCameToUnderThe(
+        fmtMoney(compsArv),
+        estimateName,
+        fmtMoney(average),
+        fmtMoney(average),
+      ),
     };
   }
   if (stateName) {
     return {
       arvEstimate: Math.round((compsArv + average) / 2),
-      note: `${stateName} doesn't publish sale prices, so the comps can be off: the ARV is the average of the comps (${fmtMoney(compsArv)}) and the ${estimateName} (${fmtMoney(average)}).`,
+      note: API_TEXT.doesntPublishSalePricesSoThe(
+        stateName,
+        fmtMoney(compsArv),
+        estimateName,
+        fmtMoney(average),
+      ),
     };
   }
   const gap = Math.round(((compsArv - average) / average) * 100);
@@ -203,7 +214,7 @@ export function blendArv({ compsArv, estimates, state }) {
     arvEstimate: compsArv,
     note:
       gap >= 10
-        ? `The comps ARV is ${gap}% over the ${estimateName} (${fmtMoney(average)}).`
+        ? API_TEXT.theCompsArvIsOverThe(gap, estimateName, fmtMoney(average))
         : null,
   };
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 // Standard down-payment-percent dropdown, styled to match the rest of a
 // `deal-analyzer-form-grid` row (label on top, full-width control below) —
@@ -14,7 +15,7 @@ export const STANDARD_DOWN_PCT_OPTIONS = [
 // whenever the page isn't at exactly 100% browser zoom, which we can't fix
 // with CSS since that popup lives outside the page's layout entirely.
 export default function DownPaymentPctField({
-  label = "Down Payment %",
+  label = DEAL_ANALYZER_TEXT.downPayment,
   value,
   onChange,
   options = STANDARD_DOWN_PCT_OPTIONS,

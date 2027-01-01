@@ -7,6 +7,7 @@ import {
   subscribeBuyerReport,
 } from "../../../firebase/buyerReportStore";
 import BuyerReportModal from "./BuyerReportModal";
+import { MUSE_ANALYSIS_TEXT } from "../../../constants/strings";
 
 const isWaiting = (r) => r?.status === "pending" || r?.status === "in-progress";
 
@@ -43,7 +44,7 @@ export default function BuyerReportButton({
       await requestBuyerReport(address, userId);
     } catch (err) {
       console.error("Couldn't ask Muse for the buyer report", err);
-      setError("Couldn't send the request to Muse. Try again.");
+      setError(MUSE_ANALYSIS_TEXT.couldntSendTheRequestToMuse);
     } finally {
       setAsking(false);
     }
@@ -81,29 +82,27 @@ export default function BuyerReportButton({
         icon={FileText}
         label={
           report
-            ? "Buyer PDF"
+            ? MUSE_ANALYSIS_TEXT.buyerPdf
             : working
-              ? "Making buyer PDF…"
+              ? MUSE_ANALYSIS_TEXT.makingBuyerPdf
               : failed || error
-                ? "Retry buyer PDF"
-                : "Make buyer PDF"
+                ? MUSE_ANALYSIS_TEXT.retryBuyerPdf
+                : MUSE_ANALYSIS_TEXT.makeBuyerPdf
         }
         busy={!report && working}
         disabled={loading || (!report && working)}
         onClick={report ? () => setOpen(true) : ask}
         title={
           report
-            ? "The report to send to end buyers: look it over and download it"
+            ? MUSE_ANALYSIS_TEXT.theReportToSendToEnd
             : working
-              ? "Muse is researching it from the address. It takes a few minutes; you can close this window and come back."
-              : failed ||
-                error ||
-                "Have Muse write a report on this deal to send to end buyers"
+              ? MUSE_ANALYSIS_TEXT.museIsResearchingItFromThe
+              : failed || error || MUSE_ANALYSIS_TEXT.haveMuseWriteAReportOn
         }
       />
       {!report && (failed || error) && (
         <span className="br-button-error" role="alert">
-          {error || `Buyer PDF: ${failed}`}
+          {error || MUSE_ANALYSIS_TEXT.buyerPdf2(failed)}
         </span>
       )}
       {open && report && (

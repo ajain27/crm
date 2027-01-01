@@ -1,3 +1,5 @@
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings.js";
+
 // Shared donut-chart geometry for the Wholesale ARV allocation chart, used
 // by both the on-screen chart (theme-aware colors) and the PDF report
 // version (fixed light colors) so the arc math isn't duplicated.
@@ -31,10 +33,22 @@ export function donutPath(cx, cy, outerR, innerR, startDeg, endDeg) {
 }
 
 export const PIE_SLICE_CONFIG = [
-  { key: "mao", label: "Maximum Allowable Offer", color: "#3b82f6" },
-  { key: "rehab", label: "Total Rehab", color: "#f97316" },
-  { key: "wholesaleFee", label: "Assignment Fee", color: "#a855f7" },
-  { key: "buyerMargin", label: "Buyer's Margin", color: "#16a34a" },
+  {
+    key: "mao",
+    label: DEAL_ANALYZER_TEXT.maximumAllowableOffer,
+    color: "#3b82f6",
+  },
+  { key: "rehab", label: DEAL_ANALYZER_TEXT.totalRehab, color: "#f97316" },
+  {
+    key: "wholesaleFee",
+    label: DEAL_ANALYZER_TEXT.assignmentFee,
+    color: "#a855f7",
+  },
+  {
+    key: "buyerMargin",
+    label: DEAL_ANALYZER_TEXT.buyersMargin,
+    color: "#16a34a",
+  },
 ];
 
 export function buildPieSlices(summary) {

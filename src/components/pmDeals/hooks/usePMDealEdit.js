@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { fmtCurrencyInput } from "../../../utils/utils";
+import { PM_DEALS_TEXT } from "../../../constants/strings.js";
 
 export function usePMDealEdit({ setDeals, savePmDeal }) {
   const [editingDeal, setEditingDeal] = useState(null);
@@ -62,7 +63,7 @@ export function usePMDealEdit({ setDeals, savePmDeal }) {
       setEditingDeal(null);
       setEditForm(null);
     } catch {
-      alert("Failed to save changes. Check your connection.");
+      alert(PM_DEALS_TEXT.failedToSaveChangesCheckYour);
     } finally {
       setEditSaving(false);
     }

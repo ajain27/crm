@@ -1,4 +1,5 @@
 import "./CompRows.css";
+import { ELEMENTS_TEXT } from "../../constants/strings";
 
 const STATUS_LABELS = {
   sold: "Sold",
@@ -12,7 +13,7 @@ const STATUS_LABELS = {
 // date as they should read.
 export default function CompRows({ comps }) {
   return (
-    <div className="comp-rows" role="list" aria-label="Comps">
+    <div className="comp-rows" role="list" aria-label={ELEMENTS_TEXT.comps}>
       {comps.map((c, i) => (
         <div key={i} className="comp-row" role="listitem">
           <div className="comp-row-home">
@@ -22,7 +23,12 @@ export default function CompRows({ comps }) {
           <div className="comp-row-sale">
             <strong>{c.price}</strong>
             <span>{[STATUS_LABELS[c.status], c.date].join(" ").trim()}</span>
-            {c.perSqft > 0 && <span>${c.perSqft}/sq ft</span>}
+            {c.perSqft > 0 && (
+              <span>
+                ${c.perSqft}
+                {ELEMENTS_TEXT.sqFt}
+              </span>
+            )}
           </div>
         </div>
       ))}

@@ -46,6 +46,7 @@ import MuseAnalysisModal from "../museAnalysis/MuseAnalysisModal";
 import MuseAnalysisSection from "../museAnalysis/MuseAnalysisSection";
 import LoiModal from "./loi/LoiModal";
 import SmsChatPanel from "../sms/SmsChatPanel";
+import { ON_MARKET_DEALS_TEXT } from "../../constants/strings";
 
 function Gallery({ photos, alt }) {
   const [index, setIndex] = useState(0);
@@ -54,7 +55,7 @@ function Gallery({ photos, alt }) {
     return (
       <div className="omd-gallery-empty">
         <ImageOff size={28} />
-        No photos
+        {ON_MARKET_DEALS_TEXT.noPhotos}
       </div>
     );
   }
@@ -63,14 +64,17 @@ function Gallery({ photos, alt }) {
   return (
     <div className="omd-gallery">
       <div className="omd-gallery-main">
-        <img src={photos[index]} alt={`${alt}, photo ${index + 1}`} />
+        <img
+          src={photos[index]}
+          alt={ON_MARKET_DEALS_TEXT.photo(alt, index + 1)}
+        />
         {photos.length > 1 && (
           <>
             <button
               type="button"
               className="omd-gallery-nav omd-gallery-prev"
               onClick={() => go(-1)}
-              aria-label="Previous photo"
+              aria-label={ON_MARKET_DEALS_TEXT.previousPhoto}
             >
               <ChevronLeft size={20} />
             </button>
@@ -78,7 +82,7 @@ function Gallery({ photos, alt }) {
               type="button"
               className="omd-gallery-nav omd-gallery-next"
               onClick={() => go(1)}
-              aria-label="Next photo"
+              aria-label={ON_MARKET_DEALS_TEXT.nextPhoto}
             >
               <ChevronRight size={20} />
             </button>
@@ -96,7 +100,7 @@ function Gallery({ photos, alt }) {
               type="button"
               className={i === index ? "active" : ""}
               onClick={() => setIndex(i)}
-              aria-label={`Photo ${i + 1}`}
+              aria-label={ON_MARKET_DEALS_TEXT.photo2(i + 1)}
             >
               <img src={src} alt="" loading="lazy" />
             </button>
@@ -109,7 +113,7 @@ function Gallery({ photos, alt }) {
 
 // The text the Text button starts, about this listing.
 export function listingTextMessage(address) {
-  return `Hi, I wanted to reach out in regards to your listing for ${address}. Is it still available?`;
+  return ON_MARKET_DEALS_TEXT.hiIWantedToReachOut(address);
 }
 
 // Everyone the listing names, each with Call and Text (or Email) buttons.
@@ -118,7 +122,11 @@ export function listingTextMessage(address) {
 function Contacts({ contacts, message, address, onChat }) {
   const dial = useDial();
   if (!contacts.length) {
-    return <p className="omd-muted">Zillow and Redfin don't list a contact.</p>;
+    return (
+      <p className="omd-muted">
+        {ON_MARKET_DEALS_TEXT.zillowAndRedfinDontListA}
+      </p>
+    );
   }
   return (
     <ul className="omd-contacts">
@@ -137,8 +145,8 @@ function Contacts({ contacts, message, address, onChat }) {
                 {dial && (
                   <ActionButton
                     icon={Phone}
-                    label="Call"
-                    title="Call through the power dialer, from the business number"
+                    label={ON_MARKET_DEALS_TEXT.call}
+                    title={ON_MARKET_DEALS_TEXT.callThroughThePowerDialerFrom}
                     onClick={() =>
                       dial({
                         phone: c.phone,
@@ -153,8 +161,8 @@ function Contacts({ contacts, message, address, onChat }) {
                   <ActionButton
                     icon={MessageSquare}
                     tone="primary"
-                    label="Chat"
-                    title="Text inside the CRM from (218) 400-7188"
+                    label={ON_MARKET_DEALS_TEXT.chat}
+                    title={ON_MARKET_DEALS_TEXT.textInsideTheCrmFrom218}
                     onClick={() => onChat(c)}
                   />
                 )}
@@ -163,7 +171,7 @@ function Contacts({ contacts, message, address, onChat }) {
                   href={smsHref(c.phone, message)}
                 >
                   <MessageSquare size={14} />
-                  Text
+                  {ON_MARKET_DEALS_TEXT.text}
                 </a>
               </>
             )}
@@ -173,7 +181,7 @@ function Contacts({ contacts, message, address, onChat }) {
                 href={`mailto:${c.email}`}
               >
                 <Mail size={14} />
-                Email
+                {ON_MARKET_DEALS_TEXT.email}
               </a>
             )}
           </div>
@@ -196,14 +204,18 @@ function DealSnapshot({ price, comps }) {
     share === null
       ? null
       : share <= 0.7
-        ? ["omd-good", "At or under 70% of ARV"]
+        ? ["omd-good", ON_MARKET_DEALS_TEXT.atOrUnder70OfArv]
         : share <= 0.85
-          ? ["omd-fair", "Above 70% of ARV — negotiate"]
-          : ["omd-poor", "Close to or over ARV"];
+          ? ["omd-fair", ON_MARKET_DEALS_TEXT.above70OfArvNegotiate]
+          : ["omd-poor", ON_MARKET_DEALS_TEXT.closeToOrOverArv];
   return (
     <div className="omd-snapshot">
       <div className="omd-snapshot-arv">
-        <span>{comps.lot ? "Lot value" : "After repair value"}</span>
+        <span>
+          {comps.lot
+            ? ON_MARKET_DEALS_TEXT.lotValue
+            : ON_MARKET_DEALS_TEXT.afterRepairValue}
+        </span>
         <strong>{money(arv)}</strong>
         {verdict && (
           <span className={`omd-verdict ${verdict[0]}`}>{verdict[1]}</span>
@@ -211,15 +223,15 @@ function DealSnapshot({ price, comps }) {
       </div>
       <dl className="omd-snapshot-figures">
         <div>
-          <dt>Asking price</dt>
+          <dt>{ON_MARKET_DEALS_TEXT.askingPrice}</dt>
           <dd>{money(price)}</dd>
         </div>
         <div>
-          <dt>Asking as % of ARV</dt>
+          <dt>{ON_MARKET_DEALS_TEXT.askingAsOfArv}</dt>
           <dd>{share !== null ? `${Math.round(share * 100)}%` : "—"}</dd>
         </div>
         <div>
-          <dt>Spread to ARV</dt>
+          <dt>{ON_MARKET_DEALS_TEXT.spreadToArv}</dt>
           <dd className={spread > 0 ? "omd-under" : undefined}>
             {spread !== null
               ? `${spread < 0 ? "−" : ""}${money(Math.abs(spread))}`
@@ -227,17 +239,21 @@ function DealSnapshot({ price, comps }) {
           </dd>
         </div>
         <div>
-          <dt>70% of ARV</dt>
+          <dt>{ON_MARKET_DEALS_TEXT.n70OfArv}</dt>
           <dd>{money(arv * 0.7)}</dd>
-          <span className="omd-muted">before repairs</span>
+          <span className="omd-muted">
+            {ON_MARKET_DEALS_TEXT.beforeRepairs}
+          </span>
         </div>
         <div>
-          <dt>Comps median $/sq ft</dt>
+          <dt>{ON_MARKET_DEALS_TEXT.compsMedianSqFt}</dt>
           <dd>{money(ppsf)}</dd>
         </div>
         <div>
-          <dt>Rent estimate</dt>
-          <dd>{comps.rent > 0 ? `${money(comps.rent)}/mo` : "—"}</dd>
+          <dt>{ON_MARKET_DEALS_TEXT.rentEstimate}</dt>
+          <dd>
+            {comps.rent > 0 ? ON_MARKET_DEALS_TEXT.mo(money(comps.rent)) : "—"}
+          </dd>
         </div>
       </dl>
     </div>
@@ -257,7 +273,7 @@ function CompsSection({ listing: l, compsState, aiArv }) {
       await useArv();
     } catch (err) {
       console.error("Couldn't use the ARV", err);
-      setError("Couldn't save the ARV. Try again.");
+      setError(ON_MARKET_DEALS_TEXT.couldntSaveTheArvTryAgain);
     } finally {
       setSaving(false);
     }
@@ -268,7 +284,7 @@ function CompsSection({ listing: l, compsState, aiArv }) {
     const comps = leadComps({ address: l.address, compsResult: saved.result });
     action = (
       <button type="button" className="omd-open-btn" onClick={run}>
-        Run again
+        {ON_MARKET_DEALS_TEXT.runAgain}
       </button>
     );
     body = (
@@ -278,23 +294,32 @@ function CompsSection({ listing: l, compsState, aiArv }) {
           <div className="omd-arv-use">
             {saved.arv === comps.arv ? (
               <span className="omd-muted">
-                {money(saved.arv)} is the {comps.lot ? "lot value" : "ARV"} in
-                use: it fills Analyze.
+                {money(saved.arv)} {ON_MARKET_DEALS_TEXT.isThe}{" "}
+                {comps.lot
+                  ? ON_MARKET_DEALS_TEXT.lotValue2
+                  : ON_MARKET_DEALS_TEXT.arv}{" "}
+                {ON_MARKET_DEALS_TEXT.inUseItFillsAnalyze}
               </span>
             ) : (
               <>
                 <ActionButton
-                  label={comps.lot ? "Use lot value" : "Use ARV"}
+                  label={
+                    comps.lot
+                      ? ON_MARKET_DEALS_TEXT.useLotValue
+                      : ON_MARKET_DEALS_TEXT.useArv
+                  }
                   onClick={handleUseArv}
                   busy={saving}
                   disabled={saving}
                 />
                 <span className="omd-muted">
                   {saved.arv > 0
-                    ? `Analyze still uses ${money(saved.arv)}.`
+                    ? ON_MARKET_DEALS_TEXT.analyzeStillUses(money(saved.arv))
                     : aiArv > 0
-                      ? `Analyze still uses the AI analysis's ${money(aiArv)}.`
-                      : "Fills it in Analyze."}
+                      ? ON_MARKET_DEALS_TEXT.analyzeStillUsesTheAiAnalysiss(
+                          money(aiArv),
+                        )
+                      : ON_MARKET_DEALS_TEXT.fillsItInAnalyze}
                 </span>
               </>
             )}
@@ -314,7 +339,9 @@ function CompsSection({ listing: l, compsState, aiArv }) {
             lead={{ address: l.address, askingPrice: String(l.price ?? "") }}
           />
         ) : (
-          <p className="omd-muted">No comparable sales were found nearby.</p>
+          <p className="omd-muted">
+            {ON_MARKET_DEALS_TEXT.noComparableSalesWereFoundNearby}
+          </p>
         )}
       </>
     );
@@ -322,12 +349,11 @@ function CompsSection({ listing: l, compsState, aiArv }) {
     body = (
       <div className="omd-comps-empty">
         <span className="omd-muted">
-          Muse finds the comps. Run comps to see this home's after repair value
-          and the comparable sales nearby.
+          {ON_MARKET_DEALS_TEXT.museFindsTheCompsRunComps}
         </span>
         <ActionButton
           icon={ChartColumn}
-          label="Run comps"
+          label={ON_MARKET_DEALS_TEXT.runComps}
           tone="primary"
           onClick={run}
         />
@@ -337,7 +363,9 @@ function CompsSection({ listing: l, compsState, aiArv }) {
   return (
     <section className="omd-comps">
       <div className="omd-comps-head">
-        <h3 className="omd-modal-heading">ARV &amp; comparable sales</h3>
+        <h3 className="omd-modal-heading">
+          {ON_MARKET_DEALS_TEXT.arvComparableSales}
+        </h3>
         {action}
       </div>
       {body}
@@ -358,7 +386,7 @@ function CrmButton({ crmState, disabled }) {
       await add();
     } catch (err) {
       console.error("Couldn't add the listing to the CRM", err);
-      setError("Couldn't add it to the CRM. Try again.");
+      setError(ON_MARKET_DEALS_TEXT.couldntAddItToTheCrm);
     } finally {
       setAdding(false);
     }
@@ -367,9 +395,9 @@ function CrmButton({ crmState, disabled }) {
     return (
       <ActionButton
         icon={Check}
-        label="In CRM: open"
+        label={ON_MARKET_DEALS_TEXT.inCrmOpen}
         onClick={() => openDeal?.(conflict.record)}
-        title="This home is on the Dashboard. Click to see it there."
+        title={ON_MARKET_DEALS_TEXT.thisHomeIsOnTheDashboard}
       />
     );
   }
@@ -377,14 +405,18 @@ function CrmButton({ crmState, disabled }) {
     <>
       <ActionButton
         icon={Plus}
-        label={conflict ? `In ${conflict.where}` : "Add to CRM"}
+        label={
+          conflict
+            ? ON_MARKET_DEALS_TEXT.in(conflict.where)
+            : ON_MARKET_DEALS_TEXT.addToCrm
+        }
         onClick={handleAdd}
         busy={adding}
         disabled={Boolean(conflict) || adding || disabled}
         title={
           conflict
-            ? `This home is already in ${conflict.where}. Add it to the CRM from there.`
-            : "Make a Dashboard deal from this listing, with its agent, comps and ARV"
+            ? ON_MARKET_DEALS_TEXT.thisHomeIsAlreadyInAdd(conflict.where)
+            : ON_MARKET_DEALS_TEXT.makeADashboardDealFromThis
         }
       />
       {error && (
@@ -456,33 +488,45 @@ export default function ListingDetailsModal({
     compsResult: compsState?.saved?.result,
   };
   const facts = [
-    ["Beds", l.beds ?? "—"],
-    ["Baths", l.baths ?? "—"],
-    ["Living area", l.sqft ? `${l.sqft.toLocaleString("en-US")} sq ft` : "—"],
-    ["Lot", l.lotSqft ? `${l.lotSqft.toLocaleString("en-US")} sq ft` : "—"],
-    ["Year built", yearBuilt || "—"],
-    ["Type", HOME_TYPES[l.homeType] || l.propertyType || "—"],
-    ["Price / sq ft", ppsf ? money(ppsf) : "—"],
-    ["Rent Zestimate", l.rentZestimate ? `${money(l.rentZestimate)}/mo` : "—"],
-    ["Tax assessed", money(l.taxAssessedValue)],
-    ["HOA", hoa ? `${money(hoa)}/mo` : "—"],
-    ["Days on market", l.daysOnMarket ?? "—"],
-    ["Listed", details?.datePosted || "—"],
+    [ON_MARKET_DEALS_TEXT.beds, l.beds ?? "—"],
+    [ON_MARKET_DEALS_TEXT.baths, l.baths ?? "—"],
     [
-      "MLS #",
+      ON_MARKET_DEALS_TEXT.livingArea,
+      l.sqft ? `${l.sqft.toLocaleString("en-US")} sq ft` : "—",
+    ],
+    [
+      ON_MARKET_DEALS_TEXT.lot,
+      l.lotSqft ? `${l.lotSqft.toLocaleString("en-US")} sq ft` : "—",
+    ],
+    [ON_MARKET_DEALS_TEXT.yearBuilt2, yearBuilt || "—"],
+    [
+      ON_MARKET_DEALS_TEXT.type,
+      HOME_TYPES[l.homeType] || l.propertyType || "—",
+    ],
+    [ON_MARKET_DEALS_TEXT.priceSqFt, ppsf ? money(ppsf) : "—"],
+    [
+      ON_MARKET_DEALS_TEXT.rentZestimate,
+      l.rentZestimate ? `${money(l.rentZestimate)}/mo` : "—",
+    ],
+    [ON_MARKET_DEALS_TEXT.taxAssessed, money(l.taxAssessedValue)],
+    [ON_MARKET_DEALS_TEXT.hoa, hoa ? `${money(hoa)}/mo` : "—"],
+    [ON_MARKET_DEALS_TEXT.daysOnMarket2, l.daysOnMarket ?? "—"],
+    [ON_MARKET_DEALS_TEXT.listed, details?.datePosted || "—"],
+    [
+      ON_MARKET_DEALS_TEXT.mls,
       [details?.mlsId || l.mls, details?.mlsName && `(${details.mlsName})`]
         .filter(Boolean)
         .join(" ") || "—",
     ],
     [
-      "Zillow views / saves",
+      ON_MARKET_DEALS_TEXT.zillowViewsSaves,
       details?.pageViews != null
         ? `${details.pageViews.toLocaleString("en-US")} / ${details.saves ?? 0}`
         : "—",
     ],
     // Only homes imported from Redfin have these.
-    ...(l.location ? [["Location", l.location]] : []),
-    ...(l.mlsSource ? [["MLS source", l.mlsSource]] : []),
+    ...(l.location ? [[ON_MARKET_DEALS_TEXT.location, l.location]] : []),
+    ...(l.mlsSource ? [[ON_MARKET_DEALS_TEXT.mlsSource, l.mlsSource]] : []),
   ];
   const saleType = details?.saleType || l.saleType;
 
@@ -493,7 +537,7 @@ export default function ListingDetailsModal({
         className="sms-split-overlay"
         role="dialog"
         aria-modal="true"
-        aria-label={`Chat about ${l.address}`}
+        aria-label={ON_MARKET_DEALS_TEXT.chatAbout(l.address)}
       >
         <div className="sms-split-topbar">
           <div className="sms-split-topbar-left">
@@ -503,7 +547,7 @@ export default function ListingDetailsModal({
               onClick={() => setChatContact(null)}
             >
               <ArrowLeft size={14} />
-              Back to Listing
+              {ON_MARKET_DEALS_TEXT.backToListing}
             </button>
             <div className="sms-split-heading">
               <strong>
@@ -518,7 +562,7 @@ export default function ListingDetailsModal({
             type="button"
             className="sms-drawer-close"
             onClick={onClose}
-            aria-label="Close chat view"
+            aria-label={ON_MARKET_DEALS_TEXT.closeChatView}
           >
             <X size={18} />
           </button>
@@ -544,7 +588,7 @@ export default function ListingDetailsModal({
               )}
             </div>
             <div className="sms-split-card">
-              <h4>Property Details</h4>
+              <h4>{ON_MARKET_DEALS_TEXT.propertyDetails}</h4>
               <div className="sms-split-facts">
                 {facts.slice(0, 9).map(([label, value]) => (
                   <div key={label} className="sms-split-fact">
@@ -556,7 +600,7 @@ export default function ListingDetailsModal({
             </div>
             {details?.description && (
               <div className="sms-split-card">
-                <h4>Description</h4>
+                <h4>{ON_MARKET_DEALS_TEXT.description}</h4>
                 <p className="sms-split-desc">{details.description}</p>
               </div>
             )}
@@ -600,11 +644,16 @@ export default function ListingDetailsModal({
           <div
             className="omd-media-tabs"
             role="tablist"
-            aria-label="Photos or Street View"
+            aria-label={ON_MARKET_DEALS_TEXT.photosOrStreetView}
           >
             {[
-              ["photos", `Photos${photos.length ? ` (${photos.length})` : ""}`],
-              ["street", "Street View"],
+              [
+                "photos",
+                ON_MARKET_DEALS_TEXT.photos(
+                  photos.length ? ` (${photos.length})` : "",
+                ),
+              ],
+              ["street", ON_MARKET_DEALS_TEXT.streetView],
             ].map(([value, label]) => (
               <button
                 key={value}
@@ -632,13 +681,13 @@ export default function ListingDetailsModal({
             {l.zillowUrl && (
               <a href={l.zillowUrl} target="_blank" rel="noopener noreferrer">
                 <ExternalLink size={13} />
-                Zillow
+                {ON_MARKET_DEALS_TEXT.zillow}
               </a>
             )}
             {l.redfinUrl && (
               <a href={l.redfinUrl} target="_blank" rel="noopener noreferrer">
                 <ExternalLink size={13} />
-                Redfin
+                {ON_MARKET_DEALS_TEXT.redfin}
               </a>
             )}
           </div>
@@ -646,7 +695,9 @@ export default function ListingDetailsModal({
           {/* Under the photos, so the two columns run about even. */}
           {l.keywords?.length > 0 && (
             <section className="omd-modal-card">
-              <h3 className="omd-modal-heading">Matched keywords</h3>
+              <h3 className="omd-modal-heading">
+                {ON_MARKET_DEALS_TEXT.matchedKeywords}
+              </h3>
               <div className="omd-keywords">
                 {l.keywords.map((k) => (
                   <span key={k} className="omd-keyword">
@@ -659,7 +710,9 @@ export default function ListingDetailsModal({
 
           {details?.description && (
             <section className="omd-modal-card">
-              <h3 className="omd-modal-heading">Description</h3>
+              <h3 className="omd-modal-heading">
+                {ON_MARKET_DEALS_TEXT.description}
+              </h3>
               <p className="omd-description">{details.description}</p>
             </section>
           )}
@@ -676,9 +729,9 @@ export default function ListingDetailsModal({
             />
             <ActionButton
               icon={Calculator}
-              label="Analyze"
+              label={ON_MARKET_DEALS_TEXT.analyze}
               onClick={() => setAnalyzeOpen(true)}
-              title="Wholesale and novation numbers from the ARV, with a report"
+              title={ON_MARKET_DEALS_TEXT.wholesaleAndNovationNumbersFromThe}
             />
             {/* The agent's details come with the page's. */}
             {crmState && (
@@ -696,16 +749,22 @@ export default function ListingDetailsModal({
             />
             <ActionButton
               icon={FileSignature}
-              label={loiSent ? "Send LOI again" : "Send LOI"}
+              label={
+                loiSent
+                  ? ON_MARKET_DEALS_TEXT.sendLoiAgain
+                  : ON_MARKET_DEALS_TEXT.sendLoi
+              }
               tone="primary"
               onClick={() => setLoiOpen(true)}
-              title="Email the listing agent a letter of intent to buy this home"
+              title={ON_MARKET_DEALS_TEXT.emailTheListingAgentALetter}
             />
           </div>
           {loiSent && (
             <div className="omd-loi-sent">
-              LOI for {loiSent.price || "this home"} sent to {loiSent.toEmail}{" "}
-              on{" "}
+              {ON_MARKET_DEALS_TEXT.loiFor}{" "}
+              {loiSent.price || ON_MARKET_DEALS_TEXT.thisHome}{" "}
+              {ON_MARKET_DEALS_TEXT.sentTo} {loiSent.toEmail}{" "}
+              {ON_MARKET_DEALS_TEXT.on}{" "}
               {new Date(loiSent.sentAt).toLocaleDateString("en-US", {
                 month: "short",
                 day: "numeric",
@@ -715,12 +774,14 @@ export default function ListingDetailsModal({
           )}
           {l.zestimate > 0 && (
             <div className="omd-zestimate">
-              Zestimate {money(l.zestimate)}
+              {ON_MARKET_DEALS_TEXT.zestimate} {money(l.zestimate)}
               {under !== null && (
                 <span className={under > 0 ? "omd-under" : "omd-over"}>
                   {" · "}
                   {Math.abs(Math.round(under * 100))}%{" "}
-                  {under > 0 ? "under" : "over"}
+                  {under > 0
+                    ? ON_MARKET_DEALS_TEXT.under
+                    : ON_MARKET_DEALS_TEXT.over}
                 </span>
               )}
             </div>
@@ -743,11 +804,17 @@ export default function ListingDetailsModal({
           />
 
           <section>
-            <h3 className="omd-modal-heading">Listing contacts</h3>
+            <h3 className="omd-modal-heading">
+              {ON_MARKET_DEALS_TEXT.listingContacts}
+            </h3>
             {showLoading ? (
               <YweSpinner
                 size="sm"
-                label={`Loading the agent's details from ${l.zillowUrl ? "Zillow" : "Redfin"}…`}
+                label={ON_MARKET_DEALS_TEXT.loadingTheAgentsDetailsFrom(
+                  l.zillowUrl
+                    ? ON_MARKET_DEALS_TEXT.zillow
+                    : ON_MARKET_DEALS_TEXT.redfin,
+                )}
               />
             ) : details ? (
               <Contacts
@@ -758,14 +825,21 @@ export default function ListingDetailsModal({
               />
             ) : (
               <div className="omd-details-error">
-                <span>{error || "Couldn't load the contacts."}</span>
-                <ActionButton label="Try again" onClick={retry} />
+                <span>
+                  {error || ON_MARKET_DEALS_TEXT.couldntLoadTheContacts}
+                </span>
+                <ActionButton
+                  label={ON_MARKET_DEALS_TEXT.tryAgain}
+                  onClick={retry}
+                />
               </div>
             )}
           </section>
 
           <section>
-            <h3 className="omd-modal-heading">Details</h3>
+            <h3 className="omd-modal-heading">
+              {ON_MARKET_DEALS_TEXT.details}
+            </h3>
             <dl className="omd-details omd-details--modal">
               {facts.map(([label, value]) => (
                 <div key={label}>

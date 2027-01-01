@@ -9,6 +9,7 @@ import {
   DOWN_OPTIONS,
 } from "./useDSCRCalculations";
 import { HoaFields } from "./Hoa";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 function RentalDSCRTab() {
   const {
@@ -47,52 +48,51 @@ function RentalDSCRTab() {
     >
       <div className="panel-header deal-analyzer-form-header">
         <div>
-          <h2>Rental Inputs</h2>
-          <p>
-            Enter purchase details, DSCR loan terms, and monthly income and
-            expenses to calculate cash flow.
-          </p>
+          <h2>{DEAL_ANALYZER_TEXT.rentalInputs}</h2>
+          <p>{DEAL_ANALYZER_TEXT.enterPurchaseDetailsDscrLoanTerms}</p>
         </div>
       </div>
 
       <div className="deal-analyzer-section-label">
-        Purchase &amp; Acquisition
+        {DEAL_ANALYZER_TEXT.purchaseAcquisition}
       </div>
       <div className="deal-analyzer-form-grid">
         <Field
           currency
-          label="Purchase Price"
+          label={DEAL_ANALYZER_TEXT.purchasePrice}
           name="purchasePrice"
           value={form.purchasePrice}
           onChange={handleChange}
-          placeholder="e.g. $200,000"
+          placeholder={DEAL_ANALYZER_TEXT.eG200000}
           required
         />
         <Field
-          label="Agent Commission (%)"
+          label={DEAL_ANALYZER_TEXT.agentCommission4}
           name="agentCommission"
           value={form.agentCommission}
           onChange={handleChange}
           onBlur={handleBlur}
-          placeholder="e.g. 3"
+          placeholder={DEAL_ANALYZER_TEXT.eG3}
         />
         {agentCommissionAmt > 0 && (
           <label className="field deal-analyzer-output">
-            <span>Agent Commission Amount</span>
+            <span>{DEAL_ANALYZER_TEXT.agentCommissionAmount}</span>
             <input value={fmt(agentCommissionAmt)} readOnly tabIndex={-1} />
           </label>
         )}
         <Field
           currency
-          label="Closing Costs"
+          label={DEAL_ANALYZER_TEXT.closingCosts}
           name="closingCosts"
           value={form.closingCosts}
           onChange={handleChange}
-          placeholder="e.g. $4,000"
+          placeholder={DEAL_ANALYZER_TEXT.eG4000}
         />
       </div>
 
-      <div className="deal-analyzer-section-label">DSCR Loan</div>
+      <div className="deal-analyzer-section-label">
+        {DEAL_ANALYZER_TEXT.dscrLoan}
+      </div>
       <div className="deal-analyzer-form-grid">
         <DownPaymentPctField
           value={downPct}
@@ -101,7 +101,7 @@ function RentalDSCRTab() {
         />
         <label className="field deal-analyzer-output">
           <span>
-            Down Payment{" "}
+            {DEAL_ANALYZER_TEXT.downPayment4}{" "}
             <span className="deal-analyzer-auto-badge">{downPct}%</span>
           </span>
           <input
@@ -113,7 +113,7 @@ function RentalDSCRTab() {
         <label
           className={`field deal-analyzer-output${lenderFunds > 0 && lenderFunds < 50000 ? " deal-analyzer-output-red" : ""}`}
         >
-          <span>Loan Amount</span>
+          <span>{DEAL_ANALYZER_TEXT.loanAmount}</span>
           <input
             value={lenderFunds > 0 ? fmt(lenderFunds) : ""}
             readOnly
@@ -122,82 +122,86 @@ function RentalDSCRTab() {
         </label>
         <Field
           currency
-          label="Extra Down Payment"
+          label={DEAL_ANALYZER_TEXT.extraDownPayment}
           name="extraDownPayment"
           value={form.extraDownPayment}
           onChange={handleChange}
-          placeholder="e.g. $10,000"
+          placeholder={DEAL_ANALYZER_TEXT.eG10000}
         />
         {extraDownPaymentAmt > 0 && (
           <label className="field deal-analyzer-output">
             <span>
-              Effective Loan Amount{" "}
-              <span className="deal-analyzer-auto-badge">auto</span>
+              {DEAL_ANALYZER_TEXT.effectiveLoanAmount}{" "}
+              <span className="deal-analyzer-auto-badge">
+                {DEAL_ANALYZER_TEXT.auto}
+              </span>
             </span>
             <input value={fmt(effectiveLoanAmount)} readOnly tabIndex={-1} />
           </label>
         )}
         <Field
-          label="Interest Rate (% / year)"
+          label={DEAL_ANALYZER_TEXT.interestRateYear}
           name="interestRate"
           value={form.interestRate}
           onChange={handleChange}
           onBlur={handleBlur}
-          placeholder="e.g. 7"
+          placeholder={DEAL_ANALYZER_TEXT.eG7}
           required
         />
         <Field
-          label="Loan Term (Years)"
+          label={DEAL_ANALYZER_TEXT.loanTermYears}
           name="loanTermYears"
           value={form.loanTermYears}
           onChange={handleChange}
-          placeholder="e.g. 30"
+          placeholder={DEAL_ANALYZER_TEXT.eG30}
           required
         />
         <Field
-          label="Origination Fees %"
+          label={DEAL_ANALYZER_TEXT.originationFees4}
           name="originationFeesPct"
           value={form.originationFeesPct}
           onChange={handleChange}
           onBlur={handleBlur}
-          placeholder="e.g. 1.5"
+          placeholder={DEAL_ANALYZER_TEXT.eG15}
         />
         <Field
           currency
-          label="Doc Fees"
+          label={DEAL_ANALYZER_TEXT.docFees}
           name="legalFees"
           value={form.legalFees}
           onChange={handleChange}
-          placeholder="e.g. $1,000"
+          placeholder={DEAL_ANALYZER_TEXT.eG1000}
         />
         <Field
           currency
-          label="Appraisal Fees"
+          label={DEAL_ANALYZER_TEXT.appraisalFees}
           name="appraisalFees"
           value={form.appraisalFees}
           onChange={handleChange}
-          placeholder="e.g. $500"
+          placeholder={DEAL_ANALYZER_TEXT.eG500}
         />
         <Field
           currency
-          label="Underwriting Fees"
+          label={DEAL_ANALYZER_TEXT.underwritingFees}
           name="underwritingFees"
           value={form.underwritingFees}
           onChange={handleChange}
-          placeholder="e.g. $500"
+          placeholder={DEAL_ANALYZER_TEXT.eG500}
         />
         <Field
-          label="Rate Buy Down (%)"
+          label={DEAL_ANALYZER_TEXT.rateBuyDown2}
           name="rateBuyDown"
           value={form.rateBuyDown}
           onChange={handleChange}
           onBlur={handleBlur}
-          placeholder="e.g. 1"
+          placeholder={DEAL_ANALYZER_TEXT.eG1}
         />
         <label className="field deal-analyzer-output">
           <span>
-            Rate Buy Down Amount{" "}
-            <span className="deal-analyzer-auto-badge">auto</span>
+            {DEAL_ANALYZER_TEXT.rateBuyDownAmount}{" "}
+            <span className="deal-analyzer-auto-badge">
+              {DEAL_ANALYZER_TEXT.auto}
+            </span>
           </span>
           <input
             value={rateBuyDownAmt > 0 ? fmt(rateBuyDownAmt) : ""}
@@ -207,7 +211,7 @@ function RentalDSCRTab() {
         </label>
         {lenderCosts > 0 && (
           <label className="field deal-analyzer-output deal-analyzer-output-red">
-            <span>Total Lender Cost</span>
+            <span>{DEAL_ANALYZER_TEXT.totalLenderCost}</span>
             <input value={fmt(lenderCosts)} readOnly tabIndex={-1} />
           </label>
         )}
@@ -217,8 +221,10 @@ function RentalDSCRTab() {
             style={{ flex: 1, minWidth: 0 }}
           >
             <span>
-              Monthly Mortgage{" "}
-              <span className="deal-analyzer-auto-badge">auto</span>
+              {DEAL_ANALYZER_TEXT.monthlyMortgage}{" "}
+              <span className="deal-analyzer-auto-badge">
+                {DEAL_ANALYZER_TEXT.auto}
+              </span>
             </span>
             <input
               value={loanMortgage > 0 ? fmt(loanMortgage) : ""}
@@ -227,34 +233,36 @@ function RentalDSCRTab() {
             />
           </label>
           <div className="field dscr-heloc-field">
-            <span>Using HELOC?</span>
+            <span>{DEAL_ANALYZER_TEXT.usingHeloc}</span>
             <select
               value={isCashNeededHeloc ? "Yes" : "No"}
               onChange={(e) => setIsCashNeededHeloc(e.target.value === "Yes")}
               className="dscr-down-pct-select"
-              aria-label="Using HELOC?"
+              aria-label={DEAL_ANALYZER_TEXT.usingHeloc}
             >
-              <option value="No">No</option>
-              <option value="Yes">Yes</option>
+              <option value="No">{DEAL_ANALYZER_TEXT.no}</option>
+              <option value="Yes">{DEAL_ANALYZER_TEXT.yes}</option>
             </select>
           </div>
         </div>
         {isCashNeededHeloc && (
           <Field
-            label="HELOC Interest Rate (% / year)"
+            label={DEAL_ANALYZER_TEXT.helocInterestRateYear}
             name="cashHelocRate"
             value={form.cashHelocRate}
             onChange={handleChange}
             onBlur={handleBlur}
-            placeholder="e.g. 8"
+            placeholder={DEAL_ANALYZER_TEXT.eG8}
             required
           />
         )}
         {isCashNeededHeloc && cashHelocMonthlyPayment > 0 && (
           <label className="field deal-analyzer-output">
             <span>
-              Monthly HELOC Payment (Interest-Only){" "}
-              <span className="deal-analyzer-auto-badge">auto</span>
+              {DEAL_ANALYZER_TEXT.monthlyHelocPaymentInterestOnly}{" "}
+              <span className="deal-analyzer-auto-badge">
+                {DEAL_ANALYZER_TEXT.auto}
+              </span>
             </span>
             <input
               value={fmt(cashHelocMonthlyPayment)}
@@ -273,25 +281,28 @@ function RentalDSCRTab() {
         newLenderTerm={form.loanTermYears}
       />
 
-      <div className="deal-analyzer-section-label">Income &amp; Expenses</div>
+      <div className="deal-analyzer-section-label">
+        {DEAL_ANALYZER_TEXT.incomeExpenses}
+      </div>
       <div className="deal-analyzer-form-grid">
         <Field
           currency
-          label="Estimated Monthly Rent"
+          label={DEAL_ANALYZER_TEXT.estimatedMonthlyRent}
           name="monthlyRent"
           value={form.monthlyRent}
           onChange={handleChange}
-          placeholder="e.g. $1,800"
+          placeholder={DEAL_ANALYZER_TEXT.eG18002}
           required
         />
         <label className="field deal-analyzer-output deal-analyzer-inline-badge-output">
           <span>
-            Property Management
+            {DEAL_ANALYZER_TEXT.propertyManagement}
             <span
               className="deal-analyzer-auto-badge"
               style={{ fontSize: "10px" }}
             >
-              {PROP_MGMT_PCT}% (RENT)
+              {PROP_MGMT_PCT}
+              {DEAL_ANALYZER_TEXT.rent}
             </span>
           </span>
           <input
@@ -302,32 +313,32 @@ function RentalDSCRTab() {
         </label>
         <Field
           currency
-          label="Yearly Home Insurance"
+          label={DEAL_ANALYZER_TEXT.yearlyHomeInsurance}
           name="yearlyInsurance"
           value={form.yearlyInsurance}
           onChange={handleChange}
-          placeholder="e.g. $1,200"
+          placeholder={DEAL_ANALYZER_TEXT.eG1200}
         />
         <Field
           currency
-          label="Yearly Property Taxes"
+          label={DEAL_ANALYZER_TEXT.yearlyPropertyTaxes}
           name="yearlyTaxes"
           value={form.yearlyTaxes}
           onChange={handleChange}
-          placeholder="e.g. $3,000"
+          placeholder={DEAL_ANALYZER_TEXT.eG3000}
         />
         <Field
           currency
-          label="Annual Miscellaneous Expense"
+          label={DEAL_ANALYZER_TEXT.annualMiscellaneousExpense}
           name="annualMiscExpense"
           value={form.annualMiscExpense}
           onChange={handleChange}
-          placeholder="e.g. $1,200"
+          placeholder={DEAL_ANALYZER_TEXT.eG1200}
         />
         {monthlyMiscExpense > 0 && (
           <label className="field deal-analyzer-output">
             <span>
-              Misc. Expense / Month{" "}
+              {DEAL_ANALYZER_TEXT.miscExpenseMonth}{" "}
               <span className="deal-analyzer-auto-badge">÷ 12</span>
             </span>
             <input value={fmt(monthlyMiscExpense)} readOnly tabIndex={-1} />
@@ -335,11 +346,11 @@ function RentalDSCRTab() {
         )}
         <Field
           currency
-          label="Monthly Home Warranty"
+          label={DEAL_ANALYZER_TEXT.monthlyHomeWarranty}
           name="monthlyHomeWarranty"
           value={form.monthlyHomeWarranty}
           onChange={handleChange}
-          placeholder="e.g. $50"
+          placeholder={DEAL_ANALYZER_TEXT.eG50}
         />
         <HoaFields form={form} onChange={handleChange} />
         <div style={{ gridColumn: "1 / -1" }}>
@@ -349,7 +360,7 @@ function RentalDSCRTab() {
             rel="noopener noreferrer"
             className="deal-analyzer-rent-estimate-btn"
           >
-            Get Rent Estimate ↗
+            {DEAL_ANALYZER_TEXT.getRentEstimate}
           </a>
         </div>
       </div>
@@ -361,7 +372,7 @@ function RentalDSCRTab() {
           onClick={handleCalculate}
           disabled={!isFormComplete}
         >
-          Calculate
+          {DEAL_ANALYZER_TEXT.calculate}
         </button>
       </div>
 

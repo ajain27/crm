@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Pause, Play, Volume2, X } from "lucide-react";
 import "./SpeakButton.css";
+import { ELEMENTS_TEXT } from "../../constants/strings";
 
 // Reading text aloud with the browser's own voice (Web Speech API): free,
 // nothing leaves the browser. One reading at a time across the app;
@@ -242,8 +243,8 @@ function SpeechPlayer({ label }) {
         type="button"
         className="speech-player-btn"
         onClick={() => (playing ? pause() : playFrom(index))}
-        aria-label={playing ? "Pause" : "Play"}
-        title={playing ? "Pause" : "Play"}
+        aria-label={playing ? ELEMENTS_TEXT.pause : ELEMENTS_TEXT.play}
+        title={playing ? ELEMENTS_TEXT.pause : ELEMENTS_TEXT.play}
       >
         {playing ? (
           <Pause size={16} aria-hidden="true" />
@@ -260,7 +261,7 @@ function SpeechPlayer({ label }) {
           value={Math.min(index, last)}
           onChange={(e) => seek(Number(e.target.value))}
           disabled={chunks.length < 2}
-          aria-label="Where to listen from"
+          aria-label={ELEMENTS_TEXT.whereToListenFrom}
           aria-valuetext={`Part ${index + 1} of ${chunks.length}`}
         />
         <p className="speech-player-text" title={chunks[index]}>
@@ -274,8 +275,8 @@ function SpeechPlayer({ label }) {
         className="speech-player-speed"
         value={rate}
         onChange={(e) => setRate(Number(e.target.value))}
-        aria-label="Speed"
-        title="Speed"
+        aria-label={ELEMENTS_TEXT.speed}
+        title={ELEMENTS_TEXT.speed}
       >
         {SPEEDS.map((s) => (
           <option key={s} value={s}>
@@ -287,8 +288,8 @@ function SpeechPlayer({ label }) {
         type="button"
         className="speech-player-btn speech-player-close"
         onClick={stopSpeaking}
-        aria-label="Stop reading"
-        title="Stop reading"
+        aria-label={ELEMENTS_TEXT.stopReading}
+        title={ELEMENTS_TEXT.stopReading}
       >
         <X size={16} aria-hidden="true" />
       </button>
@@ -297,10 +298,10 @@ function SpeechPlayer({ label }) {
           className="speech-player-voice"
           value={voiceURI}
           onChange={(e) => setVoice(e.target.value)}
-          aria-label="Voice and accent"
-          title="Voice and accent"
+          aria-label={ELEMENTS_TEXT.voiceAndAccent}
+          title={ELEMENTS_TEXT.voiceAndAccent}
         >
-          <option value="">Default voice</option>
+          <option value="">{ELEMENTS_TEXT.defaultVoice}</option>
           {voiceGroups.map((g) => (
             <optgroup key={g.accent} label={g.accent}>
               {g.voices.map((v) => (
@@ -324,7 +325,7 @@ let nextId = 0;
 // A speaker icon that reads `text` aloud and opens the player; clicking it
 // again stops. Hidden when there's nothing to read or the browser can't
 // speak. Stops reading when it goes away (the window closes).
-export default function SpeakButton({ text, label = "Read aloud" }) {
+export default function SpeakButton({ text, label = ELEMENTS_TEXT.readAloud }) {
   const [id] = useState(() => `speak-${++nextId}`);
   const { id: activeId } = useSyncExternalStore(subscribe, getState);
   const active = activeId === id;
@@ -344,8 +345,8 @@ export default function SpeakButton({ text, label = "Read aloud" }) {
         className={`speak-btn${active ? " is-speaking" : ""}`}
         onClick={() => (active ? stopSpeaking() : start(id, text))}
         aria-pressed={active}
-        aria-label={active ? "Stop reading" : label}
-        title={active ? "Stop reading" : label}
+        aria-label={active ? ELEMENTS_TEXT.stopReading : label}
+        title={active ? ELEMENTS_TEXT.stopReading : label}
       >
         <Volume2 size={15} strokeWidth={2} aria-hidden="true" />
       </button>

@@ -5,6 +5,7 @@ import { fmt, formatDate } from "../../utils/utils";
 import "./PMDealsTable.css";
 import CurrencyInput from "../elements/CurrencyInput";
 import ModalActions, { ActionButton } from "../elements/ModalActions";
+import { PM_DEALS_TEXT } from "../../constants/strings";
 
 function ReadOnlyField({ label, value }) {
   return (
@@ -48,7 +49,9 @@ export default function PMDealEditModal({
       isOpen={!!editingDeal}
       onClose={onClose}
       title={
-        editForm?.borrowerName || editingDeal?.borrowerName || "Edit PM Deal"
+        editForm?.borrowerName ||
+        editingDeal?.borrowerName ||
+        PM_DEALS_TEXT.editPmDeal
       }
       className="pm-deal-edit-modal"
       style={{ maxWidth: 760, width: "min(760px, 96vw)" }}
@@ -57,17 +60,19 @@ export default function PMDealEditModal({
           start={
             <ActionButton
               icon={Trash2}
-              label="Delete Deal"
+              label={PM_DEALS_TEXT.deleteDeal}
               tone="danger"
               onClick={onDelete}
             />
           }
           end={
             <>
-              <ActionButton label="Cancel" onClick={onClose} />
+              <ActionButton label={PM_DEALS_TEXT.cancel} onClick={onClose} />
               <ActionButton
                 busy={editSaving}
-                label={editSaving ? "Saving…" : "Save Changes"}
+                label={
+                  editSaving ? PM_DEALS_TEXT.saving : PM_DEALS_TEXT.saveChanges
+                }
                 tone="primary"
                 onClick={onSave}
                 disabled={editSaving}
@@ -86,12 +91,12 @@ export default function PMDealEditModal({
           }}
         >
           <div className="pm-section-header">
-            <span className="pm-section-label">Deal Info</span>
+            <span className="pm-section-label">{PM_DEALS_TEXT.dealInfo}</span>
             <button
               type="button"
               className="pm-edit-toggle-btn"
               onClick={() => setIsEditing((v) => !v)}
-              title={isEditing ? "Done editing" : "Edit"}
+              title={isEditing ? PM_DEALS_TEXT.doneEditing : PM_DEALS_TEXT.edit}
             >
               {isEditing ? <Check size={14} /> : <Pencil size={14} />}
             </button>
@@ -100,27 +105,27 @@ export default function PMDealEditModal({
           {isEditing ? (
             <>
               <div className="field">
-                <span>Borrower Name</span>
+                <span>{PM_DEALS_TEXT.borrowerName}</span>
                 <input
                   name="borrowerName"
                   value={editForm.borrowerName}
                   onChange={onChange}
                   onBlur={onBlur}
-                  placeholder="John Smith"
+                  placeholder={PM_DEALS_TEXT.johnSmith}
                 />
               </div>
               <div className="field">
-                <span>Borrower Company</span>
+                <span>{PM_DEALS_TEXT.borrowerCompany}</span>
                 <input
                   name="borrowerCompany"
                   value={editForm.borrowerCompany}
                   onChange={onChange}
                   onBlur={onBlur}
-                  placeholder="Acme LLC"
+                  placeholder={PM_DEALS_TEXT.acmeLlc}
                 />
               </div>
               <div className="field">
-                <span>Amount Lent</span>
+                <span>{PM_DEALS_TEXT.amountLent}</span>
                 <CurrencyInput
                   name="amountLent"
                   value={editForm.amountLent}
@@ -129,27 +134,27 @@ export default function PMDealEditModal({
                 />
               </div>
               <div className="field">
-                <span>Interest Rate</span>
+                <span>{PM_DEALS_TEXT.interestRate}</span>
                 <input
                   name="interestRate"
                   value={editForm.interestRate}
                   onChange={onChange}
                   onBlur={onBlur}
-                  placeholder="e.g. 22.5%"
+                  placeholder={PM_DEALS_TEXT.eG225}
                 />
               </div>
               <div className="field">
-                <span>Months</span>
+                <span>{PM_DEALS_TEXT.months}</span>
                 <input
                   name="months"
                   value={editForm.months}
                   onChange={onChange}
                   inputMode="numeric"
-                  placeholder="e.g. 12"
+                  placeholder={PM_DEALS_TEXT.eG12}
                 />
               </div>
               <div className="field">
-                <span>Lend Date</span>
+                <span>{PM_DEALS_TEXT.lendDate}</span>
                 <input
                   type="date"
                   name="lendDate"
@@ -162,24 +167,27 @@ export default function PMDealEditModal({
             <div className="pm-readonly-card">
               <div className="pm-record-details">
                 <ReadOnlyField
-                  label="Borrower Name"
+                  label={PM_DEALS_TEXT.borrowerName}
                   value={editForm.borrowerName}
                 />
                 <ReadOnlyField
-                  label="Borrower Company"
+                  label={PM_DEALS_TEXT.borrowerCompany}
                   value={editForm.borrowerCompany}
                 />
                 <ReadOnlyField
-                  label="Amount Lent"
+                  label={PM_DEALS_TEXT.amountLent}
                   value={editForm.amountLent}
                 />
                 <ReadOnlyField
-                  label="Interest Rate"
+                  label={PM_DEALS_TEXT.interestRate}
                   value={editForm.interestRate}
                 />
-                <ReadOnlyField label="Months" value={editForm.months} />
                 <ReadOnlyField
-                  label="Lend Date"
+                  label={PM_DEALS_TEXT.months}
+                  value={editForm.months}
+                />
+                <ReadOnlyField
+                  label={PM_DEALS_TEXT.lendDate}
                   value={editForm.lendDate ? formatDate(editForm.lendDate) : ""}
                 />
               </div>
@@ -187,7 +195,7 @@ export default function PMDealEditModal({
           )}
 
           <label className="field">
-            <span>Due Date</span>
+            <span>{PM_DEALS_TEXT.dueDate}</span>
             <span
               className="readonly-input"
               style={
@@ -198,7 +206,7 @@ export default function PMDealEditModal({
             </span>
           </label>
           <label className="field">
-            <span>Days Late</span>
+            <span>{PM_DEALS_TEXT.daysLate}</span>
             <span
               className="readonly-input"
               style={
@@ -209,7 +217,7 @@ export default function PMDealEditModal({
             </span>
           </label>
           <label className="field">
-            <span>Interest</span>
+            <span>{PM_DEALS_TEXT.interest}</span>
             <span
               className="readonly-input"
               style={{ color: "#16a34a", fontWeight: 600 }}
@@ -218,7 +226,7 @@ export default function PMDealEditModal({
             </span>
           </label>
           <label className="field">
-            <span>Late Fee</span>
+            <span>{PM_DEALS_TEXT.lateFee}</span>
             <span
               className="readonly-input"
               style={
@@ -229,7 +237,7 @@ export default function PMDealEditModal({
             </span>
           </label>
           <label className="field">
-            <span>Total Payout</span>
+            <span>{PM_DEALS_TEXT.totalPayout}</span>
             <span
               className="readonly-input"
               style={{ color: "#16a34a", fontWeight: 600 }}
@@ -238,15 +246,20 @@ export default function PMDealEditModal({
             </span>
           </label>
           <div className="field">
-            <span>Files</span>
+            <span>{PM_DEALS_TEXT.files}</span>
             <div className="contract-actions">
               {fileCount > 0 && (
                 <button
                   type="button"
                   className="secondary-btn contract-action-btn"
                   onClick={() => onOpenFile(editingDeal)}
-                  title={`${fileCount} file${fileCount !== 1 ? "s" : ""} uploaded`}
-                  aria-label={`View files for ${editingDeal.borrowerName}`}
+                  title={PM_DEALS_TEXT.fileUploaded(
+                    fileCount,
+                    fileCount !== 1 ? "s" : "",
+                  )}
+                  aria-label={PM_DEALS_TEXT.viewFilesFor(
+                    editingDeal.borrowerName,
+                  )}
                 >
                   <Eye size={16} />
                   {fileCount > 1 && (
@@ -259,11 +272,15 @@ export default function PMDealEditModal({
               <label
                 htmlFor="pm-deal-modal-upload"
                 className="secondary-btn contract-action-btn"
-                title={isUploading ? "Uploading…" : "Upload file"}
+                title={
+                  isUploading
+                    ? PM_DEALS_TEXT.uploading
+                    : PM_DEALS_TEXT.uploadFile
+                }
                 aria-label={
                   isUploading
-                    ? "Uploading…"
-                    : `Upload file for ${editingDeal.borrowerName}`
+                    ? PM_DEALS_TEXT.uploading
+                    : PM_DEALS_TEXT.uploadFileFor(editingDeal.borrowerName)
                 }
                 style={
                   isUploading

@@ -7,6 +7,7 @@ import {
   where,
 } from "firebase/firestore";
 import { db } from "./firestoreService";
+import { APP_TEXT } from "../constants/strings.js";
 
 // Comps the user saved on On Market Deals homes, one document per user and
 // home, so they show on any device: { userId, listingId, address, result
@@ -33,7 +34,7 @@ export async function saveListingComps(
   listingId,
   { address, result, summary, arv },
 ) {
-  if (!userId) throw new Error("Sign in to save comps.");
+  if (!userId) throw new Error(APP_TEXT.signInToSaveComps);
   await setDoc(doc(db, "listingComps", `${userId}_${listingId}`), {
     userId,
     listingId: String(listingId),

@@ -1,3 +1,5 @@
+import { APP_TEXT } from "../constants/strings.js";
+
 let loadPromise = null;
 
 // Loads the Google Maps JS API with the Places library once and caches the
@@ -14,7 +16,7 @@ export function loadGooglePlaces() {
 
     const apiKey = import.meta.env.VITE_GOOGLE_PLACES_API_KEY;
     if (!apiKey) {
-      reject(new Error("VITE_GOOGLE_PLACES_API_KEY is not set"));
+      reject(new Error(APP_TEXT.viteGooglePlacesApiKeyIs));
       return;
     }
 
@@ -35,7 +37,7 @@ export function loadGooglePlaces() {
     script.onerror = () => {
       loadPromise = null;
       delete window[callbackName];
-      reject(new Error("Failed to load Google Maps script"));
+      reject(new Error(APP_TEXT.failedToLoadGoogleMapsScript));
     };
     document.head.appendChild(script);
   });

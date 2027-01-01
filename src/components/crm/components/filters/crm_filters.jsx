@@ -2,6 +2,7 @@ import { Select } from "../../../elements/elements";
 import ClearFiltersButton from "../../../elements/ClearFiltersButton";
 import SearchBox from "../../../elements/SearchBox";
 import AddLeadButton from "../../../leads/components/AddLeadButton";
+import { CRM_TEXT } from "../../../../constants/strings";
 
 function Crm_filters({
   filters,
@@ -22,22 +23,22 @@ function Crm_filters({
       >
         <div className="panel-header">
           <div className="search-container search-container--inline">
-            <h2 style={{ margin: 0 }}>Filter Lead</h2>
+            <h2 style={{ margin: 0 }}>{CRM_TEXT.filterLead}</h2>
             <SearchBox
               value={filters.search}
               onChange={(e) =>
                 setFilters({ ...filters, search: e.target.value })
               }
               onClear={() => setFilters({ ...filters, search: "" })}
-              placeholder="Search Deals..."
-              label="Find Lead"
+              placeholder={CRM_TEXT.searchDeals}
+              label={CRM_TEXT.findLead}
             />
           </div>
           {onAddLead && <AddLeadButton onClick={onAddLead} />}
         </div>
         <div className="filters">
           <Select
-            label="State"
+            label={CRM_TEXT.state}
             value={filters.state}
             onChange={(e) =>
               setFilters({
@@ -48,7 +49,7 @@ function Crm_filters({
             options={states}
           />
           <Select
-            label="Property Type"
+            label={CRM_TEXT.propertyType}
             value={filters.propertyType}
             onChange={(e) =>
               setFilters({
@@ -59,7 +60,7 @@ function Crm_filters({
             options={propertyTypes}
           />
           <Select
-            label="Offer Sent In"
+            label={CRM_TEXT.offerSentIn}
             value={filters.offerMonth}
             onChange={(e) =>
               setFilters({ ...filters, offerMonth: e.target.value })
@@ -67,13 +68,13 @@ function Crm_filters({
             options={months}
           />
           <Select
-            label="Year"
+            label={CRM_TEXT.year}
             value={filters.year}
             onChange={(e) => setFilters({ ...filters, year: e.target.value })}
             options={years}
           />
           <Select
-            label="Offer Status"
+            label={CRM_TEXT.offerStatus}
             value={filters.offerStatus}
             onChange={(e) =>
               setFilters({ ...filters, offerStatus: e.target.value })
@@ -81,7 +82,7 @@ function Crm_filters({
             options={["All", "Not Sent", "Offer Sent", "Offer Withdrawn"]}
           />
           <Select
-            label="Offer Accepted"
+            label={CRM_TEXT.offerAccepted}
             value={filters.offerAccepted}
             onChange={(e) =>
               setFilters({ ...filters, offerAccepted: e.target.value })
@@ -89,7 +90,7 @@ function Crm_filters({
             options={["All", "No", "Waiting", "Yes"]}
           />
           <Select
-            label="Assigned"
+            label={CRM_TEXT.assigned}
             value={filters.assigned}
             onChange={(e) =>
               setFilters({ ...filters, assigned: e.target.value })

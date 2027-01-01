@@ -7,6 +7,7 @@ import {
   monthKey,
   sortedRentChanges,
 } from "./rentalUtils";
+import { RENTAL_MANAGEMENT_TEXT } from "../../constants/strings";
 
 // Change a tenant's rent from a chosen month. The change is added to the
 // tenant's rent log (`rentChanges`); every calculation uses the new rent
@@ -43,16 +44,18 @@ export default function RentChangeForm({ tenant, onChange, fallbackRent }) {
   return (
     <div className="rm-rent-change">
       <div className="rm-rent-change-title">
-        Change Rent
+        {RENTAL_MANAGEMENT_TEXT.changeRent}
         <span className="rm-rent-change-now">
-          Now {fmt(currentTenantRent(tenant, fallbackRent))} / month
+          {RENTAL_MANAGEMENT_TEXT.now}{" "}
+          {fmt(currentTenantRent(tenant, fallbackRent))}{" "}
+          {RENTAL_MANAGEMENT_TEXT.month}
         </span>
       </div>
       <div className="rm-rent-change-fields">
         <label className="field">
-          <span>New Monthly Rent</span>
+          <span>{RENTAL_MANAGEMENT_TEXT.newMonthlyRent}</span>
           <CurrencyInput
-            aria-label="New monthly rent"
+            aria-label={RENTAL_MANAGEMENT_TEXT.newMonthlyRent2}
             value={rent}
             onValueChange={(v) => {
               setRent(v);
@@ -64,9 +67,9 @@ export default function RentChangeForm({ tenant, onChange, fallbackRent }) {
         {/* Month and year drop-downs rather than <input type="month">,
             which Safari doesn't support and is hard to use on the dark theme. */}
         <label className="field">
-          <span>Starting Month</span>
+          <span>{RENTAL_MANAGEMENT_TEXT.startingMonth}</span>
           <select
-            aria-label="Month the new rent starts"
+            aria-label={RENTAL_MANAGEMENT_TEXT.monthTheNewRentStarts}
             value={fromMonth}
             onChange={(e) => setFromPart(fromYear, e.target.value)}
           >
@@ -78,9 +81,9 @@ export default function RentChangeForm({ tenant, onChange, fallbackRent }) {
           </select>
         </label>
         <label className="field">
-          <span>Starting Year</span>
+          <span>{RENTAL_MANAGEMENT_TEXT.startingYear}</span>
           <select
-            aria-label="Year the new rent starts"
+            aria-label={RENTAL_MANAGEMENT_TEXT.yearTheNewRentStarts}
             value={fromYear}
             onChange={(e) => setFromPart(e.target.value, fromMonth)}
           >
@@ -97,13 +100,16 @@ export default function RentChangeForm({ tenant, onChange, fallbackRent }) {
           onClick={save}
           disabled={!canSave}
         >
-          Change Rent
+          {RENTAL_MANAGEMENT_TEXT.changeRent}
         </button>
       </div>
       {saved && (
         <p className="rm-rent-change-saved" role="status">
-          Rent set to {saved.rent} from {formatMonth(saved.from)} and added to
-          the rent log. Click <strong>Save Changes</strong> to keep it.
+          {RENTAL_MANAGEMENT_TEXT.rentSetTo} {saved.rent}{" "}
+          {RENTAL_MANAGEMENT_TEXT.from} {formatMonth(saved.from)}{" "}
+          {RENTAL_MANAGEMENT_TEXT.andAddedToTheRentLog}{" "}
+          <strong>{RENTAL_MANAGEMENT_TEXT.saveChanges}</strong>{" "}
+          {RENTAL_MANAGEMENT_TEXT.toKeepIt}
         </p>
       )}
     </div>

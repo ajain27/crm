@@ -7,6 +7,7 @@ import PMDealEditModal from "./PMDealEditModal";
 import { usePMDealAdd } from "./hooks/usePMDealAdd";
 import { usePMDealEdit } from "./hooks/usePMDealEdit";
 import { usePMDealFiles } from "./hooks/usePMDealFiles";
+import { PM_DEALS_TEXT } from "../../constants/strings";
 
 function todayStr() {
   const d = new Date();
@@ -81,7 +82,7 @@ export default function PMDealsTab({
   });
 
   async function handleDelete(id) {
-    if (!window.confirm("Delete this PM deal?")) return;
+    if (!window.confirm(PM_DEALS_TEXT.deleteThisPmDeal)) return;
     await deletePmDealById(id);
     setDeals((p) => p.filter((d) => d.id !== id));
   }

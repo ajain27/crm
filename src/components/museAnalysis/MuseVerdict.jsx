@@ -1,4 +1,5 @@
 import { VERDICT_FIELDS, museVerdict } from "./verdictAnswers";
+import { MUSE_ANALYSIS_TEXT } from "../../constants/strings";
 
 // The best number, best exit strategy and walk-away number, highlighted
 // above the write-up. One Muse didn't give says so.
@@ -16,7 +17,9 @@ export default function MuseVerdict({ analysis }) {
           {verdict[key] ? (
             <dd>{verdict[key]}</dd>
           ) : (
-            <dd className="muse-verdict-missing">Not in this analysis</dd>
+            <dd className="muse-verdict-missing">
+              {MUSE_ANALYSIS_TEXT.notInThisAnalysis}
+            </dd>
           )}
         </div>
       ))}

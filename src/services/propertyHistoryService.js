@@ -1,3 +1,5 @@
+import { APP_TEXT } from "../constants/strings.js";
+
 // Loads a property's sale, listing and tax history (Serper → Firecrawl on
 // its Zillow, Redfin and Realtor.com pages). Used by the lead windows'
 // Price History and Property History tabs. It's served by the listings
@@ -15,13 +17,11 @@ export async function requestPropertyHistory(address) {
   // the API server not being up (`npm start` serves only the web app), or
   // one started before this endpoint existed (404).
   if ([502, 503, 504].includes(res.status)) {
-    throw new Error(
-      "The property history service isn't reachable. Running locally? Start the app with `npm run dev` so the API server runs too.",
-    );
+    throw new Error(APP_TEXT.thePropertyHistoryServiceIsntReachable);
   }
   throw new Error(
     res.status === 404
-      ? "The property history service wasn't found. Running locally? Restart `npm run dev` so the API server picks it up."
-      : `Loading the property history failed (${res.status})`,
+      ? APP_TEXT.thePropertyHistoryServiceWasntFound
+      : APP_TEXT.loadingThePropertyHistoryFailed(res.status),
   );
 }

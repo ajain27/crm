@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { MAX_PROFILE_IMAGE_SIZE, createProfileForm } from "../crmConfig";
 import { updateUserProfile } from "../../../../firebase/firestoreService";
+import { CRM_TEXT } from "../../../../constants/strings.js";
 
 export function useProfileManager({
   currentUser,
@@ -54,7 +55,7 @@ export function useProfileManager({
       setIsProfileMenuOpen(false);
     } catch (error) {
       console.error("Failed to update profile", error);
-      alert("Unable to update profile. Check your database connection.");
+      alert(CRM_TEXT.unableToUpdateProfileCheckYour);
     }
   }
 
@@ -63,13 +64,13 @@ export function useProfileManager({
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      alert("Please choose an image file for your profile photo.");
+      alert(CRM_TEXT.pleaseChooseAnImageFileFor);
       event.target.value = "";
       return;
     }
 
     if (file.size > MAX_PROFILE_IMAGE_SIZE) {
-      alert("Profile photo must be smaller than 600 KB.");
+      alert(CRM_TEXT.profilePhotoMustBeSmallerThan);
       event.target.value = "";
       return;
     }

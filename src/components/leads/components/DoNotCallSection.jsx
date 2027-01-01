@@ -6,6 +6,7 @@ import {
   subscribeDoNotCall,
 } from "../../../firebase/doNotCallStore";
 import { toE164 } from "../../../utils/voiceShared";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // Whether the lead is on the Do Not Call list, with a button to put it there.
 // The power dialer never calls a number on the list.
@@ -19,12 +20,7 @@ export default function DoNotCallSection({ lead, currentUserId }) {
   const isDnc = Boolean(lead.doNotCall || listed);
 
   async function handleAdd() {
-    if (
-      !window.confirm(
-        `Add ${lead.phone} to Do Not Call? This can't be undone from the CRM.`,
-      )
-    )
-      return;
+    if (!window.confirm(LEADS_TEXT.addToDoNotCallThis(lead.phone))) return;
     try {
       setError("");
       await addToDoNotCall(lead, currentUserId);
@@ -37,12 +33,12 @@ export default function DoNotCallSection({ lead, currentUserId }) {
     <div className="ldm-section ldm-dnc">
       {isDnc ? (
         <span className="ldm-dnc-status">
-          <Ban size={14} aria-hidden="true" /> On the Do Not Call list
+          <Ban size={14} aria-hidden="true" /> {LEADS_TEXT.onTheDoNotCallList}
         </span>
       ) : (
         <ActionButton
           icon={Ban}
-          label="Add to Do Not Call"
+          label={LEADS_TEXT.addToDoNotCall}
           tone="danger"
           onClick={handleAdd}
         />

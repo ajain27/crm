@@ -19,6 +19,7 @@ import {
   propertyCurrentRent,
 } from "./rentalUtils";
 import ModalActions, { ActionButton } from "../elements/ModalActions";
+import { RENTAL_MANAGEMENT_TEXT } from "../../constants/strings";
 
 function formatAddress(form) {
   if (!form) return "";
@@ -65,7 +66,11 @@ function EditableSection({
           type="button"
           className="rm-edit-tenant-btn"
           onClick={onToggleEdit}
-          title={isEditing ? "Done editing" : "Edit"}
+          title={
+            isEditing
+              ? RENTAL_MANAGEMENT_TEXT.doneEditing
+              : RENTAL_MANAGEMENT_TEXT.edit
+          }
         >
           {isEditing ? <Check size={14} /> : <Pencil size={14} />}
         </button>
@@ -135,14 +140,14 @@ export default function RentalEditModal({
                 name="address"
                 value={editForm.address}
                 onChange={onChange}
-                placeholder="Street address"
+                placeholder={RENTAL_MANAGEMENT_TEXT.streetAddress}
               />
               <input
                 className="rm-title-input"
                 name="city"
                 value={editForm.city}
                 onChange={onChange}
-                placeholder="City"
+                placeholder={RENTAL_MANAGEMENT_TEXT.city}
               />
               <select
                 className="rm-title-input"
@@ -150,7 +155,7 @@ export default function RentalEditModal({
                 value={editForm.state}
                 onChange={onChange}
               >
-                <option value="">State</option>
+                <option value="">{RENTAL_MANAGEMENT_TEXT.state}</option>
                 {STATE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
@@ -162,14 +167,16 @@ export default function RentalEditModal({
                 name="zipCode"
                 value={editForm.zipCode || ""}
                 onChange={onChange}
-                placeholder="Zip"
+                placeholder={RENTAL_MANAGEMENT_TEXT.zip}
               />
             </div>
           ) : (
             <span className="rm-title-address">
               {editForm
-                ? formatAddress(editForm) || "Edit Rental Property"
-                : editingRental?.address || "Edit Rental Property"}
+                ? formatAddress(editForm) ||
+                  RENTAL_MANAGEMENT_TEXT.editRentalProperty
+                : editingRental?.address ||
+                  RENTAL_MANAGEMENT_TEXT.editRentalProperty}
             </span>
           )}
           {editForm && (
@@ -177,14 +184,19 @@ export default function RentalEditModal({
               type="button"
               className="rm-edit-tenant-btn rm-title-edit-btn"
               onClick={() => setIsEditingAddress((v) => !v)}
-              title={isEditingAddress ? "Done editing" : "Edit address"}
+              title={
+                isEditingAddress
+                  ? RENTAL_MANAGEMENT_TEXT.doneEditing
+                  : RENTAL_MANAGEMENT_TEXT.editAddress
+              }
             >
               {isEditingAddress ? <Check size={14} /> : <Pencil size={14} />}
             </button>
           )}
           {!isEditingAddress && editForm?.purchaseDate && (
             <span className="rm-title-purchased">
-              Purchased on {formatDate(editForm.purchaseDate)}
+              {RENTAL_MANAGEMENT_TEXT.purchasedOn}{" "}
+              {formatDate(editForm.purchaseDate)}
             </span>
           )}
         </div>
@@ -196,17 +208,24 @@ export default function RentalEditModal({
           start={
             <ActionButton
               icon={Trash2}
-              label="Delete Property"
+              label={RENTAL_MANAGEMENT_TEXT.deleteProperty}
               tone="danger"
               onClick={onDelete}
             />
           }
           end={
             <>
-              <ActionButton label="Cancel" onClick={onClose} />
+              <ActionButton
+                label={RENTAL_MANAGEMENT_TEXT.cancel}
+                onClick={onClose}
+              />
               <ActionButton
                 busy={editSaving}
-                label={editSaving ? "Saving…" : "Save Changes"}
+                label={
+                  editSaving
+                    ? RENTAL_MANAGEMENT_TEXT.saving
+                    : RENTAL_MANAGEMENT_TEXT.saveChanges
+                }
                 tone="primary"
                 onClick={onSave}
                 disabled={
@@ -231,27 +250,33 @@ export default function RentalEditModal({
           />
 
           <EditableSection
-            title="Financials"
+            title={RENTAL_MANAGEMENT_TEXT.financials}
             isEditing={isEditingFinancials}
             onToggleEdit={() => setIsEditingFinancials((v) => !v)}
             summary={
               <>
-                <ReadOnlyField label="Monthly Rent" value={currency(rent)} />
                 <ReadOnlyField
-                  label="Monthly Mortgage"
+                  label={RENTAL_MANAGEMENT_TEXT.monthlyRent}
+                  value={currency(rent)}
+                />
+                <ReadOnlyField
+                  label={RENTAL_MANAGEMENT_TEXT.monthlyMortgage}
                   value={editForm.monthlyMortgage}
                 />
                 <ReadOnlyField
-                  label="Management Fee"
+                  label={RENTAL_MANAGEMENT_TEXT.managementFee2}
                   value={currency(pmFeeMonthly)}
                 />
                 <ReadOnlyField
-                  label="Appliance Insurance"
+                  label={RENTAL_MANAGEMENT_TEXT.applianceInsurance}
                   value={currency(insuranceMonthly)}
                 />
-                <ReadOnlyField label="Cashflow" value={currency(cashflow)} />
                 <ReadOnlyField
-                  label="Accumulated Rent"
+                  label={RENTAL_MANAGEMENT_TEXT.cashflow}
+                  value={currency(cashflow)}
+                />
+                <ReadOnlyField
+                  label={RENTAL_MANAGEMENT_TEXT.accumulatedRent}
                   value={currency(accumulatedRent)}
                 />
               </>
@@ -259,17 +284,18 @@ export default function RentalEditModal({
           >
             {rentFromTenant ? (
               <label className="field">
-                <span>Monthly Rent</span>
+                <span>{RENTAL_MANAGEMENT_TEXT.monthlyRent}</span>
                 <span className="readonly-input">{currency(rent)}</span>
                 <span className="rm-field-hint">
-                  This month, from {currentTenant.name || "the tenant"}&rsquo;s
-                  rent log
+                  {RENTAL_MANAGEMENT_TEXT.thisMonthFrom}{" "}
+                  {currentTenant.name || RENTAL_MANAGEMENT_TEXT.theTenant}
+                  {RENTAL_MANAGEMENT_TEXT.sRentLog}
                 </span>
               </label>
             ) : (
               <Field
                 currency
-                label="Monthly Rent"
+                label={RENTAL_MANAGEMENT_TEXT.monthlyRent}
                 name="monthlyRent"
                 value={editForm.monthlyRent}
                 onChange={onChange}
@@ -279,7 +305,7 @@ export default function RentalEditModal({
             )}
             <Field
               currency
-              label="Monthly Mortgage"
+              label={RENTAL_MANAGEMENT_TEXT.monthlyMortgage}
               name="monthlyMortgage"
               value={editForm.monthlyMortgage}
               onChange={onChange}
@@ -300,21 +326,21 @@ export default function RentalEditModal({
                 their own sections below (same form values). */}
             <PmFeeFields form={editForm} onChange={onChange} />
             <label className="field">
-              <span>Appliance Insurance</span>
+              <span>{RENTAL_MANAGEMENT_TEXT.applianceInsurance}</span>
               <select
                 name="hasApplianceInsurance"
                 value={editForm.hasApplianceInsurance}
                 onChange={onChange}
               >
-                <option value="No">No</option>
-                <option value="Yes">Yes</option>
+                <option value="No">{RENTAL_MANAGEMENT_TEXT.no}</option>
+                <option value="Yes">{RENTAL_MANAGEMENT_TEXT.yes}</option>
               </select>
             </label>
             {editForm.hasApplianceInsurance === "Yes" && (
               <>
                 <Field
                   currency
-                  label="Insurance Price"
+                  label={RENTAL_MANAGEMENT_TEXT.insurancePrice}
                   name="applianceInsurancePricePaid"
                   value={editForm.applianceInsurancePricePaid}
                   onChange={onChange}
@@ -325,11 +351,11 @@ export default function RentalEditModal({
               </>
             )}
             <label className="field">
-              <span>Cashflow</span>
+              <span>{RENTAL_MANAGEMENT_TEXT.cashflow}</span>
               <span className="readonly-input">{currency(cashflow)}</span>
             </label>
             <label className="field">
-              <span>Accumulated Rent</span>
+              <span>{RENTAL_MANAGEMENT_TEXT.accumulatedRent}</span>
               <span className="readonly-input">
                 {currency(accumulatedRent)}
               </span>
@@ -337,85 +363,88 @@ export default function RentalEditModal({
           </EditableSection>
 
           <EditableSection
-            title="Property Management"
+            title={RENTAL_MANAGEMENT_TEXT.propertyManagement}
             isEditing={isEditingPM}
             onToggleEdit={() => setIsEditingPM((v) => !v)}
             summary={
               <>
-                <ReadOnlyField label="Company" value={editForm.pmCompanyName} />
                 <ReadOnlyField
-                  label="Agent Name"
+                  label={RENTAL_MANAGEMENT_TEXT.company}
+                  value={editForm.pmCompanyName}
+                />
+                <ReadOnlyField
+                  label={RENTAL_MANAGEMENT_TEXT.agentName}
                   value={editForm.pmAgentName}
                 />
                 <ReadOnlyField
-                  label="Contact Phone"
+                  label={RENTAL_MANAGEMENT_TEXT.contactPhone}
                   value={displayPhone(editForm.pmContactPhone)}
                 />
                 <ReadOnlyField
-                  label="Contact Email"
+                  label={RENTAL_MANAGEMENT_TEXT.contactEmail}
                   value={editForm.pmContactEmail}
                 />
                 <ReadOnlyField
-                  label="Management Fee"
+                  label={RENTAL_MANAGEMENT_TEXT.managementFee2}
                   value={pmFeeLabel(editForm)}
                 />
               </>
             }
           >
             <Field
-              label="Property Management Company"
+              label={RENTAL_MANAGEMENT_TEXT.propertyManagementCompany}
               name="pmCompanyName"
               value={editForm.pmCompanyName}
               onChange={onChange}
-              placeholder="Acme Property Management"
+              placeholder={RENTAL_MANAGEMENT_TEXT.acmePropertyManagement}
             />
             <Field
-              label="PM Agent Name"
+              label={RENTAL_MANAGEMENT_TEXT.pmAgentName}
               name="pmAgentName"
               value={editForm.pmAgentName}
               onChange={onChange}
-              placeholder="Jane Doe"
+              placeholder={RENTAL_MANAGEMENT_TEXT.janeDoe}
             />
             <Field
-              label="PM Contact Phone"
+              label={RENTAL_MANAGEMENT_TEXT.pmContactPhone}
               name="pmContactPhone"
               value={editForm.pmContactPhone}
               onChange={onChange}
               placeholder="555-867-5309"
             />
             <Field
-              label="PM Contact Email"
+              label={RENTAL_MANAGEMENT_TEXT.pmContactEmail}
               name="pmContactEmail"
               type="email"
               value={editForm.pmContactEmail}
               onChange={onChange}
-              placeholder="manager@acmepm.com"
+              placeholder={RENTAL_MANAGEMENT_TEXT.managerAcmepmCom}
             />
             <PmFeeFields form={editForm} onChange={onChange} />
           </EditableSection>
 
           <EditableSection
-            title="Appliance Insurance"
+            title={RENTAL_MANAGEMENT_TEXT.applianceInsurance}
             isEditing={isEditingInsurance}
             onToggleEdit={() => setIsEditingInsurance((v) => !v)}
             summary={
               <>
                 <ReadOnlyField
-                  label="Insured"
+                  label={RENTAL_MANAGEMENT_TEXT.insured}
                   value={editForm.hasApplianceInsurance}
                 />
                 {editForm.hasApplianceInsurance === "Yes" && (
                   <>
                     <ReadOnlyField
-                      label="Insurance Company"
+                      label={RENTAL_MANAGEMENT_TEXT.insuranceCompany}
                       value={editForm.applianceInsuranceCompany}
                     />
                     <ReadOnlyField
-                      label="Term (years)"
+                      label={RENTAL_MANAGEMENT_TEXT.termYears}
                       value={editForm.applianceInsuranceTermYears}
                     />
                     <ReadOnlyField
-                      label="Price Paid"
+                      label={RENTAL_MANAGEMENT_TEXT.pricePaid}
                       value={
                         editForm.applianceInsurancePricePaid
                           ? `${editForm.applianceInsurancePricePaid} (${insurancePaidEveryLabel(editForm).toLowerCase()})`
@@ -428,27 +457,27 @@ export default function RentalEditModal({
             }
           >
             <label className="field">
-              <span>Appliance Insurance</span>
+              <span>{RENTAL_MANAGEMENT_TEXT.applianceInsurance}</span>
               <select
                 name="hasApplianceInsurance"
                 value={editForm.hasApplianceInsurance}
                 onChange={onChange}
               >
-                <option value="No">No</option>
-                <option value="Yes">Yes</option>
+                <option value="No">{RENTAL_MANAGEMENT_TEXT.no}</option>
+                <option value="Yes">{RENTAL_MANAGEMENT_TEXT.yes}</option>
               </select>
             </label>
             {editForm.hasApplianceInsurance === "Yes" && (
               <>
                 <Field
-                  label="Insurance Company"
+                  label={RENTAL_MANAGEMENT_TEXT.insuranceCompany}
                   name="applianceInsuranceCompany"
                   value={editForm.applianceInsuranceCompany}
                   onChange={onChange}
-                  placeholder="Acme Home Warranty"
+                  placeholder={RENTAL_MANAGEMENT_TEXT.acmeHomeWarranty}
                 />
                 <Field
-                  label="Term (years)"
+                  label={RENTAL_MANAGEMENT_TEXT.termYears}
                   name="applianceInsuranceTermYears"
                   value={editForm.applianceInsuranceTermYears}
                   onChange={onChange}
@@ -457,7 +486,7 @@ export default function RentalEditModal({
                 />
                 <Field
                   currency
-                  label="Price Paid"
+                  label={RENTAL_MANAGEMENT_TEXT.pricePaid}
                   name="applianceInsurancePricePaid"
                   value={editForm.applianceInsurancePricePaid}
                   onChange={onChange}

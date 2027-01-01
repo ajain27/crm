@@ -1,5 +1,6 @@
 import { fmt } from "../fixAndFlip/fixAndFlipConfig";
 import { buildPieSlices } from "./pieChartGeometry";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 // Same chart as WholesalePieChart, but with fixed light colors instead of
 // the app's theme CSS variables — the PDF report is always rendered light
@@ -37,7 +38,7 @@ function WholesalePieChartPdf({ summary }) {
               textTransform: "uppercase",
             }}
           >
-            ARV
+            {DEAL_ANALYZER_TEXT.arv}
           </text>
           <text
             x="120"

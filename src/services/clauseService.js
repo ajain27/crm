@@ -1,3 +1,5 @@
+import { APP_TEXT } from "../constants/strings.js";
+
 // Has a term typed in plain words drafted as a section of the offer,
 // through /api/run-comps (see api/_lib/clause.js). `context` is
 // { agreement, sectionNumber } (see offerAgreementText). Resolves to
@@ -13,7 +15,7 @@ export async function requestClauseDraft(text, context = {}) {
   if (data?.error) throw new Error(data.error);
   throw new Error(
     [502, 503, 504].includes(res.status)
-      ? "The clause service isn't reachable. Running locally? Start the app with `npm run dev` so the API server runs too."
-      : `Writing the clause failed (${res.status})`,
+      ? APP_TEXT.theClauseServiceIsntReachableRunning
+      : APP_TEXT.writingTheClauseFailed(res.status),
   );
 }

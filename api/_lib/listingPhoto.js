@@ -20,6 +20,7 @@ import {
   streetViewUrl,
 } from "./comps/subject.js";
 import { photoUrl, zillowProperty } from "./marketListings.js";
+import { API_TEXT } from "../../src/constants/strings.js";
 
 // The function stops at 60 seconds (vercel.json); no page is waited for
 // past this.
@@ -79,7 +80,7 @@ export async function fetchListingPhoto(
       scrapeHtml(url, env).finally(() => clearTimeout(timer)),
       new Promise((_, reject) => {
         timer = setTimeout(
-          () => reject(new Error("The page took too long to load.")),
+          () => reject(new Error(API_TEXT.thePageTookTooLongTo2)),
           Math.max(0, deadline - Date.now()),
         );
       }),

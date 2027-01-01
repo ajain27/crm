@@ -1,6 +1,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { formatDate } from "../../../utils/utils";
 import GoogleCalendarAuth from "../GoogleCalendarAuth";
+import { CALENDAR_TEXT } from "../../../constants/strings";
 
 export function CalendarSidebar({
   currentUser,
@@ -22,17 +23,17 @@ export function CalendarSidebar({
   return (
     <div className="calendar-sidebar">
       <div className="sidebar-section">
-        <h4>Accounts</h4>
+        <h4>{CALENDAR_TEXT.accounts}</h4>
         <button className="sidebar-add-btn" onClick={onAddAccountToggle}>
           <Plus size={14} />
-          Add Account
+          {CALENDAR_TEXT.addAccount}
         </button>
         <div className="accounts-list">
           <div className="account-item main-account">
             <span className="account-name">
-              {currentUser?.firstName || "My Account"}
+              {currentUser?.firstName || CALENDAR_TEXT.myAccount}
             </span>
-            <span className="account-badge">Primary</span>
+            <span className="account-badge">{CALENDAR_TEXT.primary}</span>
           </div>
           {Array.from(selectedAccounts).map((account) => (
             <div key={account} className="account-item">
@@ -40,7 +41,7 @@ export function CalendarSidebar({
               <button
                 className="ghost-btn account-remove"
                 onClick={() => onRemoveAccount(account)}
-                title="Remove account"
+                title={CALENDAR_TEXT.removeAccount}
               >
                 <Trash2 size={12} />
               </button>
@@ -56,7 +57,7 @@ export function CalendarSidebar({
       />
 
       <div className="sidebar-section">
-        <h4>Upcoming Follow-Ups</h4>
+        <h4>{CALENDAR_TEXT.upcomingFollowUps}</h4>
         <div className="upcoming-list">
           {allFollowUps
             .filter(

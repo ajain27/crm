@@ -7,6 +7,7 @@ import {
   dealRating,
 } from "../../../utils/buyerReportShared";
 import "./BuyerReport.css";
+import { MUSE_ANALYSIS_TEXT } from "../../../constants/strings";
 
 const COMPS_PER_PAGE = 9;
 
@@ -40,14 +41,15 @@ function Page({ children, address, contact, number, total }) {
   return (
     <section className="br-page" data-pdf-page>
       <header className="br-head">
-        <img src={logo} alt="You Win Estates" />
-        <span>Investment Property Report</span>
+        <img src={logo} alt={MUSE_ANALYSIS_TEXT.youWinEstates} />
+        <span>{MUSE_ANALYSIS_TEXT.investmentPropertyReport2}</span>
       </header>
       <div className="br-content">{children}</div>
       <footer className="br-foot">
         <span>{contact}</span>
         <span>
-          {address} · Page {number} of {total}
+          {address} {MUSE_ANALYSIS_TEXT.page} {number} {MUSE_ANALYSIS_TEXT.of}{" "}
+          {total}
         </span>
       </footer>
     </section>
@@ -85,12 +87,12 @@ function Summary({ report, address, photo }) {
   const p = report.property || {};
   const [street, ...rest] = address.split(",");
   const facts = [
-    ["Type", p.propertyType],
-    ["Beds", p.beds],
-    ["Baths", p.baths],
-    ["Living area", p.sqft && `${num(p.sqft)} sq ft`],
-    ["Lot", p.lotSqft && `${num(p.lotSqft)} sq ft`],
-    ["Year built", p.yearBuilt],
+    [MUSE_ANALYSIS_TEXT.type, p.propertyType],
+    [MUSE_ANALYSIS_TEXT.beds, p.beds],
+    [MUSE_ANALYSIS_TEXT.baths, p.baths],
+    [MUSE_ANALYSIS_TEXT.livingArea, p.sqft && `${num(p.sqft)} sq ft`],
+    [MUSE_ANALYSIS_TEXT.lot, p.lotSqft && `${num(p.lotSqft)} sq ft`],
+    [MUSE_ANALYSIS_TEXT.yearBuilt, p.yearBuilt],
   ].filter(([, value]) => value);
   return (
     <>
@@ -108,7 +110,7 @@ function Summary({ report, address, photo }) {
           className="br-photo"
           style={{ backgroundImage: `url(${photo})` }}
           role="img"
-          aria-label="The property"
+          aria-label={MUSE_ANALYSIS_TEXT.theProperty}
         />
       )}
       {facts.length > 0 && (
@@ -123,42 +125,52 @@ function Summary({ report, address, photo }) {
       )}
       <div className="br-offer">
         <div>
-          <span>Buy it between</span>
+          <span>{MUSE_ANALYSIS_TEXT.buyItBetween}</span>
           <strong>{range(low, high)}</strong>
         </div>
         <div>
-          <span>Projected net profit</span>
+          <span>{MUSE_ANALYSIS_TEXT.projectedNetProfit}</span>
           <strong>{range(worst.profit, best.profit, rounded)}</strong>
         </div>
         <p>
-          After repairs, closing costs, hard money, {report.holdMonths}{" "}
-          {report.holdMonths === 1 ? "month" : "months"} of holding costs and
-          the costs of reselling.
+          {MUSE_ANALYSIS_TEXT.afterRepairsClosingCostsHardMoney}{" "}
+          {report.holdMonths}{" "}
+          {report.holdMonths === 1
+            ? MUSE_ANALYSIS_TEXT.month
+            : MUSE_ANALYSIS_TEXT.months}{" "}
+          {MUSE_ANALYSIS_TEXT.ofHoldingCostsAndTheCosts}
         </p>
       </div>
       <div className="br-tiles">
         <Tile
-          label={report.lot ? "Lot value" : "After repair value"}
+          label={
+            report.lot
+              ? MUSE_ANALYSIS_TEXT.lotValue
+              : MUSE_ANALYSIS_TEXT.afterRepairValue
+          }
           value={money(report.arv)}
           tone="main"
         />
-        <Tile label="Estimated repairs" value={money(report.repairs.total)} />
         <Tile
-          label="Holding time"
-          value={`${report.holdMonths} mo`}
-          note="buy to resale"
+          label={MUSE_ANALYSIS_TEXT.estimatedRepairs}
+          value={money(report.repairs.total)}
         />
         <Tile
-          label="Profit margin"
+          label={MUSE_ANALYSIS_TEXT.holdingTime}
+          value={`${report.holdMonths} mo`}
+          note={MUSE_ANALYSIS_TEXT.buyToResale}
+        />
+        <Tile
+          label={MUSE_ANALYSIS_TEXT.profitMargin}
           value={range(worst.margin, best.margin, percent)}
-          note="of resale value"
+          note={MUSE_ANALYSIS_TEXT.ofResaleValue}
         />
       </div>
       {report.headline && <h2 className="br-headline">{report.headline}</h2>}
       <p className="br-text">{report.overview}</p>
       {report.highlights.length > 0 && (
         <>
-          <h3>Why this deal works</h3>
+          <h3>{MUSE_ANALYSIS_TEXT.whyThisDealWorks}</h3>
           <Bullets items={report.highlights} tone="good" />
         </>
       )}
@@ -174,41 +186,51 @@ function Numbers({ report }) {
   const cells = (pick, show = rounded) =>
     at.map((n) => <td key={n.price}>{show(pick(n))}</td>);
   const costs = [
-    ["Price you pay", (n) => n.price],
-    ["Repairs", (n) => n.repairs],
+    [MUSE_ANALYSIS_TEXT.priceYouPay, (n) => n.price],
+    [MUSE_ANALYSIS_TEXT.repairs, (n) => n.repairs],
     [
-      `Buying closing costs (${percent(BUYER_ASSUMPTIONS.buyingCosts)})`,
+      MUSE_ANALYSIS_TEXT.buyingClosingCosts(
+        percent(BUYER_ASSUMPTIONS.buyingCosts),
+      ),
       (n) => n.buyingCosts,
     ],
-    [`Hard money points (${points})`, (n) => n.points],
+    [MUSE_ANALYSIS_TEXT.hardMoneyPoints(points), (n) => n.points],
     [
-      `Hard money interest (${ratePercent}%, ${report.holdMonths} mo)`,
+      MUSE_ANALYSIS_TEXT.hardMoneyInterestMo(ratePercent, report.holdMonths),
       (n) => n.interest,
     ],
     [
-      `Taxes, insurance, utilities (${money(report.monthlyCosts)}/mo)`,
+      MUSE_ANALYSIS_TEXT.taxesInsuranceUtilitiesMo(money(report.monthlyCosts)),
       (n) => n.holding,
     ],
     [
-      `Reselling costs (${percent(BUYER_ASSUMPTIONS.sellingCosts)})`,
+      MUSE_ANALYSIS_TEXT.resellingCosts(
+        percent(BUYER_ASSUMPTIONS.sellingCosts),
+      ),
       (n) => n.sellingCosts,
     ],
   ];
   return (
     <>
-      <h2>The numbers</h2>
+      <h2>{MUSE_ANALYSIS_TEXT.theNumbers}</h2>
       <table className="br-table">
         <thead>
           <tr>
-            <th>Renovate and resell with hard money</th>
+            <th>{MUSE_ANALYSIS_TEXT.renovateAndResellWithHardMoney}</th>
             {prices.map((price) => (
-              <th key={price}>Buy at {money(price)}</th>
+              <th key={price}>
+                {MUSE_ANALYSIS_TEXT.buyAt} {money(price)}
+              </th>
             ))}
           </tr>
         </thead>
         <tbody>
           <tr className="br-strong">
-            <td>{report.lot ? "Lot value" : "Resale value (ARV)"}</td>
+            <td>
+              {report.lot
+                ? MUSE_ANALYSIS_TEXT.lotValue
+                : MUSE_ANALYSIS_TEXT.resaleValueArv}
+            </td>
             {cells((n) => n.arv)}
           </tr>
           {costs.map(([label, pick]) => (
@@ -218,34 +240,35 @@ function Numbers({ report }) {
             </tr>
           ))}
           <tr className="br-total">
-            <td>Net profit</td>
+            <td>{MUSE_ANALYSIS_TEXT.netProfit}</td>
             {cells((n) => n.profit)}
           </tr>
           <tr>
-            <td>Cash needed</td>
+            <td>{MUSE_ANALYSIS_TEXT.cashNeeded}</td>
             {cells((n) => n.cashNeeded)}
           </tr>
           <tr>
-            <td>Return on that cash</td>
+            <td>{MUSE_ANALYSIS_TEXT.returnOnThatCash}</td>
             {cells((n) => n.cashReturn, percent)}
           </tr>
         </tbody>
       </table>
       <p className="br-small">
-        Assumes a hard money loan for {ltcPercent}% of the price and all of the
-        repairs at {ratePercent}% interest and {points} points, with interest on
-        the full loan from day one. Cash needed is the rest of the price plus
-        closing, points, interest and holding costs. Paying cash saves the
-        points and interest. Before income taxes.
+        {MUSE_ANALYSIS_TEXT.assumesAHardMoneyLoanFor} {ltcPercent}
+        {MUSE_ANALYSIS_TEXT.ofThePriceAndAllOf} {ratePercent}
+        {MUSE_ANALYSIS_TEXT.interestAnd} {points}{" "}
+        {MUSE_ANALYSIS_TEXT.pointsWithInterestOnTheFull}
       </p>
 
-      <h3>If things don&apos;t go to plan</h3>
+      <h3>{MUSE_ANALYSIS_TEXT.ifThingsDontGoToPlan}</h3>
       <table className="br-table">
         <thead>
           <tr>
-            <th>Net profit when…</th>
+            <th>{MUSE_ANALYSIS_TEXT.netProfitWhen}</th>
             {prices.map((price) => (
-              <th key={price}>Buy at {money(price)}</th>
+              <th key={price}>
+                {MUSE_ANALYSIS_TEXT.buyAt} {money(price)}
+              </th>
             ))}
           </tr>
         </thead>
@@ -268,25 +291,28 @@ function Numbers({ report }) {
 
       {report.rent > 0 && !report.lot && (
         <>
-          <h3>Or keep it as a rental</h3>
+          <h3>{MUSE_ANALYSIS_TEXT.orKeepItAsARental}</h3>
           <div className="br-tiles br-tiles--three">
-            <Tile label="Market rent" value={`${money(report.rent)}/mo`} />
             <Tile
-              label="All-in cost"
+              label={MUSE_ANALYSIS_TEXT.marketRent}
+              value={`${money(report.rent)}/mo`}
+            />
+            <Tile
+              label={MUSE_ANALYSIS_TEXT.allInCost}
               value={range(
                 low + report.repairs.total,
                 high + report.repairs.total,
               )}
-              note="price plus repairs"
+              note={MUSE_ANALYSIS_TEXT.pricePlusRepairs}
             />
             <Tile
-              label="Gross yearly yield"
+              label={MUSE_ANALYSIS_TEXT.grossYearlyYield}
               value={range(
                 (report.rent * 12) / (high + report.repairs.total),
                 (report.rent * 12) / (low + report.repairs.total),
                 percent,
               )}
-              note="rent before expenses"
+              note={MUSE_ANALYSIS_TEXT.rentBeforeExpenses}
             />
           </div>
         </>
@@ -300,14 +326,14 @@ function CompsTable({ comps }) {
     <table className="br-table br-comps">
       <thead>
         <tr>
-          <th>Address</th>
-          <th>Price</th>
-          <th>Sold</th>
-          <th>Bd / Ba</th>
-          <th>Sq ft</th>
-          <th>$ / sq ft</th>
-          <th>Built</th>
-          <th>Distance</th>
+          <th>{MUSE_ANALYSIS_TEXT.address}</th>
+          <th>{MUSE_ANALYSIS_TEXT.price}</th>
+          <th>{MUSE_ANALYSIS_TEXT.sold}</th>
+          <th>{MUSE_ANALYSIS_TEXT.bdBa}</th>
+          <th>{MUSE_ANALYSIS_TEXT.sqFt}</th>
+          <th>{MUSE_ANALYSIS_TEXT.sqFt2}</th>
+          <th>{MUSE_ANALYSIS_TEXT.built}</th>
+          <th>{MUSE_ANALYSIS_TEXT.distance}</th>
         </tr>
       </thead>
       <tbody>
@@ -337,8 +363,8 @@ function CompsTable({ comps }) {
                 {c.status === "sold"
                   ? shortDate(c.soldDate)
                   : c.status === "pending"
-                    ? "Pending"
-                    : "For sale"}
+                    ? MUSE_ANALYSIS_TEXT.pending
+                    : MUSE_ANALYSIS_TEXT.forSale}
               </td>
               <td>
                 {c.beds ?? "—"} / {c.baths ?? "—"}
@@ -347,7 +373,9 @@ function CompsTable({ comps }) {
               <td>{c.sqft > 0 ? money(c.price / c.sqft) : "—"}</td>
               <td>{c.yearBuilt || "—"}</td>
               <td>
-                {c.distance != null ? `${c.distance.toFixed(1)} mi` : "—"}
+                {c.distance != null
+                  ? MUSE_ANALYSIS_TEXT.mi(c.distance.toFixed(1))
+                  : "—"}
               </td>
             </tr>
           );
@@ -361,18 +389,26 @@ function CompsPage({ report, comps, first }) {
   const sold = report.comps.filter((c) => c.status === "sold");
   return (
     <>
-      <h2>{first ? "Comparable sales" : "Comparable sales, continued"}</h2>
+      <h2>
+        {first
+          ? MUSE_ANALYSIS_TEXT.comparableSales
+          : MUSE_ANALYSIS_TEXT.comparableSalesContinued}
+      </h2>
       {first && (
         <>
           <div className="br-tiles br-tiles--three">
             <Tile
-              label={report.lot ? "Lot value" : "After repair value"}
+              label={
+                report.lot
+                  ? MUSE_ANALYSIS_TEXT.lotValue
+                  : MUSE_ANALYSIS_TEXT.afterRepairValue
+              }
               value={money(report.arv)}
               tone="main"
             />
-            <Tile label="Homes sold" value={sold.length} />
+            <Tile label={MUSE_ANALYSIS_TEXT.homesSold} value={sold.length} />
             <Tile
-              label="Sold between"
+              label={MUSE_ANALYSIS_TEXT.soldBetween}
               value={range(
                 Math.min(...sold.map((c) => c.price)),
                 Math.max(...sold.map((c) => c.price)),
@@ -384,9 +420,9 @@ function CompsPage({ report, comps, first }) {
       )}
       <CompsTable comps={comps} />
       <p className="br-small">
-        Click an address to see its listing page.
+        {MUSE_ANALYSIS_TEXT.clickAnAddressToSeeIts}
         {report.comps.some((c) => c.status !== "sold") &&
-          " Pending and for-sale homes show their list price."}
+          MUSE_ANALYSIS_TEXT.pendingAndForSaleHomesShow}
       </p>
     </>
   );
@@ -395,16 +431,16 @@ function CompsPage({ report, comps, first }) {
 function Diligence({ report }) {
   return (
     <>
-      <h2>Before you buy</h2>
+      <h2>{MUSE_ANALYSIS_TEXT.beforeYouBuy}</h2>
       {report.condition && (
         <>
-          <h3>Condition</h3>
+          <h3>{MUSE_ANALYSIS_TEXT.condition}</h3>
           <p className="br-text">{report.condition}</p>
         </>
       )}
       {report.repairs.items.length > 0 && (
         <>
-          <h3>Repair estimate</h3>
+          <h3>{MUSE_ANALYSIS_TEXT.repairEstimate}</h3>
           <table className="br-table">
             <tbody>
               {report.repairs.items.map((r, i) => (
@@ -414,7 +450,7 @@ function Diligence({ report }) {
                 </tr>
               ))}
               <tr className="br-total">
-                <td>Total</td>
+                <td>{MUSE_ANALYSIS_TEXT.total}</td>
                 <td>{money(report.repairs.total)}</td>
               </tr>
             </tbody>
@@ -423,28 +459,24 @@ function Diligence({ report }) {
       )}
       {report.area && (
         <>
-          <h3>The area</h3>
+          <h3>{MUSE_ANALYSIS_TEXT.theArea}</h3>
           <p className="br-text">{report.area}</p>
         </>
       )}
       {report.exit && (
         <>
-          <h3>Best exit</h3>
+          <h3>{MUSE_ANALYSIS_TEXT.bestExit}</h3>
           <p className="br-text">{report.exit}</p>
         </>
       )}
       {report.risks.length > 0 && (
         <>
-          <h3>Risks and things to verify</h3>
+          <h3>{MUSE_ANALYSIS_TEXT.risksAndThingsToVerify}</h3>
           <Bullets items={report.risks} tone="risk" />
         </>
       )}
       <p className="br-disclaimer">
-        This report was prepared with AI research of public sources. Every
-        figure is an estimate, not an appraisal, a guarantee of profit, or
-        financial, legal or tax advice. Repair costs, resale value, rent, loan
-        terms and timing can all change. Inspect the property and verify the
-        title, the numbers and the comparable sales yourself before buying.
+        {MUSE_ANALYSIS_TEXT.thisReportWasPreparedWithAi}
       </p>
     </>
   );

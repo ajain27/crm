@@ -8,15 +8,20 @@ import {
   DEFAULT_BUYERS_PROFIT_PCT,
   getWholesaleRehabDetails,
 } from "../../../crm/components/crmConfig";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings.js";
 
 // The wholesale fee assumed when a deal or lead doesn't name one.
 export const DEFAULT_WHOLESALE_FEE = 10000;
 
 // Novation: the 10% of ARV held back for selling the house on the market.
 export const NOVATION_RESERVE = [
-  { key: "agentCommission", label: "Agent commissions", pct: 6 },
-  { key: "buffer", label: "Buffer", pct: 3 },
-  { key: "closingCosts", label: "Closing costs", pct: 1 },
+  {
+    key: "agentCommission",
+    label: DEAL_ANALYZER_TEXT.agentCommissions,
+    pct: 6,
+  },
+  { key: "buffer", label: DEAL_ANALYZER_TEXT.buffer, pct: 3 },
+  { key: "closingCosts", label: DEAL_ANALYZER_TEXT.closingCosts4, pct: 1 },
 ];
 
 // "…, Houston, TX 77091" → "TX".

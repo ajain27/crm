@@ -13,6 +13,7 @@ import {
 } from "../globalSearch";
 import Spinner from "../../elements/Spinner";
 import SearchBox from "../../elements/SearchBox";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // Results shown per group; the rest are counted.
 const GROUP_LIMIT = 8;
@@ -118,8 +119,8 @@ export default function GlobalLeadSearch({
     <div className="global-search" ref={wrapRef}>
       <SearchBox
         className="global-search-box"
-        placeholder="Search all leads by anything: name, address, city, zip, phone, notes…"
-        label="Search all leads"
+        placeholder={LEADS_TEXT.searchAllLeadsByAnythingName}
+        label={LEADS_TEXT.searchAllLeads}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
@@ -144,9 +145,9 @@ export default function GlobalLeadSearch({
           {groups.length === 0 && (
             <p className="global-search-empty">
               {county.status === "loading" ? (
-                <Spinner size="sm" label="Searching…" />
+                <Spinner size="sm" label={LEADS_TEXT.searching} />
               ) : (
-                `No leads match "${deferredQuery}".`
+                LEADS_TEXT.noLeadsMatch(deferredQuery)
               )}
             </p>
           )}
@@ -168,7 +169,7 @@ export default function GlobalLeadSearch({
                   onClick={() => pick(result)}
                 >
                   <span className="global-search-name">
-                    {result.name || result.address || "Unnamed lead"}
+                    {result.name || result.address || LEADS_TEXT.unnamedLead}
                     {result.listName && (
                       <span className="global-search-list">
                         {result.listName}
@@ -187,18 +188,20 @@ export default function GlobalLeadSearch({
               ))}
               {group.items.length > GROUP_LIMIT && (
                 <p className="global-search-more">
-                  {group.items.length - GROUP_LIMIT} more — keep typing to
-                  narrow it down.
+                  {group.items.length - GROUP_LIMIT}{" "}
+                  {LEADS_TEXT.moreKeepTypingToNarrowIt}
                 </p>
               )}
             </section>
           ))}
           {county.status === "loading" && groups.length > 0 && (
-            <p className="global-search-more">Searching County Records…</p>
+            <p className="global-search-more">
+              {LEADS_TEXT.searchingCountyRecords}
+            </p>
           )}
           {county.status === "error" && (
             <p className="global-search-more">
-              Couldn&apos;t search County Records. Check your connection.
+              {LEADS_TEXT.couldntSearchCountyRecordsCheckYour}
             </p>
           )}
         </div>

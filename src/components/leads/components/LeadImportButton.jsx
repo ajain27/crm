@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Loader2, Upload } from "lucide-react";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 function readText(file) {
   return new Promise((resolve, reject) => {
@@ -35,13 +36,13 @@ export default function LeadImportButton({ onImport }) {
       ) : (
         <Upload size={13} />
       )}
-      {importing ? "Importing…" : "Import CSV"}
+      {importing ? LEADS_TEXT.importing : LEADS_TEXT.importCsv}
       <input
         type="file"
         accept=".csv,text/csv"
         disabled={importing}
         onChange={handleChange}
-        aria-label="Import CSV"
+        aria-label={LEADS_TEXT.importCsv}
       />
     </label>
   );

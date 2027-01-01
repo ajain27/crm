@@ -1,4 +1,5 @@
 import { Search, X } from "lucide-react";
+import { ELEMENTS_TEXT } from "../../constants/strings";
 
 // The app's one search field, used by every page so they all look and
 // behave the same: always open, magnifier inside on the left, and a clear
@@ -35,8 +36,8 @@ function SearchBox({
           type="button"
           className="search-clear-btn"
           onClick={onClear}
-          title="Clear search"
-          aria-label="Clear search"
+          title={ELEMENTS_TEXT.clearSearch}
+          aria-label={ELEMENTS_TEXT.clearSearch}
         >
           <X size={14} />
         </button>

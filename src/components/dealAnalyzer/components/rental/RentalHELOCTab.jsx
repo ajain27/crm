@@ -19,6 +19,7 @@ import {
   HoaSummaryRow,
   monthlyHoaFrom,
 } from "./Hoa";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 const PROP_MGMT_PCT = 10;
 const FIRST_MONTH_PROP_MGMT_PCT = 50;
@@ -199,46 +200,43 @@ function RentalHELOCTab() {
     >
       <div className="panel-header deal-analyzer-form-header">
         <div>
-          <h2>Rental Inputs</h2>
-          <p>
-            Enter purchase details, HELOC terms, and monthly income and expenses
-            to calculate cash flow.
-          </p>
+          <h2>{DEAL_ANALYZER_TEXT.rentalInputs}</h2>
+          <p>{DEAL_ANALYZER_TEXT.enterPurchaseDetailsHelocTermsAnd}</p>
         </div>
       </div>
 
       <div className="deal-analyzer-section-label">
-        Purchase &amp; Acquisition
+        {DEAL_ANALYZER_TEXT.purchaseAcquisition}
       </div>
       <div className="deal-analyzer-form-grid">
         <Field
           currency
-          label="Purchase Price"
+          label={DEAL_ANALYZER_TEXT.purchasePrice}
           name="purchasePrice"
           value={form.purchasePrice}
           onChange={handleChange}
-          placeholder="e.g. $200,000"
+          placeholder={DEAL_ANALYZER_TEXT.eG200000}
           required
         />
         <Field
           currency
-          label="Closing Costs"
+          label={DEAL_ANALYZER_TEXT.closingCosts}
           name="closingCosts"
           value={form.closingCosts}
           onChange={handleChange}
-          placeholder="e.g. $4,000"
+          placeholder={DEAL_ANALYZER_TEXT.eG4000}
         />
         <Field
-          label="Agent Commission (%)"
+          label={DEAL_ANALYZER_TEXT.agentCommission4}
           name="agentCommission"
           value={form.agentCommission}
           onChange={handleChange}
           onBlur={handleBlur}
-          placeholder="e.g. 3"
+          placeholder={DEAL_ANALYZER_TEXT.eG3}
         />
         {agentCommissionAmt > 0 && (
           <label className="field deal-analyzer-output">
-            <span>Agent Commission Amount</span>
+            <span>{DEAL_ANALYZER_TEXT.agentCommissionAmount}</span>
             <input value={fmt(agentCommissionAmt)} readOnly tabIndex={-1} />
           </label>
         )}
@@ -251,29 +249,33 @@ function RentalHELOCTab() {
         />
       </div>
 
-      <div className="deal-analyzer-section-label">HELOC</div>
+      <div className="deal-analyzer-section-label">
+        {DEAL_ANALYZER_TEXT.heloc}
+      </div>
       <div className="deal-analyzer-form-grid">
         <Field
-          label="HELOC Interest Rate (% / year)"
+          label={DEAL_ANALYZER_TEXT.helocInterestRateYear}
           name="helocInterestRate"
           value={form.helocInterestRate}
           onChange={handleChange}
           onBlur={handleBlur}
-          placeholder="e.g. 8"
+          placeholder={DEAL_ANALYZER_TEXT.eG8}
           required
         />
         <Field
-          label="Term (Years)"
+          label={DEAL_ANALYZER_TEXT.termYears}
           name="helocTermYears"
           value={form.helocTermYears}
           onChange={handleChange}
-          placeholder="e.g. 10"
+          placeholder={DEAL_ANALYZER_TEXT.eG10}
           required
         />
         <label className="field deal-analyzer-output">
           <span>
-            Monthly HELOC Payment{" "}
-            <span className="deal-analyzer-auto-badge">auto</span>
+            {DEAL_ANALYZER_TEXT.monthlyHelocPayment}{" "}
+            <span className="deal-analyzer-auto-badge">
+              {DEAL_ANALYZER_TEXT.auto}
+            </span>
           </span>
           <input
             value={helocPayment > 0 ? fmt(helocPayment) : ""}
@@ -283,25 +285,28 @@ function RentalHELOCTab() {
         </label>
       </div>
 
-      <div className="deal-analyzer-section-label">Income &amp; Expenses</div>
+      <div className="deal-analyzer-section-label">
+        {DEAL_ANALYZER_TEXT.incomeExpenses}
+      </div>
       <div className="deal-analyzer-form-grid">
         <Field
           currency
-          label="Estimated Monthly Rent"
+          label={DEAL_ANALYZER_TEXT.estimatedMonthlyRent}
           name="monthlyRent"
           value={form.monthlyRent}
           onChange={handleChange}
-          placeholder="e.g. $1,800"
+          placeholder={DEAL_ANALYZER_TEXT.eG18002}
           required
         />
         <label className="field deal-analyzer-output deal-analyzer-inline-badge-output">
           <span>
-            Property Management
+            {DEAL_ANALYZER_TEXT.propertyManagement}
             <span
               className="deal-analyzer-auto-badge"
               style={{ fontSize: "10px" }}
             >
-              {PROP_MGMT_PCT}% (RENT)
+              {PROP_MGMT_PCT}
+              {DEAL_ANALYZER_TEXT.rent}
             </span>
           </span>
           <input
@@ -312,32 +317,32 @@ function RentalHELOCTab() {
         </label>
         <Field
           currency
-          label="Yearly Home Insurance"
+          label={DEAL_ANALYZER_TEXT.yearlyHomeInsurance}
           name="yearlyInsurance"
           value={form.yearlyInsurance}
           onChange={handleChange}
-          placeholder="e.g. $1,200"
+          placeholder={DEAL_ANALYZER_TEXT.eG1200}
         />
         <Field
           currency
-          label="Yearly Property Taxes"
+          label={DEAL_ANALYZER_TEXT.yearlyPropertyTaxes}
           name="yearlyTaxes"
           value={form.yearlyTaxes}
           onChange={handleChange}
-          placeholder="e.g. $3,000"
+          placeholder={DEAL_ANALYZER_TEXT.eG3000}
         />
         <Field
           currency
-          label="Annual Miscellaneous Expense"
+          label={DEAL_ANALYZER_TEXT.annualMiscellaneousExpense}
           name="annualMiscExpense"
           value={form.annualMiscExpense}
           onChange={handleChange}
-          placeholder="e.g. $1,200"
+          placeholder={DEAL_ANALYZER_TEXT.eG1200}
         />
         {annualMiscExpense > 0 && (
           <label className="field deal-analyzer-output">
             <span>
-              Misc. Expense / Month{" "}
+              {DEAL_ANALYZER_TEXT.miscExpenseMonth}{" "}
               <span className="deal-analyzer-auto-badge">÷ 12</span>
             </span>
             <input value={fmt(monthlyMiscExpense)} readOnly tabIndex={-1} />
@@ -345,11 +350,11 @@ function RentalHELOCTab() {
         )}
         <Field
           currency
-          label="Monthly Home Warranty"
+          label={DEAL_ANALYZER_TEXT.monthlyHomeWarranty}
           name="monthlyHomeWarranty"
           value={form.monthlyHomeWarranty}
           onChange={handleChange}
-          placeholder="e.g. $50"
+          placeholder={DEAL_ANALYZER_TEXT.eG50}
         />
         <HoaFields form={form} onChange={handleChange} />
         <div style={{ gridColumn: "1 / -1" }}>
@@ -359,7 +364,7 @@ function RentalHELOCTab() {
             rel="noopener noreferrer"
             className="deal-analyzer-rent-estimate-btn"
           >
-            Get Rent Estimate ↗
+            {DEAL_ANALYZER_TEXT.getRentEstimate}
           </a>
         </div>
       </div>
@@ -371,7 +376,7 @@ function RentalHELOCTab() {
           onClick={handleCalculate}
           disabled={!isFormComplete}
         >
-          Calculate
+          {DEAL_ANALYZER_TEXT.calculate}
         </button>
       </div>
 
@@ -380,7 +385,7 @@ function RentalHELOCTab() {
           <div
             className={`deal-analyzer-final-verdict ${summary.monthlyCashFlow >= 0 ? "deal-analyzer-verdict-positive" : "deal-analyzer-verdict-negative"}`}
           >
-            <span>Monthly Cash Flow</span>
+            <span>{DEAL_ANALYZER_TEXT.monthlyCashFlow}</span>
             <strong>
               <AnimatedAmount value={summary.monthlyCashFlow} format={fmt} />
             </strong>
@@ -394,10 +399,10 @@ function RentalHELOCTab() {
               className="deal-analyzer-section-label"
               style={{ gridColumn: "1 / -1", marginTop: 0 }}
             >
-              Income
+              {DEAL_ANALYZER_TEXT.income}
             </div>
             <div>
-              <span>Monthly Rent</span>
+              <span>{DEAL_ANALYZER_TEXT.monthlyRent}</span>
               <strong className="deal-analyzer-return-positive">
                 <AnimatedAmount value={summary.monthlyRent} format={fmt} />
               </strong>
@@ -407,13 +412,14 @@ function RentalHELOCTab() {
               className="deal-analyzer-section-label"
               style={{ gridColumn: "1 / -1" }}
             >
-              Monthly Expenses
+              {DEAL_ANALYZER_TEXT.monthlyExpenses}
             </div>
             {summary.helocPayment > 0 && (
               <div>
                 <span>
-                  Monthly HELOC Payment ({summary.helocInterestRatePct}%,{" "}
-                  {summary.helocTermYears} yr)
+                  {DEAL_ANALYZER_TEXT.monthlyHelocPayment2}
+                  {summary.helocInterestRatePct}%, {summary.helocTermYears}{" "}
+                  {DEAL_ANALYZER_TEXT.yr2}
                 </span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount value={summary.helocPayment} format={fmt} />
@@ -421,7 +427,10 @@ function RentalHELOCTab() {
               </div>
             )}
             <div>
-              <span>Property Management ({PROP_MGMT_PCT}%)</span>
+              <span>
+                {DEAL_ANALYZER_TEXT.propertyManagement2}
+                {PROP_MGMT_PCT}%)
+              </span>
               <strong className="deal-analyzer-return-negative">
                 <AnimatedAmount value={summary.propMgmtFee} format={fmt} />
               </strong>
@@ -429,7 +438,8 @@ function RentalHELOCTab() {
             {summary.monthlyInsurance > 0 && (
               <div>
                 <span>
-                  Insurance (Annual {fmt(summary.yearlyInsurance)} ÷ 12)
+                  {DEAL_ANALYZER_TEXT.insuranceAnnual}{" "}
+                  {fmt(summary.yearlyInsurance)} ÷ 12)
                 </span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
@@ -441,7 +451,10 @@ function RentalHELOCTab() {
             )}
             {summary.monthlyTaxes > 0 && (
               <div>
-                <span>Taxes (Annual {fmt(summary.yearlyTaxes)} ÷ 12)</span>
+                <span>
+                  {DEAL_ANALYZER_TEXT.taxesAnnual} {fmt(summary.yearlyTaxes)} ÷
+                  12)
+                </span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount value={summary.monthlyTaxes} format={fmt} />
                 </strong>
@@ -450,7 +463,8 @@ function RentalHELOCTab() {
             {summary.monthlyMiscExpense > 0 && (
               <div>
                 <span>
-                  Misc. Expenses (Annual {fmt(summary.annualMiscExpense)} ÷ 12)
+                  {DEAL_ANALYZER_TEXT.miscExpensesAnnual}{" "}
+                  {fmt(summary.annualMiscExpense)} ÷ 12)
                 </span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
@@ -462,7 +476,7 @@ function RentalHELOCTab() {
             )}
             {summary.monthlyHomeWarranty > 0 && (
               <div>
-                <span>Home Warranty</span>
+                <span>{DEAL_ANALYZER_TEXT.homeWarranty}</span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
                     value={summary.monthlyHomeWarranty}
@@ -473,7 +487,7 @@ function RentalHELOCTab() {
             )}
             <HoaSummaryRow summary={summary} fmt={fmt} />
             <div>
-              <span>Total Monthly Expenses</span>
+              <span>{DEAL_ANALYZER_TEXT.totalMonthlyExpenses}</span>
               <strong className="deal-analyzer-return-negative">
                 <AnimatedAmount
                   value={summary.totalMonthlyExpenses}
@@ -486,23 +500,26 @@ function RentalHELOCTab() {
               className="deal-analyzer-section-label"
               style={{ gridColumn: "1 / -1" }}
             >
-              Cash Needed to Close
+              {DEAL_ANALYZER_TEXT.cashNeededToClose}
             </div>
             <div>
-              <span>Purchase Price</span>
+              <span>{DEAL_ANALYZER_TEXT.purchasePrice}</span>
               <strong className="deal-analyzer-return-negative">
                 <AnimatedAmount value={summary.purchasePrice} format={fmt} />
               </strong>
             </div>
             <div>
-              <span>Closing Costs</span>
+              <span>{DEAL_ANALYZER_TEXT.closingCosts}</span>
               <strong className="deal-analyzer-return-negative">
                 <AnimatedAmount value={summary.closingCosts} format={fmt} />
               </strong>
             </div>
             {summary.agentCommissionAmt > 0 && (
               <div>
-                <span>Agent Commission ({summary.agentCommissionPct}%)</span>
+                <span>
+                  {DEAL_ANALYZER_TEXT.agentCommission2}
+                  {summary.agentCommissionPct}%)
+                </span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
                     value={summary.agentCommissionAmt}
@@ -512,7 +529,7 @@ function RentalHELOCTab() {
               </div>
             )}
             <div>
-              <span>Inspection Cost</span>
+              <span>{DEAL_ANALYZER_TEXT.inspectionCost}</span>
               <strong className="deal-analyzer-return-negative">
                 <AnimatedAmount value={summary.inspectionCost} format={fmt} />
               </strong>
@@ -523,7 +540,7 @@ function RentalHELOCTab() {
               fmt={fmt}
             />
             <div>
-              <span>Total Cash Needed to Close</span>
+              <span>{DEAL_ANALYZER_TEXT.totalCashNeededToClose}</span>
               <strong className="deal-analyzer-return-negative">
                 <AnimatedAmount value={summary.totalFundsNeeded} format={fmt} />
               </strong>
@@ -533,10 +550,10 @@ function RentalHELOCTab() {
               className="deal-analyzer-section-label"
               style={{ gridColumn: "1 / -1" }}
             >
-              Returns
+              {DEAL_ANALYZER_TEXT.returns}
             </div>
             <div>
-              <span>Monthly Cash Flow</span>
+              <span>{DEAL_ANALYZER_TEXT.monthlyCashFlow}</span>
               <strong
                 className={
                   summary.monthlyCashFlow >= 0
@@ -548,7 +565,7 @@ function RentalHELOCTab() {
               </strong>
             </div>
             <div>
-              <span>Annual Cash Flow</span>
+              <span>{DEAL_ANALYZER_TEXT.annualCashFlow}</span>
               <strong
                 className={
                   summary.annualCashFlow >= 0
@@ -561,7 +578,7 @@ function RentalHELOCTab() {
             </div>
             {summary.helocPayment > 0 && (
               <div>
-                <span>DSCR</span>
+                <span>{DEAL_ANALYZER_TEXT.dscr}</span>
                 <strong
                   className={
                     summary.dscr >= 1
@@ -574,7 +591,7 @@ function RentalHELOCTab() {
               </div>
             )}
             <div>
-              <span>Cash-on-Cash Return</span>
+              <span>{DEAL_ANALYZER_TEXT.cashOnCashReturn2}</span>
               <strong
                 className={
                   summary.cashOnCash >= 0
@@ -586,7 +603,7 @@ function RentalHELOCTab() {
               </strong>
             </div>
             <div>
-              <span>Cap Rate</span>
+              <span>{DEAL_ANALYZER_TEXT.capRate}</span>
               <strong
                 className={
                   summary.capRate >= 0
@@ -605,12 +622,12 @@ function RentalHELOCTab() {
             className="deal-analyzer-calculation"
             style={{ marginTop: "1rem" }}
           >
-            Monthly Cash Flow = Rent − HELOC Payment − Prop. Mgmt
-            {summary.monthlyInsurance > 0 ? " − Insurance" : ""}
-            {summary.monthlyTaxes > 0 ? " − Taxes" : ""}
-            {summary.monthlyMiscExpense > 0 ? " − Misc." : ""}
-            {summary.monthlyHomeWarranty > 0 ? " − Warranty" : ""}
-            {summary.monthlyHoa > 0 ? " − HOA" : ""}
+            {DEAL_ANALYZER_TEXT.monthlyCashFlowRentHelocPayment}
+            {summary.monthlyInsurance > 0 ? DEAL_ANALYZER_TEXT.insurance : ""}
+            {summary.monthlyTaxes > 0 ? DEAL_ANALYZER_TEXT.taxes : ""}
+            {summary.monthlyMiscExpense > 0 ? DEAL_ANALYZER_TEXT.misc : ""}
+            {summary.monthlyHomeWarranty > 0 ? DEAL_ANALYZER_TEXT.warranty : ""}
+            {summary.monthlyHoa > 0 ? DEAL_ANALYZER_TEXT.hoa2 : ""}
             <span>
               {fmt(summary.monthlyRent)}
               {summary.helocPayment > 0
@@ -638,7 +655,7 @@ function RentalHELOCTab() {
             className="deal-analyzer-calculation"
             style={{ marginTop: "0.75rem" }}
           >
-            Annual Cash Flow = Monthly Cash Flow × 12
+            {DEAL_ANALYZER_TEXT.annualCashFlowMonthlyCashFlow}
             <span>
               {fmt(summary.monthlyCashFlow)} × 12 ={" "}
               {fmt(summary.annualCashFlow)}

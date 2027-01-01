@@ -17,6 +17,7 @@ import {
 import LoiPdfTemplate from "./LoiPdfTemplate";
 import { renderElementToPdfAssets } from "../../../utils/pdfExport";
 import "./LoiModal.css";
+import { ON_MARKET_DEALS_TEXT } from "../../../constants/strings";
 
 // Sends through the app's email API, from the business Gmail, with the
 // user as reply-to (and copied, if they ask).
@@ -35,7 +36,9 @@ async function sendLoiEmail(payload) {
   }
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || err.message || `HTTP ${res.status}`);
+    throw new Error(
+      err.error || err.message || ON_MARKET_DEALS_TEXT.http(res.status),
+    );
   }
 }
 
@@ -120,14 +123,14 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
       }
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch (err) {
-      setError(`Couldn't make the PDF: ${err.message}`);
+      setError(ON_MARKET_DEALS_TEXT.couldntMakeThePdf(err.message));
     }
   }
 
   async function handleSend() {
     const problems = loiProblems(finalForm);
     if (problems.length) {
-      setError(`Please add ${problems.join(", ")}.`);
+      setError(ON_MARKET_DEALS_TEXT.pleaseAdd(problems.join(", ")));
       return;
     }
     setError("");
@@ -160,7 +163,7 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
       });
     } catch (err) {
       setStatus("idle");
-      setError(`The letter wasn't sent: ${err.message}`);
+      setError(ON_MARKET_DEALS_TEXT.theLetterWasntSent(err.message));
     }
   }
 
@@ -171,20 +174,27 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
       <Modal
         isOpen
         onClose={onClose}
-        title="Letter of intent sent"
+        title={ON_MARKET_DEALS_TEXT.letterOfIntentSent}
         className="loi-modal"
         style={{ width: "min(480px, 94vw)", height: "auto" }}
-        actions={<ActionButton label="Done" tone="primary" onClick={onClose} />}
+        actions={
+          <ActionButton
+            label={ON_MARKET_DEALS_TEXT.done}
+            tone="primary"
+            onClick={onClose}
+          />
+        }
       >
         <div className="loi-sent">
           <CheckCircle size={28} />
           <p>
-            Sent to <strong>{form.toEmail.trim()}</strong>
+            {ON_MARKET_DEALS_TEXT.sentTo2}{" "}
+            <strong>{form.toEmail.trim()}</strong>
             {form.signerEmail.trim() && form.ccMe
-              ? `, with a copy to ${form.signerEmail.trim()}`
+              ? ON_MARKET_DEALS_TEXT.withACopyTo(form.signerEmail.trim())
               : ""}
-            . Their reply comes to{" "}
-            {form.signerEmail.trim() || "the business inbox"}.
+            {ON_MARKET_DEALS_TEXT.theirReplyComesTo}{" "}
+            {form.signerEmail.trim() || ON_MARKET_DEALS_TEXT.theBusinessInbox}.
           </p>
         </div>
       </Modal>
@@ -196,7 +206,7 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
       isOpen
       onClose={busy ? () => {} : onClose}
       closeOnOverlayClick={false}
-      title="Send letter of intent"
+      title={ON_MARKET_DEALS_TEXT.sendLetterOfIntent}
       className="loi-modal"
       style={{ width: "min(820px, 96vw)", maxWidth: "min(820px, 96vw)" }}
       actions={
@@ -204,18 +214,26 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
           start={
             <ActionButton
               icon={Eye}
-              label="Preview PDF"
+              label={ON_MARKET_DEALS_TEXT.previewPdf}
               onClick={handlePreview}
               disabled={busy}
             />
           }
           end={
             <>
-              <ActionButton label="Cancel" onClick={onClose} disabled={busy} />
+              <ActionButton
+                label={ON_MARKET_DEALS_TEXT.cancel}
+                onClick={onClose}
+                disabled={busy}
+              />
               <ActionButton
                 busy={busy}
                 icon={Send}
-                label={busy ? "Sending…" : "Send LOI"}
+                label={
+                  busy
+                    ? ON_MARKET_DEALS_TEXT.sending
+                    : ON_MARKET_DEALS_TEXT.sendLoi
+                }
                 tone="primary"
                 onClick={handleSend}
                 disabled={busy}
@@ -229,8 +247,8 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
       <div className="loi-body">
         {error && <div className="loi-error">{error}</div>}
 
-        <Section title="Send to">
-          <Field label="Agent's email">
+        <Section title={ON_MARKET_DEALS_TEXT.sendTo}>
+          <Field label={ON_MARKET_DEALS_TEXT.agentsEmail}>
             {input("toEmail", {
               type: "email",
               list: "loi-agent-emails",
@@ -244,28 +262,38 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
               ))}
             </datalist>
           </Field>
-          <Field label="Agent's name">
-            {input("agentName", { placeholder: "Jane Smith" })}
-          </Field>
-        </Section>
-
-        <Section title="Property and seller">
-          <Field label="Property address" wide>
-            {input("address")}
-          </Field>
-          <Field label="Description" wide>
-            {input("description", {
-              placeholder: "3 bed / 1 bath single-family residence",
+          <Field label={ON_MARKET_DEALS_TEXT.agentsName}>
+            {input("agentName", {
+              placeholder: ON_MARKET_DEALS_TEXT.janeSmith,
             })}
           </Field>
-          <Field label="Seller's name" hint="Leave blank if you don't know it">
-            {input("sellerName", { placeholder: "Seller" })}
-          </Field>
-          <Field label="Letter date">{input("date", { type: "date" })}</Field>
         </Section>
 
-        <Section title="Offer terms" note="Saved for your next letter">
-          <Field label="Purchase price">
+        <Section title={ON_MARKET_DEALS_TEXT.propertyAndSeller}>
+          <Field label={ON_MARKET_DEALS_TEXT.propertyAddress} wide>
+            {input("address")}
+          </Field>
+          <Field label={ON_MARKET_DEALS_TEXT.description} wide>
+            {input("description", {
+              placeholder: ON_MARKET_DEALS_TEXT.n3Bed1BathSingleFamily,
+            })}
+          </Field>
+          <Field
+            label={ON_MARKET_DEALS_TEXT.sellersName}
+            hint={ON_MARKET_DEALS_TEXT.leaveBlankIfYouDontKnow}
+          >
+            {input("sellerName", { placeholder: ON_MARKET_DEALS_TEXT.seller })}
+          </Field>
+          <Field label={ON_MARKET_DEALS_TEXT.letterDate}>
+            {input("date", { type: "date" })}
+          </Field>
+        </Section>
+
+        <Section
+          title={ON_MARKET_DEALS_TEXT.offerTerms}
+          note={ON_MARKET_DEALS_TEXT.savedForYourNextLetter}
+        >
+          <Field label={ON_MARKET_DEALS_TEXT.purchasePrice}>
             <CurrencyInput
               name="price"
               value={form.price}
@@ -273,7 +301,7 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
               disabled={busy}
             />
           </Field>
-          <Field label="Earnest money">
+          <Field label={ON_MARKET_DEALS_TEXT.earnestMoney}>
             <CurrencyInput
               name="earnestMoney"
               value={form.earnestMoney}
@@ -281,42 +309,50 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
               disabled={busy}
             />
           </Field>
-          <Field label="Earnest money terms" wide>
+          <Field label={ON_MARKET_DEALS_TEXT.earnestMoneyTerms} wide>
             {input("earnestTiming")}
           </Field>
-          <Field label="Title company">
-            {input("titleCompany", { placeholder: "First American Title" })}
+          <Field label={ON_MARKET_DEALS_TEXT.titleCompany}>
+            {input("titleCompany", {
+              placeholder: ON_MARKET_DEALS_TEXT.firstAmericanTitle,
+            })}
           </Field>
-          <Field label="Title company city">
-            {input("titleCompanyCity", { placeholder: "Edmond, Oklahoma" })}
+          <Field label={ON_MARKET_DEALS_TEXT.titleCompanyCity}>
+            {input("titleCompanyCity", {
+              placeholder: ON_MARKET_DEALS_TEXT.edmondOklahoma,
+            })}
           </Field>
-          <Field label="Inspection period (days)">
+          <Field label={ON_MARKET_DEALS_TEXT.inspectionPeriodDays}>
             {input("inspectionDays", { inputMode: "numeric" })}
           </Field>
-          <Field label="Close within (days)">
+          <Field label={ON_MARKET_DEALS_TEXT.closeWithinDays}>
             {input("closingDays", { inputMode: "numeric" })}
           </Field>
-          <Field label="Closing costs" wide>
+          <Field label={ON_MARKET_DEALS_TEXT.closingCosts} wide>
             {input("closingCosts")}
           </Field>
-          <Field label="Commission" wide>
+          <Field label={ON_MARKET_DEALS_TEXT.commission} wide>
             {input("commission")}
           </Field>
-          <Field label="Condition">{input("condition")}</Field>
-          <Field label="Possession">{input("possession")}</Field>
+          <Field label={ON_MARKET_DEALS_TEXT.condition}>
+            {input("condition")}
+          </Field>
+          <Field label={ON_MARKET_DEALS_TEXT.possession}>
+            {input("possession")}
+          </Field>
 
           {form.extraTerms.map((term, i) => (
             <div className="loi-extra-term loi-wide" key={i}>
               <input
-                aria-label="Term name"
-                placeholder="Term (e.g. Financing)"
+                aria-label={ON_MARKET_DEALS_TEXT.termName}
+                placeholder={ON_MARKET_DEALS_TEXT.termEGFinancing}
                 value={term.label}
                 onChange={(e) => setTerm(i, "label", e.target.value)}
                 disabled={busy}
               />
               <input
-                aria-label="Term details"
-                placeholder="Details (e.g. Cash, no financing contingency)"
+                aria-label={ON_MARKET_DEALS_TEXT.termDetails}
+                placeholder={ON_MARKET_DEALS_TEXT.detailsEGCashNoFinancing}
                 value={term.value}
                 onChange={(e) => setTerm(i, "value", e.target.value)}
                 disabled={busy}
@@ -324,7 +360,7 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
               <button
                 type="button"
                 className="loi-icon-btn"
-                aria-label="Remove term"
+                aria-label={ON_MARKET_DEALS_TEXT.removeTerm}
                 onClick={() =>
                   set(
                     "extraTerms",
@@ -340,7 +376,7 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
           <div className="loi-wide">
             <ActionButton
               icon={Plus}
-              label="Add a term"
+              label={ON_MARKET_DEALS_TEXT.addATerm}
               onClick={() =>
                 set("extraTerms", [
                   ...form.extraTerms,
@@ -353,10 +389,10 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
         </Section>
 
         <Section
-          title="Letter wording"
-          note="{company} and {titleCompany} fill in by themselves"
+          title={ON_MARKET_DEALS_TEXT.letterWording}
+          note={ON_MARKET_DEALS_TEXT.companyAndTitlecompanyFillInBy}
         >
-          <Field label="Opening paragraph" wide>
+          <Field label={ON_MARKET_DEALS_TEXT.openingParagraph} wide>
             <textarea
               name="intro"
               rows={3}
@@ -365,7 +401,7 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
               disabled={busy}
             />
           </Field>
-          <Field label="Closing paragraph" wide>
+          <Field label={ON_MARKET_DEALS_TEXT.closingParagraph} wide>
             <textarea
               name="closingText"
               rows={4}
@@ -376,23 +412,36 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
           </Field>
         </Section>
 
-        <Section title="You (the buyer)" note="Saved for your next letter">
-          <Field label="Company" hint='Shown as "Company, and/or assigns"'>
-            {input("company", { placeholder: "You Win Estates" })}
+        <Section
+          title={ON_MARKET_DEALS_TEXT.youTheBuyer}
+          note={ON_MARKET_DEALS_TEXT.savedForYourNextLetter}
+        >
+          <Field
+            label={ON_MARKET_DEALS_TEXT.company}
+            hint={ON_MARKET_DEALS_TEXT.shownAsCompanyAndOrAssigns}
+          >
+            {input("company", {
+              placeholder: ON_MARKET_DEALS_TEXT.youWinEstates,
+            })}
           </Field>
-          <Field label="Your name">
-            {input("signerName", { placeholder: "Your full name" })}
+          <Field label={ON_MARKET_DEALS_TEXT.yourName}>
+            {input("signerName", {
+              placeholder: ON_MARKET_DEALS_TEXT.yourFullName,
+            })}
           </Field>
-          <Field label="Your title">
-            {input("signerTitle", { placeholder: "Owner" })}
+          <Field label={ON_MARKET_DEALS_TEXT.yourTitle}>
+            {input("signerTitle", { placeholder: ON_MARKET_DEALS_TEXT.owner })}
           </Field>
-          <Field label="Phone">
+          <Field label={ON_MARKET_DEALS_TEXT.phone}>
             {input("signerPhone", {
               type: "tel",
               placeholder: "(405) 555-0100",
             })}
           </Field>
-          <Field label="Email" hint="The agent's reply comes here">
+          <Field
+            label={ON_MARKET_DEALS_TEXT.email}
+            hint={ON_MARKET_DEALS_TEXT.theAgentsReplyComesHere}
+          >
             {input("signerEmail", {
               type: "email",
               placeholder: "you@company.com",
@@ -400,8 +449,8 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
           </Field>
         </Section>
 
-        <Section title="Email">
-          <Field label="Subject" wide>
+        <Section title={ON_MARKET_DEALS_TEXT.email}>
+          <Field label={ON_MARKET_DEALS_TEXT.subject} wide>
             <input
               name="subject"
               value={subject}
@@ -409,7 +458,7 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
               disabled={busy}
             />
           </Field>
-          <Field label="Message" wide>
+          <Field label={ON_MARKET_DEALS_TEXT.message} wide>
             <textarea
               name="message"
               rows={9}
@@ -426,7 +475,7 @@ export default function LoiModal({ listing, contacts = [], onClose, onSent }) {
               onChange={handleChange}
               disabled={busy}
             />
-            Send me a copy
+            {ON_MARKET_DEALS_TEXT.sendMeACopy}
             {form.signerEmail.trim() ? ` (${form.signerEmail.trim()})` : ""}
           </label>
         </Section>

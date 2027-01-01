@@ -1,6 +1,7 @@
 import Modal from "../../modal/Modal";
 import { trimFieldOnBlur } from "../../../utils/utils";
 import ModalActions, { ActionButton } from "../../elements/ModalActions";
+import { CRM_TEXT } from "../../../constants/strings";
 
 function ProfileModal({
   currentUser,
@@ -15,15 +16,15 @@ function ProfileModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Edit Profile"
+      title={CRM_TEXT.editProfile}
       style={{ maxWidth: "500px" }}
       actions={
         <ModalActions
           end={
             <>
-              <ActionButton label="Cancel" onClick={onClose} />
+              <ActionButton label={CRM_TEXT.cancel} onClick={onClose} />
               <ActionButton
-                label="Save Profile"
+                label={CRM_TEXT.saveProfile}
                 tone="primary"
                 onClick={onSave}
               />
@@ -34,13 +35,13 @@ function ProfileModal({
     >
       <div className="auth-form">
         <label className="auth-field">
-          <span>Profile Photo</span>
+          <span>{CRM_TEXT.profilePhoto}</span>
           <div className="profile-image-field">
             <div className="profile-image-preview">
               {profileForm.profileImage ? (
                 <img
                   src={profileForm.profileImage}
-                  alt="Profile preview"
+                  alt={CRM_TEXT.profilePreview}
                   className="profile-image-preview-img"
                 />
               ) : (
@@ -65,14 +66,14 @@ function ProfileModal({
                   setProfileForm((prev) => ({ ...prev, profileImage: "" }))
                 }
               >
-                Remove Photo
+                {CRM_TEXT.removePhoto}
               </button>
             )}
           </div>
         </label>
 
         <label className="auth-field">
-          <span>First Name</span>
+          <span>{CRM_TEXT.firstName}</span>
           <input
             value={profileForm.firstName}
             onChange={(event) =>
@@ -87,12 +88,12 @@ function ProfileModal({
                 firstName: event.target.value,
               })),
             )}
-            placeholder="First name"
+            placeholder={CRM_TEXT.firstName2}
           />
         </label>
 
         <label className="auth-field">
-          <span>Last Name</span>
+          <span>{CRM_TEXT.lastName}</span>
           <input
             value={profileForm.lastName}
             onChange={(event) =>
@@ -107,7 +108,7 @@ function ProfileModal({
                 lastName: event.target.value,
               })),
             )}
-            placeholder="Last name"
+            placeholder={CRM_TEXT.lastName2}
           />
         </label>
       </div>

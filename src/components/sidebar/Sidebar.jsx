@@ -1,4 +1,5 @@
 import { BarChart3, Calculator, Home, Moon, Sun, Users } from "lucide-react";
+import { SIDEBAR_TEXT } from "../../constants/strings";
 
 function Sidebar({
   activeView,
@@ -28,28 +29,28 @@ function Sidebar({
           onClick={() => setActiveView("dashboard")}
         >
           <Home size={18} />
-          Dashboard
+          {SIDEBAR_TEXT.dashboard}
         </a>
         <a
           className={activeView === "buyers" ? "active" : ""}
           onClick={() => setActiveView("buyers")}
         >
           <Users size={18} />
-          Buyers List
+          {SIDEBAR_TEXT.buyersList}
         </a>
         <a
           className={activeView === "deal-analyzer" ? "active" : ""}
           onClick={() => setActiveView("deal-analyzer")}
         >
           <BarChart3 size={18} />
-          Deal Analyzer
+          {SIDEBAR_TEXT.dealAnalyzer}
         </a>
         <a
           className={activeView === "mortgage" ? "active" : ""}
           onClick={() => setActiveView("mortgage")}
         >
           <Calculator size={18} />
-          Mortgage Calculator
+          {SIDEBAR_TEXT.mortgageCalculator}
         </a>
       </nav>
       <div className="user-card">
@@ -59,7 +60,7 @@ function Sidebar({
           onClick={onToggleTheme}
         >
           {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-          {theme === "dark" ? "Light Theme" : "Dark Theme"}
+          {theme === "dark" ? SIDEBAR_TEXT.lightTheme : SIDEBAR_TEXT.darkTheme}
         </button>
         <div className="user-meta">
           <div className="user-info">

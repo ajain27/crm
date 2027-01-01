@@ -1,5 +1,6 @@
 import { forwardRef } from "react";
 import { createPortal } from "react-dom";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 // Shared building blocks for every deal-analyzer PDF report (Seller
 // Finance, DSCR, Multi-Family). Kept generic — no tab-specific copy or
@@ -45,11 +46,13 @@ const DealPdfLayout = forwardRef(function DealPdfLayout(
     <div className="mm-pdf-container" ref={ref}>
       <div className="mm-pdf-header">
         <div>
-          <p className="mm-pdf-company-name">You Win Estates</p>
+          <p className="mm-pdf-company-name">
+            {DEAL_ANALYZER_TEXT.youWinEstates}
+          </p>
           <p className="mm-pdf-tagline">{tagline}</p>
         </div>
         <div className="mm-pdf-meta">
-          <p className="mm-pdf-meta-label">Generated</p>
+          <p className="mm-pdf-meta-label">{DEAL_ANALYZER_TEXT.generated}</p>
           <p className="mm-pdf-meta-value">{generatedOn}</p>
         </div>
       </div>
@@ -68,8 +71,7 @@ const DealPdfLayout = forwardRef(function DealPdfLayout(
       </div>
 
       <div className="mm-pdf-footer">
-        {footerNote ||
-          "You Win Estates — This summary is an estimate for planning purposes only and does not constitute financial or legal advice."}
+        {footerNote || DEAL_ANALYZER_TEXT.youWinEstatesThisSummaryIs}
       </div>
     </div>,
     document.body,

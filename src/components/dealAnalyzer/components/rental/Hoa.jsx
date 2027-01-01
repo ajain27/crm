@@ -1,5 +1,6 @@
 import { Field, Select, AnimatedAmount } from "../../../elements/elements";
 import { parseCurrency } from "../../../../utils/utils";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 // HOA, shared by the Cash, DSCR and HELOC rental tabs: a Yes/No question,
 // and the monthly dues once the answer is Yes. Dues count as a monthly
@@ -17,7 +18,7 @@ export function HoaFields({ form, onChange }) {
   return (
     <>
       <Select
-        label="HOA?"
+        label={DEAL_ANALYZER_TEXT.hoa}
         name="hasHoa"
         value={form.hasHoa || "No"}
         onChange={onChange}
@@ -26,11 +27,11 @@ export function HoaFields({ form, onChange }) {
       {form.hasHoa === "Yes" && (
         <Field
           currency
-          label="Monthly HOA Dues"
+          label={DEAL_ANALYZER_TEXT.monthlyHoaDues}
           name="monthlyHoa"
           value={form.monthlyHoa}
           onChange={onChange}
-          placeholder="e.g. $250"
+          placeholder={DEAL_ANALYZER_TEXT.eG250}
         />
       )}
     </>
@@ -41,7 +42,7 @@ export function HoaSummaryRow({ summary, fmt }) {
   if (!(summary.monthlyHoa > 0)) return null;
   return (
     <div>
-      <span>HOA Dues</span>
+      <span>{DEAL_ANALYZER_TEXT.hoaDues}</span>
       <strong className="deal-analyzer-return-negative">
         <AnimatedAmount value={summary.monthlyHoa} format={fmt} />
       </strong>

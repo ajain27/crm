@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { LogOut, Calendar } from "lucide-react";
 import "./GoogleCalendarAuth.css";
+import { CALENDAR_TEXT } from "../../constants/strings";
 
 function GoogleCalendarAuth({
   onAccountAdded,
@@ -65,11 +66,13 @@ function GoogleCalendarAuth({
           expiresIn: data.expiresIn,
         });
       } else {
-        setError(data.details || "Failed to authorize with Google Calendar");
+        setError(
+          data.details || CALENDAR_TEXT.failedToAuthorizeWithGoogleCalendar,
+        );
       }
     } catch (err) {
       console.error("Token exchange error:", err);
-      setError("Failed to connect to Google Calendar. Try again.");
+      setError(CALENDAR_TEXT.failedToConnectToGoogleCalendar);
     } finally {
       setIsSigningIn(false);
     }
@@ -99,7 +102,7 @@ function GoogleCalendarAuth({
       window.location.href = authUrl;
     } catch (err) {
       console.error("Sign-in error:", err);
-      setError("Failed to initiate sign-in. Check your configuration.");
+      setError(CALENDAR_TEXT.failedToInitiateSignInCheck);
       setIsSigningIn(false);
     }
   };
@@ -107,9 +110,9 @@ function GoogleCalendarAuth({
   return (
     <div className="google-calendar-auth">
       <div className="auth-section">
-        <h4>Connect Google Calendar</h4>
+        <h4>{CALENDAR_TEXT.connectGoogleCalendar}</h4>
         <p className="auth-description">
-          Sign in with your Google account to sync calendar events
+          {CALENDAR_TEXT.signInWithYourGoogleAccount}
         </p>
 
         {error && <div className="auth-error">{error}</div>}
@@ -120,13 +123,15 @@ function GoogleCalendarAuth({
           disabled={isSigningIn}
         >
           <Calendar size={16} />
-          {isSigningIn ? "Signing in..." : "Connect Google Calendar"}
+          {isSigningIn
+            ? CALENDAR_TEXT.signingIn
+            : CALENDAR_TEXT.connectGoogleCalendar}
         </button>
       </div>
 
       {connectedAccounts && connectedAccounts.length > 0 && (
         <div className="connected-accounts">
-          <h5>Connected Accounts</h5>
+          <h5>{CALENDAR_TEXT.connectedAccounts}</h5>
           {connectedAccounts.map((account) => (
             <div key={account.email} className="connected-account-item">
               <div className="account-info">
@@ -136,7 +141,7 @@ function GoogleCalendarAuth({
               <button
                 className="remove-account-btn"
                 onClick={() => onRemoveAccount(account.email)}
-                title="Disconnect"
+                title={CALENDAR_TEXT.disconnect}
               >
                 <LogOut size={14} />
               </button>

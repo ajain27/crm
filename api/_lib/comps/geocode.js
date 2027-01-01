@@ -1,3 +1,5 @@
+import { API_TEXT } from "../../../src/constants/strings.js";
+
 // Step 1 (cont.): the subject's coordinates, from free geocoders.
 
 // US Census geocoder (free, no key); null when it finds no match.
@@ -10,7 +12,7 @@ async function censusGeocode(address) {
   const res = await fetch(
     `https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?${params}`,
   );
-  if (!res.ok) throw new Error(`Census geocoding failed (${res.status})`);
+  if (!res.ok) throw new Error(API_TEXT.censusGeocodingFailed(res.status));
   const data = await res.json();
   const match = data?.result?.addressMatches?.[0];
   if (!match) return null;
@@ -36,7 +38,7 @@ async function osmGeocode(address) {
     },
   );
   if (!res.ok)
-    throw new Error(`OpenStreetMap geocoding failed (${res.status})`);
+    throw new Error(API_TEXT.openstreetmapGeocodingFailed(res.status));
   const [match] = await res.json();
   if (!match) return null;
   return {

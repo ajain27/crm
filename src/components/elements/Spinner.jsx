@@ -1,4 +1,5 @@
 import "./Spinner.css";
+import { ELEMENTS_TEXT } from "../../constants/strings";
 
 const SIZES = { sm: 16, md: 24, lg: 40 };
 
@@ -10,7 +11,7 @@ const SIZES = { sm: 16, md: 24, lg: 40 };
 export default function Spinner({
   size = "md",
   label,
-  ariaLabel = "Loading",
+  ariaLabel = ELEMENTS_TEXT.loading,
   stacked = false,
   decorative = false,
   className = "",

@@ -1,4 +1,5 @@
 import { medianPricePerSqft } from "./leadComps";
+import { LEADS_TEXT } from "../../../constants/strings.js";
 
 // Formatting shared by the comps panel and its "Copy comps" text.
 export const money = (n) =>
@@ -64,10 +65,10 @@ const bedBath = (home) =>
     .join(" / ");
 
 const homeFacts = (home) => [
-  ["Bedrooms/Bathrooms", bedBath(home)],
-  ["Living Area", has(home.sqft) && `${num(home.sqft)} sq ft`],
-  ["Lot Size", has(home.lotSqft) && `${num(home.lotSqft)} sq ft`],
-  ["Year Built", home.yearBuilt],
+  [LEADS_TEXT.bedroomsBathrooms, bedBath(home)],
+  [LEADS_TEXT.livingArea, has(home.sqft) && `${num(home.sqft)} sq ft`],
+  [LEADS_TEXT.lotSize, has(home.lotSqft) && `${num(home.lotSqft)} sq ft`],
+  [LEADS_TEXT.yearBuilt, home.yearBuilt],
 ];
 
 const positiveMoney = (n) => n > 0 && money(n);
@@ -105,14 +106,14 @@ function compNotes(differs) {
   const list = notes.length
     ? `${notes.join(", ")}${notes.length > 1 ? "," : ""} and ${last}`
     : last;
-  return `Outside comp criteria — ${list}.`;
+  return LEADS_TEXT.outsideCompCriteria(list);
 }
 
 function linkLabel(url) {
   const site = [
-    ["redfin.com", "Redfin"],
-    ["zillow.com", "Zillow"],
-    ["realtor.com", "Realtor.com"],
+    ["redfin.com", LEADS_TEXT.redfin],
+    ["zillow.com", LEADS_TEXT.zillow],
+    ["realtor.com", LEADS_TEXT.realtorCom],
   ].find(([host]) => url.includes(host));
   return site ? site[1] : "Listing";
 }
@@ -135,22 +136,25 @@ function compBlock(home, i, byMuse) {
       ...(isListing(home)
         ? [
             [
-              "Status",
+              LEADS_TEXT.status,
               home.status === "pending" ? "Pending" : "Active listing",
             ],
-            ["List Price", positiveMoney(home.price)],
+            [LEADS_TEXT.listPrice, positiveMoney(home.price)],
             [
               home.status === "pending" ? "Pending Since" : "Listed Date",
               fullDate(home.statusDate),
             ],
           ]
         : [
-            ["Sold Price", positiveMoney(home.price)],
-            ["Sold Date", fullDate(home.soldDate)],
+            [LEADS_TEXT.soldPrice, positiveMoney(home.price)],
+            [LEADS_TEXT.soldDate, fullDate(home.soldDate)],
           ]),
-      ["Price per Sq Ft", positiveMoney(ppsf)],
+      [LEADS_TEXT.pricePerSqFt, positiveMoney(ppsf)],
       ...homeFacts(home),
-      ["Comp Notes", compNotes(home.differs) || (byMuse && home.reason)],
+      [
+        LEADS_TEXT.compNotes,
+        compNotes(home.differs) || (byMuse && home.reason),
+      ],
     ]),
     ...(home.url ? ["", `${linkLabel(home.url)}: ${home.url}`] : []),
   ];
@@ -171,24 +175,27 @@ export function compsToText(comps, lead) {
       ...(comps.lot
         ? [
             [
-              "Average New-Build Sold Price",
+              LEADS_TEXT.averageNewBuildSoldPrice,
               positiveMoney(comps.lot.newBuildAverage),
             ],
             [
-              `Lot Value (${Math.round(comps.lot.share * 100)}%)`,
+              LEADS_TEXT.lotValue2(Math.round(comps.lot.share * 100)),
               positiveMoney(comps.arv),
             ],
           ]
         : [
             [
-              "Estimated ARV",
+              LEADS_TEXT.estimatedArv,
               positiveMoney(parseMoney(lead?.arv) ?? comps.arv),
             ],
           ]),
-      ["Zestimate", positiveMoney(comps.estimates?.zestimate)],
-      ["Redfin Estimate", positiveMoney(comps.estimates?.redfinEstimate)],
-      ["Median Price per Sq Ft", positiveMoney(medianPricePerSqft(homes))],
-      ["Rent Estimate", comps.rent > 0 && `${money(comps.rent)}/mo`],
+      [LEADS_TEXT.zestimate, positiveMoney(comps.estimates?.zestimate)],
+      [
+        LEADS_TEXT.redfinEstimate,
+        positiveMoney(comps.estimates?.redfinEstimate),
+      ],
+      [LEADS_TEXT.medianPricePerSqFt, positiveMoney(medianPricePerSqft(homes))],
+      [LEADS_TEXT.rentEstimate2, comps.rent > 0 && `${money(comps.rent)}/mo`],
     ]),
     "",
     "---",
@@ -196,7 +203,7 @@ export function compsToText(comps, lead) {
     "## Comparable Properties",
     ...(homes.length
       ? homes.flatMap((h, i) => compBlock(h, i, comps.method === "muse"))
-      : ["", "No homes sold nearby."]),
+      : ["", LEADS_TEXT.noHomesSoldNearby]),
     ...(comps.date
       ? ["", "---", "", `**Comps Report Date:** ${longDate(comps.date)}`]
       : []),

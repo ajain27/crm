@@ -1,5 +1,6 @@
 import { useId } from "react";
 import "./YweSpinner.css";
+import { LOADER_TEXT } from "../../constants/strings";
 
 // One wave is 40 units wide; the line slides by exactly one, so it loops.
 const WAVE = `M-40 6 ${"q10 -8 20 0 t20 0 ".repeat(5)}`.trim();
@@ -9,7 +10,7 @@ const WAVE = `M-40 6 ${"q10 -8 20 0 t20 0 ".repeat(5)}`.trim();
 // `size` is "sm", "md" or "lg"; `block` centers it in its own space, in
 // place of a list or table.
 export default function YweSpinner({
-  label = "Loading…",
+  label = LOADER_TEXT.loading,
   size = "md",
   block = false,
 }) {

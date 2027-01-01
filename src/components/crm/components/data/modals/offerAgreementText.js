@@ -10,6 +10,7 @@ import CommercialOfferPdfTemplate, {
 import MultifamilyOfferPdfTemplate, {
   MULTIFAMILY_ADDITIONAL_CLAUSE_NUMBER,
 } from "./MultifamilyOfferPdfTemplate";
+import { CRM_TEXT } from "../../../../../constants/strings.js";
 
 // The agreement an offer with these options is generated from, and the
 // section number a clause added to it gets.
@@ -18,7 +19,7 @@ export function offerAgreement(options) {
     return {
       template: MultifamilyOfferPdfTemplate,
       clauseNumber: MULTIFAMILY_ADDITIONAL_CLAUSE_NUMBER,
-      title: "Multifamily Purchase and Sale Agreement",
+      title: CRM_TEXT.multifamilyPurchaseAndSaleAgreement2,
       fileName: "multifamily-purchase-and-sale-agreement",
     };
   }
@@ -26,14 +27,14 @@ export function offerAgreement(options) {
     return {
       template: CommercialOfferPdfTemplate,
       clauseNumber: COMMERCIAL_ADDITIONAL_CLAUSE_NUMBER,
-      title: "Commercial Purchase and Sale Agreement",
+      title: CRM_TEXT.commercialPurchaseAndSaleAgreement2,
       fileName: "commercial-purchase-and-sale-agreement",
     };
   }
   return {
     template: WholesaleOfferPdfTemplate,
     clauseNumber: additionalClauseNumber(options.allowAssignment !== false),
-    title: "Purchase and Sale Agreement",
+    title: CRM_TEXT.purchaseAndSaleAgreement2,
     fileName: "purchase-and-sale-agreement",
   };
 }

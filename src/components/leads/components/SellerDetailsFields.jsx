@@ -4,6 +4,7 @@ import {
   SELLER_MOTIVATION_OPTIONS,
   SELLING_URGENCY_OPTIONS,
 } from "../leadsConfig";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // A select of `options`, also offering a value saved outside them (e.g. an
 // imported lead's own wording).
@@ -13,7 +14,7 @@ export function OptionSelect({
   options,
   disabled,
   className,
-  placeholder = "Select…",
+  placeholder = LEADS_TEXT.select,
 }) {
   const all = value && !options.includes(value) ? [value, ...options] : options;
   return (
@@ -45,7 +46,7 @@ export default function SellerDetailsFields({
 }) {
   return (
     <>
-      <Field label="Asking Price">
+      <Field label={LEADS_TEXT.askingPrice}>
         <CurrencyInput
           className={inputClassName}
           disabled={disabled}
@@ -54,7 +55,7 @@ export default function SellerDetailsFields({
           placeholder="$0"
         />
       </Field>
-      <Field label="Who's Living in the Property">
+      <Field label={LEADS_TEXT.whosLivingInTheProperty}>
         <OptionSelect
           className={inputClassName}
           disabled={disabled}
@@ -63,7 +64,7 @@ export default function SellerDetailsFields({
           options={OCCUPANT_OPTIONS}
         />
       </Field>
-      <Field label="Selling Urgency">
+      <Field label={LEADS_TEXT.sellingUrgency}>
         <OptionSelect
           className={inputClassName}
           disabled={disabled}
@@ -72,7 +73,7 @@ export default function SellerDetailsFields({
           options={SELLING_URGENCY_OPTIONS}
         />
       </Field>
-      <Field label="Seller Motivation">
+      <Field label={LEADS_TEXT.sellerMotivation}>
         <OptionSelect
           className={inputClassName}
           disabled={disabled}

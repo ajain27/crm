@@ -2,6 +2,7 @@
 // so sales on the other side of one aren't used as comps.
 
 import { COMP_RULES } from "./rules.js";
+import { API_TEXT } from "../../../src/constants/strings.js";
 
 // Interstates/freeways ("motorway") and divided expressways ("trunk").
 const MAJOR_HIGHWAYS = "^(motorway|trunk)$";
@@ -41,10 +42,10 @@ export async function fetchMajorHighways(location, miles) {
           headers: { "User-Agent": "YouWinEstatesCRM/1.0 (comps)" },
           signal: controller.signal,
         });
-        if (!res.ok) throw new Error(`Overpass failed (${res.status})`);
+        if (!res.ok) throw new Error(API_TEXT.overpassFailed(res.status));
         const data = await res.json();
         if (!Array.isArray(data?.elements)) {
-          throw new Error("Overpass gave no results");
+          throw new Error(API_TEXT.overpassGaveNoResults);
         }
         return data.elements
           .filter((el) => el.type === "way" && el.geometry?.length > 1)

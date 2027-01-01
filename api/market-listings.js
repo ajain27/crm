@@ -17,6 +17,7 @@ import { fetchMarketListings } from "./_lib/marketListings.js";
 import { fetchListingPhoto } from "./_lib/listingPhoto.js";
 import { fetchPropertyHistory } from "./_lib/propertyHistory.js";
 import { handlePublicRecordsRequest } from "./_lib/publicRecords/handler.js";
+import { API_TEXT } from "../src/constants/strings.js";
 
 export default async function handler(req, res) {
   // Public Records shares this function via vercel.json rewrite to stay
@@ -33,7 +34,7 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
   if (req.method === "OPTIONS") return res.status(200).end();
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({ error: API_TEXT.methodNotAllowed });
   }
 
   if (req.body?.historyAddress !== undefined) {
@@ -41,14 +42,14 @@ export default async function handler(req, res) {
     if (address.length < 8 || address.length > 200) {
       return res
         .status(400)
-        .json({ error: "Enter the property's full address." });
+        .json({ error: API_TEXT.enterThePropertysFullAddress });
     }
     try {
       return res.status(200).json(await fetchPropertyHistory(address));
     } catch (err) {
       console.error("property-history error:", err);
       return res.status(err.status || 502).json({
-        error: err.message || "Loading the property history failed.",
+        error: err.message || API_TEXT.loadingThePropertyHistoryFailed,
       });
     }
   }
@@ -58,7 +59,7 @@ export default async function handler(req, res) {
     if (address.length < 8 || address.length > 200) {
       return res
         .status(400)
-        .json({ error: "Enter the property's full address." });
+        .json({ error: API_TEXT.enterThePropertysFullAddress });
     }
     try {
       const known = req.body.photoUrl;
@@ -71,7 +72,7 @@ export default async function handler(req, res) {
     } catch (err) {
       console.error("listing-photo error:", err);
       return res.status(err.status || 502).json({
-        error: err.message || "Loading the listing photo failed.",
+        error: err.message || API_TEXT.loadingTheListingPhotoFailed,
       });
     }
   }
@@ -85,7 +86,7 @@ export default async function handler(req, res) {
   if (detailsAddress && !/^.{8,200}$/.test(detailsAddress)) {
     return res
       .status(400)
-      .json({ error: "Enter the property's full address." });
+      .json({ error: API_TEXT.enterThePropertysFullAddress });
   }
   const redfinUrl = String(req.body?.redfinUrl || "").trim();
   if (detailsUrl || detailsAddress || redfinUrl) {
@@ -98,7 +99,7 @@ export default async function handler(req, res) {
     } catch (err) {
       console.error("market-listings details error:", err);
       return res.status(err.status || 502).json({
-        error: err.message || "Loading the home's details failed.",
+        error: err.message || API_TEXT.loadingTheHomesDetailsFailed,
         ...(err.retryAfter ? { retryAfter: err.retryAfter } : {}),
       });
     }
@@ -110,9 +111,7 @@ export default async function handler(req, res) {
     (redfin && !city) ||
     (!redfin && !keyword)
   ) {
-    return res
-      .status(400)
-      .json({ error: "Choose a city or state, and a keyword to search for." });
+    return res.status(400).json({ error: API_TEXT.chooseACityOrStateAnd });
   }
 
   try {
@@ -122,7 +121,7 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error("market-listings error:", err);
     return res.status(err.status || 502).json({
-      error: err.message || "Loading listings failed.",
+      error: err.message || API_TEXT.loadingListingsFailed,
       ...(err.retryAfter ? { retryAfter: err.retryAfter } : {}),
     });
   }

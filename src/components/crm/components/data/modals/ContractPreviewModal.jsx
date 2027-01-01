@@ -2,6 +2,7 @@ import { Trash2 } from "lucide-react";
 import YweSpinner from "../../../../loader/YweSpinner";
 import useMinLoading from "../../../../loader/useMinLoading";
 import Modal from "../../../../modal/Modal";
+import { CRM_TEXT } from "../../../../../constants/strings";
 
 function ContractPreviewModal({
   isOpen,
@@ -18,8 +19,8 @@ function ContractPreviewModal({
 }) {
   const showLoading = useMinLoading(Boolean(isFetchingContract));
   const contractPreviewTitle = selectedContractDeal?.address
-    ? `Contract for ${selectedContractDeal.address}`
-    : "Contract Preview";
+    ? CRM_TEXT.contractFor(selectedContractDeal.address)
+    : CRM_TEXT.contractPreview;
 
   return (
     <Modal
@@ -46,7 +47,7 @@ function ContractPreviewModal({
                       <span>
                         {version.uploadedAt
                           ? new Date(version.uploadedAt).toLocaleString()
-                          : "Uploaded contract"}
+                          : CRM_TEXT.uploadedContract}
                       </span>
                     </div>
                   </div>
@@ -60,8 +61,8 @@ function ContractPreviewModal({
                         version.id,
                       );
                     }}
-                    aria-label={`Delete ${version.name}`}
-                    title={`Delete ${version.name}`}
+                    aria-label={CRM_TEXT.delete(version.name)}
+                    title={CRM_TEXT.delete(version.name)}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -80,20 +81,22 @@ function ContractPreviewModal({
 
           {showLoading ? (
             <div className="contract-preview-fallback">
-              <YweSpinner label="Loading contract…" />
+              <YweSpinner label={CRM_TEXT.loadingContract} />
             </div>
           ) : selectedContractData ? (
             isImageContract ? (
               <img
                 key={selectedContractVersion.id}
                 src={selectedContractData}
-                alt={selectedContractVersion.name || "Contract preview"}
+                alt={selectedContractVersion.name || CRM_TEXT.contractPreview2}
                 className="contract-preview-image"
               />
             ) : isPdfContract ? (
               <iframe
                 key={selectedContractVersion.id}
-                title={selectedContractVersion.name || "Contract preview"}
+                title={
+                  selectedContractVersion.name || CRM_TEXT.contractPreview2
+                }
                 src={selectedContractData}
                 className="contract-preview-frame"
               />
@@ -107,15 +110,15 @@ function ContractPreviewModal({
                 className="contract-preview-frame"
               >
                 <div className="contract-preview-fallback">
-                  Preview is limited for this file type.
+                  {CRM_TEXT.previewIsLimitedForThisFile}
                 </div>
               </object>
             )
           ) : (
             <div className="contract-preview-fallback">
               {contractVersions.length > 0
-                ? "Contract data could not be loaded. Delete this version and re-upload the file."
-                : "No contract file has been uploaded for this deal."}
+                ? CRM_TEXT.contractDataCouldNotBeLoaded
+                : CRM_TEXT.noContractFileHasBeenUploaded}
             </div>
           )}
         </div>

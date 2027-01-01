@@ -1,4 +1,5 @@
 import { compressImage } from "./compressImage";
+import { APP_TEXT } from "../constants/strings.js";
 
 // Attachments (contracts, PM deal files) are saved as data URLs in
 // Firestore; ones over a document's worth are split across several
@@ -34,7 +35,7 @@ export async function prepareAttachment(file) {
   }
   if (file.size > MAX_ATTACHMENT_BYTES) {
     throw new Error(
-      `"${file.name}" is larger than ${MAX_ATTACHMENT_LABEL}. Choose a smaller file.`,
+      APP_TEXT.isLargerThanChooseASmaller(file.name, MAX_ATTACHMENT_LABEL),
     );
   }
   return { name: file.name, type, data: await readAsDataUrl(file) };

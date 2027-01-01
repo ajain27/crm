@@ -96,6 +96,7 @@ import {
 } from "../../crmConfig";
 import CurrencyInput from "../../../../elements/CurrencyInput";
 import Spinner from "../../../../elements/Spinner";
+import { CRM_TEXT } from "../../../../../constants/strings";
 
 function formatFullAddress(deal) {
   const stateZip = [deal?.state, deal?.zipCode].filter(Boolean).join(" ");
@@ -242,7 +243,7 @@ function DocLink({ onClick, busy, children }) {
       ) : (
         <FileText size={12} />
       )}
-      {busy ? "Generating…" : children}
+      {busy ? CRM_TEXT.generating : children}
     </button>
   );
 }
@@ -569,8 +570,7 @@ function DealDetailModal({
   // Unsaved edits are lost when another property's tab opens.
   function confirmLeaving() {
     return (
-      !hasChanges ||
-      window.confirm("Discard the changes you haven't saved to this property?")
+      !hasChanges || window.confirm(CRM_TEXT.discardTheChangesYouHaventSaved)
     );
   }
 
@@ -638,7 +638,7 @@ function DealDetailModal({
 
   async function handleSave() {
     if (deal.isNewProperty && !String(draft.address || "").trim()) {
-      alert("Please enter the new property's address.");
+      alert(CRM_TEXT.pleaseEnterTheNewPropertysAddress);
       return;
     }
     const closing = draft.closed === "Yes" && deal.closed !== "Yes";
@@ -660,9 +660,7 @@ function DealDetailModal({
 
     if (!isRental && closing) {
       if (draft.sellerAccepted !== "Yes" || draft.assigned !== "Yes") {
-        alert(
-          "Cannot close: Seller must have Accepted and deal must be Assigned first.",
-        );
+        alert(CRM_TEXT.cannotCloseSellerMustHaveAccepted);
         return;
       }
     }
@@ -681,13 +679,13 @@ function DealDetailModal({
     let closedInMonth = draft.closedInMonth || "";
     if (closing && !closedDate) {
       if (isRental) {
-        alert("Please select a Closed Date before saving.");
+        alert(CRM_TEXT.pleaseSelectAClosedDateBefore);
         return;
       }
-      const d = window.prompt("Enter the close date (YYYY-MM-DD).", "");
+      const d = window.prompt(CRM_TEXT.enterTheCloseDateYyyyMm, "");
       if (!d) return;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) {
-        alert("Please enter a valid close date in YYYY-MM-DD format.");
+        alert(CRM_TEXT.pleaseEnterAValidCloseDate2);
         return;
       }
       closedDate = d;
@@ -744,7 +742,7 @@ function DealDetailModal({
               <span>
                 {formatFullAddress(draft) ||
                   formatFullAddress(deal) ||
-                  "Deal Details"}
+                  CRM_TEXT.dealDetails}
               </span>
               <Badge value={draft.dealType || deal.dealType || "Wholesale"} />
             </span>
@@ -769,7 +767,7 @@ function DealDetailModal({
                 {deleteDeal && (
                   <ActionButton
                     icon={Trash2}
-                    label="Delete"
+                    label={CRM_TEXT.delete2}
                     tone="danger"
                     onClick={handleDelete}
                     disabled={saving}
@@ -781,16 +779,19 @@ function DealDetailModal({
                     label={
                       <>
                         <ArrowLeftRight size={14} aria-hidden="true" />
-                        Move to Leads
+                        {CRM_TEXT.moveToLeads}
                       </>
                     }
                     placement="top"
                     disabled={saving}
-                    title="Take this deal off the CRM and put it in a Leads tab"
+                    title={CRM_TEXT.takeThisDealOffTheCrm}
                     items={LEAD_TAB_IDS.map((tab) => ({
                       id: tab,
                       label: leadTabLabel(tab),
-                      hint: tab === dealLeadTab(deal) ? "Came from" : undefined,
+                      hint:
+                        tab === dealLeadTab(deal)
+                          ? CRM_TEXT.cameFrom
+                          : undefined,
                     }))}
                     onSelect={handleMoveToLeads}
                   />
@@ -798,18 +799,18 @@ function DealDetailModal({
                 {onAddPropertyForSeller && !isRental && hasSeller && (
                   <ActionButton
                     icon={HousePlus}
-                    label="Add Property"
+                    label={CRM_TEXT.addProperty}
                     onClick={handleAddPropertyForSeller}
                     disabled={saving}
-                    title="Add another property this seller owns, with their details filled in"
+                    title={CRM_TEXT.addAnotherPropertyThisSellerOwns}
                   />
                 )}
                 <ActionButton
                   icon={Calculator}
-                  label="Analyze"
+                  label={CRM_TEXT.analyze}
                   onClick={() => setAnalyzeOpen(true)}
                   disabled={saving}
-                  title="Wholesale and novation numbers from the ARV"
+                  title={CRM_TEXT.wholesaleAndNovationNumbersFromThe}
                 />
                 {!isRental && deal?.id && (
                   <AnalyzeWithAiButton
@@ -822,17 +823,21 @@ function DealDetailModal({
                 {!isRental && (
                   <ActionButton
                     icon={ChartColumn}
-                    label="Run comps"
+                    label={CRM_TEXT.runComps}
                     onClick={compsState.openRun}
                     disabled={saving || !formatFullAddress(draft)}
-                    title="Muse finds comparable sales and the ARV"
+                    title={CRM_TEXT.museFindsComparableSalesAndThe}
                   />
                 )}
                 {!isRental && (
                   <ActionButton
                     icon={FileText}
                     busy={exportingOffer}
-                    label={exportingOffer ? "Generating…" : "Generate Offer"}
+                    label={
+                      exportingOffer
+                        ? CRM_TEXT.generating
+                        : CRM_TEXT.generateOffer
+                    }
                     tone="accent"
                     onClick={() => setOfferOptionsOpen(true)}
                     disabled={saving || exportingOffer}
@@ -843,14 +848,16 @@ function DealDetailModal({
                     icon={FileX}
                     busy={exportingRelease}
                     label={
-                      exportingRelease ? "Generating…" : "Send Cancellation"
+                      exportingRelease
+                        ? CRM_TEXT.generating
+                        : CRM_TEXT.sendCancellation
                     }
                     onClick={() => setCancelOptionsOpen(true)}
                     disabled={saving || exportingRelease || !canCancel}
                     title={
                       canCancel
-                        ? "Generate the Mutual Release & Cancellation Agreement for the seller to sign"
-                        : "Available once the offer is sent and the seller has accepted"
+                        ? CRM_TEXT.generateTheMutualReleaseCancellationAgreement
+                        : CRM_TEXT.availableOnceTheOfferIsSent
                     }
                   />
                 )}
@@ -858,23 +865,25 @@ function DealDetailModal({
                   <ActionButton
                     icon={deal.potential ? RotateCcw : Star}
                     label={
-                      deal.potential ? "Move to Active" : "Add to Potential"
+                      deal.potential
+                        ? CRM_TEXT.moveToActive
+                        : CRM_TEXT.addToPotential
                     }
                     onClick={() => onSetPotential(!deal.potential)}
                     disabled={saving || hasChanges}
                     title={
                       hasChanges
-                        ? "Save your changes first"
+                        ? CRM_TEXT.saveYourChangesFirst
                         : deal.potential
-                          ? "Moves this seller's potential deals back to the Active tab"
-                          : "Moves this seller's active deals to the Potential Deals tab"
+                          ? CRM_TEXT.movesThisSellersPotentialDealsBack
+                          : CRM_TEXT.movesThisSellersActiveDealsTo
                     }
                   />
                 )}
                 {onMakeInactive && (
                   <ActionButton
                     icon={Archive}
-                    label="Make Inactive"
+                    label={CRM_TEXT.makeInactive}
                     onClick={onMakeInactive}
                     disabled={saving}
                   />
@@ -882,7 +891,7 @@ function DealDetailModal({
                 {onReactivate && (
                   <ActionButton
                     icon={RotateCcw}
-                    label="Make Active"
+                    label={CRM_TEXT.makeActive}
                     onClick={onReactivate}
                     disabled={saving}
                   />
@@ -892,13 +901,13 @@ function DealDetailModal({
             end={
               <>
                 <ActionButton
-                  label="Cancel"
+                  label={CRM_TEXT.cancel}
                   onClick={onClose}
                   disabled={saving}
                 />
                 <ActionButton
                   busy={saving}
-                  label={saving ? "Saving…" : "Save Changes"}
+                  label={saving ? CRM_TEXT.saving : CRM_TEXT.saveChanges}
                   tone="primary"
                   onClick={handleSave}
                   disabled={saving || !hasChanges}
@@ -913,7 +922,7 @@ function DealDetailModal({
             <div
               className="ldm-property-tabs"
               role="tablist"
-              aria-label="This seller's properties"
+              aria-label={CRM_TEXT.thisSellersProperties}
             >
               {sellerProperties.map((property) => (
                 <button
@@ -926,14 +935,17 @@ function DealDetailModal({
                   disabled={saving}
                 >
                   {String(property.address || "").split(",")[0] ||
-                    "New property"}
+                    CRM_TEXT.newProperty}
                 </button>
               ))}
             </div>
           )}
           <LeadCompsTabBar
             compsState={compsState}
-            extraTabs={[...HISTORY_TABS, { id: "messages", label: "Messages" }]}
+            extraTabs={[
+              ...HISTORY_TABS,
+              { id: "messages", label: CRM_TEXT.messages },
+            ]}
           />
 
           {activeTab === "messages" && (
@@ -978,8 +990,7 @@ function DealDetailModal({
             <>
               {locked && (
                 <div className="ddm-locked-notice">
-                  Offer sent but seller has not accepted yet. Update "Seller
-                  Accepted" to unlock fields.
+                  {CRM_TEXT.offerSentButSellerHasNot}
                 </div>
               )}
 
@@ -1009,8 +1020,8 @@ function DealDetailModal({
                     )}
                   </div>
                 )}
-                <Section title="Property">
-                  <Field label="Deal Type">
+                <Section title={CRM_TEXT.property}>
+                  <Field label={CRM_TEXT.dealType}>
                     <select
                       disabled={locked}
                       value={draft.dealType || "Wholesale"}
@@ -1023,25 +1034,25 @@ function DealDetailModal({
                       ))}
                     </select>
                   </Field>
-                  <Field label="Address" span2>
+                  <Field label={CRM_TEXT.address} span2>
                     <AddressAutocompleteInput
                       disabled={locked}
                       value={draft.address || ""}
                       onChange={(address) => set("address", address)}
                       onSelect={fillAddress}
                       onBlur={splitTypedAddress}
-                      placeholder="Street address"
+                      placeholder={CRM_TEXT.streetAddress}
                     />
                   </Field>
-                  <Field label="City">
+                  <Field label={CRM_TEXT.city}>
                     <input
                       disabled={locked}
                       value={draft.city || ""}
                       onChange={(e) => set("city", e.target.value)}
-                      placeholder="City"
+                      placeholder={CRM_TEXT.city}
                     />
                   </Field>
-                  <Field label="State">
+                  <Field label={CRM_TEXT.state}>
                     <select
                       disabled={locked}
                       value={draft.state || ""}
@@ -1054,15 +1065,15 @@ function DealDetailModal({
                       ))}
                     </select>
                   </Field>
-                  <Field label="Zip Code">
+                  <Field label={CRM_TEXT.zipCode}>
                     <input
                       disabled={locked}
                       value={draft.zipCode || ""}
                       onChange={(e) => set("zipCode", e.target.value)}
-                      placeholder="Zip code"
+                      placeholder={CRM_TEXT.zipCode2}
                     />
                   </Field>
-                  <Field label="Property Type">
+                  <Field label={CRM_TEXT.propertyType}>
                     <select
                       disabled={locked}
                       value={draft.propertyType || "Single Family"}
@@ -1075,7 +1086,7 @@ function DealDetailModal({
                       ))}
                     </select>
                   </Field>
-                  <Field label="Sq Ft">
+                  <Field label={CRM_TEXT.sqFt3}>
                     <input
                       disabled={locked}
                       type="number"
@@ -1084,15 +1095,15 @@ function DealDetailModal({
                       placeholder="0"
                     />
                   </Field>
-                  <Field label="Lot Size">
+                  <Field label={CRM_TEXT.lotSize}>
                     <input
                       disabled={locked}
                       value={draft.lotSize || ""}
                       onChange={(e) => set("lotSize", e.target.value)}
-                      placeholder="Sq ft, or acres e.g. 0.25 ac"
+                      placeholder={CRM_TEXT.sqFtOrAcresEG}
                     />
                   </Field>
-                  <Field label="Source">
+                  <Field label={CRM_TEXT.source}>
                     <OptionSelect
                       disabled={locked}
                       value={draft.source}
@@ -1102,35 +1113,35 @@ function DealDetailModal({
                   </Field>
                   {!isRental && (
                     <>
-                      <Field label="Seller First Name">
+                      <Field label={CRM_TEXT.sellerFirstName}>
                         <input
                           disabled={locked}
                           value={draft.sellerFirstName || ""}
                           onChange={(e) =>
                             set("sellerFirstName", e.target.value)
                           }
-                          placeholder="First name"
+                          placeholder={CRM_TEXT.firstName2}
                         />
                       </Field>
-                      <Field label="Seller Last Name">
+                      <Field label={CRM_TEXT.sellerLastName}>
                         <input
                           disabled={locked}
                           value={draft.sellerLastName || ""}
                           onChange={(e) =>
                             set("sellerLastName", e.target.value)
                           }
-                          placeholder="Last name"
+                          placeholder={CRM_TEXT.lastName2}
                         />
                       </Field>
                       <Field
-                        label="Seller Phone"
+                        label={CRM_TEXT.sellerPhone}
                         action={
                           <>
                             <TextLink phone={draft.sellerPhone} lead={draft} />
                             {draft.sellerPhone && (
                               <CopyButton
                                 text={draft.sellerPhone}
-                                label={`Copy ${draft.sellerPhone}`}
+                                label={CRM_TEXT.copy(draft.sellerPhone)}
                               />
                             )}
                             {!locked && (
@@ -1142,7 +1153,7 @@ function DealDetailModal({
                                 }
                               >
                                 <Plus size={12} />
-                                Add phone
+                                {CRM_TEXT.addPhone}
                               </button>
                             )}
                           </>
@@ -1161,14 +1172,14 @@ function DealDetailModal({
                       {sellerPhones.map((phone, i) => (
                         <Field
                           key={i}
-                          label={`Seller Phone ${i + 2}`}
+                          label={CRM_TEXT.sellerPhone2(i + 2)}
                           action={
                             <>
                               <TextLink phone={phone} lead={draft} />
                               {phone && (
                                 <CopyButton
                                   text={phone}
-                                  label={`Copy ${phone}`}
+                                  label={CRM_TEXT.copy(phone)}
                                 />
                               )}
                               {!locked && (
@@ -1183,7 +1194,7 @@ function DealDetailModal({
                                   }
                                 >
                                   <X size={12} />
-                                  Remove
+                                  {CRM_TEXT.remove}
                                 </button>
                               )}
                             </>
@@ -1206,7 +1217,7 @@ function DealDetailModal({
                         </Field>
                       ))}
                       <Field
-                        label="Seller Email"
+                        label={CRM_TEXT.sellerEmail}
                         action={
                           !locked && (
                             <button
@@ -1217,7 +1228,7 @@ function DealDetailModal({
                               }
                             >
                               <Plus size={12} />
-                              Add email
+                              {CRM_TEXT.addEmail}
                             </button>
                           )
                         }
@@ -1230,13 +1241,13 @@ function DealDetailModal({
                           onBlur={(e) =>
                             set("sellerEmail", e.target.value.trim())
                           }
-                          placeholder="seller@email.com"
+                          placeholder={CRM_TEXT.sellerEmailCom}
                         />
                       </Field>
                       {sellerEmails.map((email, i) => (
                         <Field
                           key={i}
-                          label={`Seller Email ${i + 2}`}
+                          label={CRM_TEXT.sellerEmail2(i + 2)}
                           action={
                             !locked && (
                               <button
@@ -1250,7 +1261,7 @@ function DealDetailModal({
                                 }
                               >
                                 <X size={12} />
-                                Remove
+                                {CRM_TEXT.remove}
                               </button>
                             )
                           }
@@ -1275,12 +1286,12 @@ function DealDetailModal({
                                 ),
                               )
                             }
-                            placeholder="seller@email.com"
-                            aria-label={`Seller Email ${i + 2}`}
+                            placeholder={CRM_TEXT.sellerEmailCom}
+                            aria-label={CRM_TEXT.sellerEmail2(i + 2)}
                           />
                         </Field>
                       ))}
-                      <Field label="On Market">
+                      <Field label={CRM_TEXT.onMarket}>
                         <select
                           disabled={locked}
                           value={draft.onMarket || "No"}
@@ -1299,8 +1310,8 @@ function DealDetailModal({
               </div>
 
               {draft.onMarket === "Yes" && (
-                <Section title="Listing">
-                  <Field label="Listed Price">
+                <Section title={CRM_TEXT.listing}>
+                  <Field label={CRM_TEXT.listedPrice}>
                     <CurrencyInput
                       disabled={locked}
                       value={draft.listedPrice || ""}
@@ -1308,15 +1319,15 @@ function DealDetailModal({
                       placeholder="$0"
                     />
                   </Field>
-                  <Field label="Agent Name">
+                  <Field label={CRM_TEXT.agentName}>
                     <input
                       disabled={locked}
                       value={draft.agentName || ""}
                       onChange={(e) => set("agentName", e.target.value)}
-                      placeholder="Agent name"
+                      placeholder={CRM_TEXT.agentName2}
                     />
                   </Field>
-                  <Field label="Agent Phone">
+                  <Field label={CRM_TEXT.agentPhone}>
                     <input
                       disabled={locked}
                       value={draft.agentPhone || ""}
@@ -1326,21 +1337,21 @@ function DealDetailModal({
                       placeholder="555-000-0000"
                     />
                   </Field>
-                  <Field label="Listing URL" wide>
+                  <Field label={CRM_TEXT.listingUrl} wide>
                     <input
                       disabled={locked}
                       type="url"
                       value={draft.listingUrl || ""}
                       onChange={(e) => set("listingUrl", e.target.value)}
-                      placeholder="https://…"
+                      placeholder={CRM_TEXT.https}
                     />
                   </Field>
                 </Section>
               )}
 
               {isRental && (
-                <Section title="Rental Details">
-                  <Field label="Rent">
+                <Section title={CRM_TEXT.rentalDetails}>
+                  <Field label={CRM_TEXT.rent}>
                     <CurrencyInput
                       disabled={locked}
                       value={draft.rent || ""}
@@ -1348,7 +1359,7 @@ function DealDetailModal({
                       placeholder="$0"
                     />
                   </Field>
-                  <Field label="Occupied">
+                  <Field label={CRM_TEXT.occupied}>
                     <select
                       disabled={locked}
                       value={draft.occupied || "No"}
@@ -1365,14 +1376,14 @@ function DealDetailModal({
               )}
 
               {!isRental && (
-                <Section title="Seller Details">
+                <Section title={CRM_TEXT.sellerDetails}>
                   <SellerDetailsFields
                     values={draft}
                     onChange={set}
                     Field={Field}
                     disabled={locked}
                   />
-                  <Field label="Follow-Up Date">
+                  <Field label={CRM_TEXT.followUpDate}>
                     <input
                       disabled={locked}
                       type="date"
@@ -1391,8 +1402,8 @@ function DealDetailModal({
               />
 
               {!isRental && (
-                <Section title="Deal Numbers">
-                  <Field label="ARV">
+                <Section title={CRM_TEXT.dealNumbers}>
+                  <Field label={CRM_TEXT.arv}>
                     <CurrencyInput
                       disabled={locked}
                       value={draft.arv || ""}
@@ -1400,7 +1411,7 @@ function DealDetailModal({
                       placeholder="$0"
                     />
                   </Field>
-                  <Field label="Rehab Cost">
+                  <Field label={CRM_TEXT.rehabCost}>
                     <CurrencyInput
                       disabled={locked}
                       value={draft.rehabCost || ""}
@@ -1408,7 +1419,7 @@ function DealDetailModal({
                       placeholder="$0"
                     />
                   </Field>
-                  <Field label="Additional Rehab">
+                  <Field label={CRM_TEXT.additionalRehab}>
                     <CurrencyInput
                       disabled={locked}
                       value={draft.additionalRehabCost || ""}
@@ -1418,7 +1429,7 @@ function DealDetailModal({
                       placeholder="$0"
                     />
                   </Field>
-                  <Field label="Buyer's Profit (%)">
+                  <Field label={CRM_TEXT.buyersProfit}>
                     <input
                       disabled={locked}
                       inputMode="decimal"
@@ -1440,7 +1451,7 @@ function DealDetailModal({
                       placeholder="30%"
                     />
                   </Field>
-                  <Field label="Desired Profit">
+                  <Field label={CRM_TEXT.desiredProfit}>
                     <CurrencyInput
                       disabled={locked}
                       value={draft.desiredProfit || ""}
@@ -1448,7 +1459,7 @@ function DealDetailModal({
                       placeholder="$0"
                     />
                   </Field>
-                  <Field label="MAO (auto)">
+                  <Field label={CRM_TEXT.maoAuto}>
                     <CurrencyInput
                       disabled={locked}
                       value={draft.mao || ""}
@@ -1460,8 +1471,8 @@ function DealDetailModal({
                 </Section>
               )}
 
-              <Section title="Offer & Contract">
-                <Field label="Offer Status">
+              <Section title={CRM_TEXT.offerContract}>
+                <Field label={CRM_TEXT.offerStatus}>
                   <select
                     disabled={locked}
                     value={draft.offerStatus || "Not Sent"}
@@ -1474,7 +1485,7 @@ function DealDetailModal({
                     ))}
                   </select>
                 </Field>
-                <Field label="Offer Date">
+                <Field label={CRM_TEXT.offerDate}>
                   <input
                     disabled={locked}
                     type="date"
@@ -1483,7 +1494,11 @@ function DealDetailModal({
                   />
                 </Field>
                 {offerSent && (
-                  <Field label={isRental ? "Accepted" : "Seller Accepted"}>
+                  <Field
+                    label={
+                      isRental ? CRM_TEXT.accepted : CRM_TEXT.sellerAccepted
+                    }
+                  >
                     <select
                       value={draft.sellerAccepted || "No"}
                       onChange={(e) => set("sellerAccepted", e.target.value)}
@@ -1497,7 +1512,11 @@ function DealDetailModal({
                   </Field>
                 )}
                 {offerSent && (
-                  <Field label={isRental ? "Offer Price" : "Contract Price"}>
+                  <Field
+                    label={
+                      isRental ? CRM_TEXT.offerPrice : CRM_TEXT.contractPrice
+                    }
+                  >
                     <CurrencyInput
                       disabled={locked}
                       value={draft.contractPrice || ""}
@@ -1507,26 +1526,26 @@ function DealDetailModal({
                   </Field>
                 )}
                 {openContract && handleContractUpload && (
-                  <Field label="Contract File">
+                  <Field label={CRM_TEXT.contractFile}>
                     <div className="contract-actions">
                       <label
                         htmlFor={`contract-upload-modal-${deal.id}`}
                         className="secondary-btn contract-action-btn"
                         title={
                           uploadingDealId === deal.id
-                            ? "Uploading…"
+                            ? CRM_TEXT.uploading
                             : deal.closed === "Yes"
-                              ? "This deal is closed — reopen it to upload or replace the contract"
+                              ? CRM_TEXT.thisDealIsClosedReopenIt
                               : latestContractVersion
-                                ? "Replace uploaded contract"
-                                : "Upload contract"
+                                ? CRM_TEXT.replaceUploadedContract
+                                : CRM_TEXT.uploadContract
                         }
                         aria-label={
                           uploadingDealId === deal.id
-                            ? "Uploading contract…"
+                            ? CRM_TEXT.uploadingContract
                             : latestContractVersion
-                              ? `Replace contract for ${deal.address}`
-                              : `Upload contract for ${deal.address}`
+                              ? CRM_TEXT.replaceContractFor(deal.address)
+                              : CRM_TEXT.uploadContractFor(deal.address)
                         }
                         aria-disabled={
                           deal.closed === "Yes" || uploadingDealId === deal.id
@@ -1539,9 +1558,7 @@ function DealDetailModal({
                         onClick={(e) => {
                           if (deal.closed === "Yes") {
                             e.preventDefault();
-                            alert(
-                              "This deal is closed. Reopen it to upload or replace the contract.",
-                            );
+                            alert(CRM_TEXT.thisDealIsClosedReopenIt2);
                           } else if (uploadingDealId === deal.id) {
                             e.preventDefault();
                           }
@@ -1570,7 +1587,7 @@ function DealDetailModal({
               </Section>
 
               {openContract && handleDeleteContractVersion && (
-                <Section title="Documents">
+                <Section title={CRM_TEXT.documents}>
                   <div className="ddm-edit-field-wide">
                     {contractVersions.length > 0 ? (
                       <div className="ddm-documents-grid">
@@ -1590,7 +1607,7 @@ function DealDetailModal({
                                   ? new Date(
                                       version.uploadedAt,
                                     ).toLocaleString()
-                                  : "Uploaded contract"}
+                                  : CRM_TEXT.uploadedContract}
                               </span>
                             </div>
                             <button
@@ -1600,8 +1617,8 @@ function DealDetailModal({
                                 e.stopPropagation();
                                 handleDeleteContractVersion(deal, version.id);
                               }}
-                              aria-label={`Delete ${version.name}`}
-                              title={`Delete ${version.name}`}
+                              aria-label={CRM_TEXT.delete(version.name)}
+                              title={CRM_TEXT.delete(version.name)}
                             >
                               <Trash2 size={14} />
                             </button>
@@ -1610,7 +1627,7 @@ function DealDetailModal({
                       </div>
                     ) : (
                       <div className="ddm-documents-empty">
-                        No documents uploaded yet.
+                        {CRM_TEXT.noDocumentsUploadedYet}
                       </div>
                     )}
                   </div>
@@ -1618,7 +1635,7 @@ function DealDetailModal({
               )}
 
               {photoStore && (
-                <Section title="Photos">
+                <Section title={CRM_TEXT.photos}>
                   <div className="ddm-edit-field-wide">
                     <PhotoGallery
                       ownerId={deal.id}
@@ -1632,8 +1649,8 @@ function DealDetailModal({
               )}
 
               {isRental && (
-                <Section title="Closing">
-                  <Field label="Closed">
+                <Section title={CRM_TEXT.closing2}>
+                  <Field label={CRM_TEXT.closed}>
                     <select
                       value={draft.closed || "No"}
                       onChange={(e) => set("closed", e.target.value)}
@@ -1646,7 +1663,7 @@ function DealDetailModal({
                     </select>
                   </Field>
                   {draft.closed === "Yes" && (
-                    <Field label="Closed Date">
+                    <Field label={CRM_TEXT.closedDate}>
                       <input
                         type="date"
                         value={draft.closedDate || ""}
@@ -1658,16 +1675,16 @@ function DealDetailModal({
               )}
 
               {!isRental && (
-                <Section title="Assignment & Closing">
+                <Section title={CRM_TEXT.assignmentClosing}>
                   <Field
-                    label="Assigned"
+                    label={CRM_TEXT.assigned}
                     action={
                       draft.assigned === "Yes" && (
                         <DocLink
                           onClick={() => setAssignmentOptionsOpen(true)}
                           busy={exportingAssignment}
                         >
-                          Create assignment
+                          {CRM_TEXT.createAssignment2}
                         </DocLink>
                       )
                     }
@@ -1685,11 +1702,11 @@ function DealDetailModal({
                     </select>
                   </Field>
                   <Field
-                    label="JV Deal?"
+                    label={CRM_TEXT.jvDeal}
                     action={
                       draft.jvDeal === "Yes" && (
                         <DocLink onClick={handleGenerateJv} busy={exportingJv}>
-                          Create JV agreement
+                          {CRM_TEXT.createJvAgreement}
                         </DocLink>
                       )
                     }
@@ -1706,7 +1723,7 @@ function DealDetailModal({
                       ))}
                     </select>
                   </Field>
-                  <Field label="Closed">
+                  <Field label={CRM_TEXT.closed}>
                     <select
                       disabled={locked}
                       value={draft.closed || "No"}
@@ -1721,7 +1738,7 @@ function DealDetailModal({
                   </Field>
                   {draft.assigned === "Yes" && (
                     <>
-                      <Field label="Assigned Price">
+                      <Field label={CRM_TEXT.assignedPrice}>
                         <CurrencyInput
                           disabled={locked}
                           value={draft.assignedPrice || ""}
@@ -1734,36 +1751,36 @@ function DealDetailModal({
                           </span>
                         )}
                       </Field>
-                      <Field label="Buyer Name">
+                      <Field label={CRM_TEXT.buyerName2}>
                         <input
                           disabled={locked}
                           value={draft.buyerName || ""}
                           onChange={(e) => set("buyerName", e.target.value)}
-                          placeholder="Buyer name"
+                          placeholder={CRM_TEXT.buyerName3}
                         />
                       </Field>
-                      <Field label="Buyer Email">
+                      <Field label={CRM_TEXT.buyerEmail}>
                         <input
                           disabled={locked}
                           type="email"
                           value={draft.buyerEmail || ""}
                           onChange={(e) => set("buyerEmail", e.target.value)}
-                          placeholder="buyer@email.com"
+                          placeholder={CRM_TEXT.buyerEmailCom}
                         />
                       </Field>
                     </>
                   )}
                   {draft.jvDeal === "Yes" && (
                     <>
-                      <Field label="Partner Name">
+                      <Field label={CRM_TEXT.partnerName}>
                         <input
                           disabled={locked}
                           value={draft.jvPartnerName || ""}
                           onChange={(e) => set("jvPartnerName", e.target.value)}
-                          placeholder="Partner name"
+                          placeholder={CRM_TEXT.partnerName2}
                         />
                       </Field>
-                      <Field label="Partner Email">
+                      <Field label={CRM_TEXT.partnerEmail}>
                         <input
                           disabled={locked}
                           type="email"
@@ -1771,10 +1788,10 @@ function DealDetailModal({
                           onChange={(e) =>
                             set("jvPartnerEmail", e.target.value)
                           }
-                          placeholder="partner@email.com"
+                          placeholder={CRM_TEXT.partnerEmailCom}
                         />
                       </Field>
-                      <Field label="JV Split ($)">
+                      <Field label={CRM_TEXT.jvSplit}>
                         <CurrencyInput
                           disabled={locked}
                           value={draft.jvSplit || ""}
@@ -1785,7 +1802,7 @@ function DealDetailModal({
                     </>
                   )}
                   {draft.closed === "Yes" && (
-                    <Field label="Closed Date">
+                    <Field label={CRM_TEXT.closedDate}>
                       <input
                         disabled={locked}
                         type="date"
@@ -1799,11 +1816,11 @@ function DealDetailModal({
 
               <div className="ddm-section">
                 <div className="ddm-section-label ldm-notes-label">
-                  Notes
+                  {CRM_TEXT.notes}
                   <span className="section-label-tools">
                     <SpeakButton
                       text={draft.notes}
-                      label="Read the notes aloud"
+                      label={CRM_TEXT.readTheNotesAloud}
                     />
                     {hasFormatted && !locked && (
                       <button
@@ -1811,7 +1828,9 @@ function DealDetailModal({
                         className="ldm-notes-toggle"
                         onClick={() => setEditingNotes((v) => !v)}
                       >
-                        {editingNotes ? "Show formatted" : "Edit notes"}
+                        {editingNotes
+                          ? CRM_TEXT.showFormatted
+                          : CRM_TEXT.editNotes}
                       </button>
                     )}
                   </span>
@@ -1827,7 +1846,7 @@ function DealDetailModal({
                     disabled={locked}
                     value={draft.notes || ""}
                     onChange={(e) => set("notes", e.target.value)}
-                    placeholder="Add notes about this deal…"
+                    placeholder={CRM_TEXT.addNotesAboutThisDeal}
                     rows={hasFormatted ? 12 : 5}
                   />
                 )}
@@ -1953,21 +1972,21 @@ function DealDetailModal({
       />
       <PdfReportPreviewModal
         previewImage={jvPreviewImage}
-        title="JV Agreement"
+        title={CRM_TEXT.jvAgreement}
         scroll
         onClose={closeJvPreview}
         onDownload={downloadJv}
       />
       <PdfReportPreviewModal
         previewImage={assignmentPreviewImage}
-        title="Assignment of Contract"
+        title={CRM_TEXT.assignmentOfContract2}
         scroll
         onClose={closeAssignmentPreview}
         onDownload={downloadAssignment}
       />
       <PdfReportPreviewModal
         previewImage={releasePreviewImage}
-        title="Mutual Release & Cancellation Agreement"
+        title={CRM_TEXT.mutualReleaseCancellationAgreement}
         scroll
         onClose={closeReleasePreview}
         onDownload={downloadRelease}

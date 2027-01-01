@@ -1,4 +1,5 @@
 import { CalendarDay } from "./CalendarDay";
+import { CALENDAR_TEXT } from "../../../constants/strings";
 
 export function CalendarGrid({
   currentMonth,
@@ -24,13 +25,13 @@ export function CalendarGrid({
 
   return (
     <div className="calendar-grid">
-      <div className="weekday-header">Sun</div>
-      <div className="weekday-header">Mon</div>
-      <div className="weekday-header">Tue</div>
-      <div className="weekday-header">Wed</div>
-      <div className="weekday-header">Thu</div>
-      <div className="weekday-header">Fri</div>
-      <div className="weekday-header">Sat</div>
+      <div className="weekday-header">{CALENDAR_TEXT.sun}</div>
+      <div className="weekday-header">{CALENDAR_TEXT.mon}</div>
+      <div className="weekday-header">{CALENDAR_TEXT.tue}</div>
+      <div className="weekday-header">{CALENDAR_TEXT.wed}</div>
+      <div className="weekday-header">{CALENDAR_TEXT.thu}</div>
+      <div className="weekday-header">{CALENDAR_TEXT.fri}</div>
+      <div className="weekday-header">{CALENDAR_TEXT.sat}</div>
 
       {days.map((day, index) => {
         const isToday = isCurrentMonth && day === today.getDate();

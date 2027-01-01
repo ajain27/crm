@@ -1,5 +1,6 @@
 import { initializeApp, cert, getApps } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
+import { API_TEXT } from "../src/constants/strings.js";
 
 // Lazy-initialize Firebase Admin so cold starts don't fail if env var is missing
 let db;
@@ -30,7 +31,7 @@ export default async function handler(req, res) {
   if (cronSecret) {
     const auth = req.headers.authorization;
     if (auth !== `Bearer ${cronSecret}`) {
-      return res.status(401).json({ error: "Unauthorized" });
+      return res.status(401).json({ error: API_TEXT.unauthorized });
     }
   }
 
@@ -40,7 +41,7 @@ export default async function handler(req, res) {
   } catch {
     return res
       .status(500)
-      .json({ error: "Firebase Admin not configured. Set FIREBASE_SERVICE_ACCOUNT." });
+      .json({ error: API_TEXT.firebaseAdminNotConfiguredSetFirebase });
   }
 
   const today = new Date().toISOString().slice(0, 10);
@@ -54,7 +55,7 @@ export default async function handler(req, res) {
     .get();
 
   if (snapshot.empty) {
-    return res.status(200).json({ sent: 0, message: "No payments due today" });
+    return res.status(200).json({ sent: 0, message: API_TEXT.noPaymentsDueToday });
   }
 
   let sentCount = 0;
@@ -81,7 +82,7 @@ export default async function handler(req, res) {
         const err = await resendRes.json().catch(() => ({}));
         errors.push({
           id: docSnap.id,
-          error: err.message || `HTTP ${resendRes.status}`,
+          error: err.message || API_TEXT.http(resendRes.status),
         });
         continue;
       }

@@ -1,11 +1,12 @@
 import { createEmptyDealForm } from "../crm/components/crmConfig";
 import { STATE_OPTIONS } from "../../constants/stateOptions";
 import { PAGE_SIZE } from "../pagination/usePagination";
+import { LEADS_TEXT } from "../../constants/strings.js";
 
 export const ITEMS_PER_PAGE = PAGE_SIZE;
 
 export const SOURCES = [
-  "MLS / Zillow",
+  LEADS_TEXT.mlsZillow,
   "Cold Call",
   "Propwire",
   "Auction.com",
@@ -396,10 +397,12 @@ export function messageAddress(record) {
 export function cashOfferText(lead) {
   const address = messageAddress(lead);
   return [
-    `Hi, I'm reaching out regarding ${address ? `the property at ${address}` : "your property"}.`,
-    "I wanted to see if you would be open to selling it.",
-    "If so, I'd be interested in making a competitive cash offer.",
-    "Looking forward to hearing from you!",
+    LEADS_TEXT.hiImReachingOutRegarding(
+      address ? `the property at ${address}` : "your property",
+    ),
+    LEADS_TEXT.iWantedToSeeIfYou,
+    LEADS_TEXT.ifSoIdBeInterestedIn,
+    LEADS_TEXT.lookingForwardToHearingFromYou,
   ].join(" ");
 }
 
@@ -673,11 +676,13 @@ function dealNotesFromLead(lead) {
     lead.sellerName ? `Seller: ${lead.sellerName}` : "",
     lead.email ? `Email: ${lead.email}` : "",
     lead.phone ? `Phone: ${lead.phone}` : "",
-    lead.askingPrice ? `Asking Price: ${lead.askingPrice}` : "",
+    lead.askingPrice ? LEADS_TEXT.askingPrice2(lead.askingPrice) : "",
     lead.arv ? `ARV: ${lead.arv}` : "",
     lead.occupant ? `Living in Property: ${lead.occupant}` : "",
-    lead.sellingUrgency ? `Selling Urgency: ${lead.sellingUrgency}` : "",
-    lead.sellerMotivation ? `Seller Motivation: ${lead.sellerMotivation}` : "",
+    lead.sellingUrgency ? LEADS_TEXT.sellingUrgency2(lead.sellingUrgency) : "",
+    lead.sellerMotivation
+      ? LEADS_TEXT.sellerMotivation2(lead.sellerMotivation)
+      : "",
     lead.notes || "",
   ]
     .filter(Boolean)

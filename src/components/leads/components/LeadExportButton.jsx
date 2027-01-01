@@ -1,5 +1,6 @@
 import { Download } from "lucide-react";
 import { downloadCsv, exportBaseName, leadsToRows } from "../leadExport";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // "Export CSV (N)" for a lead list's selected rows — downloads them as a
 // CSV file. Hidden until at least one lead is selected.
@@ -23,7 +24,8 @@ export default function LeadExportButton({
       }
     >
       <Download size={13} />
-      Export CSV ({count})
+      {LEADS_TEXT.exportCsv}
+      {count})
     </button>
   );
 }

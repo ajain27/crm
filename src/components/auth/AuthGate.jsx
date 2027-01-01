@@ -7,6 +7,7 @@ import {
   sendPasswordResetOtp,
   confirmPasswordReset,
 } from "../../firebase/firestoreService";
+import { AUTH_TEXT } from "../../constants/strings";
 
 function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
   const [view, setView] = useState("login"); // "login" | "signup" | "forgot" | "reset"
@@ -58,10 +59,10 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
       .then(() => {
         window.history.replaceState({}, "", window.location.pathname);
         setView("login");
-        setSuccessMessage("Account activated. You can now sign in.");
+        setSuccessMessage(AUTH_TEXT.accountActivatedYouCanNowSign);
       })
       .catch((error) => {
-        setErrorMessage(error.message || "Could not activate account.");
+        setErrorMessage(error.message || AUTH_TEXT.couldNotActivateAccount);
       })
       .finally(() => setIsSubmitting(false));
   }, []);
@@ -81,11 +82,11 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
     setSuccessMessage("");
 
     if (signupForm.password !== signupForm.confirmPassword) {
-      setErrorMessage("Passwords do not match.");
+      setErrorMessage(AUTH_TEXT.passwordsDoNotMatch);
       return;
     }
     if (signupForm.password.length < 4) {
-      setErrorMessage("Password must be at least 4 characters.");
+      setErrorMessage(AUTH_TEXT.passwordMustBeAtLeast4);
       return;
     }
 
@@ -104,11 +105,11 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
       setView("login");
       setSuccessMessage(
         result.emailFailed
-          ? `Account created, but we couldn't send the activation email to ${submittedEmail}. Sign up again with the same email to resend it.`
-          : `Activation email sent to ${submittedEmail}. Activate your account before signing in.`,
+          ? AUTH_TEXT.accountCreatedButWeCouldntSend(submittedEmail)
+          : AUTH_TEXT.activationEmailSentToActivateYour(submittedEmail),
       );
     } catch (error) {
-      setErrorMessage(error.message || "Unable to create account.");
+      setErrorMessage(error.message || AUTH_TEXT.unableToCreateAccount);
     } finally {
       setIsSubmitting(false);
     }
@@ -126,7 +127,7 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
       setForm({ username: "", password: "" });
       onAuthenticated(user);
     } catch (error) {
-      setErrorMessage(error.message || "Unable to sign in.");
+      setErrorMessage(error.message || AUTH_TEXT.unableToSignIn);
     } finally {
       setIsSubmitting(false);
     }
@@ -139,11 +140,9 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
     try {
       await sendPasswordResetOtp(resetEmail);
       setView("reset");
-      setSuccessMessage(
-        `If ${resetEmail} is registered, a 6-digit code was sent. Check your inbox.`,
-      );
+      setSuccessMessage(AUTH_TEXT.ifIsRegisteredA6Digit(resetEmail));
     } catch (error) {
-      setErrorMessage(error.message || "Could not send reset code.");
+      setErrorMessage(error.message || AUTH_TEXT.couldNotSendResetCode);
     } finally {
       setIsSubmitting(false);
     }
@@ -153,20 +152,20 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
     event.preventDefault();
     setErrorMessage("");
     if (resetPassword !== resetConfirm) {
-      setErrorMessage("Passwords do not match.");
+      setErrorMessage(AUTH_TEXT.passwordsDoNotMatch);
       return;
     }
     if (resetPassword.length < 4) {
-      setErrorMessage("Password must be at least 4 characters.");
+      setErrorMessage(AUTH_TEXT.passwordMustBeAtLeast4);
       return;
     }
     setIsSubmitting(true);
     try {
       await confirmPasswordReset(resetEmail, resetOtp, resetPassword);
       goToLogin();
-      setSuccessMessage("Password updated. You can now sign in.");
+      setSuccessMessage(AUTH_TEXT.passwordUpdatedYouCanNowSign);
     } catch (error) {
-      setErrorMessage(error.message || "Could not reset password.");
+      setErrorMessage(error.message || AUTH_TEXT.couldNotResetPassword);
     } finally {
       setIsSubmitting(false);
     }
@@ -192,14 +191,14 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
       onClick={inModal ? (e) => e.stopPropagation() : undefined}
       role={inModal ? "dialog" : undefined}
       aria-modal={inModal ? "true" : undefined}
-      aria-label={inModal ? "Sign in to You Win Estates" : undefined}
+      aria-label={inModal ? AUTH_TEXT.signInToYouWinEstates : undefined}
     >
       {inModal && onClose && (
         <button
           type="button"
           className="auth-modal-close"
           onClick={onClose}
-          aria-label="Close login modal"
+          aria-label={AUTH_TEXT.closeLoginModal}
         >
           <X size={18} />
         </button>
@@ -219,14 +218,14 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
           }}
         >
           <ArrowLeft size={14} />
-          Back to Home
+          {AUTH_TEXT.backToHome}
         </button>
       )}
       {view === "login" && (
         <>
           <div className="auth-copy">
-            <h1>Sign in to your CRM</h1>
-            <p>Access your deals, buyers, and notes.</p>
+            <h1>{AUTH_TEXT.signInToYourCrm}</h1>
+            <p>{AUTH_TEXT.accessYourDealsBuyersAndNotes}</p>
           </div>
 
           {successMessage && (
@@ -235,20 +234,20 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
 
           <form className="auth-form" onSubmit={handleSignIn}>
             <label className="auth-field">
-              <span>Username</span>
+              <span>{AUTH_TEXT.username}</span>
               <input
                 required
                 type="text"
                 name="username"
                 value={form.username}
                 onChange={handleChange}
-                placeholder="Username"
+                placeholder={AUTH_TEXT.username}
                 autoComplete="username"
               />
             </label>
 
             <label className="auth-field">
-              <span>Password</span>
+              <span>{AUTH_TEXT.password}</span>
               <div className="auth-password-wrap">
                 <input
                   required
@@ -256,14 +255,16 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
                   name="password"
                   value={form.password}
                   onChange={handleChange}
-                  placeholder="Password"
+                  placeholder={AUTH_TEXT.password}
                 />
                 <button
                   type="button"
                   className="auth-password-toggle"
                   onClick={() => togglePasswordVisibility("login")}
                   aria-label={
-                    visiblePasswords.login ? "Hide password" : "Show password"
+                    visiblePasswords.login
+                      ? AUTH_TEXT.hidePassword
+                      : AUTH_TEXT.showPassword
                   }
                 >
                   {visiblePasswords.login ? (
@@ -278,7 +279,7 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
             {errorMessage && <div className="auth-error">{errorMessage}</div>}
 
             <button className="primary-btn auth-submit" disabled={isSubmitting}>
-              {isSubmitting ? "Please wait..." : "Sign In"}
+              {isSubmitting ? AUTH_TEXT.pleaseWait : AUTH_TEXT.signIn}
             </button>
           </form>
 
@@ -291,7 +292,7 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
                 setView("signup");
               }}
             >
-              Create account
+              {AUTH_TEXT.createAccount}
             </button>
 
             <button
@@ -302,7 +303,7 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
                 setView("forgot");
               }}
             >
-              Forgot password?
+              {AUTH_TEXT.forgotPassword}
             </button>
           </div>
         </>
@@ -311,67 +312,64 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
       {view === "signup" && (
         <>
           <div className="auth-copy">
-            <h1>Create your account</h1>
-            <p>
-              Activate by email, then sign in to access the Dashboard and Deal
-              Analyzer.
-            </p>
+            <h1>{AUTH_TEXT.createYourAccount}</h1>
+            <p>{AUTH_TEXT.activateByEmailThenSignIn}</p>
           </div>
 
           <form className="auth-form" onSubmit={handleSignup}>
             <label className="auth-field">
-              <span>First Name</span>
+              <span>{AUTH_TEXT.firstName}</span>
               <input
                 required
                 type="text"
                 name="firstName"
                 value={signupForm.firstName}
                 onChange={handleSignupChange}
-                placeholder="First name"
+                placeholder={AUTH_TEXT.firstName2}
                 autoComplete="off"
               />
             </label>
 
             <label className="auth-field">
-              <span>Last Name</span>
+              <span>{AUTH_TEXT.lastName}</span>
               <input
                 required
                 type="text"
                 name="lastName"
                 value={signupForm.lastName}
                 onChange={handleSignupChange}
-                placeholder="Last name"
+                placeholder={AUTH_TEXT.lastName2}
                 autoComplete="off"
               />
             </label>
 
             <label className="auth-field">
-              <span>Username</span>
+              <span>{AUTH_TEXT.username}</span>
               <input
                 required
                 type="text"
                 name="username"
                 value={signupForm.username}
                 onChange={handleSignupChange}
-                placeholder="Username"
+                placeholder={AUTH_TEXT.username}
                 autoComplete="username"
               />
             </label>
 
             <label className="auth-field">
-              <span>Email</span>
+              <span>{AUTH_TEXT.email}</span>
               <input
                 required
                 type="email"
                 name="email"
                 value={signupForm.email}
                 onChange={handleSignupChange}
-                placeholder="you@example.com"
+                placeholder={AUTH_TEXT.youExampleCom}
               />
             </label>
 
             <label className="auth-field">
-              <span>Password</span>
+              <span>{AUTH_TEXT.password}</span>
               <div className="auth-password-wrap">
                 <input
                   required
@@ -379,14 +377,16 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
                   name="password"
                   value={signupForm.password}
                   onChange={handleSignupChange}
-                  placeholder="Password"
+                  placeholder={AUTH_TEXT.password}
                 />
                 <button
                   type="button"
                   className="auth-password-toggle"
                   onClick={() => togglePasswordVisibility("signup")}
                   aria-label={
-                    visiblePasswords.signup ? "Hide password" : "Show password"
+                    visiblePasswords.signup
+                      ? AUTH_TEXT.hidePassword
+                      : AUTH_TEXT.showPassword
                   }
                 >
                   {visiblePasswords.signup ? (
@@ -399,7 +399,7 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
             </label>
 
             <label className="auth-field">
-              <span>Confirm Password</span>
+              <span>{AUTH_TEXT.confirmPassword}</span>
               <div className="auth-password-wrap">
                 <input
                   required
@@ -407,7 +407,7 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
                   name="confirmPassword"
                   value={signupForm.confirmPassword}
                   onChange={handleSignupChange}
-                  placeholder="Repeat password"
+                  placeholder={AUTH_TEXT.repeatPassword}
                 />
                 <button
                   type="button"
@@ -415,8 +415,8 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
                   onClick={() => togglePasswordVisibility("signupConfirm")}
                   aria-label={
                     visiblePasswords.signupConfirm
-                      ? "Hide password"
-                      : "Show password"
+                      ? AUTH_TEXT.hidePassword
+                      : AUTH_TEXT.showPassword
                   }
                 >
                   {visiblePasswords.signupConfirm ? (
@@ -431,12 +431,12 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
             {errorMessage && <div className="auth-error">{errorMessage}</div>}
 
             <button className="primary-btn auth-submit" disabled={isSubmitting}>
-              {isSubmitting ? "Creating..." : "Create Account"}
+              {isSubmitting ? AUTH_TEXT.creating : AUTH_TEXT.createAccount2}
             </button>
           </form>
 
           <button className="auth-forgot-link" onClick={goToLogin}>
-            ← Back to sign in
+            {AUTH_TEXT.backToSignIn}
           </button>
         </>
       )}
@@ -444,33 +444,31 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
       {view === "forgot" && (
         <>
           <div className="auth-copy">
-            <h1>Reset password</h1>
-            <p>
-              Enter your account email and we&apos;ll send you a reset code.
-            </p>
+            <h1>{AUTH_TEXT.resetPassword}</h1>
+            <p>{AUTH_TEXT.enterYourAccountEmailAndWell}</p>
           </div>
 
           <form className="auth-form" onSubmit={handleSendOtp}>
             <label className="auth-field">
-              <span>Email</span>
+              <span>{AUTH_TEXT.email}</span>
               <input
                 required
                 type="email"
                 value={resetEmail}
                 onChange={(e) => setResetEmail(e.target.value)}
-                placeholder="you@example.com"
+                placeholder={AUTH_TEXT.youExampleCom}
               />
             </label>
 
             {errorMessage && <div className="auth-error">{errorMessage}</div>}
 
             <button className="primary-btn auth-submit" disabled={isSubmitting}>
-              {isSubmitting ? "Sending..." : "Send Code"}
+              {isSubmitting ? AUTH_TEXT.sending : AUTH_TEXT.sendCode}
             </button>
           </form>
 
           <button className="auth-forgot-link" onClick={goToLogin}>
-            ← Back to sign in
+            {AUTH_TEXT.backToSignIn}
           </button>
         </>
       )}
@@ -478,13 +476,13 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
       {view === "reset" && (
         <>
           <div className="auth-copy">
-            <h1>Enter new password</h1>
+            <h1>{AUTH_TEXT.enterNewPassword}</h1>
             <p>{successMessage}</p>
           </div>
 
           <form className="auth-form" onSubmit={handleResetPassword}>
             <label className="auth-field">
-              <span>6-digit code</span>
+              <span>{AUTH_TEXT.n6DigitCode}</span>
               <input
                 required
                 type="text"
@@ -497,21 +495,23 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
             </label>
 
             <label className="auth-field">
-              <span>New password</span>
+              <span>{AUTH_TEXT.newPassword}</span>
               <div className="auth-password-wrap">
                 <input
                   required
                   type={visiblePasswords.reset ? "text" : "password"}
                   value={resetPassword}
                   onChange={(e) => setResetPassword(e.target.value)}
-                  placeholder="New password"
+                  placeholder={AUTH_TEXT.newPassword}
                 />
                 <button
                   type="button"
                   className="auth-password-toggle"
                   onClick={() => togglePasswordVisibility("reset")}
                   aria-label={
-                    visiblePasswords.reset ? "Hide password" : "Show password"
+                    visiblePasswords.reset
+                      ? AUTH_TEXT.hidePassword
+                      : AUTH_TEXT.showPassword
                   }
                 >
                   {visiblePasswords.reset ? (
@@ -524,14 +524,14 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
             </label>
 
             <label className="auth-field">
-              <span>Confirm password</span>
+              <span>{AUTH_TEXT.confirmPassword2}</span>
               <div className="auth-password-wrap">
                 <input
                   required
                   type={visiblePasswords.resetConfirm ? "text" : "password"}
                   value={resetConfirm}
                   onChange={(e) => setResetConfirm(e.target.value)}
-                  placeholder="Repeat new password"
+                  placeholder={AUTH_TEXT.repeatNewPassword}
                 />
                 <button
                   type="button"
@@ -539,8 +539,8 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
                   onClick={() => togglePasswordVisibility("resetConfirm")}
                   aria-label={
                     visiblePasswords.resetConfirm
-                      ? "Hide password"
-                      : "Show password"
+                      ? AUTH_TEXT.hidePassword
+                      : AUTH_TEXT.showPassword
                   }
                 >
                   {visiblePasswords.resetConfirm ? (
@@ -555,7 +555,7 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
             {errorMessage && <div className="auth-error">{errorMessage}</div>}
 
             <button className="primary-btn auth-submit" disabled={isSubmitting}>
-              {isSubmitting ? "Updating..." : "Set New Password"}
+              {isSubmitting ? AUTH_TEXT.updating : AUTH_TEXT.setNewPassword}
             </button>
           </form>
 
@@ -566,7 +566,7 @@ function AuthGate({ onAuthenticated, onBackHome, inModal = false, onClose }) {
               setErrorMessage("");
             }}
           >
-            ← Resend code
+            {AUTH_TEXT.resendCode}
           </button>
         </>
       )}

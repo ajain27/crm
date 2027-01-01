@@ -1,6 +1,7 @@
 import { Field } from "../../elements/elements";
 import { formatPhone } from "../../../utils/utils";
 import { STATE_OPTIONS } from "../../../constants/stateOptions";
+import { BUYERS_TEXT } from "../../../constants/strings";
 
 function BuyerForm({
   addBuyer,
@@ -43,34 +44,34 @@ function BuyerForm({
     >
       <div className="panel-header">
         <div>
-          <h2>Add Buyer</h2>
-          <p>Maintain your list of cash buyers and investors.</p>
+          <h2>{BUYERS_TEXT.addBuyer}</h2>
+          <p>{BUYERS_TEXT.maintainYourListOfCashBuyers}</p>
         </div>
       </div>
 
       <form className="add-form buyer-add-form" onSubmit={addBuyer}>
         {/* Row 1 – Full Name (full width) */}
         <Field
-          label="Full Name"
+          label={BUYERS_TEXT.fullName}
           name="fullName"
           value={form.fullName}
           onChange={handleChange}
-          placeholder="John Smith"
+          placeholder={BUYERS_TEXT.johnSmith}
           required
         />
 
         {/* Row 2 – Email | Phone */}
         <Field
-          label="Email"
+          label={BUYERS_TEXT.email}
           name="email"
           type="email"
           value={form.email}
           onChange={handleChange}
-          placeholder="john@example.com"
+          placeholder={BUYERS_TEXT.johnExampleCom}
           required
         />
         <Field
-          label="Phone Number"
+          label={BUYERS_TEXT.phoneNumber}
           name="phone"
           value={form.phone}
           onChange={handlePhoneChange}
@@ -79,15 +80,15 @@ function BuyerForm({
 
         {/* Row 3 – City | State */}
         <Field
-          label="City (They buy in)"
+          label={BUYERS_TEXT.cityTheyBuyIn}
           name="city"
           value={form.city}
           onChange={handleChange}
-          placeholder="Austin"
+          placeholder={BUYERS_TEXT.austin}
         />
         <label className="field">
           <span>
-            State <span className="required-marker">*</span>
+            {BUYERS_TEXT.state} <span className="required-marker">*</span>
           </span>
           <select
             name="state"
@@ -105,7 +106,7 @@ function BuyerForm({
 
         {/* Row 4 – Buys (full width) */}
         <div className="field buyer-buys-field">
-          <span>Property Types They Buy</span>
+          <span>{BUYERS_TEXT.propertyTypesTheyBuy}</span>
           <div className="buyer-type-checkboxes">
             {propertyTypes.map((type) => (
               <label
@@ -126,11 +127,11 @@ function BuyerForm({
 
         {/* Row 5 – Notes (full width) */}
         <Field
-          label="Notes"
+          label={BUYERS_TEXT.notes}
           name="notes"
           value={form.notes}
           onChange={handleChange}
-          placeholder="Add any notes about this buyer..."
+          placeholder={BUYERS_TEXT.addAnyNotesAboutThisBuyer}
           textarea
         />
 
@@ -140,14 +141,14 @@ function BuyerForm({
             type="button"
             onClick={onCancel}
           >
-            Cancel
+            {BUYERS_TEXT.cancel}
           </button>
           <button
             className="primary-btn form-btn"
             type="submit"
             disabled={!isFormComplete}
           >
-            Save Buyer
+            {BUYERS_TEXT.saveBuyer}
           </button>
         </div>
       </form>

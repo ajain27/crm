@@ -5,6 +5,7 @@ import { loadGooglePlaces } from "../../utils/googleMapsLoader";
 import YweSpinner from "../loader/YweSpinner";
 import useMinLoading from "../loader/useMinLoading";
 import "./StreetView.css";
+import { ELEMENTS_TEXT } from "../../constants/strings";
 
 // Compass heading from one point to another, in degrees — used to turn the
 // Street View camera toward the house.
@@ -44,7 +45,7 @@ function lookUpPlace(maps, address) {
         if (status === maps.places.PlacesServiceStatus.OK && location) {
           resolve({ lat: location.lat(), lng: location.lng() });
         } else {
-          reject(new Error("Couldn't find this address on Google Maps."));
+          reject(new Error(ELEMENTS_TEXT.couldntFindThisAddressOnGoogle));
         }
       },
     );
@@ -64,7 +65,7 @@ function nearestPanorama(maps, location) {
         if (status === maps.StreetViewStatus.OK && data?.location) {
           resolve(data.location);
         } else {
-          reject(new Error("Street View isn't available for this address."));
+          reject(new Error(ELEMENTS_TEXT.streetViewIsntAvailableForThis));
         }
       },
     );
@@ -101,7 +102,7 @@ export function StreetViewPane({ address, location, className = "" }) {
         setStatus("ready");
       } catch (err) {
         if (cancelled) return;
-        setError(err.message || "Couldn't load Street View.");
+        setError(err.message || ELEMENTS_TEXT.couldntLoadStreetView);
         setStatus("error");
       }
     })();
@@ -123,7 +124,7 @@ export function StreetViewPane({ address, location, className = "" }) {
       />
       {showLoading && (
         <div className="street-view-overlay">
-          <YweSpinner label="Loading Street View…" />
+          <YweSpinner label={ELEMENTS_TEXT.loadingStreetView} />
         </div>
       )}
       {!showLoading && status === "error" && (
@@ -139,7 +140,7 @@ export function StreetViewModal({ address, location, onClose }) {
     <Modal
       isOpen
       onClose={onClose}
-      title={`Street View — ${address}`}
+      title={ELEMENTS_TEXT.streetView(address)}
       className="street-view-modal"
       style={{
         width: "min(960px, 96vw)",
@@ -173,11 +174,11 @@ export function StreetViewButton({
           e.stopPropagation();
           setOpen(true);
         }}
-        title={`Street View of ${address}`}
-        aria-label={compact ? `Street View of ${address}` : undefined}
+        title={ELEMENTS_TEXT.streetViewOf(address)}
+        aria-label={compact ? ELEMENTS_TEXT.streetViewOf(address) : undefined}
       >
         <Eye size={className ? 13 : 12} />
-        {!compact && "Street View"}
+        {!compact && ELEMENTS_TEXT.streetView2}
       </button>
       {open && (
         // The window is portaled, but React still bubbles its clicks to

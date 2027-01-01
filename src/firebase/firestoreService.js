@@ -15,6 +15,7 @@ import {
   updateDoc,
   where,
 } from "firebase/firestore";
+import { APP_TEXT } from "../constants/strings.js";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -120,7 +121,7 @@ async function fetchFileDoc(files, id) {
     ),
   );
   if (chunks.some((c) => !c.exists())) {
-    throw new Error(`Part of "${file.name}" is missing.`);
+    throw new Error(APP_TEXT.partOfIsMissing(file.name));
   }
   return { ...file, data: chunks.map((c) => c.data().data).join("") };
 }
@@ -198,21 +199,17 @@ async function sendBrevoEmail({ toEmail, subject, textContent }) {
     try {
       res = await fetch("http://localhost:3001/api/send-email", requestOptions);
     } catch {
-      throw new Error(
-        "Local email API is not running. Stop the server and run npm run dev so localhost:3001 starts.",
-      );
+      throw new Error(APP_TEXT.localEmailApiIsNotRunning);
     }
   }
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
     if (res.status === 404) {
-      throw new Error(
-        "Email API route was not found. For local testing, stop the server and run npm run dev so the API server starts.",
-      );
+      throw new Error(APP_TEXT.emailApiRouteWasNotFound);
     }
     throw new Error(
-      err.error || err.message || `Failed to send email (HTTP ${res.status})`,
+      err.error || err.message || APP_TEXT.failedToSendEmailHttp(res.status),
     );
   }
 }
@@ -235,8 +232,8 @@ async function sendActivationEmail({ userId, email }) {
   const link = activationUrl(token);
   await sendBrevoEmail({
     toEmail: email,
-    subject: "Activate your You Win Estates CRM account",
-    textContent: `Welcome to You Win Estates CRM.\n\nActivate your account here:\n${link}\n\nThis link expires in 7 days.`,
+    subject: APP_TEXT.activateYourYouWinEstatesCrm,
+    textContent: APP_TEXT.welcomeToYouWinEstatesCrm(link),
   });
 }
 
@@ -281,7 +278,7 @@ export async function createUserAccount({
         emailFailed,
       };
     }
-    throw new Error("An account with this email already exists.");
+    throw new Error(APP_TEXT.anAccountWithThisEmailAlready);
   }
 
   const existingUsernames = await getDocs(
@@ -293,7 +290,7 @@ export async function createUserAccount({
   );
 
   if (!existingUsernames.empty) {
-    throw new Error("An account with this username already exists.");
+    throw new Error(APP_TEXT.anAccountWithThisUsernameAlready);
   }
 
   const user = {
@@ -339,15 +336,15 @@ export async function activateUserAccount(token) {
   const activationSnap = await getDoc(activationRef);
 
   if (!activationSnap.exists()) {
-    throw new Error("Activation link is invalid or has already been used.");
+    throw new Error(APP_TEXT.activationLinkIsInvalidOrHas);
   }
 
   const activation = activationSnap.data();
   if (activation.used) {
-    throw new Error("Activation link has already been used.");
+    throw new Error(APP_TEXT.activationLinkHasAlreadyBeenUsed);
   }
   if (Date.now() > activation.expiresAt) {
-    throw new Error("Activation link expired. Please sign up again.");
+    throw new Error(APP_TEXT.activationLinkExpiredPleaseSignUp);
   }
 
   await setDoc(
@@ -366,7 +363,7 @@ export async function signInUser({ username, password }) {
       setTimeout(
         () =>
           reject(
-            new Error("Connection timed out. Check Firebase configuration."),
+            new Error(APP_TEXT.connectionTimedOutCheckFirebaseConfiguration),
           ),
         10000,
       ),
@@ -381,16 +378,16 @@ export async function signInUser({ username, password }) {
     );
 
   if (!user) {
-    throw new Error("Incorrect username or password.");
+    throw new Error(APP_TEXT.incorrectUsernameOrPassword);
   }
 
   const passwordHash = await hashPassword(password);
   if (user.passwordHash !== passwordHash) {
-    throw new Error("Incorrect username or password.");
+    throw new Error(APP_TEXT.incorrectUsernameOrPassword);
   }
 
   if (user.active === false) {
-    throw new Error("Please activate your account from the email we sent you.");
+    throw new Error(APP_TEXT.pleaseActivateYourAccountFromThe);
   }
 
   return {
@@ -729,8 +726,8 @@ export async function sendPasswordResetOtp(email) {
 
   await sendBrevoEmail({
     toEmail: normalizedEmail,
-    subject: "Your password reset code",
-    textContent: `Your one-time reset code is: ${otp}\n\nThis code expires in 15 minutes. If you did not request this, ignore this email.`,
+    subject: APP_TEXT.yourPasswordResetCode,
+    textContent: APP_TEXT.yourOneTimeResetCodeIs(otp),
   });
 }
 
@@ -740,22 +737,19 @@ export async function confirmPasswordReset(email, otp, newPassword) {
     doc(passwordResetsCollection, normalizedEmail),
   );
   if (!resetSnap.exists())
-    throw new Error("No reset request found. Please request a new code.");
+    throw new Error(APP_TEXT.noResetRequestFoundPleaseRequest);
 
   const { otp: stored, expiresAt, used } = resetSnap.data();
-  if (used)
-    throw new Error(
-      "This code has already been used. Please request a new one.",
-    );
+  if (used) throw new Error(APP_TEXT.thisCodeHasAlreadyBeenUsed);
   if (Date.now() > expiresAt)
-    throw new Error("Code expired. Please request a new one.");
+    throw new Error(APP_TEXT.codeExpiredPleaseRequestANew);
   if (otp.trim() !== stored)
-    throw new Error("Incorrect code. Please try again.");
+    throw new Error(APP_TEXT.incorrectCodePleaseTryAgain);
 
   const userSnap = await getDocs(
     query(usersCollection, where("email", "==", normalizedEmail), limit(1)),
   );
-  if (userSnap.empty) throw new Error("Account not found.");
+  if (userSnap.empty) throw new Error(APP_TEXT.accountNotFound);
 
   const newHash = await hashPassword(newPassword);
   const userRef = doc(usersCollection, userSnap.docs[0].id);
@@ -880,14 +874,14 @@ export async function updateCountyRecordRow(importId, rowIndex, row) {
       rows[rowIndex - start] = row;
       const json = JSON.stringify(rows);
       if (new TextEncoder().encode(json).length > MAX_CHUNK_DOC_BYTES) {
-        throw new Error("This record is too large to save.");
+        throw new Error(APP_TEXT.thisRecordIsTooLargeTo);
       }
       await updateDoc(chunk.ref, { rows: json });
       return;
     }
     start += rows.length;
   }
-  throw new Error("Couldn't find this record in the list.");
+  throw new Error(APP_TEXT.couldntFindThisRecordInThe);
 }
 
 // { compsResult, note } for a record, or null when comps haven't been run.

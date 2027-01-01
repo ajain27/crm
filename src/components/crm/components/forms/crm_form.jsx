@@ -4,9 +4,9 @@ import { X } from "lucide-react";
 import { useAddressAutocomplete } from "../../../../hooks/useAddressAutocomplete";
 
 const SOURCES = [
-  "Driving for Dollars",
-  "MLS / Zillow",
-  "Facebook / Instagram",
+  CRM_TEXT.drivingForDollars,
+  CRM_TEXT.mlsZillow,
+  CRM_TEXT.facebookInstagram,
   "Direct Mail",
   "Cold Call",
   "Referral",
@@ -27,6 +27,7 @@ import {
 } from "../crmConfig";
 import { joinName } from "../../../leads/leadUtils";
 import CurrencyInput from "../../../elements/CurrencyInput";
+import { CRM_TEXT } from "../../../../constants/strings";
 
 // The add-deal form; `inModal` gives just the form, for the dashboard's
 // Add a lead window.
@@ -64,7 +65,10 @@ function Wholesale_form({
   const suggestedMao = getSuggestedWholesaleMao(form);
   const suggestedMaoPlaceholder =
     suggestedMao !== 0
-      ? `Suggested MAO: ${suggestedMao < 0 ? "-" : ""}$${Math.abs(suggestedMao).toLocaleString()}`
+      ? CRM_TEXT.suggestedMao(
+          suggestedMao < 0 ? "-" : "",
+          Math.abs(suggestedMao).toLocaleString(),
+        )
       : "";
   const isRental = form.dealType === "Potential Rental";
 
@@ -127,11 +131,11 @@ function Wholesale_form({
     <form className="add-form" onSubmit={addDeal}>
       {sellerSummary && (
         <p className="add-form-seller">
-          <strong>Seller:</strong> {sellerSummary}
+          <strong>{CRM_TEXT.seller3}</strong> {sellerSummary}
         </p>
       )}
       <Select
-        label="Deal Type"
+        label={CRM_TEXT.dealType}
         name="dealType"
         value={form.dealType || "Wholesale"}
         onChange={handleChange}
@@ -140,7 +144,7 @@ function Wholesale_form({
       />
       <label className="field" style={{ gridColumn: "span 2" }}>
         <span>
-          Property Address <span className="required-marker">*</span>
+          {CRM_TEXT.propertyAddress2} <span className="required-marker">*</span>
         </span>
         {formError && (
           <span style={{ fontSize: "0.875rem", color: "#ef4444" }}>
@@ -158,7 +162,7 @@ function Wholesale_form({
       </label>
       <label className="field">
         <span>
-          State
+          {CRM_TEXT.state}
           <span className="required-marker">*</span>
         </span>
         <select
@@ -176,7 +180,7 @@ function Wholesale_form({
         </select>
       </label>
       <Select
-        label="Property Type"
+        label={CRM_TEXT.propertyType}
         name="propertyType"
         value={form.propertyType}
         onChange={handleChange}
@@ -186,7 +190,7 @@ function Wholesale_form({
       {isRental ? (
         <>
           <Select
-            label="On Market"
+            label={CRM_TEXT.onMarket}
             name="onMarket"
             value={form.onMarket}
             onChange={handleChange}
@@ -197,7 +201,7 @@ function Wholesale_form({
             <>
               <Field
                 currency
-                label="Listed Price"
+                label={CRM_TEXT.listedPrice}
                 name="listedPrice"
                 value={form.listedPrice}
                 onChange={handleChange}
@@ -205,14 +209,14 @@ function Wholesale_form({
                 required
               />
               <Field
-                label="Agent Name"
+                label={CRM_TEXT.agentName}
                 name="agentName"
                 value={form.agentName}
                 onChange={handleChange}
-                placeholder="e.g. Jane Smith"
+                placeholder={CRM_TEXT.eGJaneSmith}
               />
               <Field
-                label="Agent Phone"
+                label={CRM_TEXT.agentPhone}
                 name="agentPhone"
                 type="tel"
                 value={form.agentPhone}
@@ -224,22 +228,22 @@ function Wholesale_form({
                     },
                   })
                 }
-                placeholder="e.g. 512-555-0100"
+                placeholder={CRM_TEXT.eG5125550100}
               />
               <Field
-                label="Listing URL (Zillow / MLS)"
+                label={CRM_TEXT.listingUrlZillowMls}
                 name="listingUrl"
                 type="url"
                 value={form.listingUrl}
                 onChange={handleChange}
-                placeholder="e.g. https://www.zillow.com/homedetails/..."
+                placeholder={CRM_TEXT.eGHttpsWwwZillowCom}
               />
             </>
           )}
           <label className="field">
-            <span>Source</span>
+            <span>{CRM_TEXT.source}</span>
             <select name="source" value={form.source} onChange={handleChange}>
-              <option value="">Select source…</option>
+              <option value="">{CRM_TEXT.selectSource}</option>
               {SOURCES.map((s) => (
                 <option key={s} value={s}>
                   {s}
@@ -248,7 +252,7 @@ function Wholesale_form({
             </select>
           </label>
           <Select
-            label="Occupied"
+            label={CRM_TEXT.occupied}
             name="occupied"
             value={form.occupied}
             onChange={handleChange}
@@ -258,17 +262,17 @@ function Wholesale_form({
           {form.occupied === "Yes" && (
             <Field
               currency
-              label="Rent"
+              label={CRM_TEXT.rent}
               name="rent"
               value={form.rent}
               onChange={handleChange}
               onBlur={handleBlur}
-              placeholder="e.g. $1,500"
+              placeholder={CRM_TEXT.eG1500}
               required
             />
           )}
           <Select
-            label="Offer Status"
+            label={CRM_TEXT.offerStatus}
             name="offerStatus"
             value={form.offerStatus}
             onChange={handleChange}
@@ -277,7 +281,7 @@ function Wholesale_form({
           />
           {form.offerStatus === "Offer Sent" && (
             <Field
-              label="Offer Date"
+              label={CRM_TEXT.offerDate}
               name="offerDate"
               type="date"
               value={form.offerDate}
@@ -289,7 +293,7 @@ function Wholesale_form({
           {form.offerStatus !== "Not Sent" && (
             <Field
               currency
-              label="Offer Price"
+              label={CRM_TEXT.offerPrice}
               name="contractPrice"
               value={form.contractPrice}
               onChange={handleChange}
@@ -299,7 +303,7 @@ function Wholesale_form({
           )}
           {form.offerStatus !== "Not Sent" && (
             <Select
-              label="Accepted"
+              label={CRM_TEXT.accepted}
               name="sellerAccepted"
               value={form.sellerAccepted}
               onChange={handleChange}
@@ -312,7 +316,7 @@ function Wholesale_form({
         <>
           <Field
             currency
-            label="ARV"
+            label={CRM_TEXT.arv}
             name="arv"
             value={form.arv}
             onChange={handleChange}
@@ -320,21 +324,21 @@ function Wholesale_form({
             required
           />
           <Field
-            label="Square Footage"
+            label={CRM_TEXT.squareFootage}
             name="squareFootage"
             value={form.squareFootage}
             onChange={handleChange}
-            placeholder="e.g. 1,800"
+            placeholder={CRM_TEXT.eG1800}
           />
           <Field
-            label="Lot Size"
+            label={CRM_TEXT.lotSize}
             name="lotSize"
             value={form.lotSize}
             onChange={handleChange}
-            placeholder="Sq ft, or acres e.g. 0.25 ac"
+            placeholder={CRM_TEXT.sqFtOrAcresEG}
           />
           <label className="field">
-            <span>Rehab Type</span>
+            <span>{CRM_TEXT.rehabType}</span>
             <select
               name="rehabType"
               value={form.rehabType}
@@ -351,9 +355,9 @@ function Wholesale_form({
             (autoRehabCost !== null ? (
               <label className="field">
                 <span>
-                  Rehab Cost
+                  {CRM_TEXT.rehabCost}
                   <span className="deal-analyzer-auto-badge">
-                    {autoRehabEstimated ? "est. avg sqft" : "auto"}
+                    {autoRehabEstimated ? CRM_TEXT.estAvgSqft : CRM_TEXT.auto}
                   </span>
                 </span>
                 <input
@@ -367,8 +371,8 @@ function Wholesale_form({
                 currency
                 label={
                   isManualRehab && form.rehabType && sqft > 3500
-                    ? "Rehab Cost (manual — sq ft > 3,500)"
-                    : "Rehab Cost"
+                    ? CRM_TEXT.rehabCostManualSqFt3
+                    : CRM_TEXT.rehabCost
                 }
                 name="rehabCost"
                 value={form.rehabCost}
@@ -380,16 +384,16 @@ function Wholesale_form({
           {form.rehabType !== "no-rehab" && (
             <Field
               currency
-              label="Additional Rehab Cost"
+              label={CRM_TEXT.additionalRehabCost}
               name="additionalRehabCost"
               value={form.additionalRehabCost}
               onChange={handleChange}
               onBlur={handleBlur}
-              placeholder="e.g. $5,000"
+              placeholder={CRM_TEXT.eG5000}
             />
           )}
           <Field
-            label="Buyer's Profit (%)"
+            label={CRM_TEXT.buyersProfit}
             name="buyersProfit"
             value={form.buyersProfit}
             onChange={handleChange}
@@ -398,7 +402,7 @@ function Wholesale_form({
           />
           <Field
             currency
-            label="Desired Profit"
+            label={CRM_TEXT.desiredProfit}
             name="desiredProfit"
             value={form.desiredProfit}
             onChange={handleChange}
@@ -407,7 +411,7 @@ function Wholesale_form({
           />
           <label className="field">
             <span>
-              MAO
+              {CRM_TEXT.mao}
               <span className="required-marker">*</span>
             </span>
             <CurrencyInput
@@ -421,7 +425,7 @@ function Wholesale_form({
             />
           </label>
           <Select
-            label="On Market"
+            label={CRM_TEXT.onMarket}
             name="onMarket"
             value={form.onMarket}
             onChange={handleChange}
@@ -432,7 +436,7 @@ function Wholesale_form({
             <>
               <Field
                 currency
-                label="Listed Price"
+                label={CRM_TEXT.listedPrice}
                 name="listedPrice"
                 value={form.listedPrice}
                 onChange={handleChange}
@@ -440,14 +444,14 @@ function Wholesale_form({
                 required
               />
               <Field
-                label="Agent Name"
+                label={CRM_TEXT.agentName}
                 name="agentName"
                 value={form.agentName}
                 onChange={handleChange}
-                placeholder="e.g. Jane Smith"
+                placeholder={CRM_TEXT.eGJaneSmith}
               />
               <Field
-                label="Agent Phone"
+                label={CRM_TEXT.agentPhone}
                 name="agentPhone"
                 type="tel"
                 value={form.agentPhone}
@@ -459,20 +463,20 @@ function Wholesale_form({
                     },
                   })
                 }
-                placeholder="e.g. 512-555-0100"
+                placeholder={CRM_TEXT.eG5125550100}
               />
               <Field
-                label="Listing URL (Zillow / MLS)"
+                label={CRM_TEXT.listingUrlZillowMls}
                 name="listingUrl"
                 type="url"
                 value={form.listingUrl}
                 onChange={handleChange}
-                placeholder="e.g. https://www.zillow.com/homedetails/..."
+                placeholder={CRM_TEXT.eGHttpsWwwZillowCom}
               />
             </>
           )}
           <Select
-            label="Offer Status"
+            label={CRM_TEXT.offerStatus}
             name="offerStatus"
             value={form.offerStatus}
             onChange={handleChange}
@@ -482,7 +486,7 @@ function Wholesale_form({
           {form.offerStatus === "Offer Sent" && (
             <>
               <Field
-                label="Offer Date"
+                label={CRM_TEXT.offerDate}
                 name="offerDate"
                 type="date"
                 value={form.offerDate}
@@ -491,7 +495,7 @@ function Wholesale_form({
                 required
               />
               <label className="field">
-                <span>Contract Upload</span>
+                <span>{CRM_TEXT.contractUpload}</span>
                 {form.contractFileName ? (
                   <div className="file-upload-status">
                     <span
@@ -504,8 +508,8 @@ function Wholesale_form({
                       type="button"
                       className="file-upload-remove-btn"
                       onClick={clearContractFile}
-                      title="Remove contract"
-                      aria-label="Remove contract"
+                      title={CRM_TEXT.removeContract}
+                      aria-label={CRM_TEXT.removeContract}
                     >
                       <X size={15} />
                     </button>
@@ -516,7 +520,7 @@ function Wholesale_form({
                       htmlFor="contractUpload"
                       className="secondary-btn file-upload-trigger"
                     >
-                      Choose Contract
+                      {CRM_TEXT.chooseContract}
                     </label>
                     <input
                       id="contractUpload"
@@ -533,7 +537,7 @@ function Wholesale_form({
           {form.offerStatus !== "Not Sent" && (
             <Field
               currency
-              label="Contract Price"
+              label={CRM_TEXT.contractPrice}
               name="contractPrice"
               value={form.contractPrice}
               onChange={handleChange}
@@ -543,7 +547,7 @@ function Wholesale_form({
           )}
           {form.offerStatus !== "Not Sent" && (
             <Select
-              label="Offer Accepted"
+              label={CRM_TEXT.offerAccepted}
               name="sellerAccepted"
               value={form.sellerAccepted}
               onChange={handleChange}
@@ -554,7 +558,7 @@ function Wholesale_form({
           {form.sellerAccepted !== "No" &&
             form.sellerAccepted !== "Waiting" && (
               <Select
-                label="Assigned"
+                label={CRM_TEXT.assigned}
                 name="assigned"
                 value={form.assigned}
                 onChange={handleChange}
@@ -565,7 +569,7 @@ function Wholesale_form({
             <>
               <Field
                 currency
-                label="Assigned Price"
+                label={CRM_TEXT.assignedPrice}
                 name="assignedPrice"
                 value={form.assignedPrice}
                 onChange={handleChange}
@@ -579,14 +583,14 @@ function Wholesale_form({
                 }
               />
               <Field
-                label="Buyer Name / LLC"
+                label={CRM_TEXT.buyerNameLlc}
                 name="buyerName"
                 value={form.buyerName || ""}
                 onChange={handleChange}
                 required
               />
               <Field
-                label="Buyer Email"
+                label={CRM_TEXT.buyerEmail}
                 name="buyerEmail"
                 type="email"
                 value={form.buyerEmail || ""}
@@ -596,7 +600,7 @@ function Wholesale_form({
             </>
           )}
           <Select
-            label="JV Deal?"
+            label={CRM_TEXT.jvDeal}
             name="jvDeal"
             value={form.jvDeal}
             onChange={handleChange}
@@ -605,30 +609,30 @@ function Wholesale_form({
           {form.jvDeal === "Yes" && (
             <>
               <Field
-                label="JV Partner Name"
+                label={CRM_TEXT.jvPartnerName}
                 name="jvPartnerName"
                 value={form.jvPartnerName || ""}
                 onChange={handleChange}
-                placeholder="e.g. Jane Smith"
+                placeholder={CRM_TEXT.eGJaneSmith}
                 required
               />
               <Field
-                label="JV Partner Email"
+                label={CRM_TEXT.jvPartnerEmail}
                 name="jvPartnerEmail"
                 type="email"
                 value={form.jvPartnerEmail || ""}
                 onChange={handleChange}
-                placeholder="e.g. jane@example.com"
+                placeholder={CRM_TEXT.eGJaneExampleCom}
                 required
               />
               <Field
                 currency
-                label="JV Split ($)"
+                label={CRM_TEXT.jvSplit}
                 name="jvSplit"
                 value={form.jvSplit || ""}
                 onChange={handleChange}
                 onBlur={handleBlur}
-                placeholder="e.g. $5,000"
+                placeholder={CRM_TEXT.eG5000}
                 required
               />
             </>
@@ -636,7 +640,7 @@ function Wholesale_form({
           {form.sellerAccepted === "Yes" && form.assigned === "Yes" && (
             <>
               <Select
-                label="Closed"
+                label={CRM_TEXT.closed}
                 name="closed"
                 value={form.closed}
                 onChange={handleChange}
@@ -645,7 +649,7 @@ function Wholesale_form({
               />
               {form.closed === "Yes" && (
                 <Field
-                  label="Closed On"
+                  label={CRM_TEXT.closedOn}
                   name="closedDate"
                   type="date"
                   value={form.closedDate}
@@ -660,7 +664,7 @@ function Wholesale_form({
       <div className="form-row-break" aria-hidden="true" />
       <label className="field notes-field">
         <span>
-          Notes
+          {CRM_TEXT.notes}
           <span className="required-marker">*</span>
         </span>
         <textarea
@@ -677,7 +681,7 @@ function Wholesale_form({
         type="submit"
         disabled={!isFormComplete || !!formError}
       >
-        Save
+        {CRM_TEXT.save}
       </button>
     </form>
   );
@@ -694,7 +698,7 @@ function Wholesale_form({
       <div>
         <div className="panel-header">
           <div>
-            <h2>Add Property Lead</h2>
+            <h2>{CRM_TEXT.addPropertyLead}</h2>
           </div>
         </div>
         {formEl}

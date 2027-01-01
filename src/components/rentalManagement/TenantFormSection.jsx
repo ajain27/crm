@@ -9,6 +9,7 @@ import {
   formatPhone,
   fmtCurrencyInput,
 } from "../../utils/utils";
+import { RENTAL_MANAGEMENT_TEXT } from "../../constants/strings";
 
 function formatDate(dateStr) {
   if (!dateStr) return "—";
@@ -41,7 +42,11 @@ function TenantRecord({ tenant, current, onEdit, onRemove, onChange }) {
       <div className="rm-record-header">
         <div className="rm-record-name">
           {tenant.name || "—"}
-          {current && <span className="rm-current-badge">Current</span>}
+          {current && (
+            <span className="rm-current-badge">
+              {RENTAL_MANAGEMENT_TEXT.current}
+            </span>
+          )}
         </div>
         <div className="rm-record-actions">
           {onEdit && (
@@ -49,7 +54,7 @@ function TenantRecord({ tenant, current, onEdit, onRemove, onChange }) {
               type="button"
               className="rm-edit-tenant-btn"
               onClick={onEdit}
-              title="Edit tenant"
+              title={RENTAL_MANAGEMENT_TEXT.editTenant}
             >
               <Pencil size={14} />
             </button>
@@ -58,7 +63,7 @@ function TenantRecord({ tenant, current, onEdit, onRemove, onChange }) {
             type="button"
             className="rm-remove-tenant-btn"
             onClick={onRemove}
-            title="Remove tenant"
+            title={RENTAL_MANAGEMENT_TEXT.removeTenant}
           >
             <Trash2 size={14} />
           </button>
@@ -66,31 +71,43 @@ function TenantRecord({ tenant, current, onEdit, onRemove, onChange }) {
       </div>
       <div className="rm-record-details">
         <div className="rm-record-detail">
-          <span className="rm-detail-label">Phone:</span>
+          <span className="rm-detail-label">
+            {RENTAL_MANAGEMENT_TEXT.phone2}
+          </span>
           <span className="rm-detail-value">
             {displayPhone(tenant.phone) || "—"}
           </span>
         </div>
         <div className="rm-record-detail">
-          <span className="rm-detail-label">Email:</span>
+          <span className="rm-detail-label">
+            {RENTAL_MANAGEMENT_TEXT.email2}
+          </span>
           <span className="rm-detail-value">{tenant.email || "—"}</span>
         </div>
         <div className="rm-record-detail">
-          <span className="rm-detail-label">Type:</span>
-          <span className="rm-detail-value">{tenant.type || "Regular"}</span>
+          <span className="rm-detail-label">
+            {RENTAL_MANAGEMENT_TEXT.type2}
+          </span>
+          <span className="rm-detail-value">
+            {tenant.type || RENTAL_MANAGEMENT_TEXT.regular}
+          </span>
         </div>
         <div className="rm-record-detail">
           <span className="rm-detail-label">
-            {current ? "Rent This Month:" : "Last Rent:"}
+            {current
+              ? RENTAL_MANAGEMENT_TEXT.rentThisMonth
+              : RENTAL_MANAGEMENT_TEXT.lastRent}
           </span>
           <span className="rm-detail-value">
             {hasRent ? currency(currentTenantRent(tenant)) : "—"}
           </span>
         </div>
         <div className="rm-record-detail">
-          <span className="rm-detail-label">Lease:</span>
+          <span className="rm-detail-label">
+            {RENTAL_MANAGEMENT_TEXT.lease}
+          </span>
           <span className="rm-detail-value">
-            {formatDate(tenant.leaseStartDate)} to{" "}
+            {formatDate(tenant.leaseStartDate)} {RENTAL_MANAGEMENT_TEXT.to}{" "}
             {formatDate(tenant.leaseEndDate)}
           </span>
         </div>
@@ -139,7 +156,9 @@ export default function TenantFormSection({
   return (
     <div className="rm-tenants-section">
       <div className="rm-tenants-header">
-        <span className="rm-tenants-label">Tenants</span>
+        <span className="rm-tenants-label">
+          {RENTAL_MANAGEMENT_TEXT.tenants}
+        </span>
         {onAddTenant && !isBusy && (
           <button
             type="button"
@@ -147,7 +166,7 @@ export default function TenantFormSection({
             onClick={() => setDraft(emptyDraft())}
           >
             <Plus size={14} />
-            Add Tenant
+            {RENTAL_MANAGEMENT_TEXT.addTenant}
           </button>
         )}
       </div>
@@ -166,13 +185,15 @@ export default function TenantFormSection({
       {currentTenant && isEditingCurrent && (
         <div key={currentTenant.id} className="rm-tenant-card">
           <div className="rm-tenant-card-header">
-            <span className="rm-tenant-index">Current Tenant</span>
+            <span className="rm-tenant-index">
+              {RENTAL_MANAGEMENT_TEXT.currentTenant}
+            </span>
             <div className="rm-record-actions">
               <button
                 type="button"
                 className="rm-edit-tenant-btn"
                 onClick={() => setIsEditingCurrent(false)}
-                title="Done editing"
+                title={RENTAL_MANAGEMENT_TEXT.doneEditing}
               >
                 <Check size={14} />
               </button>
@@ -181,7 +202,7 @@ export default function TenantFormSection({
                   type="button"
                   className="rm-remove-tenant-btn"
                   onClick={() => onRemoveTenant(currentTenant.id)}
-                  title="Remove tenant"
+                  title={RENTAL_MANAGEMENT_TEXT.removeTenant}
                 >
                   <Trash2 size={14} />
                 </button>
@@ -189,15 +210,15 @@ export default function TenantFormSection({
             </div>
           </div>
           <Field
-            label="Tenant Name"
+            label={RENTAL_MANAGEMENT_TEXT.tenantName}
             name="name"
             value={currentTenant.name}
             onChange={onChange}
-            placeholder="John Smith"
+            placeholder={RENTAL_MANAGEMENT_TEXT.johnSmith}
             data-tenant-id={currentTenant.id}
           />
           <Field
-            label="Tenant Phone"
+            label={RENTAL_MANAGEMENT_TEXT.tenantPhone}
             name="phone"
             value={currentTenant.phone}
             onChange={onChange}
@@ -205,16 +226,16 @@ export default function TenantFormSection({
             data-tenant-id={currentTenant.id}
           />
           <Field
-            label="Tenant Email"
+            label={RENTAL_MANAGEMENT_TEXT.tenantEmail}
             name="email"
             type="email"
             value={currentTenant.email}
             onChange={onChange}
-            placeholder="john@example.com"
+            placeholder={RENTAL_MANAGEMENT_TEXT.johnExampleCom}
             data-tenant-id={currentTenant.id}
           />
           <label className="field">
-            <span>Type</span>
+            <span>{RENTAL_MANAGEMENT_TEXT.type}</span>
             <select
               name="type"
               value={currentTenant.type}
@@ -230,7 +251,7 @@ export default function TenantFormSection({
           </label>
           <Field
             currency
-            label="Starting Rent"
+            label={RENTAL_MANAGEMENT_TEXT.startingRent2}
             name="monthlyRent"
             value={currentTenant.monthlyRent}
             onChange={onChange}
@@ -239,7 +260,7 @@ export default function TenantFormSection({
             data-tenant-id={currentTenant.id}
           />
           <Field
-            label="Lease Start Date"
+            label={RENTAL_MANAGEMENT_TEXT.leaseStartDate}
             name="leaseStartDate"
             type="date"
             value={currentTenant.leaseStartDate}
@@ -247,7 +268,7 @@ export default function TenantFormSection({
             data-tenant-id={currentTenant.id}
           />
           <Field
-            label="Lease End Date"
+            label={RENTAL_MANAGEMENT_TEXT.leaseEndDate}
             name="leaseEndDate"
             type="date"
             value={currentTenant.leaseEndDate}
@@ -261,14 +282,16 @@ export default function TenantFormSection({
       {draft && (
         <div className="rm-tenant-card">
           <div className="rm-tenant-card-header">
-            <span className="rm-tenant-index">New Tenant</span>
+            <span className="rm-tenant-index">
+              {RENTAL_MANAGEMENT_TEXT.newTenant}
+            </span>
             <div className="rm-record-actions">
               <button
                 type="button"
                 className="rm-edit-tenant-btn"
                 onClick={handleDraftSave}
                 disabled={!draft.name.trim()}
-                title="Save tenant"
+                title={RENTAL_MANAGEMENT_TEXT.saveTenant}
               >
                 <Check size={14} />
               </button>
@@ -276,37 +299,37 @@ export default function TenantFormSection({
                 type="button"
                 className="rm-remove-tenant-btn"
                 onClick={() => setDraft(null)}
-                title="Discard"
+                title={RENTAL_MANAGEMENT_TEXT.discard}
               >
                 <X size={14} />
               </button>
             </div>
           </div>
           <Field
-            label="Tenant Name"
+            label={RENTAL_MANAGEMENT_TEXT.tenantName}
             name="name"
             value={draft.name}
             onChange={handleDraftChange}
-            placeholder="John Smith"
+            placeholder={RENTAL_MANAGEMENT_TEXT.johnSmith}
             required
           />
           <Field
-            label="Tenant Phone"
+            label={RENTAL_MANAGEMENT_TEXT.tenantPhone}
             name="phone"
             value={draft.phone}
             onChange={handleDraftChange}
             placeholder="555-867-5309"
           />
           <Field
-            label="Tenant Email"
+            label={RENTAL_MANAGEMENT_TEXT.tenantEmail}
             name="email"
             type="email"
             value={draft.email}
             onChange={handleDraftChange}
-            placeholder="john@example.com"
+            placeholder={RENTAL_MANAGEMENT_TEXT.johnExampleCom}
           />
           <label className="field">
-            <span>Type</span>
+            <span>{RENTAL_MANAGEMENT_TEXT.type}</span>
             <select name="type" value={draft.type} onChange={handleDraftChange}>
               {TENANT_TYPES.map((t) => (
                 <option key={t} value={t}>
@@ -317,7 +340,7 @@ export default function TenantFormSection({
           </label>
           <Field
             currency
-            label="Monthly Rent"
+            label={RENTAL_MANAGEMENT_TEXT.monthlyRent}
             name="monthlyRent"
             value={draft.monthlyRent}
             onChange={handleDraftChange}
@@ -325,14 +348,14 @@ export default function TenantFormSection({
             inputMode="numeric"
           />
           <Field
-            label="Lease Start Date"
+            label={RENTAL_MANAGEMENT_TEXT.leaseStartDate}
             name="leaseStartDate"
             type="date"
             value={draft.leaseStartDate}
             onChange={handleDraftChange}
           />
           <Field
-            label="Lease End Date"
+            label={RENTAL_MANAGEMENT_TEXT.leaseEndDate}
             name="leaseEndDate"
             type="date"
             value={draft.leaseEndDate}
@@ -344,7 +367,9 @@ export default function TenantFormSection({
       {/* Previous tenants (read-only records) */}
       {previousTenants.length > 0 && (
         <div className="rm-previous-tenants">
-          <div className="rm-previous-tenants-label">Previous Tenants</div>
+          <div className="rm-previous-tenants-label">
+            {RENTAL_MANAGEMENT_TEXT.previousTenants}
+          </div>
           {previousTenants.map((tenant) => (
             <TenantRecord
               key={tenant.id}

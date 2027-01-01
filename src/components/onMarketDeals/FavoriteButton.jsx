@@ -1,4 +1,5 @@
 import { Heart } from "lucide-react";
+import { ON_MARKET_DEALS_TEXT } from "../../constants/strings";
 
 // The heart that marks a home as a favorite, on its card or (with a label)
 // in its window.
@@ -7,7 +8,9 @@ export default function FavoriteButton({
   onToggle,
   withLabel = false,
 }) {
-  const label = favorite ? "Remove from favorites" : "Add to favorites";
+  const label = favorite
+    ? ON_MARKET_DEALS_TEXT.removeFromFavorites
+    : ON_MARKET_DEALS_TEXT.addToFavorites;
   return (
     <button
       type="button"
@@ -18,7 +21,10 @@ export default function FavoriteButton({
       title={label}
     >
       <Heart size={16} fill={favorite ? "currentColor" : "none"} />
-      {withLabel && (favorite ? "Favorite" : "Add to favorites")}
+      {withLabel &&
+        (favorite
+          ? ON_MARKET_DEALS_TEXT.favorite
+          : ON_MARKET_DEALS_TEXT.addToFavorites)}
     </button>
   );
 }

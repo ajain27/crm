@@ -43,6 +43,7 @@ import {
   sellerGroupPhones,
   sellerNameOf,
 } from "../leadUtils";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // PPC leads are tinted by their PPC rating, the others by their own.
 function rowClassName(lead, clickable, isPpc, readOnly) {
@@ -119,7 +120,7 @@ export default function CampaignLeadList({
       <LeadSearchInput
         value={listState.search}
         onChange={listState.setSearch}
-        placeholder="Search anything: name, address, city, zip, phone, notes…"
+        placeholder={LEADS_TEXT.searchAnythingNameAddressCityZip}
       />
       <LeadStateFilter listState={listState} leads={rows} />
       {showCalls && <LeadCallFilter listState={listState} />}
@@ -192,16 +193,16 @@ export default function CampaignLeadList({
                     <th></th>
                   </>
                 )}
-                <th data-column="keep">Seller Name</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Address</th>
-                <th>Notes</th>
-                <th>Added</th>
+                <th data-column="keep">{LEADS_TEXT.sellerName}</th>
+                <th>{LEADS_TEXT.email}</th>
+                <th>{LEADS_TEXT.phone}</th>
+                <th>{LEADS_TEXT.address}</th>
+                <th>{LEADS_TEXT.notes}</th>
+                <th>{LEADS_TEXT.added}</th>
                 {!readOnly && (
                   <>
-                    {showCalls && <th>Called</th>}
-                    {showQuality && <th>Quality</th>}
+                    {showCalls && <th>{LEADS_TEXT.called}</th>}
+                    {showQuality && <th>{LEADS_TEXT.quality}</th>}
                     <th></th>
                     <th></th>
                   </>
@@ -251,7 +252,7 @@ export default function CampaignLeadList({
                         )
                       }
                       id={lead.id}
-                      label="Seller Name"
+                      label={LEADS_TEXT.sellerName}
                       value={name}
                       card={{
                         title: name,
@@ -278,7 +279,10 @@ export default function CampaignLeadList({
                           : undefined
                       }
                     />
-                    <td className="leads-address-cell" data-label="Address">
+                    <td
+                      className="leads-address-cell"
+                      data-label={LEADS_TEXT.address}
+                    >
                       <SellerAddresses leads={group} />
                     </td>
                     <NotesCell notes={lead.notes} />

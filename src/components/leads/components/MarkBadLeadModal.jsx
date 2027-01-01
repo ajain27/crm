@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ThumbsDown } from "lucide-react";
 import { ActionButton } from "../../elements/ModalActions";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // Confirms marking a PPC/PPL lead as bad, with an optional reason. Starts
 // from the lead's previous reason if it had one.
@@ -11,27 +12,29 @@ export default function MarkBadLeadModal({ lead, onConfirm, onClose }) {
     <div className="ppc-bad-overlay" onClick={onClose}>
       <div className="ppc-bad-popup" onClick={(e) => e.stopPropagation()}>
         <h3 className="ppc-bad-popup-title">
-          <ThumbsDown size={15} /> Mark Lead as Bad
+          <ThumbsDown size={15} /> {LEADS_TEXT.markLeadAsBad}
         </h3>
-        <p className="ppc-bad-popup-name">{lead.sellerName || "This lead"}</p>
+        <p className="ppc-bad-popup-name">
+          {lead.sellerName || LEADS_TEXT.thisLead}
+        </p>
         <label className="ppc-bad-popup-label">
-          Why is this lead bad?{" "}
+          {LEADS_TEXT.whyIsThisLeadBad}{" "}
           <span style={{ color: "var(--muted)", fontWeight: 400 }}>
-            (optional)
+            {LEADS_TEXT.optional}
           </span>
         </label>
         <textarea
           className="ppc-bad-popup-textarea"
-          placeholder="e.g. Not motivated, wrong price range, unreachable…"
+          placeholder={LEADS_TEXT.eGNotMotivatedWrongPrice}
           rows={4}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           autoFocus
         />
         <div className="ppc-bad-popup-actions">
-          <ActionButton label="Cancel" onClick={onClose} />
+          <ActionButton label={LEADS_TEXT.cancel} onClick={onClose} />
           <ActionButton
-            label="Confirm Bad Lead"
+            label={LEADS_TEXT.confirmBadLead}
             tone="danger"
             onClick={() => {
               onConfirm(reason);

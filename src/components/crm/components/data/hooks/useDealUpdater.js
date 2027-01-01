@@ -1,3 +1,5 @@
+import { CRM_TEXT } from "../../../../../constants/strings.js";
+
 // Puts a saved deal in the list as it is now, so deals added or changed
 // while it was saving stay.
 const withDeal = (saved) => (deals) =>
@@ -31,9 +33,7 @@ export function useDealUpdater({
       .catch((error) => {
         console.error("Failed to update property", error);
         const detail = error?.message ? `\n\n${error.message}` : "";
-        alert(
-          `Unable to save contract. Check your database connection.${detail}`,
-        );
+        alert(CRM_TEXT.unableToSaveContractCheckYour(detail));
       });
   }
 
@@ -44,9 +44,7 @@ export function useDealUpdater({
     if (field === "closed" && value === "Yes") {
       const canClose = deal.sellerAccepted === "Yes" && deal.assigned === "Yes";
       if (!canClose) {
-        alert(
-          "Cannot Close: Offer must be 'Accepted', and 'Assigned' must be 'Yes'.",
-        );
+        alert(CRM_TEXT.cannotCloseOfferMustBeAccepted);
         return;
       }
 
@@ -54,12 +52,12 @@ export function useDealUpdater({
         ? deal.closedDate.split("-").reverse().join("/")
         : "";
       const userInput = window.prompt(
-        "Enter the close date (MM/DD/YYYY).",
+        CRM_TEXT.enterTheCloseDateMmDd,
         defaultDate,
       );
       if (!userInput) return;
       if (!/^\d{2}\/\d{2}\/\d{4}$/.test(userInput)) {
-        alert("Please enter a valid close date in MM/DD/YYYY format.");
+        alert(CRM_TEXT.pleaseEnterAValidCloseDate);
         return;
       }
 
@@ -144,7 +142,7 @@ export function useDealUpdater({
       }
     } catch (error) {
       console.error("Failed to update property", error);
-      alert("Unable to update property. Check your database connection.");
+      alert(CRM_TEXT.unableToUpdatePropertyCheckYour);
     }
   }
 

@@ -33,6 +33,7 @@ import {
   matchesStateFilter,
   sellerNameOf,
 } from "../leadUtils";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 export default function CommercialLeadList({
   leads,
@@ -65,7 +66,7 @@ export default function CommercialLeadList({
       <LeadSearchInput
         value={listState.search}
         onChange={listState.setSearch}
-        placeholder="Search anything: name, address, city, zip, phone, notes…"
+        placeholder={LEADS_TEXT.searchAnythingNameAddressCityZip}
       />
       <LeadStateFilter listState={listState} leads={leads} />
       <LeadCallFilter listState={listState} />
@@ -103,14 +104,14 @@ export default function CommercialLeadList({
       />
       <LeadExportButton
         selectedLeads={selectedLeads}
-        listTitle="Commercial Leads"
+        listTitle={LEADS_TEXT.commercialLeads}
       />
     </>
   );
 
   return (
     <LeadListPanel
-      title="Commercial Lead List"
+      title={LEADS_TEXT.commercialLeadList}
       totalCount={leads.length}
       filteredLeads={filtered}
       listState={listState}
@@ -118,8 +119,8 @@ export default function CommercialLeadList({
       actions={listActions}
       selectionActions={selectionActions}
       selectAll={selectAll}
-      noLeadsSubtitle="No commercial leads yet."
-      noLeadsMessage="Add your first commercial lead above to get started."
+      noLeadsSubtitle={LEADS_TEXT.noCommercialLeadsYet}
+      noLeadsMessage={LEADS_TEXT.addYourFirstCommercialLeadAbove}
       revealDelay="140ms"
       resizeKey="Commercial Leads"
     >
@@ -129,16 +130,16 @@ export default function CommercialLeadList({
             <TableRow>
               <SelectAllHeader {...selectAll} listState={listState} />
               <th></th>
-              <th data-column="keep">Name</th>
-              <th>Seller Name</th>
-              <th>Address</th>
-              <th>State</th>
-              <th>Source</th>
-              <th>Website</th>
-              <th>Email</th>
-              <th>Phone</th>
-              <th>Called</th>
-              <th>Quality</th>
+              <th data-column="keep">{LEADS_TEXT.name}</th>
+              <th>{LEADS_TEXT.sellerName}</th>
+              <th>{LEADS_TEXT.address}</th>
+              <th>{LEADS_TEXT.state}</th>
+              <th>{LEADS_TEXT.source}</th>
+              <th>{LEADS_TEXT.website}</th>
+              <th>{LEADS_TEXT.email}</th>
+              <th>{LEADS_TEXT.phone}</th>
+              <th>{LEADS_TEXT.called}</th>
+              <th>{LEADS_TEXT.quality}</th>
             </TableRow>
           </thead>
           <tbody>
@@ -162,20 +163,25 @@ export default function CommercialLeadList({
                     />
                   }
                   id={lead.id}
-                  label="Name"
+                  label={LEADS_TEXT.name}
                   value={lead.name || "—"}
                   card={{
                     title: sellerNameOf(lead) || lead.name,
                     subtitle: lead.address,
                   }}
                 />
-                <td data-label="Seller Name">{sellerNameOf(lead) || "—"}</td>
-                <td className="leads-address-cell" data-label="Address">
+                <td data-label={LEADS_TEXT.sellerName}>
+                  {sellerNameOf(lead) || "—"}
+                </td>
+                <td
+                  className="leads-address-cell"
+                  data-label={LEADS_TEXT.address}
+                >
                   {lead.address}
                 </td>
-                <td data-label="State">{lead.state || "—"}</td>
+                <td data-label={LEADS_TEXT.state}>{lead.state || "—"}</td>
                 <SourceCell source={lead.source} />
-                <td data-label="Website">
+                <td data-label={LEADS_TEXT.website}>
                   {lead.website ? (
                     <a
                       href={lead.website}
@@ -187,7 +193,7 @@ export default function CommercialLeadList({
                       onClick={(e) => e.stopPropagation()}
                     >
                       <Globe size={12} />
-                      Site
+                      {LEADS_TEXT.site}
                     </a>
                   ) : (
                     "—"

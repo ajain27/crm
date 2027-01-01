@@ -2,6 +2,7 @@ import { useState } from "react";
 import { formatPhone, trimFieldOnBlur } from "../../../utils/utils";
 import { joinName, todayStr } from "../leadUtils";
 import { addressConflictMessage, findAddressConflict } from "../leadDuplicates";
+import { LEADS_TEXT } from "../../../constants/strings.js";
 
 // State + handlers for an "Add Lead" form (residential and commercial share
 // this). Rejects an address already in any lead list (`existingLeads`) or
@@ -87,7 +88,7 @@ export function useLeadForm({
       setForm(createEmpty());
       onSaved?.(lead);
     } catch {
-      setError("Failed to save lead. Please try again.");
+      setError(LEADS_TEXT.failedToSaveLeadPleaseTry);
     } finally {
       setSaving(false);
     }

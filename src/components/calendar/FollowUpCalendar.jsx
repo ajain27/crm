@@ -10,6 +10,7 @@ import {
 } from "./components";
 import { useFeedbackData, useFollowUpsByDate } from "./hooks";
 import "./FollowUpCalendar.css";
+import { CALENDAR_TEXT } from "../../constants/strings";
 
 function FollowUpCalendar({ isOpen, onClose, deals, leads, currentUser }) {
   const [currentDate, setCurrentDate] = useState(new Date());
@@ -122,7 +123,7 @@ function FollowUpCalendar({ isOpen, onClose, deals, leads, currentUser }) {
           id: `google-${event.id}`,
           type: "google-calendar",
           date: event.start.dateTime || event.start.date,
-          title: event.summary || "Untitled Event",
+          title: event.summary || CALENDAR_TEXT.untitledEvent,
           source: `Google Calendar (${account.email})`,
           description: event.description,
         }));
@@ -154,12 +155,12 @@ function FollowUpCalendar({ isOpen, onClose, deals, leads, currentUser }) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">
-          <h2>Follow-Up Calendar</h2>
+          <h2>{CALENDAR_TEXT.followUpCalendar}</h2>
           <button
             className="ghost-btn"
             onClick={onClose}
-            title="Close"
-            aria-label="Close calendar"
+            title={CALENDAR_TEXT.close}
+            aria-label={CALENDAR_TEXT.closeCalendar}
           >
             <X size={20} />
           </button>

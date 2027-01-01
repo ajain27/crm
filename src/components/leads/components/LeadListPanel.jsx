@@ -6,6 +6,7 @@ import Pagination from "../../pagination/Pagination";
 import { leadStateOf, paginate, pluralizeLeads } from "../leadUtils";
 import DataTable from "../../elements/DataTable";
 import { SelectAllCheckbox, SelectPageCheckbox } from "./LeadTableCells";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 export function LeadSearchInput({ value, onChange, placeholder }) {
   return (
@@ -25,11 +26,11 @@ export function LeadCallFilter({ listState }) {
       value={listState.filters.called || ""}
       onChange={(e) => listState.setFilter("called", e.target.value)}
       className="leads-filter-select"
-      aria-label="Filter by called"
+      aria-label={LEADS_TEXT.filterByCalled}
     >
-      <option value="">Called or not</option>
-      <option value="called">Called</option>
-      <option value="notCalled">Not called</option>
+      <option value="">{LEADS_TEXT.calledOrNot}</option>
+      <option value="called">{LEADS_TEXT.called}</option>
+      <option value="notCalled">{LEADS_TEXT.notCalled}</option>
     </select>
   );
 }
@@ -41,12 +42,12 @@ export function LeadQualityFilter({ listState }) {
       value={listState.filters.quality || ""}
       onChange={(e) => listState.setFilter("quality", e.target.value)}
       className="leads-filter-select"
-      aria-label="Filter by rating"
+      aria-label={LEADS_TEXT.filterByRating}
     >
-      <option value="">Any rating</option>
-      <option value="good">Good leads</option>
-      <option value="bad">Bad leads</option>
-      <option value="none">Not rated</option>
+      <option value="">{LEADS_TEXT.anyRating}</option>
+      <option value="good">{LEADS_TEXT.goodLeads}</option>
+      <option value="bad">{LEADS_TEXT.badLeads2}</option>
+      <option value="none">{LEADS_TEXT.notRated}</option>
     </select>
   );
 }
@@ -60,9 +61,9 @@ export function LeadStateFilter({ listState, leads }) {
       value={listState.filters.state || ""}
       onChange={(e) => listState.setFilter("state", e.target.value)}
       className="leads-filter-select"
-      aria-label="Filter by state"
+      aria-label={LEADS_TEXT.filterByState}
     >
-      <option value="">All states</option>
+      <option value="">{LEADS_TEXT.allStates}</option>
       {states.map((s) => (
         <option key={s} value={s}>
           {s}
@@ -110,7 +111,7 @@ export default function LeadListPanel({
   loadingLabel,
   noLeadsSubtitle,
   noLeadsMessage,
-  noMatchMessage = "No leads match the current search.",
+  noMatchMessage = LEADS_TEXT.noLeadsMatchTheCurrentSearch,
   revealDelay = "80ms",
   resizeKey,
   selectAll,
@@ -139,7 +140,11 @@ export default function LeadListPanel({
               ? loadingLabel
               : totalCount === 0
                 ? noLeadsSubtitle
-                : `${matchCount} of ${totalCount} ${pluralizeLeads(totalCount)}`}
+                : LEADS_TEXT.of(
+                    matchCount,
+                    totalCount,
+                    pluralizeLeads(totalCount),
+                  )}
           </p>
         </div>
         {actions && <div className="leads-list-actions">{actions}</div>}
@@ -154,20 +159,23 @@ export default function LeadListPanel({
           {totalPages > 1 && (
             <label className="leads-select-all">
               <SelectPageCheckbox ids={pageIds} listState={listState} />
-              <span>Select this page ({pageIds.length})</span>
+              <span>
+                {LEADS_TEXT.selectThisPage}
+                {pageIds.length})
+              </span>
             </label>
           )}
           <label className="leads-select-all">
             <SelectAllCheckbox {...selectAll} listState={listState} />
             <span>
-              Select all {selectAll.ids.length}
-              {listState.hasActiveFilters ? " matching" : ""}{" "}
+              {LEADS_TEXT.selectAll} {selectAll.ids.length}
+              {listState.hasActiveFilters ? LEADS_TEXT.matching : ""}{" "}
               {pluralizeLeads(selectAll.ids.length)}
             </span>
           </label>
           {selectedCount > 0 && (
             <span className="leads-selected-count" aria-live="polite">
-              {selectedCount} selected
+              {selectedCount} {LEADS_TEXT.selected}
             </span>
           )}
           {selectionActions && (

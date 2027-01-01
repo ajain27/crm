@@ -17,6 +17,7 @@ import {
   fmt,
   fmtCurrencyInput,
 } from "../fixAndFlip/fixAndFlipConfig";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 const initialForm = {
   propertyAddress: "",
@@ -142,7 +143,7 @@ function WholesaleTab({ tab }) {
       >
         {tab.prompts.map((prompt) => (
           <article key={prompt} className="deal-analyzer-card">
-            <strong>Review Focus</strong>
+            <strong>{DEAL_ANALYZER_TEXT.reviewFocus}</strong>
             <p>{prompt}</p>
           </article>
         ))}
@@ -155,28 +156,28 @@ function WholesaleTab({ tab }) {
       >
         <div className="panel-header deal-analyzer-form-header">
           <div>
-            <h2>Wholesale Inputs</h2>
-            <p>
-              Enter the deal values to calculate your Maximum Allowable Offer.
-            </p>
+            <h2>{DEAL_ANALYZER_TEXT.wholesaleInputs}</h2>
+            <p>{DEAL_ANALYZER_TEXT.enterTheDealValuesToCalculate}</p>
           </div>
         </div>
 
         <div className="deal-analyzer-form-grid">
           <Field
             ref={addressInputRef}
-            label="Property Address"
+            label={DEAL_ANALYZER_TEXT.propertyAddress}
             name="propertyAddress"
             value={form.propertyAddress}
             onChange={handleChange}
-            placeholder="e.g. 123 Main St, Austin, TX"
+            placeholder={DEAL_ANALYZER_TEXT.eG123MainStAustin}
             wrapperClassName="deal-analyzer-address"
           />
           <label className="field">
             <span>
-              State
+              {DEAL_ANALYZER_TEXT.state}
               {form.state && (
-                <span className="deal-analyzer-auto-badge">auto</span>
+                <span className="deal-analyzer-auto-badge">
+                  {DEAL_ANALYZER_TEXT.auto}
+                </span>
               )}
             </span>
             <select name="state" value={form.state} disabled>
@@ -189,24 +190,24 @@ function WholesaleTab({ tab }) {
           </label>
           <Field
             currency
-            label="ARV"
+            label={DEAL_ANALYZER_TEXT.arv}
             name="arv"
             value={form.arv}
             onChange={handleChange}
-            placeholder="e.g. $250,000"
+            placeholder={DEAL_ANALYZER_TEXT.eG250000}
             required
           />
 
           <Field
-            label="Square Footage"
+            label={DEAL_ANALYZER_TEXT.squareFootage}
             name="squareFootage"
             value={form.squareFootage}
             onChange={handleChange}
-            placeholder="e.g. 1,800"
+            placeholder={DEAL_ANALYZER_TEXT.eG1800}
           />
 
           <label className="field">
-            <span>Rehab Type</span>
+            <span>{DEAL_ANALYZER_TEXT.rehabType}</span>
             <select
               name="rehabType"
               value={form.rehabType}
@@ -224,9 +225,11 @@ function WholesaleTab({ tab }) {
             (autoRehabCost !== null ? (
               <label className="field deal-analyzer-output">
                 <span>
-                  Rehab Cost
+                  {DEAL_ANALYZER_TEXT.rehabCost}
                   <span className="deal-analyzer-auto-badge">
-                    {autoRehabEstimated ? "est. avg sqft" : "auto"}
+                    {autoRehabEstimated
+                      ? DEAL_ANALYZER_TEXT.estAvgSqft
+                      : DEAL_ANALYZER_TEXT.auto}
                   </span>
                   {/* {cheapMarket && (
                     <span className="deal-analyzer-auto-badge">cheap market ÷3</span>
@@ -239,13 +242,13 @@ function WholesaleTab({ tab }) {
                 currency
                 label={
                   isManualRehab && form.rehabType && sqft > 5500
-                    ? "Rehab Cost (manual — sq ft > 3,500)"
-                    : "Rehab Cost"
+                    ? DEAL_ANALYZER_TEXT.rehabCostManualSqFt3
+                    : DEAL_ANALYZER_TEXT.rehabCost
                 }
                 name="rehabCost"
                 value={form.rehabCost}
                 onChange={handleChange}
-                placeholder="e.g. $30,000"
+                placeholder={DEAL_ANALYZER_TEXT.eG30000}
                 required
               />
             ))}
@@ -253,31 +256,31 @@ function WholesaleTab({ tab }) {
           {form.rehabType !== "no-rehab" && (
             <Field
               currency
-              label="Additional Rehab Needed"
+              label={DEAL_ANALYZER_TEXT.additionalRehabNeeded}
               name="additionalRehabCost"
               value={form.additionalRehabCost}
               onChange={handleChange}
-              placeholder="e.g. $5,000"
+              placeholder={DEAL_ANALYZER_TEXT.eG5000}
             />
           )}
 
           <Field
             currency
-            label="Assignment Fee"
+            label={DEAL_ANALYZER_TEXT.assignmentFee}
             name="wholesaleFee"
             value={form.wholesaleFee}
             onChange={handleChange}
-            placeholder="e.g. $10,000"
+            placeholder={DEAL_ANALYZER_TEXT.eG10000}
             required
           />
 
           <Field
-            label="Buyer's Profit (%)"
+            label={DEAL_ANALYZER_TEXT.buyersProfit5}
             name="buyersProfit"
             value={form.buyersProfit}
             onChange={handleChange}
             onBlur={handleBlur}
-            placeholder="e.g. 30"
+            placeholder={DEAL_ANALYZER_TEXT.eG30}
             required
           />
         </div>
@@ -289,7 +292,7 @@ function WholesaleTab({ tab }) {
             onClick={handleCalculate}
             disabled={!isFormComplete}
           >
-            Calculate MAO
+            {DEAL_ANALYZER_TEXT.calculateMao}
           </button>
         </div>
 
@@ -299,19 +302,23 @@ function WholesaleTab({ tab }) {
               className={`deal-analyzer-verdict ${result.mao > 0 ? "deal-analyzer-verdict-positive" : "deal-analyzer-verdict-negative"}`}
             >
               <div>
-                <span>Maximum Allowable Offer (MAO)</span>
+                <span>{DEAL_ANALYZER_TEXT.maximumAllowableOfferMao}</span>
                 <strong>
                   <AnimatedAmount value={result.mao} format={fmt} />
                 </strong>
               </div>
-              <strong>{result.mao > 0 ? "Viable Deal" : "No Room"}</strong>
+              <strong>
+                {result.mao > 0
+                  ? DEAL_ANALYZER_TEXT.viableDeal
+                  : DEAL_ANALYZER_TEXT.noRoom}
+              </strong>
             </div>
             <div
               className="deal-analyzer-verdict deal-analyzer-verdict-positive"
               style={{ marginTop: "0.75rem" }}
             >
               <div>
-                <span>Assign Deal (MAO + Assignment Fee)</span>
+                <span>{DEAL_ANALYZER_TEXT.assignDealMaoAssignmentFee}</span>
                 <strong>
                   <AnimatedAmount value={result.assignDeal} format={fmt} />
                 </strong>
@@ -330,23 +337,23 @@ function WholesaleTab({ tab }) {
                 className="deal-analyzer-section-label"
                 style={{ gridColumn: "1 / -1", marginTop: 0 }}
               >
-                Breakdown
+                {DEAL_ANALYZER_TEXT.breakdown}
               </div>
               <div>
-                <span>ARV</span>
+                <span>{DEAL_ANALYZER_TEXT.arv}</span>
                 <strong className="deal-analyzer-return-positive">
                   <AnimatedAmount value={result.arv} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Rehab Cost</span>
+                <span>{DEAL_ANALYZER_TEXT.rehabCost}</span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount value={result.baseRehab} format={fmt} />
                 </strong>
               </div>
               {result.additionalRehab > 0 && (
                 <div>
-                  <span>Additional Rehab</span>
+                  <span>{DEAL_ANALYZER_TEXT.additionalRehab}</span>
                   <strong className="deal-analyzer-return-negative">
                     <AnimatedAmount
                       value={result.additionalRehab}
@@ -356,19 +363,19 @@ function WholesaleTab({ tab }) {
                 </div>
               )}
               <div>
-                <span>Total Rehab</span>
+                <span>{DEAL_ANALYZER_TEXT.totalRehab}</span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount value={result.rehab} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Assignment Fee</span>
+                <span>{DEAL_ANALYZER_TEXT.assignmentFee}</span>
                 <strong className="deal-analyzer-return-positive">
                   <AnimatedAmount value={result.wholesaleFee} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Buyer's Profit</span>
+                <span>{DEAL_ANALYZER_TEXT.buyersProfit4}</span>
                 <strong>{result.buyersProfitPct}%</strong>
               </div>
             </div>

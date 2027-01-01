@@ -27,77 +27,78 @@ import {
   Zap,
 } from "lucide-react";
 import "./HomePage.css";
+import { HOME_TEXT } from "../../constants/strings";
 
 const LEGAL_DOCS = {
   terms: {
-    title: "Terms of Service",
+    title: HOME_TEXT.termsOfService,
     updated: "December 2026",
     sections: [
       {
-        heading: "1. Acceptance of Terms",
-        body: "By accessing or using You Win Estates (youwinestates.com), you agree to be bound by these Terms of Service and all applicable local, state, and federal laws.",
+        heading: HOME_TEXT.n1AcceptanceOfTerms,
+        body: HOME_TEXT.byAccessingOrUsingYouWin,
       },
       {
-        heading: "2. Platform Use & Accounts",
-        body: "Access to CRM workspaces requires an authorized account. You are responsible for maintaining the confidentiality of your credentials and all activity under your account.",
+        heading: HOME_TEXT.n2PlatformUseAccounts,
+        body: HOME_TEXT.accessToCrmWorkspacesRequiresAn,
       },
       {
-        heading: "3. Real Estate & Financial Disclaimer",
-        body: "You Win Estates provides software tools for organizing leads, analyzing potential real estate transactions, and managing workflows. Nothing on this platform constitutes legal, tax, financial, or licensed real estate brokerage advice. Always perform independent due diligence and consult qualified professionals.",
+        heading: HOME_TEXT.n3RealEstateFinancialDisclaimer,
+        body: HOME_TEXT.youWinEstatesProvidesSoftwareTools,
       },
       {
-        heading: "4. Preview Data",
-        body: "Figures, addresses, phone numbers, and analytics shown on the public homepage are randomly generated demo data for illustration only.",
+        heading: HOME_TEXT.n4PreviewData,
+        body: HOME_TEXT.figuresAddressesPhoneNumbersAndAnalytics,
       },
     ],
   },
   privacy: {
-    title: "Privacy Policy",
+    title: HOME_TEXT.privacyPolicy,
     updated: "December 2026",
     sections: [
       {
-        heading: "1. Information We Collect",
-        body: "We collect account information you provide (such as name, email, and username) along with CRM data you choose to save within your authorized workspace.",
+        heading: HOME_TEXT.n1InformationWeCollect,
+        body: HOME_TEXT.weCollectAccountInformationYouProvide,
       },
       {
-        heading: "2. How We Use Information",
-        body: "Information is used strictly to operate, secure, and improve the You Win Estates platform, authenticate users, and deliver requested features such as scheduled syncs or email notifications.",
+        heading: HOME_TEXT.n2HowWeUseInformation,
+        body: HOME_TEXT.informationIsUsedStrictlyToOperate,
       },
       {
-        heading: "3. Data Protection & Access",
-        body: "Workspaces are protected with authentication controls, idle session timeouts, and encrypted HTTPS transport. We do not sell your private CRM account data to third parties.",
+        heading: HOME_TEXT.n3DataProtectionAccess,
+        body: HOME_TEXT.workspacesAreProtectedWithAuthenticationControls,
       },
       {
-        heading: "4. Contact",
-        body: "For privacy inquiries or data removal requests, contact support@youwinestates.com.",
+        heading: HOME_TEXT.n4Contact,
+        body: HOME_TEXT.forPrivacyInquiriesOrDataRemoval,
       },
     ],
   },
   compliance: {
-    title: "TCPA & DNC Compliance",
+    title: HOME_TEXT.tcpaDncCompliance,
     updated: "December 2026",
     sections: [
       {
-        heading: "1. Calling Hours & Consent",
-        body: "Users of the integrated Power Dialer are solely responsible for complying with the Telephone Consumer Protection Act (TCPA), federal and state Do Not Call (DNC) registries, and applicable calling-hour restrictions.",
+        heading: HOME_TEXT.n1CallingHoursConsent,
+        body: HOME_TEXT.usersOfTheIntegratedPowerDialer,
       },
       {
-        heading: "2. Built-In Safeguards",
-        body: "The platform enforces automated calling-window checks and maintains a Do Not Call suppression list to help teams manage outreach responsibly.",
+        heading: HOME_TEXT.n2BuiltInSafeguards,
+        body: HOME_TEXT.thePlatformEnforcesAutomatedCallingWindow,
       },
       {
-        heading: "3. Public Records Data",
-        body: "Off-market property records are sourced from publicly available government datasets. Availability, accuracy, and update cadence vary by municipality and county.",
+        heading: HOME_TEXT.n3PublicRecordsData,
+        body: HOME_TEXT.offMarketPropertyRecordsAreSourced,
       },
     ],
   },
   cookies: {
-    title: "Cookie & Storage Notice",
+    title: HOME_TEXT.cookieStorageNotice,
     updated: "December 2026",
     sections: [
       {
-        heading: "Essential Storage Only",
-        body: "You Win Estates uses essential browser storage to remember your light/dark theme preference, table layout settings, and active sign-in session. We do not use third-party advertising trackers.",
+        heading: HOME_TEXT.essentialStorageOnly,
+        body: HOME_TEXT.youWinEstatesUsesEssentialBrowser,
       },
     ],
   },
@@ -166,7 +167,7 @@ function BrandMark() {
           letterSpacing="1.2"
           fontFamily="Hanken Grotesk, system-ui, sans-serif"
         >
-          YWE
+          {HOME_TEXT.ywe}
         </text>
       </svg>
     </span>
@@ -177,12 +178,12 @@ function BrandMark() {
 // demo data used solely to preview what the You Win Estates CRM can do.
 
 const SHOWCASE_TABS = [
-  { id: "dashboard", label: "Dashboard", icon: Home },
-  { id: "public-records", label: "Public Records", icon: FileSearch },
-  { id: "dialer", label: "Power Dialer", icon: Phone },
-  { id: "sms-chat", label: "SMS Chat", icon: MessageSquare },
-  { id: "analyzer", label: "Deal Analyzer", icon: BarChart3 },
-  { id: "hedge-funds", label: "Hedge Funds", icon: Briefcase },
+  { id: "dashboard", label: HOME_TEXT.dashboard, icon: Home },
+  { id: "public-records", label: HOME_TEXT.publicRecords, icon: FileSearch },
+  { id: "dialer", label: HOME_TEXT.powerDialer, icon: Phone },
+  { id: "sms-chat", label: HOME_TEXT.smsChat, icon: MessageSquare },
+  { id: "analyzer", label: HOME_TEXT.dealAnalyzer, icon: BarChart3 },
+  { id: "hedge-funds", label: HOME_TEXT.hedgeFunds, icon: Briefcase },
 ];
 
 const FAKE_DEALS = [
@@ -223,7 +224,7 @@ const FAKE_DEALS = [
 const FAKE_RECORDS = [
   {
     address: "914 Birchwood Ave, Detroit, MI 48219",
-    owner: "Marcus T. Holloway",
+    owner: HOME_TEXT.marcusTHolloway,
     distress: "Tax Delinquent",
     tone: "red",
     due: "$7,420",
@@ -232,7 +233,7 @@ const FAKE_RECORDS = [
   },
   {
     address: "3308 Magnolia Rd, Atlanta, GA 30318",
-    owner: "Sandra K. Benson",
+    owner: HOME_TEXT.sandraKBenson,
     distress: "Probate",
     tone: "purple",
     due: "$11,850",
@@ -241,7 +242,7 @@ const FAKE_RECORDS = [
   },
   {
     address: "602 Pinecrest Blvd, Seattle, WA 98108",
-    owner: "David R. Whitaker",
+    owner: HOME_TEXT.davidRWhitaker,
     distress: "Vacant",
     tone: "orange",
     due: "—",
@@ -261,28 +262,28 @@ const FAKE_RECORDS = [
 
 const FAKE_FUNDS = [
   {
-    name: "Summit Residential Fund",
+    name: HOME_TEXT.summitResidentialFund,
     states: ["MI", "OH", "GA"],
     assets: ["Single Family", "Build-to-Rent"],
     phone: "(555) 014-8820",
     ticket: "$120K – $450K",
   },
   {
-    name: "Peachtree Capital Partners",
+    name: HOME_TEXT.peachtreeCapitalPartners,
     states: ["GA"],
     assets: ["Multifamily", "Land"],
     phone: "(555) 019-3341",
     ticket: "$500K – $4M",
   },
   {
-    name: "Pacific Crest Land Equity",
+    name: HOME_TEXT.pacificCrestLandEquity,
     states: ["WA"],
     assets: ["Land", "Single Family"],
     phone: "(555) 017-6205",
     ticket: "$250K – $2.5M",
   },
   {
-    name: "Heartland Income REIT",
+    name: HOME_TEXT.heartlandIncomeReit,
     states: ["OH", "MI"],
     assets: ["Single Family", "Multifamily"],
     phone: "(555) 012-7749",
@@ -293,74 +294,74 @@ const FAKE_FUNDS = [
 const FEATURES = [
   {
     icon: Crosshair,
-    title: "Multi-Channel Leads Hub",
-    text: "Manage Residential, Commercial, PPC, PPL, Cold Calling, and County Records with shared filters, ratings, and live updates.",
+    title: HOME_TEXT.multiChannelLeadsHub,
+    text: HOME_TEXT.manageResidentialCommercialPpcPplCold,
     tone: "blue",
   },
   {
     icon: FileSearch,
-    title: "Automated Public Records",
-    text: "Weekly pulls for tax delinquent, probate, vacant, and distressed properties across MI, GA, OH, OK, WA — plus any state you add.",
+    title: HOME_TEXT.automatedPublicRecords,
+    text: HOME_TEXT.weeklyPullsForTaxDelinquentProbate,
     tone: "green",
   },
   {
     icon: Phone,
-    title: "Power Dialer & Two-Way SMS",
-    text: "Call queues or chat live with sellers and agents via Twilio directly inside every lead, deal, and listing — with inline reply toasts and STOP → DNC protection.",
+    title: HOME_TEXT.powerDialerTwoWaySms,
+    text: HOME_TEXT.callQueuesOrChatLiveWith,
     tone: "purple",
   },
   {
     icon: BarChart3,
-    title: "Deal Analyzer & AI Comps",
-    text: "Run wholesale MAO, flip, rental, Sub-To, and seller-finance numbers side by side with AI-assisted ARV & comps breakdowns.",
+    title: HOME_TEXT.dealAnalyzerAiComps,
+    text: HOME_TEXT.runWholesaleMaoFlipRentalSub,
     tone: "orange",
   },
   {
     icon: Briefcase,
-    title: "Hedge Funds & Buyers List",
-    text: "Pitch single-family, multifamily, and land deals directly to institutional buyers and cash buyers with one-click calling.",
+    title: HOME_TEXT.hedgeFundsBuyersList,
+    text: HOME_TEXT.pitchSingleFamilyMultifamilyAndLand,
     tone: "blue",
   },
   {
     icon: Store,
-    title: "On Market Deals Finder",
-    text: 'Spot investor-friendly listings mentioning "as is", "TLC", or "motivated seller" and generate LOIs in seconds.',
+    title: HOME_TEXT.onMarketDealsFinder,
+    text: HOME_TEXT.spotInvestorFriendlyListingsMentioningAs,
     tone: "red",
   },
   {
     icon: Landmark,
-    title: "PML Deals Tracking",
-    text: "Track private money lenders, loan terms, documents, and automatic daily late-interest calculations.",
+    title: HOME_TEXT.pmlDealsTracking,
+    text: HOME_TEXT.trackPrivateMoneyLendersLoanTerms,
     tone: "purple",
   },
   {
     icon: Building2,
-    title: "Title Companies Directory",
-    text: "Keep investor-friendly title & closing contacts organized state by state for smooth, fast closings.",
+    title: HOME_TEXT.titleCompaniesDirectory,
+    text: HOME_TEXT.keepInvestorFriendlyTitleClosingContacts,
     tone: "green",
   },
   {
     icon: KeyRound,
-    title: "Rental Management",
-    text: "Monitor tenants, leases, monthly rent, mortgages, and cash flow across every property you hold.",
+    title: HOME_TEXT.rentalManagement,
+    text: HOME_TEXT.monitorTenantsLeasesMonthlyRentMortgages,
     tone: "orange",
   },
   {
     icon: Receipt,
-    title: "Invoice & Contract Tools",
-    text: "Generate branded invoices, LOIs, JV agreements, and closing documents right inside the platform.",
+    title: HOME_TEXT.invoiceContractTools,
+    text: HOME_TEXT.generateBrandedInvoicesLoisJvAgreements,
     tone: "blue",
   },
   {
     icon: Calculator,
-    title: "Mortgage Calculator",
-    text: "Quickly estimate principal, interest, taxes, insurance, and carrying costs before locking up a deal.",
+    title: HOME_TEXT.mortgageCalculator,
+    text: HOME_TEXT.quicklyEstimatePrincipalInterestTaxesInsurance,
     tone: "green",
   },
   {
     icon: Users,
-    title: "Team & Access Control",
-    text: "Built-in account roles, idle auto-logout, Do Not Call protection, and synced dark/light workspace preferences.",
+    title: HOME_TEXT.teamAccessControl,
+    text: HOME_TEXT.builtInAccountRolesIdleAuto,
     tone: "purple",
   },
 ];
@@ -368,23 +369,23 @@ const FEATURES = [
 const WORKFLOW_STEPS = [
   {
     step: "01",
-    title: "Pull Off-Market Data",
-    desc: "Automatically pull weekly tax delinquent, probate, vacant, and distressed government records by state.",
+    title: HOME_TEXT.pullOffMarketData,
+    desc: HOME_TEXT.automaticallyPullWeeklyTaxDelinquentProbate,
   },
   {
     step: "02",
-    title: "Auto Skip Trace",
-    desc: "Look up owner names and up to 5 verified phone numbers per property while filtering out apartments and dead leads.",
+    title: HOME_TEXT.autoSkipTrace,
+    desc: HOME_TEXT.lookUpOwnerNamesAndUp,
   },
   {
     step: "03",
-    title: "Power Dial & Analyze",
-    desc: "Call queues straight from your browser, log outcomes automatically, and run ARV / MAO numbers with AI comps.",
+    title: HOME_TEXT.powerDialAnalyze,
+    desc: HOME_TEXT.callQueuesStraightFromYourBrowser,
   },
   {
     step: "04",
-    title: "Assign & Close Fast",
-    desc: "Send contracts to vetted cash buyers and institutional hedge funds across MI, GA, WA, OH, and beyond.",
+    title: HOME_TEXT.assignCloseFast,
+    desc: HOME_TEXT.sendContractsToVettedCashBuyers,
   },
 ];
 
@@ -394,40 +395,42 @@ function DashboardPreview() {
     <div className="hp-mock-body">
       <div className="hp-mock-kpis">
         <div className="hp-kpi hp-kpi--blue">
-          <span>Demo Revenue (YTD)</span>
+          <span>{HOME_TEXT.demoRevenueYtd}</span>
           <strong>$482,500</strong>
-          <small>+24.8% vs last quarter</small>
+          <small>{HOME_TEXT.n248VsLastQuarter}</small>
         </div>
         <div className="hp-kpi hp-kpi--green">
-          <span>Active Deals</span>
+          <span>{HOME_TEXT.activeDeals}</span>
           <strong>18</strong>
-          <small>6 under contract</small>
+          <small>{HOME_TEXT.n6UnderContract}</small>
         </div>
         <div className="hp-kpi hp-kpi--purple">
-          <span>Avg. Assignment Fee</span>
+          <span>{HOME_TEXT.avgAssignmentFee}</span>
           <strong>$26,805</strong>
-          <small>Demo average</small>
+          <small>{HOME_TEXT.demoAverage}</small>
         </div>
         <div className="hp-kpi hp-kpi--orange">
-          <span>Close Rate</span>
+          <span>{HOME_TEXT.closeRate}</span>
           <strong>94%</strong>
-          <small>Simulated metric</small>
+          <small>{HOME_TEXT.simulatedMetric}</small>
         </div>
       </div>
 
       <div className="hp-mock-split">
         <div className="hp-mock-card hp-mock-table-wrap">
           <div className="hp-mock-card-head">
-            <span>Recent Deals Pipeline</span>
-            <span className="hp-pill hp-pill--muted">Sample Data</span>
+            <span>{HOME_TEXT.recentDealsPipeline}</span>
+            <span className="hp-pill hp-pill--muted">
+              {HOME_TEXT.sampleData}
+            </span>
           </div>
           <div className="hp-mock-table">
             <div className="hp-mock-tr hp-mock-th">
-              <span>Property</span>
-              <span>Type</span>
-              <span>Offer</span>
-              <span>Est. Fee</span>
-              <span>Status</span>
+              <span>{HOME_TEXT.property}</span>
+              <span>{HOME_TEXT.type}</span>
+              <span>{HOME_TEXT.offer}</span>
+              <span>{HOME_TEXT.estFee}</span>
+              <span>{HOME_TEXT.status}</span>
             </div>
             {FAKE_DEALS.map((d) => (
               <div className="hp-mock-tr" key={d.address}>
@@ -447,7 +450,7 @@ function DashboardPreview() {
 
         <div className="hp-mock-card hp-mock-chart">
           <div className="hp-mock-card-head">
-            <span>Monthly Fee Volume</span>
+            <span>{HOME_TEXT.monthlyFeeVolume}</span>
             <TrendingUp size={15} className="hp-icon-green" />
           </div>
           <div className="hp-bars">
@@ -474,25 +477,27 @@ function PublicRecordsPreview() {
     <div className="hp-mock-body">
       <div className="hp-mock-toolbar">
         <div className="hp-state-chips">
-          <span className="hp-state-chip is-active">Michigan (142)</span>
-          <span className="hp-state-chip">Georgia (98)</span>
-          <span className="hp-state-chip">Ohio (116)</span>
-          <span className="hp-state-chip">Oklahoma (64)</span>
-          <span className="hp-state-chip">Washington (131)</span>
+          <span className="hp-state-chip is-active">
+            {HOME_TEXT.michigan142}
+          </span>
+          <span className="hp-state-chip">{HOME_TEXT.georgia98}</span>
+          <span className="hp-state-chip">{HOME_TEXT.ohio116}</span>
+          <span className="hp-state-chip">{HOME_TEXT.oklahoma64}</span>
+          <span className="hp-state-chip">{HOME_TEXT.washington131}</span>
         </div>
         <span className="hp-pill hp-pill--green">
-          <Sparkles size={12} /> Auto Skip Trace Active
+          <Sparkles size={12} /> {HOME_TEXT.autoSkipTraceActive}
         </span>
       </div>
 
       <div className="hp-mock-card hp-mock-table-wrap">
         <div className="hp-mock-table">
           <div className="hp-mock-tr hp-mock-th">
-            <span>Property</span>
-            <span>Owner</span>
-            <span>Distress</span>
-            <span>Due</span>
-            <span>Skip Trace</span>
+            <span>{HOME_TEXT.property}</span>
+            <span>{HOME_TEXT.owner}</span>
+            <span>{HOME_TEXT.distress}</span>
+            <span>{HOME_TEXT.due}</span>
+            <span>{HOME_TEXT.skipTrace}</span>
           </div>
           {FAKE_RECORDS.map((r) => (
             <div className="hp-mock-tr" key={r.address}>
@@ -508,7 +513,9 @@ function PublicRecordsPreview() {
                 <span
                   className={`hp-pill hp-pill--${r.traced ? "green" : "muted"}`}
                 >
-                  {r.traced ? `${r.phones} Phones Found` : "Pending"}
+                  {r.traced
+                    ? HOME_TEXT.phonesFound(r.phones)
+                    : HOME_TEXT.pending}
                 </span>
               </span>
             </div>
@@ -518,8 +525,8 @@ function PublicRecordsPreview() {
 
       <div className="hp-progress-strip">
         <div className="hp-progress-head">
-          <span>Demo Batch Skip Trace</span>
-          <span>18 / 24 Traced (75%)</span>
+          <span>{HOME_TEXT.demoBatchSkipTrace}</span>
+          <span>{HOME_TEXT.n1824Traced75}</span>
         </div>
         <div className="hp-progress-track">
           <div className="hp-progress-fill" style={{ width: "75%" }} />
@@ -535,12 +542,12 @@ function DialerPreview() {
       <div className="hp-mock-card hp-dialer-active">
         <div className="hp-mock-card-head">
           <span className="hp-pill hp-pill--green">
-            <span className="hp-live-dot" /> Live Demo Call
+            <span className="hp-live-dot" /> {HOME_TEXT.liveDemoCall}
           </span>
           <span className="hp-mono">02:14</span>
         </div>
-        <h4>Marcus T. Holloway</h4>
-        <p className="hp-muted">914 Birchwood Ave, Detroit, MI 48219</p>
+        <h4>{HOME_TEXT.marcusTHolloway}</h4>
+        <p className="hp-muted">{HOME_TEXT.n914BirchwoodAveDetroitMi48219}</p>
         <div className="hp-wave" aria-hidden="true">
           {Array.from({ length: 18 }).map((_, i) => (
             <span key={i} style={{ animationDelay: `${i * 80}ms` }} />
@@ -548,32 +555,36 @@ function DialerPreview() {
         </div>
         <div className="hp-dialer-nums">
           <span className="hp-pill hp-pill--blue">
-            (555) 014-8821 · Calling
+            {HOME_TEXT.n5550148821Calling}
           </span>
-          <span className="hp-pill hp-pill--muted">(555) 014-8822 · Next</span>
           <span className="hp-pill hp-pill--muted">
-            (555) 014-8823 · Queued
+            {HOME_TEXT.n5550148822Next}
+          </span>
+          <span className="hp-pill hp-pill--muted">
+            {HOME_TEXT.n5550148823Queued}
           </span>
         </div>
         <div className="hp-dialer-outcomes">
-          <span className="hp-outcome hp-outcome--green">Interested</span>
-          <span className="hp-outcome">Voicemail</span>
-          <span className="hp-outcome">Follow Up</span>
-          <span className="hp-outcome hp-outcome--red">Wrong #</span>
+          <span className="hp-outcome hp-outcome--green">
+            {HOME_TEXT.interested}
+          </span>
+          <span className="hp-outcome">{HOME_TEXT.voicemail}</span>
+          <span className="hp-outcome">{HOME_TEXT.followUp}</span>
+          <span className="hp-outcome hp-outcome--red">{HOME_TEXT.wrong}</span>
         </div>
       </div>
 
       <div className="hp-mock-card">
         <div className="hp-mock-card-head">
-          <span>Up Next in Queue</span>
-          <span className="hp-pill hp-pill--blue">27 Leads</span>
+          <span>{HOME_TEXT.upNextInQueue}</span>
+          <span className="hp-pill hp-pill--blue">{HOME_TEXT.n27Leads}</span>
         </div>
         <div className="hp-queue-list">
           {[
-            ["Sandra K. Benson", "Atlanta, GA", "(555) 019-3402"],
-            ["David R. Whitaker", "Seattle, WA", "(555) 017-9910"],
-            ["Alicia M. Torres", "Columbus, OH", "(555) 013-4428"],
-            ["Kevin P. Brooks", "Detroit, MI", "(555) 016-2075"],
+            [HOME_TEXT.sandraKBenson, "Atlanta, GA", "(555) 019-3402"],
+            [HOME_TEXT.davidRWhitaker, "Seattle, WA", "(555) 017-9910"],
+            [HOME_TEXT.aliciaMTorres, "Columbus, OH", "(555) 013-4428"],
+            [HOME_TEXT.kevinPBrooks, "Detroit, MI", "(555) 016-2075"],
           ].map(([name, loc, ph]) => (
             <div className="hp-queue-item" key={name}>
               <div>
@@ -595,30 +606,28 @@ function SmsChatPreview() {
       <div className="hp-mock-card hp-sms-card">
         <div className="hp-mock-card-head">
           <span className="hp-pill hp-pill--blue">
-            <MessageSquare size={12} /> Two-Way SMS · Demo Thread
+            <MessageSquare size={12} /> {HOME_TEXT.twoWaySmsDemoThread}
           </span>
           <span className="hp-mono">(555) 010-2000</span>
         </div>
         <div className="hp-sms-thread">
           <div className="hp-sms-bubble hp-sms-bubble--out">
-            Hi Marcus, reaching out about 914 Birchwood Ave — are you open to a
-            cash offer this week?
-            <span>9:42 AM · sent</span>
+            {HOME_TEXT.hiMarcusReachingOutAbout914}
+            <span>{HOME_TEXT.n942AmSent}</span>
           </div>
           <div className="hp-sms-bubble hp-sms-bubble--in">
-            Hey! Yes, the owner is flexible around $108k if you can close in 14
-            days.
-            <span>9:45 AM</span>
+            {HOME_TEXT.heyYesTheOwnerIsFlexible}
+            <span>{HOME_TEXT.n945Am}</span>
           </div>
           <div className="hp-sms-bubble hp-sms-bubble--out">
-            Great, I will review comps and send our written offer today.
-            <span>9:46 AM · sent</span>
+            {HOME_TEXT.greatIWillReviewCompsAnd}
+            <span>{HOME_TEXT.n946AmSent}</span>
           </div>
         </div>
         <div className="hp-sms-composer">
-          <span>Type a message… (Enter to send)</span>
+          <span>{HOME_TEXT.typeAMessageEnterToSend}</span>
           <span className="hp-sms-send-pill">
-            <Send size={12} /> Send
+            <Send size={12} /> {HOME_TEXT.send}
           </span>
         </div>
       </div>
@@ -626,25 +635,22 @@ function SmsChatPreview() {
       <div className="hp-mock-card hp-sms-toast-card">
         <div className="hp-mock-card-head">
           <span className="hp-pill hp-pill--green">
-            <span className="hp-live-dot" /> Live Reply Notification
+            <span className="hp-live-dot" /> {HOME_TEXT.liveReplyNotification}
           </span>
         </div>
-        <p className="hp-muted">
-          When a seller or agent texts back, a popup appears in the corner so
-          you can reply immediately without leaving your current screen.
-        </p>
+        <p className="hp-muted">{HOME_TEXT.whenASellerOrAgentTexts}</p>
         <div className="hp-sms-demo-toast">
           <div className="hp-sms-demo-toast-head">
-            <strong>New SMS · Sandra K. Benson</strong>
+            <strong>{HOME_TEXT.newSmsSandraKBenson}</strong>
             <span>(555) 019-3402</span>
           </div>
-          <p>Can we move our call to 3:00 PM today?</p>
+          <p>{HOME_TEXT.canWeMoveOurCallTo}</p>
           <div className="hp-sms-demo-toast-input">
-            Sounds good, talk at 3 PM!
+            {HOME_TEXT.soundsGoodTalkAt3Pm}
           </div>
           <div className="hp-sms-demo-toast-actions">
-            <span className="hp-outcome">↗ Take me to the lead</span>
-            <span className="hp-pill hp-pill--blue">Send Reply</span>
+            <span className="hp-outcome">{HOME_TEXT.takeMeToTheLead}</span>
+            <span className="hp-pill hp-pill--blue">{HOME_TEXT.sendReply}</span>
           </div>
         </div>
       </div>
@@ -654,18 +660,18 @@ function SmsChatPreview() {
 
 function AnalyzerPreview() {
   const rows = [
-    ["Estimated ARV (AI Comps)", "$345,000", 100, "blue"],
+    [HOME_TEXT.estimatedArvAiComps, "$345,000", 100, "blue"],
     ["70% Rule Baseline", "$241,500", 70, "purple"],
-    ["Estimated Rehab Budget", "$42,000", 24, "orange"],
-    ["Max Allowable Offer (MAO)", "$177,500", 52, "green"],
-    ["Target Wholesale Fee", "$22,000", 18, "green"],
+    [HOME_TEXT.estimatedRehabBudget, "$42,000", 24, "orange"],
+    [HOME_TEXT.maxAllowableOfferMao, "$177,500", 52, "green"],
+    [HOME_TEXT.targetWholesaleFee, "$22,000", 18, "green"],
   ];
   return (
     <div className="hp-mock-body hp-analyzer-grid">
       <div className="hp-mock-card">
         <div className="hp-mock-card-head">
-          <span>4812 Maple Ridge Dr, Austin, TX</span>
-          <span className="hp-pill hp-pill--green">Strong Deal</span>
+          <span>{HOME_TEXT.n4812MapleRidgeDrAustinTx}</span>
+          <span className="hp-pill hp-pill--green">{HOME_TEXT.strongDeal}</span>
         </div>
         <div className="hp-metric-bars">
           {rows.map(([label, val, pct, tone]) => (
@@ -688,19 +694,25 @@ function AnalyzerPreview() {
       <div className="hp-mock-card hp-ai-box">
         <div className="hp-mock-card-head">
           <span className="hp-pill hp-pill--purple">
-            <Sparkles size={12} /> AI Verdict (Demo)
+            <Sparkles size={12} /> {HOME_TEXT.aiVerdictDemo}
           </span>
         </div>
         <p className="hp-ai-text">
-          Based on 5 simulated comparable sales within 0.6 miles, the property
-          supports an ARV near <strong>$345,000</strong>. Locking up under{" "}
-          <strong>$177,500</strong> leaves comfortable room for repairs and a{" "}
-          <strong>$22,000+</strong> assignment fee.
+          {HOME_TEXT.basedOn5SimulatedComparableSales} <strong>$345,000</strong>
+          {HOME_TEXT.lockingUpUnder} <strong>$177,500</strong>{" "}
+          {HOME_TEXT.leavesComfortableRoomForRepairsAnd}{" "}
+          <strong>$22,000+</strong> {HOME_TEXT.assignmentFee}
         </p>
         <div className="hp-ai-tags">
-          <span className="hp-pill hp-pill--green">Cash Buyer Friendly</span>
-          <span className="hp-pill hp-pill--blue">Wholesale / Flip</span>
-          <span className="hp-pill hp-pill--orange">Est. 90-Day Rehab</span>
+          <span className="hp-pill hp-pill--green">
+            {HOME_TEXT.cashBuyerFriendly}
+          </span>
+          <span className="hp-pill hp-pill--blue">
+            {HOME_TEXT.wholesaleFlip}
+          </span>
+          <span className="hp-pill hp-pill--orange">
+            {HOME_TEXT.est90DayRehab}
+          </span>
         </div>
       </div>
     </div>
@@ -727,7 +739,9 @@ function HedgeFundsPreview() {
               ))}
             </div>
             <div className="hp-fund-meta">
-              <span>Buy Box: {f.ticket}</span>
+              <span>
+                {HOME_TEXT.buyBox} {f.ticket}
+              </span>
               <span className="hp-mono">{f.phone}</span>
             </div>
           </div>
@@ -793,15 +807,15 @@ export default function HomePage({
           <a href="#top" className="hp-brand">
             <BrandMark />
             <div className="hp-brand-text">
-              <strong>You Win Estates</strong>
-              <span>youwinestates.com</span>
+              <strong>{HOME_TEXT.youWinEstates}</strong>
+              <span>{HOME_TEXT.youwinestatesCom}</span>
             </div>
           </a>
 
-          <nav className="hp-nav-links" aria-label="Homepage sections">
-            <a href="#preview">Platform Preview</a>
-            <a href="#features">Features</a>
-            <a href="#workflow">How It Works</a>
+          <nav className="hp-nav-links" aria-label={HOME_TEXT.homepageSections}>
+            <a href="#preview">{HOME_TEXT.platformPreview}</a>
+            <a href="#features">{HOME_TEXT.features}</a>
+            <a href="#workflow">{HOME_TEXT.howItWorks}</a>
           </nav>
 
           <div className="hp-nav-actions">
@@ -809,8 +823,12 @@ export default function HomePage({
               type="button"
               className="hp-theme-btn"
               onClick={onToggleTheme}
-              aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-              title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+              aria-label={HOME_TEXT.switchToMode(
+                theme === "dark" ? "light" : "dark",
+              )}
+              title={HOME_TEXT.switchToMode(
+                theme === "dark" ? "light" : "dark",
+              )}
             >
               {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
             </button>
@@ -820,7 +838,7 @@ export default function HomePage({
               onClick={onOpenLogin}
             >
               <LogIn size={16} />
-              {signedIn ? "Go to Dashboard" : "Log In"}
+              {signedIn ? HOME_TEXT.goToDashboard : HOME_TEXT.logIn}
             </button>
           </div>
         </div>
@@ -833,18 +851,17 @@ export default function HomePage({
             <div className="hp-hero-copy">
               <span className="hp-eyebrow">
                 <Zap size={13} />
-                All-in-One Wholesale Real Estate CRM
+                {HOME_TEXT.allInOneWholesaleRealEstate}
               </span>
               <h1>
-                Find, Skip Trace, Dial &amp; Close{" "}
-                <span className="hp-gradient-text">Off-Market Deals</span>{" "}
-                Faster.
+                {HOME_TEXT.findSkipTraceDialClose}{" "}
+                <span className="hp-gradient-text">
+                  {HOME_TEXT.offMarketDeals}
+                </span>{" "}
+                {HOME_TEXT.faster}
               </h1>
               <p className="hp-hero-sub">
-                From automated weekly public records and skip tracing to an
-                integrated Power Dialer, AI Deal Analyzer, and institutional
-                Hedge Fund buyers — everything your wholesaling team needs in
-                one command center.
+                {HOME_TEXT.fromAutomatedWeeklyPublicRecordsAnd}
               </p>
 
               <div className="hp-hero-ctas">
@@ -853,36 +870,37 @@ export default function HomePage({
                   className="primary-btn hp-cta-primary"
                   onClick={onOpenLogin}
                 >
-                  {signedIn ? "Go to Dashboard" : "Log In to Dashboard"}
+                  {signedIn
+                    ? HOME_TEXT.goToDashboard
+                    : HOME_TEXT.logInToDashboard}
                   <ArrowRight size={17} />
                 </button>
                 <a href="#preview" className="hp-cta-secondary">
-                  Explore Live Preview
+                  {HOME_TEXT.exploreLivePreview}
                 </a>
               </div>
 
               <div className="hp-hero-stats">
                 <div>
                   <strong>1,240+</strong>
-                  <span>Demo Leads / mo</span>
+                  <span>{HOME_TEXT.demoLeadsMo}</span>
                 </div>
                 <div>
                   <strong>$4.8M</strong>
-                  <span>Sample Volume</span>
+                  <span>{HOME_TEXT.sampleVolume}</span>
                 </div>
                 <div>
                   <strong>5+</strong>
-                  <span>Auto-Pull States</span>
+                  <span>{HOME_TEXT.autoPullStates}</span>
                 </div>
                 <div>
                   <strong>10+</strong>
-                  <span>Built-in Tools</span>
+                  <span>{HOME_TEXT.builtInTools}</span>
                 </div>
               </div>
               <p className="hp-demo-note">
                 <ShieldCheck size={13} />
-                All screenshots, metrics, and contacts shown on this page use
-                random demo data for preview purposes only.
+                {HOME_TEXT.allScreenshotsMetricsAndContactsShown}
               </p>
             </div>
 
@@ -891,8 +909,8 @@ export default function HomePage({
               <div className="hp-float-card hp-float-card--top">
                 <CheckCircle2 size={16} className="hp-icon-green" />
                 <div>
-                  <strong>Assignment Closed</strong>
-                  <span>+$28,500 · Demo Deal</span>
+                  <strong>{HOME_TEXT.assignmentClosed}</strong>
+                  <span>{HOME_TEXT.n28500DemoDeal}</span>
                 </div>
               </div>
 
@@ -903,7 +921,9 @@ export default function HomePage({
                     <span />
                     <span />
                   </div>
-                  <div className="hp-url">youwinestates.com/dashboard</div>
+                  <div className="hp-url">
+                    {HOME_TEXT.youwinestatesComDashboard}
+                  </div>
                 </div>
                 <DashboardPreview />
               </div>
@@ -911,8 +931,8 @@ export default function HomePage({
               <div className="hp-float-card hp-float-card--bottom">
                 <Sparkles size={16} className="hp-icon-blue" />
                 <div>
-                  <strong>Skip Trace Complete</strong>
-                  <span>3 Verified Numbers Added</span>
+                  <strong>{HOME_TEXT.skipTraceComplete}</strong>
+                  <span>{HOME_TEXT.n3VerifiedNumbersAdded}</span>
                 </div>
               </div>
             </div>
@@ -923,16 +943,18 @@ export default function HomePage({
         <section id="preview" className="hp-section" data-hp-reveal>
           <div className="hp-container">
             <div className="hp-section-head">
-              <span className="hp-eyebrow">Interactive Dashboard Tour</span>
-              <h2>See Every Workspace in Action</h2>
-              <p>
-                Click through the modules below to preview how You Win Estates
-                brings leads, data, calling, underwriting, and buyers together.
-                All numbers shown are fictional demo values.
-              </p>
+              <span className="hp-eyebrow">
+                {HOME_TEXT.interactiveDashboardTour}
+              </span>
+              <h2>{HOME_TEXT.seeEveryWorkspaceInAction}</h2>
+              <p>{HOME_TEXT.clickThroughTheModulesBelowTo}</p>
             </div>
 
-            <div className="hp-tabs" role="tablist" aria-label="Platform views">
+            <div
+              className="hp-tabs"
+              role="tablist"
+              aria-label={HOME_TEXT.platformViews}
+            >
               {SHOWCASE_TABS.map(({ id, label, icon: Icon }) => (
                 <button
                   key={id}
@@ -956,7 +978,7 @@ export default function HomePage({
                   <span />
                 </div>
                 <div className="hp-url">
-                  youwinestates.com/
+                  {HOME_TEXT.youwinestatesCom2}
                   {activeTab === "dashboard" ? "" : activeTab}
                 </div>
               </div>
@@ -976,12 +998,9 @@ export default function HomePage({
         <section id="features" className="hp-section" data-hp-reveal>
           <div className="hp-container">
             <div className="hp-section-head">
-              <span className="hp-eyebrow">Everything Included</span>
-              <h2>Built for Modern Real Estate Wholesalers</h2>
-              <p>
-                Replace scattered spreadsheets, dialers, and folders with one
-                fast, dark-and-light-ready operating system.
-              </p>
+              <span className="hp-eyebrow">{HOME_TEXT.everythingIncluded}</span>
+              <h2>{HOME_TEXT.builtForModernRealEstateWholesalers}</h2>
+              <p>{HOME_TEXT.replaceScatteredSpreadsheetsDialersAndFolders}</p>
             </div>
 
             <div className="hp-features-grid">
@@ -1002,8 +1021,10 @@ export default function HomePage({
         <section id="workflow" className="hp-section" data-hp-reveal>
           <div className="hp-container">
             <div className="hp-section-head">
-              <span className="hp-eyebrow">Streamlined Pipeline</span>
-              <h2>From Raw County Data to Closed Assignment</h2>
+              <span className="hp-eyebrow">
+                {HOME_TEXT.streamlinedPipeline}
+              </span>
+              <h2>{HOME_TEXT.fromRawCountyDataToClosed}</h2>
             </div>
             <div className="hp-steps-grid">
               {WORKFLOW_STEPS.map(({ step, title, desc }) => (
@@ -1022,11 +1043,8 @@ export default function HomePage({
           <div className="hp-container">
             <div className="hp-cta-banner">
               <div>
-                <h2>Ready to open your command center?</h2>
-                <p>
-                  Sign in to access your live deals, leads, skip-traced public
-                  records, power dialer, and buyers list.
-                </p>
+                <h2>{HOME_TEXT.readyToOpenYourCommandCenter}</h2>
+                <p>{HOME_TEXT.signInToAccessYourLive}</p>
               </div>
               <button
                 type="button"
@@ -1034,7 +1052,7 @@ export default function HomePage({
                 onClick={onOpenLogin}
               >
                 <LogIn size={17} />
-                {signedIn ? "Go to Dashboard" : "Log In Now"}
+                {signedIn ? HOME_TEXT.goToDashboard : HOME_TEXT.logInNow}
               </button>
             </div>
           </div>
@@ -1048,85 +1066,83 @@ export default function HomePage({
               <div className="hp-brand">
                 <BrandMark />
                 <div className="hp-brand-text">
-                  <strong>You Win Estates</strong>
-                  <span>youwinestates.com</span>
+                  <strong>{HOME_TEXT.youWinEstates}</strong>
+                  <span>{HOME_TEXT.youwinestatesCom}</span>
                 </div>
               </div>
               <p className="hp-footer-desc">
-                The modern wholesale real estate operating system for sourcing
-                off-market records, skip tracing, power dialing, underwriting,
-                and connecting with institutional buyers.
+                {HOME_TEXT.theModernWholesaleRealEstateOperating}
               </p>
               <span className="hp-status-pill">
                 <span className="hp-live-dot" />
-                All systems operational
+                {HOME_TEXT.allSystemsOperational}
               </span>
             </div>
 
             <div className="hp-footer-col">
-              <h4>Platform</h4>
+              <h4>{HOME_TEXT.platform}</h4>
               <a href="#preview" onClick={() => setActiveTab("dashboard")}>
-                Dashboard
+                {HOME_TEXT.dashboard}
               </a>
               <a href="#preview" onClick={() => setActiveTab("public-records")}>
-                Public Records
+                {HOME_TEXT.publicRecords}
               </a>
               <a href="#preview" onClick={() => setActiveTab("dialer")}>
-                Power Dialer
+                {HOME_TEXT.powerDialer}
               </a>
               <a href="#preview" onClick={() => setActiveTab("analyzer")}>
-                Deal Analyzer
+                {HOME_TEXT.dealAnalyzer}
               </a>
               <a href="#preview" onClick={() => setActiveTab("hedge-funds")}>
-                Hedge Funds
+                {HOME_TEXT.hedgeFunds}
               </a>
             </div>
 
             <div className="hp-footer-col">
-              <h4>Product</h4>
-              <a href="#features">Features</a>
-              <a href="#workflow">How It Works</a>
+              <h4>{HOME_TEXT.product}</h4>
+              <a href="#features">{HOME_TEXT.features}</a>
+              <a href="#workflow">{HOME_TEXT.howItWorks}</a>
               <button
                 type="button"
                 className="hp-footer-link-btn"
                 onClick={onOpenLogin}
               >
-                {signedIn ? "Go to Dashboard" : "Sign In to CRM"}
+                {signedIn ? HOME_TEXT.goToDashboard : HOME_TEXT.signInToCrm}
               </button>
               <a href="mailto:support@youwinestates.com">
-                support@youwinestates.com
+                {HOME_TEXT.supportYouwinestatesCom}
               </a>
             </div>
 
             <div className="hp-footer-col">
-              <h4>Legal &amp; Compliance</h4>
+              <h4>{HOME_TEXT.legalCompliance}</h4>
               <button
                 type="button"
                 className="hp-footer-link-btn"
                 onClick={() => setLegalKey("terms")}
               >
-                Terms of Service
+                {HOME_TEXT.termsOfService}
               </button>
               <button
                 type="button"
                 className="hp-footer-link-btn"
                 onClick={() => setLegalKey("privacy")}
               >
-                Privacy Policy
+                {HOME_TEXT.privacyPolicy}
               </button>
               <button
                 type="button"
                 className="hp-footer-link-btn"
                 onClick={() => setLegalKey("compliance")}
               >
-                TCPA &amp; DNC Compliance
+                {HOME_TEXT.tcpaDncCompliance}
               </button>
               <button
                 type="button"
                 className="hp-footer-link-btn"
                 onClick={() => setLegalKey("cookies")}
               >
-                Cookie Notice
+                {HOME_TEXT.cookieNotice}
               </button>
             </div>
           </div>
@@ -1134,18 +1150,13 @@ export default function HomePage({
           <div className="hp-footer-bottom">
             <div className="hp-footer-copy">
               <strong>
-                © {new Date().getFullYear()} You Win Estates LLC. All rights
-                reserved.
+                © {new Date().getFullYear()}{" "}
+                {HOME_TEXT.youWinEstatesLlcAllRights}
               </strong>
-              <span>
-                You Win Estates™ and the YWE logo are trademarks of You Win
-                Estates LLC.
-              </span>
+              <span>{HOME_TEXT.youWinEstatesAndTheYwe}</span>
             </div>
             <p className="hp-footer-legal-note">
-              Equal Housing Opportunity · Real estate software platform — not a
-              licensed brokerage, law firm, or tax advisor. Preview screenshots,
-              contacts, and metrics on this page use simulated demo data.
+              {HOME_TEXT.equalHousingOpportunityRealEstateSoftware}
             </p>
           </div>
         </div>
@@ -1163,13 +1174,15 @@ export default function HomePage({
             <div className="hp-legal-head">
               <div>
                 <h3>{LEGAL_DOCS[legalKey].title}</h3>
-                <span>Last updated: {LEGAL_DOCS[legalKey].updated}</span>
+                <span>
+                  {HOME_TEXT.lastUpdated} {LEGAL_DOCS[legalKey].updated}
+                </span>
               </div>
               <button
                 type="button"
                 className="hp-legal-close"
                 onClick={() => setLegalKey(null)}
-                aria-label="Close legal notice"
+                aria-label={HOME_TEXT.closeLegalNotice}
               >
                 <X size={18} />
               </button>

@@ -70,13 +70,14 @@ import {
 } from "./leadDuplicates";
 import LoadingScreen from "../loader/LoadingScreen";
 import "./Leads.css";
+import { LEADS_TEXT } from "../../constants/strings";
 
 const ADD_LEAD_TITLES = {
-  residential: "Add Residential Lead",
-  commercial: "Add Commercial Lead",
-  ppc: "Add PPC Lead",
-  ppl: "Add PPL Lead",
-  coldcall: "Add Cold Calling Lead",
+  residential: LEADS_TEXT.addResidentialLead,
+  commercial: LEADS_TEXT.addCommercialLead,
+  ppc: LEADS_TEXT.addPpcLead,
+  ppl: LEADS_TEXT.addPplLead,
+  coldcall: LEADS_TEXT.addColdCallingLead,
 };
 
 export default function PotentialLeads({
@@ -341,12 +342,14 @@ export default function PotentialLeads({
   }
 
   function confirmBulkDelete(count) {
-    return window.confirm(`Delete ${count} selected ${pluralizeLeads(count)}?`);
+    return window.confirm(
+      LEADS_TEXT.deleteSelected(count, pluralizeLeads(count)),
+    );
   }
 
   async function handleDelete(id) {
     if (ppcOnly) return;
-    if (!window.confirm("Delete this lead?")) return;
+    if (!window.confirm(LEADS_TEXT.deleteThisLead)) return;
     const lead = visibleLeads.find((l) => l.id === id);
     const isPpc = isPpcLead(lead);
     // PPC leads must be gone from WordPress first, or the next sync would
@@ -424,18 +427,24 @@ export default function PotentialLeads({
     const duplicatesNote = sharedAddress
       ? `${sharedAddress} ${pluralizeLeads(sharedAddress)} in this list share an address with another — use Remove duplicates to clean them up.`
       : !skippedDuplicates && !savedUpdates.length
-        ? "No duplicates found."
-        : "No other duplicates in this list.";
+        ? LEADS_TEXT.noDuplicatesFound
+        : LEADS_TEXT.noOtherDuplicatesInThisList;
     alert(
       [
-        `Imported ${saved.length} ${pluralizeLeads(saved.length)}.`,
+        LEADS_TEXT.imported(saved.length, pluralizeLeads(saved.length)),
         savedUpdates.length &&
-          `Filled in missing details on ${savedUpdates.length} ${pluralizeLeads(savedUpdates.length)} already in your list.`,
+          LEADS_TEXT.filledInMissingDetailsOnAlready(
+            savedUpdates.length,
+            pluralizeLeads(savedUpdates.length),
+          ),
         skippedDuplicates &&
-          `Skipped ${skippedDuplicates} already in your leads or the CRM (same phone, email or address).`,
+          LEADS_TEXT.skippedAlreadyInYourLeadsOr(skippedDuplicates),
         skippedEmpty &&
-          `Skipped ${skippedEmpty} ${skippedEmpty === 1 ? "row" : "rows"} with no name, email, phone or address.`,
-        failed && `${failed} couldn't be saved — try importing again.`,
+          LEADS_TEXT.skippedWithNoNameEmailPhone(
+            skippedEmpty,
+            skippedEmpty === 1 ? "row" : "rows",
+          ),
+        failed && LEADS_TEXT.couldntBeSavedTryImportingAgain(failed),
         duplicatesNote,
       ]
         .filter(Boolean)
@@ -451,13 +460,18 @@ export default function PotentialLeads({
     const groups = findAddressDuplicates(listLeads);
     const count = groups.reduce((n, g) => n + g.duplicates.length, 0);
     if (count === 0) {
-      alert("No leads share an address in this list.");
+      alert(LEADS_TEXT.noLeadsShareAnAddressIn);
       return;
     }
     const confirmed = window.confirm(
-      `Remove ${count} duplicate ${pluralizeLeads(count)}?\n\n` +
-        `${groups.length} ${groups.length === 1 ? "address has" : "addresses have"} more than one lead. ` +
-        "The lead with the most details is kept for each, and any details only the others had are copied to it.",
+      LEADS_TEXT.removeDuplicate(count, pluralizeLeads(count)) +
+        LEADS_TEXT.moreThanOneLead(
+          groups.length,
+          groups.length === 1
+            ? LEADS_TEXT.addressHas
+            : LEADS_TEXT.addressesHave,
+        ) +
+        LEADS_TEXT.theLeadWithTheMostDetails,
     );
     if (!confirmed) return;
 
@@ -503,10 +517,16 @@ export default function PotentialLeads({
 
     alert(
       [
-        `Removed ${removedIds.length} duplicate ${pluralizeLeads(removedIds.length)}.`,
+        LEADS_TEXT.removedDuplicate(
+          removedIds.length,
+          pluralizeLeads(removedIds.length),
+        ),
         saved.length &&
-          `Copied missing details to ${saved.length} ${pluralizeLeads(saved.length)}.`,
-        failed && `${failed} couldn't be removed — try again.`,
+          LEADS_TEXT.copiedMissingDetailsTo(
+            saved.length,
+            pluralizeLeads(saved.length),
+          ),
+        failed && LEADS_TEXT.couldntBeRemovedTryAgain(failed),
       ]
         .filter(Boolean)
         .join("\n"),
@@ -615,7 +635,7 @@ export default function PotentialLeads({
   async function saveNewProperty({ isNewProperty: _, ...draft }) {
     const address = String(draft.address || "").trim();
     if (!address) {
-      alert("Enter the property's address.");
+      alert(LEADS_TEXT.enterThePropertysAddress);
       return false;
     }
     const conflict = findAddressConflict({ address, leads, deals });
@@ -659,7 +679,7 @@ export default function PotentialLeads({
     } catch (err) {
       console.error("Failed to save lead", err);
       setLeads((prev) => prev.map((l) => (l.id === lead.id ? lead : l)));
-      alert("Couldn't save that change. Please try again.");
+      alert(LEADS_TEXT.couldntSaveThatChangePleaseTry);
       return false;
     }
   }
@@ -740,7 +760,7 @@ export default function PotentialLeads({
     // Failing here keeps the dialer on this lead, with the notes typed.
     const saveCall = async (loggedAs) => {
       if (!(await patchLead(latest, patch(loggedAs))))
-        throw new Error("The call wasn't saved");
+        throw new Error(LEADS_TEXT.theCallWasntSaved);
     };
     if (outcome === "crm") {
       // The deal is made from the lead with this call already on it.
@@ -764,8 +784,8 @@ export default function PotentialLeads({
           ppcQuality: "bad",
           ppcBadReason:
             outcome === "wrong_number"
-              ? "Wrong number (power dialer)"
-              : "Marked in the power dialer",
+              ? LEADS_TEXT.wrongNumberPowerDialer
+              : LEADS_TEXT.markedInThePowerDialer,
         });
       else await handleSetSellerQuality(latest, "bad");
     }
@@ -806,8 +826,8 @@ export default function PotentialLeads({
     if (
       !window.confirm(
         group.length > 1
-          ? `Add this lead and all ${group.length} of its properties to the CRM pipeline? They will be removed from Leads.`
-          : "Add this lead to the CRM pipeline? It will be removed from Leads.",
+          ? LEADS_TEXT.addThisLeadAndAllOf(group.length)
+          : LEADS_TEXT.addThisLeadToTheCrm,
       )
     )
       return;
@@ -846,8 +866,8 @@ export default function PotentialLeads({
     if (problems.length) {
       const skipped =
         group.length > 1
-          ? `${moved.length ? "These weren't added" : "Nothing was added"}:\n\n${problems.join("\n")}`
-          : `${problems[0]} It wasn't added to CRM.`;
+          ? `${moved.length ? LEADS_TEXT.theseWerentAdded : LEADS_TEXT.nothingWasAdded}:\n\n${problems.join("\n")}`
+          : LEADS_TEXT.itWasntAddedToCrm(problems[0]);
       alert(skipped);
     }
     if (!newDeals.length) return [];
@@ -872,7 +892,7 @@ export default function PotentialLeads({
   }
 
   async function handleCommercialLeadDelete(id) {
-    if (!window.confirm("Delete this commercial lead?")) return;
+    if (!window.confirm(LEADS_TEXT.deleteThisCommercialLead)) return;
     const lead = leads.find((l) => l.id === id);
     await deleteLeadById(id);
     setLeads((prev) => prev.filter((l) => l.id !== id));
@@ -908,21 +928,25 @@ export default function PotentialLeads({
     ...(ppcOnly
       ? []
       : [
-          { id: "residential", label: "Residential" },
-          { id: "commercial", label: "Commercial" },
+          { id: "residential", label: LEADS_TEXT.residential },
+          { id: "commercial", label: LEADS_TEXT.commercial },
         ]),
-    { id: "ppc", label: "PPC Leads", count: ppcLeads.length },
-    { id: "ppl", label: "PPL Leads", count: pplLeads.length },
+    { id: "ppc", label: LEADS_TEXT.ppcLeads, count: ppcLeads.length },
+    { id: "ppl", label: LEADS_TEXT.pplLeads, count: pplLeads.length },
     ...(ppcOnly
       ? []
       : [
           {
             id: "coldcall",
-            label: "Cold Calling",
+            label: LEADS_TEXT.coldCalling,
             count: coldCallLeads.length,
           },
-          { id: "badleads", label: "Bad Leads", count: badLeads.length },
-          { id: "county", label: "County Records" },
+          {
+            id: "badleads",
+            label: LEADS_TEXT.badLeads,
+            count: badLeads.length,
+          },
+          { id: "county", label: LEADS_TEXT.countyRecords },
         ]),
   ];
 
@@ -1000,13 +1024,13 @@ export default function PotentialLeads({
 
         {activeTab === "ppc" && (
           <CampaignLeadList
-            title="PPC Leads"
+            title={LEADS_TEXT.ppcLeads}
             leads={ppcLeads}
             listState={ppcList}
             readOnly={ppcOnly}
             statusMessage={wpSync.status}
-            noLeadsSubtitle="No PPC leads yet."
-            noLeadsMessage="Leads submitted through the website form will appear here."
+            noLeadsSubtitle={LEADS_TEXT.noPpcLeadsYet}
+            noLeadsMessage={LEADS_TEXT.leadsSubmittedThroughTheWebsiteForm}
             onBulkDelete={handlePpcBulkDelete}
             onSetQuality={handleSetQuality}
             onAddLead={() => setAddLeadTab("ppc")}
@@ -1018,11 +1042,11 @@ export default function PotentialLeads({
 
         {activeTab === "ppl" && (
           <CampaignLeadList
-            title="PPL Leads"
+            title={LEADS_TEXT.pplLeads}
             leads={pplLeads}
             listState={pplList}
-            noLeadsSubtitle="No PPL leads yet."
-            noLeadsMessage="PPL leads will appear here."
+            noLeadsSubtitle={LEADS_TEXT.noPplLeadsYet}
+            noLeadsMessage={LEADS_TEXT.pplLeadsWillAppearHere}
             onBulkDelete={handlePplBulkDelete}
             onImport={handlePplImport}
             onRemoveDuplicates={() => handleRemoveDuplicates(pplLeads)}
@@ -1035,12 +1059,12 @@ export default function PotentialLeads({
 
         {activeTab === "coldcall" && !ppcOnly && (
           <CampaignLeadList
-            title="Cold Calling"
+            title={LEADS_TEXT.coldCalling}
             leads={coldCallLeads}
             badLeads={badLeads}
             listState={coldCallList}
-            noLeadsSubtitle="No cold calling leads yet."
-            noLeadsMessage="Import a CSV of your call list, or add a lead."
+            noLeadsSubtitle={LEADS_TEXT.noColdCallingLeadsYet}
+            noLeadsMessage={LEADS_TEXT.importACsvOfYourCall}
             onBulkDelete={handleBulkDelete}
             onImport={handleColdCallImport}
             onRemoveDuplicates={() => handleRemoveDuplicates(coldCallLeads)}
@@ -1054,11 +1078,11 @@ export default function PotentialLeads({
 
         {activeTab === "badleads" && !ppcOnly && (
           <CampaignLeadList
-            title="Bad Leads"
+            title={LEADS_TEXT.badLeads}
             leads={badLeads}
             listState={badLeadsList}
-            noLeadsSubtitle="No bad leads."
-            noLeadsMessage="Cold calling leads you give a thumbs down move here. Clear the rating to send one back."
+            noLeadsSubtitle={LEADS_TEXT.noBadLeads}
+            noLeadsMessage={LEADS_TEXT.coldCallingLeadsYouGiveA}
             onBulkDelete={handleBulkDelete}
             {...leadActions}
             onSetLeadQuality={handleSetSellerQuality}

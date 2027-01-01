@@ -1,5 +1,6 @@
 import RunCompsModal from "../../crm/components/data/comps/RunCompsModal";
 import LeadCompsPanel from "./LeadCompsPanel";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // Building blocks for a lead window with comps; `compsState` is what
 // useLeadComps returns.
@@ -7,7 +8,7 @@ import LeadCompsPanel from "./LeadCompsPanel";
 // A lead window's tabs: `tabs` is [{ id, label, count? }].
 export function LeadTabBar({ tabs, tab, setTab }) {
   return (
-    <div className="ldm-tabs" role="tablist" aria-label="Lead">
+    <div className="ldm-tabs" role="tablist" aria-label={LEADS_TEXT.lead}>
       {tabs.map(({ id, label, count }) => (
         <button
           key={id}
@@ -28,8 +29,8 @@ export function LeadTabBar({ tabs, tab, setTab }) {
 }
 
 export const HISTORY_TABS = [
-  { id: "price-history", label: "Price History" },
-  { id: "property-history", label: "Property History" },
+  { id: "price-history", label: LEADS_TEXT.priceHistory },
+  { id: "property-history", label: LEADS_TEXT.propertyHistory },
 ];
 
 // "Comps (n) | Details" tabs (Comps only when the lead can run comps),
@@ -38,9 +39,9 @@ export function LeadCompsTabBar({ compsState, extraTabs = [] }) {
   const { tab, setTab, comps, enabled } = compsState;
   const tabs = [
     ...(enabled
-      ? [{ id: "comps", label: "Comps", count: comps?.comps.length }]
+      ? [{ id: "comps", label: LEADS_TEXT.comps, count: comps?.comps.length }]
       : []),
-    { id: "details", label: "Details" },
+    { id: "details", label: LEADS_TEXT.details },
     ...extraTabs,
   ];
   return <LeadTabBar tabs={tabs} tab={tab} setTab={setTab} />;
@@ -54,9 +55,9 @@ export function RunCompsButton({ compsState, address, disabled }) {
       className="secondary-btn"
       onClick={compsState.openRun}
       disabled={disabled || !String(address || "").trim()}
-      title="Ask Muse for comps and an ARV"
+      title={LEADS_TEXT.askMuseForCompsAndAn}
     >
-      Run comps
+      {LEADS_TEXT.runComps}
     </button>
   );
 }
@@ -68,7 +69,7 @@ export function LeadCompsTab({ compsState, lead, disabled }) {
   }
   return (
     <div className="ldm-comps-empty">
-      No comps for this lead yet.
+      {LEADS_TEXT.noCompsForThisLeadYet}
       <RunCompsButton
         compsState={compsState}
         address={lead.address}
@@ -86,7 +87,7 @@ export function LeadRunCompsModal({
   address,
   lotSize,
   onApplyArv,
-  noteSavedLabel = "Added to the lead's notes — Save Changes to keep",
+  noteSavedLabel = LEADS_TEXT.addedToTheLeadsNotesSave,
 }) {
   if (!compsState.runOpen) return null;
   return (
@@ -98,7 +99,7 @@ export function LeadRunCompsModal({
       onApply={onApplyArv ? ({ arv }) => onApplyArv(arv) : undefined}
       onClose={compsState.closeRun}
       noteSavedLabel={noteSavedLabel}
-      applyLabel="Use ARV"
+      applyLabel={LEADS_TEXT.useArv}
     />
   );
 }

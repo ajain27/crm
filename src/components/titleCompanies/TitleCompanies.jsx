@@ -19,6 +19,7 @@ import { CopyButton } from "../leads/components/LeadTableCells";
 import Spinner from "../elements/Spinner";
 import YweSpinner from "../loader/YweSpinner";
 import useMinLoading from "../loader/useMinLoading";
+import { TITLE_COMPANIES_TEXT } from "../../constants/strings";
 
 function createEmptyForm() {
   return {
@@ -52,7 +53,10 @@ function findDuplicateCompany(companies, name, state, excludeId = null) {
 }
 
 function duplicateMessage(dup) {
-  return `"${dup.name}"${dup.state ? ` (${dup.state})` : ""} is already in your list.`;
+  return TITLE_COMPANIES_TEXT.isAlreadyInYourList(
+    dup.name,
+    dup.state ? ` (${dup.state})` : "",
+  );
 }
 
 const SEARCH_FIELDS = ["name", "contact", "phone", "notes", "state"];
@@ -165,14 +169,14 @@ export default function TitleCompanies({
       setCompanies((p) => [company, ...p]);
       setForm(createEmptyForm());
     } catch {
-      alert("Failed to save. Check your connection.");
+      alert(TITLE_COMPANIES_TEXT.failedToSaveCheckYourConnection);
     } finally {
       setSaving(false);
     }
   }
 
   async function handleDelete(id) {
-    if (!window.confirm("Delete this title company?")) return;
+    if (!window.confirm(TITLE_COMPANIES_TEXT.deleteThisTitleCompany)) return;
     await deleteTitleCompanyById(id);
     setCompanies((p) => p.filter((c) => c.id !== id));
   }
@@ -260,7 +264,7 @@ export default function TitleCompanies({
       setCompanies((p) => p.map((c) => (c.id === updated.id ? updated : c)));
       closeEdit();
     } catch {
-      alert("Failed to save changes. Check your connection.");
+      alert(TITLE_COMPANIES_TEXT.failedToSaveChangesCheckYour);
     } finally {
       setEditSaving(false);
     }
@@ -269,7 +273,7 @@ export default function TitleCompanies({
   // Includes the picked state even with no companies in it yet (it can be
   // set from the add form), so the filter shows what's applied.
   const stateOptions = [
-    "All",
+    TITLE_COMPANIES_TEXT.all,
     ...new Set(
       [...companies.map((c) => c.state), filterState]
         .filter((s) => s && s !== "All")
@@ -296,7 +300,10 @@ export default function TitleCompanies({
     if (!count) return;
     if (
       !window.confirm(
-        `Add ${count} recommended title compan${count !== 1 ? "ies" : "y"} to your list?`,
+        TITLE_COMPANIES_TEXT.addRecommendedTitleCompanToYour(
+          count,
+          count !== 1 ? "ies" : "y",
+        ),
       )
     )
       return;
@@ -316,7 +323,10 @@ export default function TitleCompanies({
       }
     } catch {
       alert(
-        `Imported ${added.length} of ${count}. Check your connection and try again to add the rest.`,
+        TITLE_COMPANIES_TEXT.importedOfCheckYourConnectionAnd(
+          added.length,
+          count,
+        ),
       );
     } finally {
       setCompanies((p) => [...added, ...p]);
@@ -349,8 +359,10 @@ export default function TitleCompanies({
               <Download size={14} />
             )}
             {importing
-              ? "Importing…"
-              : `Import Directory (${missingDirectoryEntries.length})`}
+              ? TITLE_COMPANIES_TEXT.importing
+              : TITLE_COMPANIES_TEXT.importDirectory(
+                  missingDirectoryEntries.length,
+                )}
           </button>
         )}
       </PageHero>
@@ -363,8 +375,8 @@ export default function TitleCompanies({
       >
         <div className="panel-header">
           <div>
-            <h2>Add Title Company</h2>
-            <p>Name and state are required.</p>
+            <h2>{TITLE_COMPANIES_TEXT.addTitleCompany}</h2>
+            <p>{TITLE_COMPANIES_TEXT.nameAndStateAreRequired}</p>
           </div>
         </div>
 
@@ -372,7 +384,8 @@ export default function TitleCompanies({
           <div className="tc-inline-row">
             <div className="tc-field">
               <span className="tc-row-label">
-                Company Name <span className="required-star">*</span>
+                {TITLE_COMPANIES_TEXT.companyName}{" "}
+                <span className="required-star">*</span>
               </span>
               <input
                 className="tc-control"
@@ -380,21 +393,23 @@ export default function TitleCompanies({
                 value={form.name}
                 onChange={handleChange}
                 onBlur={handleNameBlur}
-                placeholder="First American Title"
+                placeholder={TITLE_COMPANIES_TEXT.firstAmericanTitle}
               />
             </div>
             <div className="tc-field">
-              <span className="tc-row-label">Point of Contact</span>
+              <span className="tc-row-label">
+                {TITLE_COMPANIES_TEXT.pointOfContact}
+              </span>
               <input
                 className="tc-control"
                 name="contact"
                 value={form.contact}
                 onChange={handleChange}
-                placeholder="Escrow officer"
+                placeholder={TITLE_COMPANIES_TEXT.escrowOfficer}
               />
             </div>
             <div className="tc-field">
-              <span className="tc-row-label">Phone</span>
+              <span className="tc-row-label">{TITLE_COMPANIES_TEXT.phone}</span>
               <input
                 className="tc-control"
                 name="phone"
@@ -405,7 +420,8 @@ export default function TitleCompanies({
             </div>
             <div className="tc-field">
               <span className="tc-row-label">
-                State <span className="required-star">*</span>
+                {TITLE_COMPANIES_TEXT.state}{" "}
+                <span className="required-star">*</span>
               </span>
               <select
                 className="tc-control tc-control--select"
@@ -421,7 +437,7 @@ export default function TitleCompanies({
               </select>
             </div>
             <div className="tc-field">
-              <span className="tc-row-label">Email</span>
+              <span className="tc-row-label">{TITLE_COMPANIES_TEXT.email}</span>
               <div className="tc-email-input-row">
                 <input
                   name="emailInput"
@@ -429,7 +445,7 @@ export default function TitleCompanies({
                   value={form.emailInput}
                   onChange={handleChange}
                   onKeyDown={handleEmailKeyDown}
-                  placeholder="closing@titleco.com"
+                  placeholder={TITLE_COMPANIES_TEXT.closingTitlecoCom}
                 />
                 <button
                   type="button"
@@ -437,7 +453,7 @@ export default function TitleCompanies({
                   onClick={handleAddEmail}
                 >
                   <Plus size={14} />
-                  Add
+                  {TITLE_COMPANIES_TEXT.add}
                 </button>
               </div>
             </div>
@@ -456,7 +472,7 @@ export default function TitleCompanies({
                     type="button"
                     className="tc-chip-remove"
                     onClick={() => handleRemoveEmail(email)}
-                    aria-label={`Remove ${email}`}
+                    aria-label={TITLE_COMPANIES_TEXT.remove(email)}
                   >
                     <X size={11} />
                   </button>
@@ -466,13 +482,13 @@ export default function TitleCompanies({
           )}
 
           <div className="tc-field tc-notes-field">
-            <span className="tc-row-label">Notes</span>
+            <span className="tc-row-label">{TITLE_COMPANIES_TEXT.notes}</span>
             <textarea
               className="tc-control tc-notes-input"
               name="notes"
               value={form.notes}
               onChange={handleChange}
-              placeholder="How was it working with them?"
+              placeholder={TITLE_COMPANIES_TEXT.howWasItWorkingWithThem}
               rows={2}
             />
           </div>
@@ -488,7 +504,9 @@ export default function TitleCompanies({
               ) : (
                 <Plus size={14} />
               )}
-              {saving ? "Saving…" : "Add Company"}
+              {saving
+                ? TITLE_COMPANIES_TEXT.saving
+                : TITLE_COMPANIES_TEXT.addCompany}
             </button>
           </div>
         </form>
@@ -502,15 +520,21 @@ export default function TitleCompanies({
       >
         <div className="panel-header">
           <div>
-            <h2>Title Companies</h2>
+            <h2>{TITLE_COMPANIES_TEXT.titleCompanies}</h2>
             <p>
               {showLoading
-                ? "Loading…"
+                ? TITLE_COMPANIES_TEXT.loading
                 : companies.length === 0
-                  ? "No companies yet."
+                  ? TITLE_COMPANIES_TEXT.noCompaniesYet
                   : filtered.length === companies.length
-                    ? `${companies.length} compan${companies.length !== 1 ? "ies" : "y"}`
-                    : `${filtered.length} of ${companies.length} companies`}
+                    ? TITLE_COMPANIES_TEXT.compan(
+                        companies.length,
+                        companies.length !== 1 ? TITLE_COMPANIES_TEXT.ies : "y",
+                      )
+                    : TITLE_COMPANIES_TEXT.ofCompanies(
+                        filtered.length,
+                        companies.length,
+                      )}
             </p>
           </div>
           {companies.length > 0 && (
@@ -526,11 +550,11 @@ export default function TitleCompanies({
                   setSearch("");
                   setPage(1);
                 }}
-                placeholder="Company, contact, email, notes…"
-                label="Search title companies"
+                placeholder={TITLE_COMPANIES_TEXT.companyContactEmailNotes}
+                label={TITLE_COMPANIES_TEXT.searchTitleCompanies}
               />
               <Select
-                label="Filter by State"
+                label={TITLE_COMPANIES_TEXT.filterByState}
                 name="filterState"
                 value={filterState}
                 onChange={(e) => {
@@ -549,7 +573,7 @@ export default function TitleCompanies({
                     setPage(1);
                   }}
                 >
-                  Clear
+                  {TITLE_COMPANIES_TEXT.clear}
                 </button>
               )}
             </div>
@@ -557,19 +581,19 @@ export default function TitleCompanies({
         </div>
 
         {showLoading ? (
-          <YweSpinner label="Loading title companies…" block />
+          <YweSpinner
+            label={TITLE_COMPANIES_TEXT.loadingTitleCompanies}
+            block
+          />
         ) : companies.length === 0 ? (
           <div className="tc-empty">
             <Building2 size={32} className="tc-empty-icon" />
-            <p>No title companies yet.</p>
-            <span>
-              Add your first one above, or use Import Directory to load the
-              recommended list.
-            </span>
+            <p>{TITLE_COMPANIES_TEXT.noTitleCompaniesYet}</p>
+            <span>{TITLE_COMPANIES_TEXT.addYourFirstOneAboveOr}</span>
           </div>
         ) : filtered.length === 0 ? (
           <div className="tc-empty">
-            <p>No companies match your filters.</p>
+            <p>{TITLE_COMPANIES_TEXT.noCompaniesMatchYourFilters}</p>
           </div>
         ) : (
           <DataTable
@@ -581,7 +605,8 @@ export default function TitleCompanies({
                 setCurrentPage={setPage}
               >
                 <span className="pagination-summary">
-                  Showing {pageStart + 1}–{pageStart + pageCompanies.length} of{" "}
+                  {TITLE_COMPANIES_TEXT.showing} {pageStart + 1}–
+                  {pageStart + pageCompanies.length} {TITLE_COMPANIES_TEXT.of}{" "}
                   {filtered.length}
                 </span>
               </Pagination>
@@ -589,13 +614,16 @@ export default function TitleCompanies({
           >
             <thead>
               <TableRow>
-                <th data-column="keep">Company Name</th>
-                <th>State</th>
-                <th>Point of Contact</th>
-                <th>Phone</th>
-                <th>Emails</th>
-                <th>Notes</th>
-                <th className="tc-col-action" aria-label="Actions"></th>
+                <th data-column="keep">{TITLE_COMPANIES_TEXT.companyName}</th>
+                <th>{TITLE_COMPANIES_TEXT.state}</th>
+                <th>{TITLE_COMPANIES_TEXT.pointOfContact}</th>
+                <th>{TITLE_COMPANIES_TEXT.phone}</th>
+                <th>{TITLE_COMPANIES_TEXT.emails}</th>
+                <th>{TITLE_COMPANIES_TEXT.notes}</th>
+                <th
+                  className="tc-col-action"
+                  aria-label={TITLE_COMPANIES_TEXT.actions}
+                ></th>
               </TableRow>
             </thead>
             <tbody>
@@ -607,19 +635,22 @@ export default function TitleCompanies({
                 >
                   <AccordionHeaderCell
                     id={company.id}
-                    label="Company Name"
+                    label={TITLE_COMPANIES_TEXT.companyName}
                     value={company.name}
                     className="tc-name"
                   />
-                  <td data-label="State">
+                  <td data-label={TITLE_COMPANIES_TEXT.state}>
                     <span className="tc-state-badge">
                       {company.state || "—"}
                     </span>
                   </td>
-                  <td data-label="Point of Contact">
+                  <td data-label={TITLE_COMPANIES_TEXT.pointOfContact}>
                     {company.contact || <span className="tc-muted">—</span>}
                   </td>
-                  <td className="tc-muted tc-phone" data-label="Phone">
+                  <td
+                    className="tc-muted tc-phone"
+                    data-label={TITLE_COMPANIES_TEXT.phone}
+                  >
                     {company.phone ? (
                       <DialLink
                         phone={company.phone}
@@ -636,13 +667,19 @@ export default function TitleCompanies({
                       "—"
                     )}
                   </td>
-                  <td className="acc-col-block" data-label="Emails">
+                  <td
+                    className="acc-col-block"
+                    data-label={TITLE_COMPANIES_TEXT.emails}
+                  >
                     {company.emails?.length ? (
                       <div className="tc-email-chips tc-email-chips--table">
                         {company.emails.map((email) => (
                           <span key={email} className="tc-email-chip">
                             {email}
-                            <CopyButton text={email} label={`Copy ${email}`} />
+                            <CopyButton
+                              text={email}
+                              label={TITLE_COMPANIES_TEXT.copy(email)}
+                            />
                           </span>
                         ))}
                       </div>
@@ -650,7 +687,10 @@ export default function TitleCompanies({
                       <span className="tc-muted">—</span>
                     )}
                   </td>
-                  <td className="acc-col-block" data-label="Notes">
+                  <td
+                    className="acc-col-block"
+                    data-label={TITLE_COMPANIES_TEXT.notes}
+                  >
                     {company.notes ? (
                       <span className="tc-notes" title={company.notes}>
                         {company.notes}
@@ -665,11 +705,13 @@ export default function TitleCompanies({
                   >
                     <button
                       className="leads-delete-btn acc-delete-btn"
-                      title="Delete company"
+                      title={TITLE_COMPANIES_TEXT.deleteCompany}
                       onClick={() => handleDelete(company.id)}
                     >
                       <Trash2 size={14} />
-                      <span className="acc-delete-label">Delete</span>
+                      <span className="acc-delete-label">
+                        {TITLE_COMPANIES_TEXT.delete}
+                      </span>
                     </button>
                   </td>
                 </TableRow>
@@ -683,16 +725,23 @@ export default function TitleCompanies({
       <Modal
         isOpen={!!editingCompany}
         onClose={closeEdit}
-        title={editingCompany?.name || "Edit Title Company"}
+        title={editingCompany?.name || TITLE_COMPANIES_TEXT.editTitleCompany}
         style={{ maxWidth: 640, height: "auto", minHeight: 320 }}
         actions={
           <ModalActions
             end={
               <>
-                <ActionButton label="Cancel" onClick={closeEdit} />
+                <ActionButton
+                  label={TITLE_COMPANIES_TEXT.cancel}
+                  onClick={closeEdit}
+                />
                 <ActionButton
                   busy={editSaving}
-                  label={editSaving ? "Saving…" : "Save Changes"}
+                  label={
+                    editSaving
+                      ? TITLE_COMPANIES_TEXT.saving
+                      : TITLE_COMPANIES_TEXT.saveChanges
+                  }
                   tone="primary"
                   onClick={handleEditSave}
                   disabled={
@@ -711,13 +760,13 @@ export default function TitleCompanies({
           <div className="tc-modal-body">
             <div className="tc-form--modal">
               <label className="field">
-                <span>Company Name</span>
+                <span>{TITLE_COMPANIES_TEXT.companyName}</span>
                 <input
                   name="name"
                   value={editForm.name}
                   onChange={handleEditChange}
                   onBlur={handleEditNameBlur}
-                  placeholder="First American Title"
+                  placeholder={TITLE_COMPANIES_TEXT.firstAmericanTitle}
                 />
                 {editNameError && (
                   <span className="field-error">{editNameError}</span>
@@ -725,17 +774,17 @@ export default function TitleCompanies({
               </label>
 
               <label className="field">
-                <span>Point of Contact</span>
+                <span>{TITLE_COMPANIES_TEXT.pointOfContact}</span>
                 <input
                   name="contact"
                   value={editForm.contact}
                   onChange={handleEditChange}
-                  placeholder="Escrow officer"
+                  placeholder={TITLE_COMPANIES_TEXT.escrowOfficer}
                 />
               </label>
 
               <label className="field">
-                <span>Phone</span>
+                <span>{TITLE_COMPANIES_TEXT.phone}</span>
                 <input
                   name="phone"
                   value={editForm.phone}
@@ -745,7 +794,7 @@ export default function TitleCompanies({
               </label>
 
               <label className="field">
-                <span>State</span>
+                <span>{TITLE_COMPANIES_TEXT.state}</span>
                 <select
                   name="state"
                   value={editForm.state}
@@ -760,7 +809,7 @@ export default function TitleCompanies({
               </label>
 
               <div className="field tc-email-field">
-                <span>Emails</span>
+                <span>{TITLE_COMPANIES_TEXT.emails}</span>
                 <div className="tc-email-input-row">
                   <input
                     name="emailInput"
@@ -768,7 +817,7 @@ export default function TitleCompanies({
                     value={editForm.emailInput}
                     onChange={handleEditChange}
                     onKeyDown={handleEditEmailKeyDown}
-                    placeholder="closing@titleco.com"
+                    placeholder={TITLE_COMPANIES_TEXT.closingTitlecoCom}
                   />
                   <button
                     type="button"
@@ -776,7 +825,7 @@ export default function TitleCompanies({
                     onClick={handleEditAddEmail}
                   >
                     <Plus size={14} />
-                    Add
+                    {TITLE_COMPANIES_TEXT.add}
                   </button>
                 </div>
                 {editForm.emails.length > 0 && (
@@ -788,7 +837,7 @@ export default function TitleCompanies({
                           type="button"
                           className="tc-chip-remove"
                           onClick={() => handleEditRemoveEmail(email)}
-                          aria-label={`Remove ${email}`}
+                          aria-label={TITLE_COMPANIES_TEXT.remove(email)}
                         >
                           <X size={11} />
                         </button>
@@ -799,12 +848,12 @@ export default function TitleCompanies({
               </div>
 
               <label className="field tc-email-field">
-                <span>Notes</span>
+                <span>{TITLE_COMPANIES_TEXT.notes}</span>
                 <textarea
                   name="notes"
                   value={editForm.notes}
                   onChange={handleEditChange}
-                  placeholder="How was it working with them?"
+                  placeholder={TITLE_COMPANIES_TEXT.howWasItWorkingWithThem}
                   rows={5}
                 />
               </label>

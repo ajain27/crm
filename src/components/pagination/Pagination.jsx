@@ -5,6 +5,7 @@ import {
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react";
+import { PAGINATION_TEXT } from "../../constants/strings";
 
 function Pagination({ currentPage, totalPages, setCurrentPage, children }) {
   const handleFirst = () => setCurrentPage(1);
@@ -27,7 +28,9 @@ function Pagination({ currentPage, totalPages, setCurrentPage, children }) {
             onClick={handleFirst}
           >
             <ChevronsLeft size={16} />
-            <span className="pagination-button-label">First</span>
+            <span className="pagination-button-label">
+              {PAGINATION_TEXT.first}
+            </span>
           </button>
           <button
             type="button"
@@ -36,10 +39,13 @@ function Pagination({ currentPage, totalPages, setCurrentPage, children }) {
             onClick={handlePrev}
           >
             <ChevronLeft size={16} />
-            <span className="pagination-button-label">Prev</span>
+            <span className="pagination-button-label">
+              {PAGINATION_TEXT.prev}
+            </span>
           </button>
           <span className="pagination-info">
-            Page {currentPage} of {totalPages}
+            {PAGINATION_TEXT.page} {currentPage} {PAGINATION_TEXT.of}{" "}
+            {totalPages}
           </span>
           <button
             type="button"
@@ -47,7 +53,9 @@ function Pagination({ currentPage, totalPages, setCurrentPage, children }) {
             disabled={onLast}
             onClick={handleNext}
           >
-            <span className="pagination-button-label">Next</span>
+            <span className="pagination-button-label">
+              {PAGINATION_TEXT.next}
+            </span>
             <ChevronRight size={16} />
           </button>
           <button
@@ -56,7 +64,9 @@ function Pagination({ currentPage, totalPages, setCurrentPage, children }) {
             disabled={onLast}
             onClick={handleLast}
           >
-            <span className="pagination-button-label">Last</span>
+            <span className="pagination-button-label">
+              {PAGINATION_TEXT.last}
+            </span>
             <ChevronsRight size={16} />
           </button>
         </div>

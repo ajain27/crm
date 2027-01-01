@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CopyMinus, Loader2 } from "lucide-react";
 import { findAddressDuplicates } from "../leadDuplicates";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // "Remove duplicates (N)" — shown only while some records in the list
 // share an address. `onRemove` (async) does the removing and confirming.
@@ -33,14 +34,14 @@ export default function LeadDedupeButton({
       className="leads-export-btn"
       onClick={handleClick}
       disabled={removing}
-      title={`Remove ${noun} with the same address, keeping one for each`}
+      title={LEADS_TEXT.removeWithTheSameAddressKeeping(noun)}
     >
       {removing ? (
         <Loader2 size={13} className="spin" />
       ) : (
         <CopyMinus size={13} />
       )}
-      {removing ? "Removing…" : `Remove duplicates (${count})`}
+      {removing ? LEADS_TEXT.removing : LEADS_TEXT.removeDuplicates(count)}
     </button>
   );
 }

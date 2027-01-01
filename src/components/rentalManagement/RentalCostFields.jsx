@@ -1,5 +1,6 @@
 import { Field } from "../elements/elements";
 import { PM_FEE_TYPES, INSURANCE_PAID_EVERY } from "./rentalUtils";
+import { RENTAL_MANAGEMENT_TEXT } from "../../constants/strings";
 
 // "Is there a management fee? How much?" — used by the add form and the
 // edit window. The fee is a flat $ per month or a % of rent.
@@ -8,20 +9,20 @@ export function PmFeeFields({ form, onChange }) {
   return (
     <>
       <label className="field">
-        <span>Management Fee?</span>
+        <span>{RENTAL_MANAGEMENT_TEXT.managementFee}</span>
         <select
           name="hasPmFee"
           value={form.hasPmFee || "No"}
           onChange={onChange}
         >
-          <option value="No">No</option>
-          <option value="Yes">Yes</option>
+          <option value="No">{RENTAL_MANAGEMENT_TEXT.no}</option>
+          <option value="Yes">{RENTAL_MANAGEMENT_TEXT.yes}</option>
         </select>
       </label>
       {form.hasPmFee === "Yes" && (
         <>
           <label className="field">
-            <span>Fee Charged As</span>
+            <span>{RENTAL_MANAGEMENT_TEXT.feeChargedAs}</span>
             <select
               name="pmFeeType"
               value={form.pmFeeType || "flat"}
@@ -36,7 +37,7 @@ export function PmFeeFields({ form, onChange }) {
           </label>
           {isPercent ? (
             <Field
-              label="Management Fee (% of rent)"
+              label={RENTAL_MANAGEMENT_TEXT.managementFeeOfRent}
               name="pmFeeAmount"
               value={form.pmFeeAmount || ""}
               onChange={onChange}
@@ -46,7 +47,7 @@ export function PmFeeFields({ form, onChange }) {
           ) : (
             <Field
               currency
-              label="Management Fee (per month)"
+              label={RENTAL_MANAGEMENT_TEXT.managementFeePerMonth}
               name="pmFeeAmount"
               value={form.pmFeeAmount || ""}
               onChange={onChange}
@@ -64,7 +65,7 @@ export function PmFeeFields({ form, onChange }) {
 export function InsurancePaidEveryField({ form, onChange }) {
   return (
     <label className="field">
-      <span>Paid How Often</span>
+      <span>{RENTAL_MANAGEMENT_TEXT.paidHowOften}</span>
       <select
         name="applianceInsurancePaidEvery"
         value={form.applianceInsurancePaidEvery || "month"}

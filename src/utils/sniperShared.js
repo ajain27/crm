@@ -3,6 +3,7 @@
 
 import { isAuction } from "../components/onMarketDeals/marketDeals";
 import { smsThreadKey } from "./smsShared";
+import { APP_TEXT } from "../constants/strings.js";
 
 // US Census incorporated cities with population > 100,000 in target states.
 // WA is intentionally excluded from default targets.
@@ -68,51 +69,57 @@ export const DEFAULT_SNIPER_CONFIG = {
 // Phrases indicating a distressed / motivated deal worth texting about.
 export const DISTRESS_PATTERNS = [
   { label: "as-is", re: /\bas[\s-]?is\b/i },
-  { label: "cash only", re: /\bcash\s+(only|buyers?)\b/i },
-  { label: "fixer / TLC", re: /\b(fixer|tlc|handyman)\b/i },
+  { label: APP_TEXT.cashOnly, re: /\bcash\s+(only|buyers?)\b/i },
+  { label: APP_TEXT.fixerTlc, re: /\b(fixer|tlc|handyman)\b/i },
   {
-    label: "needs work",
+    label: APP_TEXT.needsWork,
     re: /\bneeds?\s+(work|rehab|tlc|repairs?|updating)\b/i,
   },
-  { label: "motivated seller", re: /\bmotivated\s+seller\b/i },
-  { label: "bring all offers", re: /\bbring\s+all\s+offers\b/i },
-  { label: "estate / probate", re: /\b(estate\s+sale|probate|inherited)\b/i },
+  { label: APP_TEXT.motivatedSeller, re: /\bmotivated\s+seller\b/i },
+  { label: APP_TEXT.bringAllOffers, re: /\bbring\s+all\s+offers\b/i },
   {
-    label: "rehab / investor",
+    label: APP_TEXT.estateProbate,
+    re: /\b(estate\s+sale|probate|inherited)\b/i,
+  },
+  {
+    label: APP_TEXT.rehabInvestor,
     re: /\b(rehab|investor\s+special|value[\s-]?add)\b/i,
   },
-  { label: "priced to sell", re: /\bpriced\s+to\s+sell\b/i },
+  { label: APP_TEXT.pricedToSell, re: /\bpriced\s+to\s+sell\b/i },
   {
     label: "distressed",
     re: /\b(distressed|deferred\s+maintenance|fire\s+damage|water\s+damage)\b/i,
   },
-  { label: "tenant occupied", re: /\btenant[\s-]?occupied\b/i },
+  { label: APP_TEXT.tenantOccupied, re: /\btenant[\s-]?occupied\b/i },
 ];
 
 // Hard-sell / retail / hostile phrases that trigger an instant reject.
 export const HARD_SELL_PATTERNS = [
   {
-    label: "newly renovated",
+    label: APP_TEXT.newlyRenovated,
     re: /\b(newly|fully|completely|recently|totally)\s+(renovated|remodeled|updated|refurbished)\b/i,
   },
-  { label: "move-in ready", re: /\bmove[\s-]?in\s+ready\b/i },
+  { label: APP_TEXT.moveInReady, re: /\bmove[\s-]?in\s+ready\b/i },
   { label: "turnkey", re: /\bturn[\s-]?key\b/i },
   { label: "luxury", re: /\bluxury\b/i },
   {
-    label: "new construction",
+    label: APP_TEXT.newConstruction,
     re: /\b(new\s+construction|newly\s+built|custom\s+build|brand\s+new\s+home)\b/i,
   },
-  { label: "highest and best", re: /\bhighest\s+and\s+best\b/i },
-  { label: "firm on price", re: /\b(firm\s+on\s+price|price\s+is\s+firm)\b/i },
-  { label: "no lowballers", re: /\bno\s+low[\s-]?ball(ers|s)?\b/i },
-  { label: "no wholesalers", re: /\bno\s+wholesal(ers?|ing)\b/i },
-  { label: "no investors", re: /\bno\s+investors?\b/i },
+  { label: APP_TEXT.highestAndBest, re: /\bhighest\s+and\s+best\b/i },
   {
-    label: "do not contact",
+    label: APP_TEXT.firmOnPrice,
+    re: /\b(firm\s+on\s+price|price\s+is\s+firm)\b/i,
+  },
+  { label: APP_TEXT.noLowballers, re: /\bno\s+low[\s-]?ball(ers|s)?\b/i },
+  { label: APP_TEXT.noWholesalers, re: /\bno\s+wholesal(ers?|ing)\b/i },
+  { label: APP_TEXT.noInvestors, re: /\bno\s+investors?\b/i },
+  {
+    label: APP_TEXT.doNotContact,
     re: /\b(do\s+not\s+contact|do\s+not\s+solicit|no\s+soliciting)\b/i,
   },
   {
-    label: "brand new kitchen",
+    label: APP_TEXT.brandNewKitchen,
     re: /\bbrand\s+new\s+(kitchen|bath|appliances|granite|quartz)\b/i,
   },
 ];
@@ -167,11 +174,11 @@ export function buildSniperSmsMessage({
     String(address || "")
       .split(",")[0]
       .trim() ||
-    "your listing";
+    APP_TEXT.yourListing;
   const domText =
     typeof daysOnMarket === "number" && daysOnMarket > 0
-      ? ` has been on the market for ${daysOnMarket} days`
-      : " is still on the market";
+      ? APP_TEXT.hasBeenOnTheMarketFor(daysOnMarket)
+      : APP_TEXT.isStillOnTheMarket;
   const greeting = firstName ? `Hi ${firstName},` : "Hi,";
   const intro = senderName
     ? `I'm ${String(senderName).trim()} with You Win Estates.`

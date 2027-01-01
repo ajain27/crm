@@ -4,6 +4,7 @@ import { subscribeToIncomingSms } from "../../firebase/smsStore";
 import { requestSendSms } from "../../services/smsService";
 import { smsThreadKey } from "../../utils/smsShared";
 import { displayPhone } from "../../utils/utils";
+import { SMS_TEXT } from "../../constants/strings";
 
 function findMatchByPhone(phone, deals = [], leads = []) {
   const key = smsThreadKey(phone);
@@ -66,7 +67,7 @@ export default function SmsToastNotifier({
           !document.title.startsWith("💬")
         ) {
           const originalTitle = document.title;
-          document.title = `💬 New SMS · ${originalTitle}`;
+          document.title = SMS_TEXT.newSms(originalTitle);
           setTimeout(() => {
             if (document.title.startsWith("💬 New SMS · ")) {
               document.title = originalTitle;
@@ -104,7 +105,7 @@ export default function SmsToastNotifier({
     } catch (err) {
       setErrors((p) => ({
         ...p,
-        [toast.id]: err.message || "Could not send reply.",
+        [toast.id]: err.message || SMS_TEXT.couldNotSendReply,
       }));
     } finally {
       setSendingId("");
@@ -127,13 +128,13 @@ export default function SmsToastNotifier({
             <div className="sms-toast-head">
               <span className="sms-toast-label">
                 <MessageSquare size={14} />
-                New SMS · {heading}
+                {SMS_TEXT.newSms2} {heading}
               </span>
               <button
                 type="button"
                 className="sms-toast-close"
                 onClick={() => dismiss(t.id)}
-                aria-label="Dismiss SMS notification"
+                aria-label={SMS_TEXT.dismissSmsNotification}
               >
                 <X size={14} />
               </button>
@@ -149,7 +150,7 @@ export default function SmsToastNotifier({
 
             {isSent ? (
               <div className="sms-toast-sent">
-                <Check size={14} /> Reply sent
+                <Check size={14} /> {SMS_TEXT.replySent}
               </div>
             ) : (
               <>
@@ -175,7 +176,7 @@ export default function SmsToastNotifier({
                           handleSendInline(t, match);
                         }
                       }}
-                      placeholder="Type your reply… (Enter to send)"
+                      placeholder={SMS_TEXT.typeYourReplyEnterToSend}
                       maxLength={1600}
                     />
                     <button
@@ -184,7 +185,7 @@ export default function SmsToastNotifier({
                       disabled={
                         sendingId === t.id || !String(drafts[t.id] || "").trim()
                       }
-                      aria-label="Send reply"
+                      aria-label={SMS_TEXT.sendReply}
                     >
                       <Send size={13} />
                     </button>
@@ -207,7 +208,7 @@ export default function SmsToastNotifier({
                       }}
                     >
                       <ArrowUpRight size={13} />
-                      Take me to the lead
+                      {SMS_TEXT.takeMeToTheLead}
                     </button>
                   )}
                   <button
@@ -217,7 +218,7 @@ export default function SmsToastNotifier({
                       setReplyOpenId((prev) => (prev === t.id ? "" : t.id))
                     }
                   >
-                    {isReplying ? "Hide reply" : "Reply"}
+                    {isReplying ? SMS_TEXT.hideReply : SMS_TEXT.reply}
                   </button>
                 </div>
               </>

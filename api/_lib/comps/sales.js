@@ -1,6 +1,7 @@
 // Step 2: candidates — Redfin's sold homes around the subject.
 
 import { COMP_RULES, SEARCH } from "./rules.js";
+import { API_TEXT } from "../../../src/constants/strings.js";
 
 export const BROWSER_HEADERS = {
   "User-Agent":
@@ -154,7 +155,7 @@ export async function fetchRedfinCsv(url) {
   const text = await res.text().catch(() => "");
   if (!res.ok || !/LATITUDE/.test(text)) {
     const error = new Error(
-      `Couldn't load recent sales from Redfin (${res.status}). Try again in a minute.`,
+      API_TEXT.couldntLoadRecentSalesFromRedfin(res.status),
     );
     error.status = 502;
     throw error;

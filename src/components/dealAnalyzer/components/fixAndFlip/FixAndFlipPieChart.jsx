@@ -1,4 +1,5 @@
 import { fmt } from "./fixAndFlipConfig";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 function polarToCartesian(cx, cy, r, angleDeg) {
   const rad = ((angleDeg - 90) * Math.PI) / 180;
@@ -30,12 +31,20 @@ function donutPath(cx, cy, outerR, innerR, startDeg, endDeg) {
 }
 
 const SLICE_CONFIG = [
-  { key: "purchasePrice", label: "Purchase Price", color: "#3b82f6" },
-  { key: "totalRehab", label: "Total Rehab", color: "#f97316" },
-  { key: "pointsCost", label: "Points Cost", color: "#a855f7" },
-  { key: "totalInterest", label: "Total Interest", color: "#06b6d4" },
-  { key: "miscFees", label: "Misc Fees", color: "#f43f5e" },
-  { key: "netProfit", label: "Net Profit", color: "#16a34a" },
+  {
+    key: "purchasePrice",
+    label: DEAL_ANALYZER_TEXT.purchasePrice,
+    color: "#3b82f6",
+  },
+  { key: "totalRehab", label: DEAL_ANALYZER_TEXT.totalRehab, color: "#f97316" },
+  { key: "pointsCost", label: DEAL_ANALYZER_TEXT.pointsCost, color: "#a855f7" },
+  {
+    key: "totalInterest",
+    label: DEAL_ANALYZER_TEXT.totalInterest,
+    color: "#06b6d4",
+  },
+  { key: "miscFees", label: DEAL_ANALYZER_TEXT.miscFees, color: "#f43f5e" },
+  { key: "netProfit", label: DEAL_ANALYZER_TEXT.netProfit, color: "#16a34a" },
 ];
 
 function FixAndFlipPieChart({ summary }) {
@@ -60,7 +69,9 @@ function FixAndFlipPieChart({ summary }) {
   });
 
   const hasProfit = summary.netProfit > 0;
-  const centerLabel = hasProfit ? "ARV" : "Total Costs";
+  const centerLabel = hasProfit
+    ? DEAL_ANALYZER_TEXT.arv
+    : DEAL_ANALYZER_TEXT.totalCosts;
   const pct = (v) => ((v / total) * 100).toFixed(1);
 
   return (
@@ -69,7 +80,7 @@ function FixAndFlipPieChart({ summary }) {
         className="deal-analyzer-section-label"
         style={{ padding: "0 0 0.75rem" }}
       >
-        Cost Breakdown
+        {DEAL_ANALYZER_TEXT.costBreakdown}
       </div>
       <div className="deal-analyzer-pie-body">
         <div className="deal-analyzer-pie-svg-wrap">

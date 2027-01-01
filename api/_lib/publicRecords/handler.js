@@ -14,6 +14,7 @@ import {
   runWeeklyPublicRecordsSync,
   syncStatePublicRecords,
 } from "./weeklySync.js";
+import { API_TEXT } from "../../../src/constants/strings.js";
 
 const MAX_BATCH_SKIP_TRACE = 100;
 
@@ -28,7 +29,7 @@ export async function handlePublicRecordsRequest(req, res) {
     const url = new URL(req.url || "/api/public-records", "http://localhost");
     if (url.searchParams.get("cron") === "1") {
       if (!hasCronSecret(req)) {
-        return res.status(401).json({ error: "Unauthorized" });
+        return res.status(401).json({ error: API_TEXT.unauthorized });
       }
       try {
         const summary = await runWeeklyPublicRecordsSync();
@@ -55,7 +56,7 @@ export async function handlePublicRecordsRequest(req, res) {
       } catch (err) {
         console.error("public-records cron error:", err);
         return res.status(500).json({
-          error: err.message || "Weekly public records sync failed.",
+          error: err.message || API_TEXT.weeklyPublicRecordsSyncFailed,
         });
       }
     }
@@ -67,7 +68,7 @@ export async function handlePublicRecordsRequest(req, res) {
   }
 
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({ error: API_TEXT.methodNotAllowed });
   }
 
   const action = String(
@@ -84,13 +85,11 @@ export async function handlePublicRecordsRequest(req, res) {
   // Everything below spends credits or fetches feeds: signed-in users only.
   try {
     if (!(await crmUserCanUsePublicRecords(req.body?.userId))) {
-      return res
-        .status(403)
-        .json({ error: "Log in to the CRM to use Public Records." });
+      return res.status(403).json({ error: API_TEXT.logInToTheCrmTo });
     }
   } catch (err) {
     console.error("public-records account check error:", err);
-    return res.status(500).json({ error: "Couldn't check your account." });
+    return res.status(500).json({ error: API_TEXT.couldntCheckYourAccount });
   }
 
   // Pulls asked for by the page are returned, not saved (persist: false): the
@@ -101,7 +100,7 @@ export async function handlePublicRecordsRequest(req, res) {
       .toUpperCase();
     if (!/^[A-Z]{2}$/.test(state)) {
       return res.status(400).json({
-        error: "Provide a valid 2-letter US state code.",
+        error: API_TEXT.provideAValid2LetterUs,
       });
     }
     const customFeeds = safeCustomFeeds(req.body?.customFeeds);
@@ -114,7 +113,7 @@ export async function handlePublicRecordsRequest(req, res) {
     } catch (err) {
       console.error("public-records pull-state error:", err);
       return res.status(502).json({
-        error: err.message || `Failed to pull public records for ${state}.`,
+        error: err.message || API_TEXT.failedToPullPublicRecordsFor(state),
       });
     }
   }
@@ -130,7 +129,7 @@ export async function handlePublicRecordsRequest(req, res) {
     } catch (err) {
       console.error("public-records pull-all error:", err);
       return res.status(502).json({
-        error: err.message || "Failed to pull public records for all states.",
+        error: err.message || API_TEXT.failedToPullPublicRecordsFor2,
       });
     }
   }
@@ -148,7 +147,7 @@ export async function handlePublicRecordsRequest(req, res) {
       } catch (err) {
         console.error("public-records skip-trace error:", err);
         return res.status(502).json({
-          error: err.message || "Skip trace lookup failed.",
+          error: err.message || API_TEXT.skipTraceLookupFailed,
         });
       }
     }
@@ -166,17 +165,17 @@ export async function handlePublicRecordsRequest(req, res) {
       } catch (err) {
         console.error("public-records batch skip-trace error:", err);
         return res.status(502).json({
-          error: err.message || "Batch skip trace failed.",
+          error: err.message || API_TEXT.batchSkipTraceFailed,
         });
       }
     }
 
     return res.status(400).json({
-      error: "Provide a record or records array to skip trace.",
+      error: API_TEXT.provideARecordOrRecordsArray,
     });
   }
 
   return res.status(400).json({
-    error: `Unknown public records action: "${action}".`,
+    error: API_TEXT.unknownPublicRecordsAction(action),
   });
 }

@@ -7,6 +7,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { db } from "./firestoreService";
+import { APP_TEXT } from "../constants/strings.js";
 
 // Homes imported into On Market Deals from Redfin CSV files, one document
 // per user and home (`<userId>_<listing id>`): the listing (see
@@ -42,7 +43,7 @@ async function inBatches(items, write) {
 // Adds the homes; ones imported before are replaced with the file's newer
 // facts and keep the date they were first imported (`importedAt`).
 export async function saveImportedListings(userId, listings) {
-  if (!userId) throw new Error("Sign in to import homes.");
+  if (!userId) throw new Error(APP_TEXT.signInToImportHomes);
   const now = new Date().toISOString();
   await inBatches(listings, (batch, l) =>
     batch.set(listingDoc(userId, l.id), {

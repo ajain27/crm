@@ -1,10 +1,12 @@
+import { LEADS_TEXT } from "../../constants/strings.js";
+
 // Thin wrappers around the /api WordPress lead endpoints.
 
 export async function fetchWordPressLeads() {
   const resp = await fetch("/api/wp-leads");
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) {
-    throw new Error(data?.error || `WordPress sync failed (${resp.status})`);
+    throw new Error(data?.error || LEADS_TEXT.wordpressSyncFailed(resp.status));
   }
   return data.leads || [];
 }
@@ -34,7 +36,10 @@ export async function deleteWordPressLead(lead) {
       }
       console.error("[WP sync] failed", resp.status, data);
       alert(
-        `WordPress sync failed (${resp.status}): ${data?.error || JSON.stringify(data)}`,
+        LEADS_TEXT.wordpressSyncFailed2(
+          resp.status,
+          data?.error || JSON.stringify(data),
+        ),
       );
       return false;
     }
@@ -42,7 +47,7 @@ export async function deleteWordPressLead(lead) {
     return true;
   } catch (err) {
     console.error("[WP sync] network error", err);
-    alert(`WordPress sync network error: ${err.message}`);
+    alert(LEADS_TEXT.wordpressSyncNetworkError(err.message));
     return false;
   }
 }

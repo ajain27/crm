@@ -2,6 +2,7 @@ import { useState } from "react";
 import RentalCashTab from "./RentalCashTab";
 import RentalDSCRTab from "./RentalDSCRTab";
 import RentalHELOCTab from "./RentalHELOCTab";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 function RentalTab({ tab }) {
   const [financeType, setFinanceType] = useState("cash");
@@ -25,7 +26,7 @@ function RentalTab({ tab }) {
       >
         {tab.prompts.map((prompt) => (
           <article key={prompt} className="deal-analyzer-card">
-            <strong>Review Focus</strong>
+            <strong>{DEAL_ANALYZER_TEXT.reviewFocus}</strong>
             <p>{prompt}</p>
           </article>
         ))}
@@ -35,7 +36,7 @@ function RentalTab({ tab }) {
         className="deal-analyzer-section-label"
         style={{ textAlign: "center" }}
       >
-        Purchase Type
+        {DEAL_ANALYZER_TEXT.purchaseType}
       </div>
       <div
         className="deal-tab-bar"
@@ -50,21 +51,21 @@ function RentalTab({ tab }) {
           className={`deal-tab-btn${financeType === "cash" ? " deal-tab-btn--active" : ""}`}
           onClick={() => switchFinanceType("cash")}
         >
-          Cash
+          {DEAL_ANALYZER_TEXT.cash}
         </button>
         <button
           type="button"
           className={`deal-tab-btn${financeType === "loan" ? " deal-tab-btn--active" : ""}`}
           onClick={() => switchFinanceType("loan")}
         >
-          DSCR
+          {DEAL_ANALYZER_TEXT.dscr}
         </button>
         <button
           type="button"
           className={`deal-tab-btn${financeType === "heloc" ? " deal-tab-btn--active" : ""}`}
           onClick={() => switchFinanceType("heloc")}
         >
-          HELOC
+          {DEAL_ANALYZER_TEXT.heloc}
         </button>
       </div>
 

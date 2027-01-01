@@ -12,6 +12,7 @@ import MultiFamilyPdfTemplate from "./MultiFamilyPdfTemplate";
 import { useGenerateReport } from "../pdfExport/useGenerateReport";
 import GenerateReportButton from "../pdfExport/GenerateReportButton";
 import PdfReportPreviewModal from "../pdfExport/PdfReportPreviewModal";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 const CLOSING_COSTS_PCT = 2; // 2% of purchase price
 const AGENT_COMMISSION_PCT = 3; // 3% of purchase price
@@ -181,7 +182,7 @@ function MultiFamilyTab({ tab }) {
       >
         {tab.prompts.map((prompt) => (
           <article key={prompt} className="deal-analyzer-card">
-            <strong>Review Focus</strong>
+            <strong>{DEAL_ANALYZER_TEXT.reviewFocus}</strong>
             <p>{prompt}</p>
           </article>
         ))}
@@ -194,49 +195,49 @@ function MultiFamilyTab({ tab }) {
       >
         <div className="panel-header deal-analyzer-form-header">
           <div>
-            <h2>Multi-Family Inputs</h2>
+            <h2>{DEAL_ANALYZER_TEXT.multiFamilyInputs}</h2>
             <p>
-              Enter acquisition, income, expense, and financing details to
-              analyze cash flow and returns.
+              {DEAL_ANALYZER_TEXT.enterAcquisitionIncomeExpenseAndFinancing}
             </p>
           </div>
         </div>
 
         {/* — Property & Acquisition */}
         <div className="deal-analyzer-section-label">
-          Property &amp; Acquisition
+          {DEAL_ANALYZER_TEXT.propertyAcquisition}
         </div>
         <div className="deal-analyzer-form-grid">
           <Field
             currency
-            label="Purchase Price"
+            label={DEAL_ANALYZER_TEXT.purchasePrice}
             name="purchasePrice"
             value={form.purchasePrice}
             onChange={handleChange}
-            placeholder="e.g. $500,000"
+            placeholder={DEAL_ANALYZER_TEXT.eG500000}
             required
           />
           <Field
-            label="Number of Units"
+            label={DEAL_ANALYZER_TEXT.numberOfUnits}
             name="numUnits"
             value={form.numUnits}
             onChange={handleChange}
-            placeholder="e.g. 4"
+            placeholder={DEAL_ANALYZER_TEXT.eG4}
             required
           />
           <Field
             currency
-            label="Rehab Cost"
+            label={DEAL_ANALYZER_TEXT.rehabCost}
             name="rehabCost"
             value={form.rehabCost}
             onChange={handleChange}
-            placeholder="e.g. $20,000"
+            placeholder={DEAL_ANALYZER_TEXT.eG20000}
           />
           <label className="field deal-analyzer-output">
             <span>
-              Closing Costs{" "}
+              {DEAL_ANALYZER_TEXT.closingCosts}{" "}
               <span className="deal-analyzer-auto-badge">
-                {CLOSING_COSTS_PCT}% of price
+                {CLOSING_COSTS_PCT}
+                {DEAL_ANALYZER_TEXT.ofPrice}
               </span>
             </span>
             <input
@@ -254,9 +255,10 @@ function MultiFamilyTab({ tab }) {
           </label>
           <label className="field deal-analyzer-output">
             <span>
-              Agent Commission{" "}
+              {DEAL_ANALYZER_TEXT.agentCommission}{" "}
               <span className="deal-analyzer-auto-badge">
-                {AGENT_COMMISSION_PCT}% of price
+                {AGENT_COMMISSION_PCT}
+                {DEAL_ANALYZER_TEXT.ofPrice}
               </span>
             </span>
             <input
@@ -275,55 +277,61 @@ function MultiFamilyTab({ tab }) {
         </div>
 
         {/* — Rental Income */}
-        <div className="deal-analyzer-section-label">Rental Income</div>
+        <div className="deal-analyzer-section-label">
+          {DEAL_ANALYZER_TEXT.rentalIncome}
+        </div>
         <div className="deal-analyzer-form-grid">
           <Field
             currency
-            label="Monthly Rent Per Unit"
+            label={DEAL_ANALYZER_TEXT.monthlyRentPerUnit}
             name="rentPerUnit"
             value={form.rentPerUnit}
             onChange={handleChange}
-            placeholder="e.g. $1,200"
+            placeholder={DEAL_ANALYZER_TEXT.eG1200}
             required
           />
           <Field
             currency
-            label="Other Monthly Income"
+            label={DEAL_ANALYZER_TEXT.otherMonthlyIncome}
             name="otherIncome"
             value={form.otherIncome}
             onChange={handleChange}
-            placeholder="e.g. $200 (parking, laundry)"
+            placeholder={DEAL_ANALYZER_TEXT.eG200ParkingLaundry}
           />
           <Field
-            label="Vacancy Rate (%)"
+            label={DEAL_ANALYZER_TEXT.vacancyRate}
             name="vacancyRate"
             value={form.vacancyRate}
             onChange={handleChange}
             onBlur={handleBlur}
-            placeholder="e.g. 5"
+            placeholder={DEAL_ANALYZER_TEXT.eG5}
             required
           />
         </div>
 
         {/* — Expenses */}
-        <div className="deal-analyzer-section-label">Expenses</div>
+        <div className="deal-analyzer-section-label">
+          {DEAL_ANALYZER_TEXT.expenses}
+        </div>
         <div className="deal-analyzer-form-grid">
           <label className="field deal-analyzer-output">
-            <span>Expense Ratio (%)</span>
+            <span>{DEAL_ANALYZER_TEXT.expenseRatio}</span>
             <input value="35%" readOnly tabIndex={-1} />
           </label>
           <Field
             currency
-            label="Additional Expenses (monthly)"
+            label={DEAL_ANALYZER_TEXT.additionalExpensesMonthly}
             name="additionalExpenses"
             value={form.additionalExpenses}
             onChange={handleChange}
-            placeholder="e.g. $300"
+            placeholder={DEAL_ANALYZER_TEXT.eG300}
           />
         </div>
 
         {/* — Financing */}
-        <div className="deal-analyzer-section-label">Financing</div>
+        <div className="deal-analyzer-section-label">
+          {DEAL_ANALYZER_TEXT.financing}
+        </div>
         <div className="deal-analyzer-form-grid">
           <DownPaymentPctField
             value={downPct}
@@ -333,20 +341,20 @@ function MultiFamilyTab({ tab }) {
             }}
           />
           <Field
-            label="Interest Rate (% / year)"
+            label={DEAL_ANALYZER_TEXT.interestRateYear}
             name="interestRate"
             value={form.interestRate}
             onChange={handleChange}
             onBlur={handleBlur}
-            placeholder="e.g. 7"
+            placeholder={DEAL_ANALYZER_TEXT.eG7}
             required
           />
           <Field
-            label="Loan Term (Years)"
+            label={DEAL_ANALYZER_TEXT.loanTermYears}
             name="loanTermYears"
             value={form.loanTermYears}
             onChange={handleChange}
-            placeholder="e.g. 30"
+            placeholder={DEAL_ANALYZER_TEXT.eG30}
             required
           />
         </div>
@@ -358,7 +366,7 @@ function MultiFamilyTab({ tab }) {
             onClick={handleCalculate}
             disabled={!isFormComplete}
           >
-            Calculate
+            {DEAL_ANALYZER_TEXT.calculate}
           </button>
         </div>
 
@@ -368,7 +376,7 @@ function MultiFamilyTab({ tab }) {
               className={`deal-analyzer-verdict ${summary.capRate >= 5 ? "deal-analyzer-verdict-positive" : "deal-analyzer-verdict-negative"}`}
             >
               <div>
-                <span>Cap Rate</span>
+                <span>{DEAL_ANALYZER_TEXT.capRate}</span>
                 <strong
                   className={
                     summary.capRate >= 5
@@ -381,8 +389,8 @@ function MultiFamilyTab({ tab }) {
               </div>
               <strong>
                 {summary.capRate >= 5
-                  ? "Meets Threshold (≥ 5%)"
-                  : "Below Threshold (< 5%)"}
+                  ? DEAL_ANALYZER_TEXT.meetsThreshold5
+                  : DEAL_ANALYZER_TEXT.belowThreshold5}
               </strong>
             </div>
 
@@ -391,7 +399,7 @@ function MultiFamilyTab({ tab }) {
               style={{ marginTop: "0.75rem" }}
             >
               <div>
-                <span>Monthly Cash Flow</span>
+                <span>{DEAL_ANALYZER_TEXT.monthlyCashFlow}</span>
                 <strong>
                   <AnimatedAmount
                     value={summary.monthlyCashFlow}
@@ -401,8 +409,8 @@ function MultiFamilyTab({ tab }) {
               </div>
               <strong>
                 {summary.monthlyCashFlow >= 0
-                  ? "Positive Cash Flow"
-                  : "Negative Cash Flow"}
+                  ? DEAL_ANALYZER_TEXT.positiveCashFlow
+                  : DEAL_ANALYZER_TEXT.negativeCashFlow}
               </strong>
             </div>
 
@@ -411,11 +419,14 @@ function MultiFamilyTab({ tab }) {
               className="deal-analyzer-section-label"
               style={{ marginTop: "2rem" }}
             >
-              Monthly
+              {DEAL_ANALYZER_TEXT.monthly}
             </div>
             <div className="deal-analyzer-summary-grid">
               <div>
-                <span>Gross Rent ({summary.numUnits} units)</span>
+                <span>
+                  {DEAL_ANALYZER_TEXT.grossRent}
+                  {summary.numUnits} {DEAL_ANALYZER_TEXT.units}
+                </span>
                 <strong>
                   <AnimatedAmount
                     value={summary.grossMonthlyRent}
@@ -424,13 +435,13 @@ function MultiFamilyTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Other Income</span>
+                <span>{DEAL_ANALYZER_TEXT.otherIncome}</span>
                 <strong>
                   <AnimatedAmount value={summary.otherIncome} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Gross Income</span>
+                <span>{DEAL_ANALYZER_TEXT.grossIncome}</span>
                 <strong>
                   <AnimatedAmount
                     value={summary.grossMonthlyIncome}
@@ -439,13 +450,16 @@ function MultiFamilyTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Vacancy Loss ({summary.vacancyPct}%)</span>
+                <span>
+                  {DEAL_ANALYZER_TEXT.vacancyLoss2}
+                  {summary.vacancyPct}%)
+                </span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount value={summary.vacancyLoss} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Effective Gross Income</span>
+                <span>{DEAL_ANALYZER_TEXT.effectiveGrossIncome}</span>
                 <strong>
                   <AnimatedAmount
                     value={summary.effectiveGrossIncome}
@@ -455,7 +469,9 @@ function MultiFamilyTab({ tab }) {
               </div>
               <div>
                 <span>
-                  Operating Expenses ({summary.expenseRatioPct}% of EGI)
+                  {DEAL_ANALYZER_TEXT.operatingExpenses}
+                  {summary.expenseRatioPct}
+                  {DEAL_ANALYZER_TEXT.ofEgi}
                 </span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
@@ -465,7 +481,7 @@ function MultiFamilyTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>NOI</span>
+                <span>{DEAL_ANALYZER_TEXT.noi}</span>
                 <strong
                   className={
                     summary.monthlyNOI >= 0
@@ -477,7 +493,7 @@ function MultiFamilyTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Mortgage (P&amp;I)</span>
+                <span>{DEAL_ANALYZER_TEXT.mortgagePI}</span>
                 <strong>
                   <AnimatedAmount
                     value={summary.monthlyMortgage}
@@ -486,7 +502,7 @@ function MultiFamilyTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Cash Flow</span>
+                <span>{DEAL_ANALYZER_TEXT.cashFlow}</span>
                 <strong
                   className={
                     summary.monthlyCashFlow >= 0
@@ -507,11 +523,11 @@ function MultiFamilyTab({ tab }) {
               className="deal-analyzer-section-label"
               style={{ marginTop: "2rem" }}
             >
-              Annual
+              {DEAL_ANALYZER_TEXT.annual}
             </div>
             <div className="deal-analyzer-summary-grid">
               <div>
-                <span>NOI</span>
+                <span>{DEAL_ANALYZER_TEXT.noi}</span>
                 <strong
                   className={
                     summary.annualNOI >= 0
@@ -523,7 +539,7 @@ function MultiFamilyTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Cash Flow</span>
+                <span>{DEAL_ANALYZER_TEXT.cashFlow}</span>
                 <strong
                   className={
                     summary.annualCashFlow >= 0
@@ -541,23 +557,26 @@ function MultiFamilyTab({ tab }) {
               className="deal-analyzer-section-label"
               style={{ marginTop: "2rem" }}
             >
-              Acquisition &amp; Returns
+              {DEAL_ANALYZER_TEXT.acquisitionReturns}
             </div>
             <div className="deal-analyzer-summary-grid">
               <div>
-                <span>Purchase Price</span>
+                <span>{DEAL_ANALYZER_TEXT.purchasePrice}</span>
                 <strong>
                   <AnimatedAmount value={summary.purchasePrice} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Price Per Unit</span>
+                <span>{DEAL_ANALYZER_TEXT.pricePerUnit}</span>
                 <strong>
                   <AnimatedAmount value={summary.pricePerUnit} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Down Payment ({summary.downPaymentPct}%)</span>
+                <span>
+                  {DEAL_ANALYZER_TEXT.downPayment3}
+                  {summary.downPaymentPct}%)
+                </span>
                 <strong>
                   <AnimatedAmount
                     value={summary.downPaymentAmount}
@@ -566,13 +585,21 @@ function MultiFamilyTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Closing Costs ({CLOSING_COSTS_PCT}% of price)</span>
+                <span>
+                  {DEAL_ANALYZER_TEXT.closingCosts2}
+                  {CLOSING_COSTS_PCT}
+                  {DEAL_ANALYZER_TEXT.ofPrice2}
+                </span>
                 <strong>
                   <AnimatedAmount value={summary.closingCosts} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Agent Commission ({AGENT_COMMISSION_PCT}% of price)</span>
+                <span>
+                  {DEAL_ANALYZER_TEXT.agentCommission2}
+                  {AGENT_COMMISSION_PCT}
+                  {DEAL_ANALYZER_TEXT.ofPrice2}
+                </span>
                 <strong>
                   <AnimatedAmount
                     value={summary.agentCommission}
@@ -581,13 +608,13 @@ function MultiFamilyTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Loan Amount</span>
+                <span>{DEAL_ANALYZER_TEXT.loanAmount}</span>
                 <strong>
                   <AnimatedAmount value={summary.loanAmount} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Total Cash Invested</span>
+                <span>{DEAL_ANALYZER_TEXT.totalCashInvested}</span>
                 <strong>
                   <AnimatedAmount
                     value={summary.totalCashInvested}
@@ -596,7 +623,7 @@ function MultiFamilyTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Cap Rate</span>
+                <span>{DEAL_ANALYZER_TEXT.capRate}</span>
                 <strong
                   className={
                     summary.capRate >= 5
@@ -608,7 +635,7 @@ function MultiFamilyTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Cash on Cash Return</span>
+                <span>{DEAL_ANALYZER_TEXT.cashOnCashReturn}</span>
                 <strong
                   className={
                     summary.cocReturn !== null && summary.cocReturn >= 8
@@ -623,7 +650,7 @@ function MultiFamilyTab({ tab }) {
               </div>
               {summary.grm !== null && (
                 <div>
-                  <span>Gross Rent Multiplier</span>
+                  <span>{DEAL_ANALYZER_TEXT.grossRentMultiplier}</span>
                   <strong>{summary.grm.toFixed(2)}x</strong>
                 </div>
               )}
@@ -633,7 +660,7 @@ function MultiFamilyTab({ tab }) {
               className="deal-analyzer-calculation"
               style={{ marginTop: "1rem" }}
             >
-              Cash on Cash Return = Annual Cash Flow ÷ Total Cash Invested
+              {DEAL_ANALYZER_TEXT.cashOnCashReturnAnnualCash}
               <span>
                 <AnimatedAmount value={summary.annualCashFlow} format={fmt} /> ÷{" "}
                 <AnimatedAmount
@@ -650,8 +677,12 @@ function MultiFamilyTab({ tab }) {
             <div
               className={`deal-analyzer-final-verdict ${summary.isDeal ? "deal-analyzer-verdict-positive" : "deal-analyzer-verdict-negative"}`}
             >
-              <span>Final Verdict</span>
-              <strong>{summary.isDeal ? "Deal" : "No Deal"}</strong>
+              <span>{DEAL_ANALYZER_TEXT.finalVerdict}</span>
+              <strong>
+                {summary.isDeal
+                  ? DEAL_ANALYZER_TEXT.deal
+                  : DEAL_ANALYZER_TEXT.noDeal}
+              </strong>
             </div>
 
             <GenerateReportButton

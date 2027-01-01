@@ -1,3 +1,5 @@
+import { APP_TEXT } from "../constants/strings.js";
+
 // Frontend API client for /api/public-records (government data pulls + skip tracing).
 
 async function postPublicRecords(body) {
@@ -13,14 +15,12 @@ async function postPublicRecords(body) {
     throw new Error(data.error);
   }
   if (res.status === 404) {
-    throw new Error(
-      "The Public Records API wasn't found. Running locally? Restart `npm run dev` so the API server picks up the route.",
-    );
+    throw new Error(APP_TEXT.thePublicRecordsApiWasntFound);
   }
   throw new Error(
     [502, 503, 504].includes(res.status)
-      ? "The Public Records service isn't reachable. Running locally? Start the app with `npm run dev`."
-      : `Public Records request failed (${res.status})`,
+      ? APP_TEXT.thePublicRecordsServiceIsntReachable
+      : APP_TEXT.publicRecordsRequestFailed(res.status),
   );
 }
 

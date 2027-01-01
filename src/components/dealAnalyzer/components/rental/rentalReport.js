@@ -1,4 +1,5 @@
 import { fmt } from "../fixAndFlip/fixAndFlipConfig";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings.js";
 
 const positive = (n) => (n > 0 ? n : null);
 const tone = (n) => (n >= 0 ? "positive" : "negative");
@@ -14,32 +15,39 @@ export function rentalReportProps(summary, { heloc = false, propMgmtPct }) {
   return {
     filename: heloc ? "rental-heloc-report" : "rental-cash-report",
     tagline: heloc
-      ? "Rental Summary — HELOC"
-      : "Rental Summary — Cash Purchase",
+      ? DEAL_ANALYZER_TEXT.rentalSummaryHeloc
+      : DEAL_ANALYZER_TEXT.rentalSummaryCashPurchase,
     verdict: {
-      label: "Monthly Cash Flow",
+      label: DEAL_ANALYZER_TEXT.monthlyCashFlow,
       value: fmt(summary.monthlyCashFlow),
       positive: summary.monthlyCashFlow >= 0,
     },
     sections: [
       {
-        title: "Income",
+        title: DEAL_ANALYZER_TEXT.income,
         rows: [
           money("Monthly Rent", summary.monthlyRent, { tone: "positive" }),
         ],
       },
       {
-        title: "Monthly Expenses",
+        title: DEAL_ANALYZER_TEXT.monthlyExpenses,
         rows: [
           heloc &&
             money(
-              `HELOC Payment (${summary.helocInterestRatePct}%, ${summary.helocTermYears} yr)`,
+              DEAL_ANALYZER_TEXT.helocPaymentYr(
+                summary.helocInterestRatePct,
+                summary.helocTermYears,
+              ),
               positive(summary.helocPayment),
               { tone: "negative" },
             ),
-          money(`Property Management (${propMgmtPct}%)`, summary.propMgmtFee, {
-            tone: "negative",
-          }),
+          money(
+            DEAL_ANALYZER_TEXT.propertyManagement3(propMgmtPct),
+            summary.propMgmtFee,
+            {
+              tone: "negative",
+            },
+          ),
           money("Home Insurance", positive(summary.monthlyInsurance), {
             tone: "negative",
           }),
@@ -47,7 +55,9 @@ export function rentalReportProps(summary, { heloc = false, propMgmtPct }) {
             tone: "negative",
           }),
           money(
-            `Misc. Expenses (Annual ${fmt(summary.annualMiscExpense)} ÷ 12)`,
+            DEAL_ANALYZER_TEXT.miscExpensesAnnual12(
+              fmt(summary.annualMiscExpense),
+            ),
             positive(summary.monthlyMiscExpense),
             { tone: "negative" },
           ),
@@ -55,24 +65,32 @@ export function rentalReportProps(summary, { heloc = false, propMgmtPct }) {
             tone: "negative",
           }),
           money("HOA Dues", positive(summary.monthlyHoa), { tone: "negative" }),
-          money("Total Monthly Expenses", summary.totalMonthlyExpenses, {
-            tone: "negative",
-            bold: true,
-          }),
+          money(
+            DEAL_ANALYZER_TEXT.totalMonthlyExpenses,
+            summary.totalMonthlyExpenses,
+            {
+              tone: "negative",
+              bold: true,
+            },
+          ),
         ],
       },
       {
-        title: heloc ? "Cash Needed to Close" : "One-Time Costs",
+        title: heloc
+          ? DEAL_ANALYZER_TEXT.cashNeededToClose
+          : DEAL_ANALYZER_TEXT.oneTimeCosts,
         rows: [
           money("Purchase Price", summary.purchasePrice),
           money("Closing Costs", summary.closingCosts),
           money(
-            `Agent Commission (${summary.agentCommissionPct}%)`,
+            DEAL_ANALYZER_TEXT.agentCommission3(summary.agentCommissionPct),
             positive(summary.agentCommissionAmt),
           ),
           money("Inspection Cost", summary.inspectionCost),
           {
-            label: `Seller Credit / Carryback (${summary.sellerCarrybackPct}%)`,
+            label: DEAL_ANALYZER_TEXT.sellerCreditCarryback3(
+              summary.sellerCarrybackPct,
+            ),
             value:
               summary.sellerCarryback > 0
                 ? `−${fmt(summary.sellerCarryback)}`
@@ -80,35 +98,37 @@ export function rentalReportProps(summary, { heloc = false, propMgmtPct }) {
             tone: "positive",
           },
           money(
-            heloc ? "Total Cash Needed to Close" : "Total Funds Needed",
+            heloc
+              ? DEAL_ANALYZER_TEXT.totalCashNeededToClose
+              : DEAL_ANALYZER_TEXT.totalFundsNeeded,
             summary.totalFundsNeeded,
             { bold: true, tone: "negative" },
           ),
         ],
       },
       {
-        title: "Returns",
+        title: DEAL_ANALYZER_TEXT.returns,
         rows: [
-          money("Monthly Cash Flow", summary.monthlyCashFlow, {
+          money(DEAL_ANALYZER_TEXT.monthlyCashFlow, summary.monthlyCashFlow, {
             tone: tone(summary.monthlyCashFlow),
           }),
-          money("Annual Cash Flow", summary.annualCashFlow, {
+          money(DEAL_ANALYZER_TEXT.annualCashFlow, summary.annualCashFlow, {
             tone: tone(summary.annualCashFlow),
             bold: true,
           }),
           heloc &&
             summary.helocPayment > 0 && {
-              label: "DSCR",
+              label: DEAL_ANALYZER_TEXT.dscr,
               value: Number(summary.dscr || 0).toFixed(2),
               tone: summary.dscr >= 1 ? "positive" : "negative",
             },
           {
-            label: "Cash-on-Cash Return",
+            label: DEAL_ANALYZER_TEXT.cashOnCashReturn2,
             value: `${summary.cashOnCash.toFixed(1)}%`,
             tone: tone(summary.cashOnCash),
           },
           {
-            label: "Cap Rate",
+            label: DEAL_ANALYZER_TEXT.capRate,
             value: `${summary.capRate.toFixed(1)}%`,
             tone: tone(summary.capRate),
           },
@@ -116,7 +136,7 @@ export function rentalReportProps(summary, { heloc = false, propMgmtPct }) {
       },
     ],
     formula: {
-      text: "Monthly Cash Flow = Rent − Total Monthly Expenses; Annual Cash Flow = Monthly Cash Flow × 12",
+      text: DEAL_ANALYZER_TEXT.monthlyCashFlowRentTotalMonthly,
       calc: `${fmt(summary.monthlyRent)} − ${fmt(summary.totalMonthlyExpenses)} = ${fmt(summary.monthlyCashFlow)}; × 12 = ${fmt(summary.annualCashFlow)}`,
     },
   };

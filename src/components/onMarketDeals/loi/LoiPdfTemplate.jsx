@@ -15,6 +15,7 @@ import {
   longDate,
 } from "./loiLetter";
 import "./LoiPdfTemplate.css";
+import { ON_MARKET_DEALS_TEXT } from "../../../constants/strings";
 
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -32,17 +33,26 @@ const LoiPdfTemplate = forwardRef(function LoiPdfTemplate({ form }, ref) {
       <AgreementHeader />
 
       <div className="oa-pdf-title-bar">
-        <h1>LETTER OF INTENT TO PURCHASE</h1>
+        <h1>{ON_MARKET_DEALS_TEXT.letterOfIntentToPurchase}</h1>
       </div>
 
       <div className="oa-pdf-body">
         <div className="oa-pdf-fields">
-          <Field label="Date:" value={date} />
-          <Field label="Buyer Name:" value={buyer} />
-          <Field label="Seller Name(s):" value={form.sellerName.trim()} />
-          <Field label="Property Address:" value={form.address.trim()} />
+          <Field label={ON_MARKET_DEALS_TEXT.date} value={date} />
+          <Field label={ON_MARKET_DEALS_TEXT.buyerName} value={buyer} />
+          <Field
+            label={ON_MARKET_DEALS_TEXT.sellerNameS}
+            value={form.sellerName.trim()}
+          />
+          <Field
+            label={ON_MARKET_DEALS_TEXT.propertyAddress2}
+            value={form.address.trim()}
+          />
           {form.description.trim() && (
-            <Field label="Property:" value={form.description.trim()} />
+            <Field
+              label={ON_MARKET_DEALS_TEXT.property}
+              value={form.description.trim()}
+            />
           )}
         </div>
 
@@ -51,7 +61,7 @@ const LoiPdfTemplate = forwardRef(function LoiPdfTemplate({ form }, ref) {
           {fillPlaceholders(form.intro, form)}
         </p>
 
-        <Section number={1} title="PROPOSED TERMS">
+        <Section number={1} title={ON_MARKET_DEALS_TEXT.proposedTerms}>
           <div className="oa-pdf-fields loi-pdf-terms">
             {terms
               .filter(([label]) => label !== "Buyer")
@@ -61,7 +71,7 @@ const LoiPdfTemplate = forwardRef(function LoiPdfTemplate({ form }, ref) {
           </div>
         </Section>
 
-        <Section number={2} title="ACCEPTANCE & NEXT STEPS">
+        <Section number={2} title={ON_MARKET_DEALS_TEXT.acceptanceNextSteps}>
           <p className="loi-pdf-text">
             {fillPlaceholders(form.closingText, form)}
           </p>
@@ -69,33 +79,38 @@ const LoiPdfTemplate = forwardRef(function LoiPdfTemplate({ form }, ref) {
 
         <div className="oa-pdf-signatures loi-pdf-signatures">
           <div className="oa-pdf-sig-box">
-            <h3>SELLER</h3>
-            <SigLine label="Printed Name" value={form.sellerName.trim()} />
-            <SigLine label="Title / Capacity" />
-            <SigLine label="Signature" />
-            <SigLine label="Date" />
+            <h3>{ON_MARKET_DEALS_TEXT.seller2}</h3>
+            <SigLine
+              label={ON_MARKET_DEALS_TEXT.printedName}
+              value={form.sellerName.trim()}
+            />
+            <SigLine label={ON_MARKET_DEALS_TEXT.titleCapacity} />
+            <SigLine label={ON_MARKET_DEALS_TEXT.signature} />
+            <SigLine label={ON_MARKET_DEALS_TEXT.date2} />
           </div>
           <div className="oa-pdf-sig-box">
-            <h3>BUYER</h3>
-            <SigLine label="Company" value={buyer} />
+            <h3>{ON_MARKET_DEALS_TEXT.buyer}</h3>
+            <SigLine label={ON_MARKET_DEALS_TEXT.company} value={buyer} />
             <SigLine
-              label="Authorized Representative"
+              label={ON_MARKET_DEALS_TEXT.authorizedRepresentative}
               value={[form.signerName.trim(), form.signerTitle.trim()]
                 .filter(Boolean)
                 .join(", ")}
             />
             <SigLine
-              label="Signature"
+              label={ON_MARKET_DEALS_TEXT.signature}
               signature={
                 same(form.signerName, BUYER_REP) ? COMPANY_SIGNATURE : undefined
               }
             />
-            <SigLine label="Date" value={date} />
+            <SigLine label={ON_MARKET_DEALS_TEXT.date2} value={date} />
           </div>
         </div>
       </div>
 
-      <div className="oa-pdf-footer">YOU WIN ESTATES — LETTER OF INTENT</div>
+      <div className="oa-pdf-footer">
+        {ON_MARKET_DEALS_TEXT.youWinEstatesLetterOfIntent}
+      </div>
     </div>,
     document.body,
   );

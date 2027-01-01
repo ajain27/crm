@@ -28,6 +28,7 @@ import {
   LeadRunCompsModal,
 } from "../comps/LeadCompsTabs";
 import ModalActions, { ActionButton } from "../../elements/ModalActions";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 const LONG_TEXT_COLUMN =
   /reason|note|description|comment|remark|detail|summary|narrative|violation/i;
@@ -180,7 +181,7 @@ export default function CountyRecordModal({
 
   // The call is logged on the saved record, so edits are saved first.
   function handleDial(phone) {
-    if (dirty) setError("Save your changes first, then call.");
+    if (dirty) setError(LEADS_TEXT.saveYourChangesFirstThenCall);
     else onDial(phone);
   }
 
@@ -200,7 +201,7 @@ export default function CountyRecordModal({
       await save();
       onClose();
     } catch (err) {
-      setError(err.message || "Couldn't save this record.");
+      setError(err.message || LEADS_TEXT.couldntSaveThisRecord);
       setSaving(false);
     }
   }
@@ -221,7 +222,7 @@ export default function CountyRecordModal({
       );
       setAdded(true);
     } catch (err) {
-      setError(err.message || "Couldn't add this record to the CRM.");
+      setError(err.message || LEADS_TEXT.couldntAddThisRecordToThe);
     } finally {
       setAdding(false);
     }
@@ -232,7 +233,7 @@ export default function CountyRecordModal({
       <Modal
         isOpen
         onClose={onClose}
-        title={address || ownerName || "County Record"}
+        title={address || ownerName || LEADS_TEXT.countyRecord}
         headerActions={
           address ? (
             <>
@@ -256,7 +257,7 @@ export default function CountyRecordModal({
                 {onDelete && (
                   <ActionButton
                     icon={Trash2}
-                    label="Delete record"
+                    label={LEADS_TEXT.deleteRecord}
                     tone="danger"
                     onClick={onDelete}
                     disabled={busy}
@@ -265,35 +266,37 @@ export default function CountyRecordModal({
                 {error && <span className="county-record-error">{error}</span>}
                 {!address && !alreadyInCrm && (
                   <span className="county-record-hint">
-                    No property address column found, so this can't be added.
+                    {LEADS_TEXT.noPropertyAddressColumnFoundSo}
                   </span>
                 )}
                 {compsState.enabled && (
                   <ActionButton
                     icon={ChartColumn}
-                    label="Run comps"
+                    label={LEADS_TEXT.runComps}
                     onClick={compsState.openRun}
                     disabled={busy || !String(address || "").trim()}
-                    title="Muse finds comparable sales and the ARV"
+                    title={LEADS_TEXT.museFindsComparableSalesAndThe}
                   />
                 )}
                 <ActionButton
                   icon={Calculator}
-                  label="Analyze"
+                  label={LEADS_TEXT.analyze}
                   onClick={() => setAnalyzeOpen(true)}
                   disabled={busy}
                 />
                 {alreadyInCrm ? (
                   <ActionButton
                     icon={Check}
-                    label={added ? "Added to CRM" : "Already in CRM"}
+                    label={
+                      added ? LEADS_TEXT.addedToCrm : LEADS_TEXT.alreadyInCrm
+                    }
                     disabled
                   />
                 ) : (
                   <ActionButton
                     busy={adding}
                     icon={Plus}
-                    label={adding ? "Adding…" : "Add to CRM"}
+                    label={adding ? LEADS_TEXT.adding : LEADS_TEXT.addToCrm}
                     onClick={handleAdd}
                     disabled={busy || !address}
                   />
@@ -302,11 +305,11 @@ export default function CountyRecordModal({
             }
             end={
               <>
-                <ActionButton label="Close" onClick={onClose} />
+                <ActionButton label={LEADS_TEXT.close} onClick={onClose} />
                 <ActionButton
                   busy={saving}
                   icon={Save}
-                  label={saving ? "Saving…" : "Save changes"}
+                  label={saving ? LEADS_TEXT.saving : LEADS_TEXT.saveChanges2}
                   tone="primary"
                   onClick={handleSave}
                   disabled={busy || !dirty}
@@ -358,7 +361,7 @@ export default function CountyRecordModal({
                 className="ldm-notes-toggle county-record-add-phone"
                 onClick={addPhone}
               >
-                <Plus size={13} /> Add phone number
+                <Plus size={13} /> {LEADS_TEXT.addPhoneNumber}
               </button>
               {longFields.map(({ column, i }) => (
                 <label
@@ -401,7 +404,7 @@ export default function CountyRecordModal({
       <LeadRunCompsModal
         compsState={compsState}
         address={address}
-        noteSavedLabel="Saved to this record"
+        noteSavedLabel={LEADS_TEXT.savedToThisRecord}
       />
       {analyzeOpen && (
         <DealAnalysisModal

@@ -101,6 +101,7 @@ import SkipTraceModal from "./SkipTraceModal";
 import SourcesModal from "./SourcesModal";
 import SmsChatDrawer from "../sms/SmsChatDrawer";
 import "./PublicRecords.css";
+import { PUBLIC_RECORDS_TEXT } from "../../constants/strings";
 
 function readFileText(file) {
   return new Promise((resolve, reject) => {
@@ -360,7 +361,11 @@ export default function PublicRecords({
     const info = stateMetaInfo(code);
     if (
       !window.confirm(
-        `Remove the ${info.name} (${code}) tab? Your saved records remain in Firestore and will reappear if you add ${info.name} back.`,
+        PUBLIC_RECORDS_TEXT.removeTheTabYourSavedRecords(
+          info.name,
+          code,
+          info.name,
+        ),
       )
     ) {
       return;
@@ -520,13 +525,14 @@ export default function PublicRecords({
         text:
           fetched > 0
             ? refreshSummary(stName, fetched, newCount)
-            : `Checked live government endpoints for ${stName}, but 0 matching records were returned right now. Add custom county endpoints or import county CSVs under Sources & Portals.`,
+            : PUBLIC_RECORDS_TEXT.checkedLiveGovernmentEndpointsForBut(stName),
       });
     } catch (err) {
       setBanner({
         kind: "error",
         text:
-          err.message || `Failed to refresh public records for ${stateCode}.`,
+          err.message ||
+          PUBLIC_RECORDS_TEXT.failedToRefreshPublicRecordsFor(stateCode),
       });
     } finally {
       setPullingState("");
@@ -584,9 +590,16 @@ export default function PublicRecords({
             ? "warn"
             : "success",
         text: [
-          `Refreshed ${count}: ${totalNew} new added, ${totalFetched - totalNew} skipped (already on your lists, or deleted before).`,
+          PUBLIC_RECORDS_TEXT.refreshedNewAddedSkippedAlreadyOn(
+            count,
+            totalNew,
+            totalFetched - totalNew,
+          ),
           failed.length &&
-            `Couldn't refresh ${failed.map((f) => f.code).join(", ")}: ${failed[0].message || "the request failed"}`,
+            PUBLIC_RECORDS_TEXT.couldntRefresh(
+              failed.map((f) => f.code).join(", "),
+              failed[0].message || PUBLIC_RECORDS_TEXT.theRequestFailed,
+            ),
         ]
           .filter(Boolean)
           .join(" "),
@@ -650,7 +663,11 @@ export default function PublicRecords({
       console.error("Couldn't delete public records", err);
       setBanner({
         kind: "error",
-        text: `Couldn't delete ${records.length === 1 ? records[0].address : "all of the records"}. Check your connection and try again.`,
+        text: PUBLIC_RECORDS_TEXT.couldntDeleteCheckYourConnectionAnd(
+          records.length === 1
+            ? records[0].address
+            : PUBLIC_RECORDS_TEXT.allOfTheRecords,
+        ),
       });
       return false;
     }
@@ -688,7 +705,7 @@ export default function PublicRecords({
       if (!st) {
         setBanner({
           kind: "warn",
-          text: `No skip trace response for ${record.address}.`,
+          text: PUBLIC_RECORDS_TEXT.noSkipTraceResponseFor(record.address),
         });
         return;
       }
@@ -696,7 +713,9 @@ export default function PublicRecords({
       if (became === "deleted") {
         setBanner({
           kind: "info",
-          text: `${record.address}: No phone numbers found — lead removed automatically.`,
+          text: PUBLIC_RECORDS_TEXT.noPhoneNumbersFoundLeadRemoved(
+            record.address,
+          ),
         });
         return;
       }
@@ -708,7 +727,8 @@ export default function PublicRecords({
     } catch (err) {
       setBanner({
         kind: "error",
-        text: err.message || `Skip trace failed for ${record.address}.`,
+        text:
+          err.message || PUBLIC_RECORDS_TEXT.skipTraceFailedFor(record.address),
       });
     } finally {
       setSkippingRowId("");
@@ -719,7 +739,7 @@ export default function PublicRecords({
     if (selectedRecords.length === 0) {
       setBanner({
         kind: "info",
-        text: "Select the leads you want to skip trace first.",
+        text: PUBLIC_RECORDS_TEXT.selectTheLeadsYouWantTo,
       });
       return;
     }
@@ -730,7 +750,10 @@ export default function PublicRecords({
     if (targets.length === 0) {
       setBanner({
         kind: "info",
-        text: `All ${selectedRecords.length} selected lead${selectedRecords.length === 1 ? "" : "s"} are already skip traced. Use Re-trace on a lead to look it up again.`,
+        text: PUBLIC_RECORDS_TEXT.allSelectedLeadAreAlreadySkip(
+          selectedRecords.length,
+          selectedRecords.length === 1 ? "" : "s",
+        ),
       });
       return;
     }
@@ -777,12 +800,20 @@ export default function PublicRecords({
               ? "success"
               : "info",
         text: [
-          `Skip traced ${targets.length} lead${targets.length === 1 ? "" : "s"}: saved ${counts.found} with phone numbers, deleted ${counts.deleted} with no numbers.`,
+          PUBLIC_RECORDS_TEXT.skipTracedLeadSavedWithPhone(
+            targets.length,
+            targets.length === 1 ? "" : "s",
+            counts.found,
+            counts.deleted,
+          ),
           skippedAlreadyTraced &&
-            `Skipped ${skippedAlreadyTraced} already skip traced (use Re-trace to look up again).`,
+            PUBLIC_RECORDS_TEXT.skippedAlreadySkipTracedUseRe(
+              skippedAlreadyTraced,
+            ),
           counts.kept &&
-            `Kept ${counts.kept} with no new number, because the lookup didn't finish (check your Serper and Firecrawl credits) or you've worked on them.`,
-          counts.failed && `${counts.failed} couldn't be looked up; try again.`,
+            PUBLIC_RECORDS_TEXT.keptWithNoNewNumberBecause(counts.kept),
+          counts.failed &&
+            PUBLIC_RECORDS_TEXT.couldntBeLookedUpTryAgain(counts.failed),
         ]
           .filter(Boolean)
           .join(" "),
@@ -790,7 +821,7 @@ export default function PublicRecords({
     } catch (err) {
       setBanner({
         kind: "error",
-        text: err.message || "Batch skip trace failed.",
+        text: err.message || PUBLIC_RECORDS_TEXT.batchSkipTraceFailed,
       });
     } finally {
       setBatchSkipping(false);
@@ -806,7 +837,7 @@ export default function PublicRecords({
     await handlePatchRecord(record.id, { sentToLeads: true });
     setBanner({
       kind: "success",
-      text: `Added ${record.address} to Leads (Cold Calling).`,
+      text: PUBLIC_RECORDS_TEXT.addedToLeadsColdCalling(record.address),
     });
   }
 
@@ -819,7 +850,7 @@ export default function PublicRecords({
     await handlePatchRecord(record.id, { sentToCrm: true });
     setBanner({
       kind: "success",
-      text: `Added ${record.address} to Dashboard CRM deals.`,
+      text: PUBLIC_RECORDS_TEXT.addedToDashboardCrmDeals(record.address),
     });
   }
 
@@ -835,7 +866,10 @@ export default function PublicRecords({
   async function handleDeleteRecord(record) {
     if (
       !window.confirm(
-        `Remove ${record.address} from ${activeStateInfo.name} Public Records?`,
+        PUBLIC_RECORDS_TEXT.removeFromPublicRecords(
+          record.address,
+          activeStateInfo.name,
+        ),
       )
     ) {
       return;
@@ -864,7 +898,12 @@ export default function PublicRecords({
       : "";
     if (
       !window.confirm(
-        `Delete ${count} ${activeStateInfo.name} lead${count === 1 ? "" : "s"} whose skip trace found no phone number? This can't be undone.${kept}`,
+        PUBLIC_RECORDS_TEXT.deleteLeadWhoseSkipTraceFound(
+          count,
+          activeStateInfo.name,
+          count === 1 ? "" : "s",
+          kept,
+        ),
       )
     ) {
       return;
@@ -873,7 +912,10 @@ export default function PublicRecords({
     listState.clearSelection();
     setBanner({
       kind: "success",
-      text: `Deleted ${count} lead${count === 1 ? "" : "s"} with no phone numbers.`,
+      text: PUBLIC_RECORDS_TEXT.deletedLeadWithNoPhoneNumbers(
+        count,
+        count === 1 ? "" : "s",
+      ),
     });
   }
 
@@ -883,7 +925,10 @@ export default function PublicRecords({
     if (!count) return;
     if (
       !window.confirm(
-        `Delete ${count} selected public record${count === 1 ? "" : "s"}?`,
+        PUBLIC_RECORDS_TEXT.deleteSelectedPublicRecord(
+          count,
+          count === 1 ? "" : "s",
+        ),
       )
     ) {
       return;
@@ -944,7 +989,7 @@ export default function PublicRecords({
       if (parsed.length === 0) {
         setBanner({
           kind: "warn",
-          text: `No valid property addresses or parcel IDs found in "${file.name}".`,
+          text: PUBLIC_RECORDS_TEXT.noValidPropertyAddressesOrParcel(file.name),
         });
         return;
       }
@@ -962,12 +1007,17 @@ export default function PublicRecords({
       setCsvModalOpen(false);
       setBanner({
         kind: "success",
-        text: `Imported ${parsed.length} ${CATEGORY_BY_ID[csvCategory]?.label || ""} records into ${activeStateInfo.name} (${saved.newCount} new).`,
+        text: PUBLIC_RECORDS_TEXT.importedRecordsIntoNew(
+          parsed.length,
+          CATEGORY_BY_ID[csvCategory]?.label || "",
+          activeStateInfo.name,
+          saved.newCount,
+        ),
       });
     } catch (err) {
       setBanner({
         kind: "error",
-        text: err.message || "Failed to import CSV file.",
+        text: err.message || PUBLIC_RECORDS_TEXT.failedToImportCsvFile,
       });
     } finally {
       setImportingCsv(false);
@@ -1004,10 +1054,13 @@ export default function PublicRecords({
     <span className="pr-sync-status-line">
       <CalendarClock size={14} />
       <span>
-        Weekly Auto-Pull · <strong>{activeStateInfo.name}</strong> last pulled{" "}
+        {PUBLIC_RECORDS_TEXT.weeklyAutoPull}{" "}
+        <strong>{activeStateInfo.name}</strong> {PUBLIC_RECORDS_TEXT.lastPulled}{" "}
         <strong>{formatShortDate(lastSyncDate)}</strong>
-        {nextSyncDate ? ` · next ${formatShortDate(nextSyncDate)}` : ""}
-        {stale ? " (due now)" : ""}
+        {nextSyncDate
+          ? PUBLIC_RECORDS_TEXT.next(formatShortDate(nextSyncDate))
+          : ""}
+        {stale ? PUBLIC_RECORDS_TEXT.dueNow : ""}
       </span>
       {banner && (
         <span className={`pr-inline-banner pr-inline-banner--${banner.kind}`}>
@@ -1023,37 +1076,37 @@ export default function PublicRecords({
       {/* ── Same KPI stat row as Leads (SimpleStat) ── */}
       <div className="leads-stats-row" data-reveal>
         <SimpleStat
-          label="Total Off-Market"
+          label={PUBLIC_RECORDS_TEXT.totalOffMarket}
           value={stats.total}
           colorTheme="blue"
         />
         <SimpleStat
-          label="New This Week"
+          label={PUBLIC_RECORDS_TEXT.newThisWeek}
           value={stats.newThisWeek}
           colorTheme="green"
         />
         <SimpleStat
-          label="Tax Delinquent"
+          label={PUBLIC_RECORDS_TEXT.taxDelinquent}
           value={stats.tax_delinquent}
           colorTheme="red"
         />
         <SimpleStat
-          label="Probates"
+          label={PUBLIC_RECORDS_TEXT.probates}
           value={stats.probate}
           colorTheme="purple"
         />
         <SimpleStat
-          label="Vacant Houses"
+          label={PUBLIC_RECORDS_TEXT.vacantHouses}
           value={stats.vacant}
           colorTheme="orange"
         />
         <SimpleStat
-          label="Distressed / Code"
+          label={PUBLIC_RECORDS_TEXT.distressedCode}
           value={stats.distressed}
           colorTheme="blue"
         />
         <SimpleStat
-          label="Skip Traced"
+          label={PUBLIC_RECORDS_TEXT.skipTraced}
           value={stats.skipTraced}
           colorTheme="green"
         />
@@ -1085,8 +1138,8 @@ export default function PublicRecords({
                   type="button"
                   className="pr-state-tab-remove"
                   onClick={() => handleRemoveStateTab(id)}
-                  aria-label={`Remove ${label} tab`}
-                  title={`Remove ${label} tab`}
+                  aria-label={PUBLIC_RECORDS_TEXT.removeTab(label)}
+                  title={PUBLIC_RECORDS_TEXT.removeTab(label)}
                 >
                   <X size={12} />
                 </button>
@@ -1104,26 +1157,28 @@ export default function PublicRecords({
             }}
           >
             <Plus size={14} />
-            Add state
+            {PUBLIC_RECORDS_TEXT.addState}
           </button>
         )}
       </div>
 
       {/* ── Same LeadListPanel shell as Residential / Commercial / Cold Calling ── */}
       <LeadListPanel
-        title={`${activeStateInfo.name} Public Records`}
+        title={PUBLIC_RECORDS_TEXT.publicRecords(activeStateInfo.name)}
         totalCount={activeRecords.length}
         filteredLeads={filteredRecords}
         listState={listState}
         resizeKey={`public-records-v2-${activeState}`}
         statusMessage={statusText}
         loading={loadingInitial}
-        loadingLabel={`Loading ${activeStateInfo.name} public records…`}
-        noLeadsSubtitle={
-          "No records pulled yet — click Refresh or import a county CSV"
-        }
-        noLeadsMessage={`No ${activeStateInfo.name} public records yet. Click Refresh to fetch tax delinquent, probate, vacant, and distressed properties from official government sources, or import a county CSV.`}
-        noMatchMessage="No public records match the current search or filters."
+        loadingLabel={PUBLIC_RECORDS_TEXT.loadingPublicRecords(
+          activeStateInfo.name,
+        )}
+        noLeadsSubtitle={PUBLIC_RECORDS_TEXT.noRecordsPulledYetClickRefresh}
+        noLeadsMessage={PUBLIC_RECORDS_TEXT.noPublicRecordsYetClickRefresh(
+          activeStateInfo.name,
+        )}
+        noMatchMessage={PUBLIC_RECORDS_TEXT.noPublicRecordsMatchTheCurrent}
         selectAll={{
           ids: filteredIds,
           selectedLeads: selectedRecords,
@@ -1136,7 +1191,7 @@ export default function PublicRecords({
               onClick={() => setSourcesModalOpen(true)}
             >
               <Database size={13} />
-              Sources
+              {PUBLIC_RECORDS_TEXT.sources}
             </button>
             <button
               type="button"
@@ -1144,7 +1199,7 @@ export default function PublicRecords({
               onClick={() => setCsvModalOpen(true)}
             >
               <Upload size={13} />
-              Import CSV
+              {PUBLIC_RECORDS_TEXT.importCsv}
             </button>
             <button
               type="button"
@@ -1158,7 +1213,7 @@ export default function PublicRecords({
               disabled={filteredRecords.length === 0}
             >
               <Download size={13} />
-              Export CSV
+              {PUBLIC_RECORDS_TEXT.exportCsv}
             </button>
             {selectedRecords.length === 0 && (
               <PowerDialButton
@@ -1174,7 +1229,9 @@ export default function PublicRecords({
               type="button"
               className="leads-export-btn"
               onClick={() => handlePullState(activeState)}
-              title={`Get the latest ${activeStateInfo.name} records and add the new ones`}
+              title={PUBLIC_RECORDS_TEXT.getTheLatestRecordsAndAdd(
+                activeStateInfo.name,
+              )}
               disabled={Boolean(pullingState) || pullingAll}
             >
               {pullingState === activeState ? (
@@ -1182,7 +1239,9 @@ export default function PublicRecords({
               ) : (
                 <RefreshCw size={13} />
               )}
-              {pullingState === activeState ? "Refreshing…" : "Refresh"}
+              {pullingState === activeState
+                ? PUBLIC_RECORDS_TEXT.refreshing
+                : PUBLIC_RECORDS_TEXT.refresh}
             </button>
             <button
               type="button"
@@ -1196,8 +1255,8 @@ export default function PublicRecords({
                 <RefreshCw size={13} />
               )}
               {pullingAll
-                ? `Refreshing ${pullAllProgress}…`
-                : `Refresh All ${enabledStates.length}`}
+                ? PUBLIC_RECORDS_TEXT.refreshing2(pullAllProgress)
+                : PUBLIC_RECORDS_TEXT.refreshAll(enabledStates.length)}
             </button>
           </>
         }
@@ -1220,12 +1279,19 @@ export default function PublicRecords({
               disabled={batchSkipping || untracedSelectedRecords.length === 0}
               title={
                 selectedRecords.length === 0
-                  ? "Select leads to skip trace"
+                  ? PUBLIC_RECORDS_TEXT.selectLeadsToSkipTrace
                   : untracedSelectedRecords.length === 0
-                    ? "All selected leads are already skip traced — use Re-trace to look them up again"
+                    ? PUBLIC_RECORDS_TEXT.allSelectedLeadsAreAlreadySkip
                     : alreadyTracedSelectedCount > 0
-                      ? `Skip trace ${untracedSelectedRecords.length} untraced lead${untracedSelectedRecords.length === 1 ? "" : "s"} (${alreadyTracedSelectedCount} already skip traced will be skipped)`
-                      : `Skip trace ${untracedSelectedRecords.length} selected lead${untracedSelectedRecords.length === 1 ? "" : "s"}`
+                      ? PUBLIC_RECORDS_TEXT.skipTraceUntracedLeadAlreadySkip(
+                          untracedSelectedRecords.length,
+                          untracedSelectedRecords.length === 1 ? "" : "s",
+                          alreadyTracedSelectedCount,
+                        )
+                      : PUBLIC_RECORDS_TEXT.skipTraceSelectedLead(
+                          untracedSelectedRecords.length,
+                          untracedSelectedRecords.length === 1 ? "" : "s",
+                        )
               }
             >
               {batchSkipping ? (
@@ -1234,8 +1300,11 @@ export default function PublicRecords({
                 <Sparkles size={13} />
               )}
               {batchSkipping
-                ? `Tracing ${batchProgress.done}/${batchProgress.total}…`
-                : `Skip Trace (${untracedSelectedRecords.length})`}
+                ? PUBLIC_RECORDS_TEXT.tracing(
+                    batchProgress.done,
+                    batchProgress.total,
+                  )
+                : PUBLIC_RECORDS_TEXT.skipTrace(untracedSelectedRecords.length)}
             </button>
             {saveLead && (
               <button
@@ -1244,7 +1313,7 @@ export default function PublicRecords({
                 onClick={handleBulkSendToLeads}
               >
                 <Send size={13} />
-                To Cold Calling (
+                {PUBLIC_RECORDS_TEXT.toColdCalling}
                 {selectedRecords.filter((r) => !r.sentToLeads).length})
               </button>
             )}
@@ -1253,10 +1322,11 @@ export default function PublicRecords({
                 type="button"
                 className="leads-bulk-delete-btn"
                 onClick={handleDeleteNoNumberLeads}
-                title="Leads whose skip trace finished and found no phone number"
+                title={PUBLIC_RECORDS_TEXT.leadsWhoseSkipTraceFinishedAnd}
               >
                 <Trash2 size={13} />
-                Delete leads with no numbers ({deadLeads.length})
+                {PUBLIC_RECORDS_TEXT.deleteLeadsWithNoNumbers}
+                {deadLeads.length})
               </button>
             )}
             <button
@@ -1265,7 +1335,8 @@ export default function PublicRecords({
               onClick={handleBulkDelete}
             >
               <Trash2 size={13} />
-              Delete ({selectedRecords.length})
+              {PUBLIC_RECORDS_TEXT.delete}
+              {selectedRecords.length})
             </button>
           </>
         }
@@ -1274,30 +1345,38 @@ export default function PublicRecords({
             <LeadSearchInput
               value={listState.search}
               onChange={listState.setSearch}
-              placeholder="Search address, owner, phone…"
+              placeholder={PUBLIC_RECORDS_TEXT.searchAddressOwnerPhone}
             />
             <select
               className="leads-filter-select"
               value={listState.filters.category || ""}
               onChange={(e) => listState.setFilter("category", e.target.value)}
-              aria-label="Filter by distress category"
+              aria-label={PUBLIC_RECORDS_TEXT.filterByDistressCategory}
             >
-              <option value="">All distress types</option>
-              <option value="tax_delinquent">Tax Delinquent</option>
-              <option value="probate">Probate</option>
-              <option value="vacant">Vacant Houses</option>
-              <option value="distressed">Distressed / Code</option>
-              <option value="new">New This Week</option>
-              <option value="skip_traced">Skip Traced</option>
-              <option value="needs_skip_trace">Needs Skip Trace</option>
+              <option value="">{PUBLIC_RECORDS_TEXT.allDistressTypes}</option>
+              <option value="tax_delinquent">
+                {PUBLIC_RECORDS_TEXT.taxDelinquent}
+              </option>
+              <option value="probate">{PUBLIC_RECORDS_TEXT.probate}</option>
+              <option value="vacant">{PUBLIC_RECORDS_TEXT.vacantHouses}</option>
+              <option value="distressed">
+                {PUBLIC_RECORDS_TEXT.distressedCode}
+              </option>
+              <option value="new">{PUBLIC_RECORDS_TEXT.newThisWeek}</option>
+              <option value="skip_traced">
+                {PUBLIC_RECORDS_TEXT.skipTraced}
+              </option>
+              <option value="needs_skip_trace">
+                {PUBLIC_RECORDS_TEXT.needsSkipTrace}
+              </option>
             </select>
             <select
               className="leads-filter-select"
               value={listState.filters.county || ""}
               onChange={(e) => listState.setFilter("county", e.target.value)}
-              aria-label="Filter by county or city"
+              aria-label={PUBLIC_RECORDS_TEXT.filterByCountyOrCity}
             >
-              <option value="">All counties / cities</option>
+              <option value="">{PUBLIC_RECORDS_TEXT.allCountiesCities}</option>
               {countyOptions.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -1311,9 +1390,9 @@ export default function PublicRecords({
                 onChange={(e) =>
                   listState.setFilter("pulledDate", e.target.value)
                 }
-                aria-label="Filter by pulled date"
+                aria-label={PUBLIC_RECORDS_TEXT.filterByPulledDate}
               >
-                <option value="">All pulled dates</option>
+                <option value="">{PUBLIC_RECORDS_TEXT.allPulledDates}</option>
                 {pullDateOptions.map((opt) => (
                   <option key={opt.key} value={opt.key}>
                     {opt.label} ({opt.count})
@@ -1327,13 +1406,21 @@ export default function PublicRecords({
               className="leads-filter-select"
               value={listState.filters.sortBy || "newest"}
               onChange={(e) => listState.setFilter("sortBy", e.target.value)}
-              aria-label="Sort records"
+              aria-label={PUBLIC_RECORDS_TEXT.sortRecords}
             >
-              <option value="newest">Newest discovered</option>
-              <option value="amount_desc">Amount due (high → low)</option>
-              <option value="value_desc">Assessed value (high → low)</option>
-              <option value="skip_traced">Skip traced first</option>
-              <option value="city_asc">City (A → Z)</option>
+              <option value="newest">
+                {PUBLIC_RECORDS_TEXT.newestDiscovered}
+              </option>
+              <option value="amount_desc">
+                {PUBLIC_RECORDS_TEXT.amountDueHighLow}
+              </option>
+              <option value="value_desc">
+                {PUBLIC_RECORDS_TEXT.assessedValueHighLow}
+              </option>
+              <option value="skip_traced">
+                {PUBLIC_RECORDS_TEXT.skipTracedFirst}
+              </option>
+              <option value="city_asc">{PUBLIC_RECORDS_TEXT.cityAZ}</option>
             </select>
             <LeadClearFilters listState={listState} />
           </>
@@ -1343,20 +1430,23 @@ export default function PublicRecords({
           <>
             <thead>
               <TableRow>
-                <th className="buyer-checkbox-cell" aria-label="Select row" />
-                <th>Property</th>
-                <th>Distress</th>
-                <th>Owner</th>
-                <th>Phone</th>
-                <th>Email</th>
-                <th>Called</th>
-                <th>Rating</th>
-                <th>Due / Value</th>
-                <th>Notes / Details</th>
-                <th>Source</th>
-                <th>Pulled</th>
-                <th>Skip Trace</th>
-                <th>CRM</th>
+                <th
+                  className="buyer-checkbox-cell"
+                  aria-label={PUBLIC_RECORDS_TEXT.selectRow}
+                />
+                <th>{PUBLIC_RECORDS_TEXT.property}</th>
+                <th>{PUBLIC_RECORDS_TEXT.distress}</th>
+                <th>{PUBLIC_RECORDS_TEXT.owner}</th>
+                <th>{PUBLIC_RECORDS_TEXT.phone}</th>
+                <th>{PUBLIC_RECORDS_TEXT.email}</th>
+                <th>{PUBLIC_RECORDS_TEXT.called}</th>
+                <th>{PUBLIC_RECORDS_TEXT.rating}</th>
+                <th>{PUBLIC_RECORDS_TEXT.dueValue}</th>
+                <th>{PUBLIC_RECORDS_TEXT.notesDetails}</th>
+                <th>{PUBLIC_RECORDS_TEXT.source}</th>
+                <th>{PUBLIC_RECORDS_TEXT.pulled}</th>
+                <th>{PUBLIC_RECORDS_TEXT.skipTrace2}</th>
+                <th>{PUBLIC_RECORDS_TEXT.crm}</th>
                 <th></th>
               </TableRow>
             </thead>
@@ -1419,21 +1509,27 @@ export default function PublicRecords({
                         />
                       }
                       id={rec.id}
-                      label="Property"
+                      label={PUBLIC_RECORDS_TEXT.property}
                       value={
                         <div className="pr-prop-cell">
                           <div className="pr-prop-addr">
                             <strong>{rec.address}</strong>
                             {isNew && (
                               <span className="pr-badge pr-badge--green">
-                                NEW
+                                {PUBLIC_RECORDS_TEXT.new}
                               </span>
                             )}
                           </div>
                           <div className="pr-prop-sub">
-                            {rec.county && <span>{rec.county} County</span>}
+                            {rec.county && (
+                              <span>
+                                {rec.county} {PUBLIC_RECORDS_TEXT.county}
+                              </span>
+                            )}
                             {rec.parcelId && (
-                              <span>Parcel: {rec.parcelId}</span>
+                              <span>
+                                {PUBLIC_RECORDS_TEXT.parcel} {rec.parcelId}
+                              </span>
                             )}
                           </div>
                           <div className="pr-prop-links">
@@ -1449,26 +1545,28 @@ export default function PublicRecords({
                         aside:
                           phones.length > 0 ? (
                             <span className="pr-badge pr-badge--green">
-                              Skip traced · {phones.length} phone
+                              {PUBLIC_RECORDS_TEXT.skipTraced2} {phones.length}{" "}
+                              {PUBLIC_RECORDS_TEXT.phone2}
                               {phones.length === 1 ? "" : "s"}
                             </span>
                           ) : emails.length > 0 ? (
                             <span className="pr-badge pr-badge--green">
-                              Skip traced · {emails.length} email
+                              {PUBLIC_RECORDS_TEXT.skipTraced2} {emails.length}{" "}
+                              {PUBLIC_RECORDS_TEXT.email2}
                               {emails.length === 1 ? "" : "s"}
                             </span>
                           ) : rec.skipTrace?.lookupFinished === true ? (
                             <span className="pr-badge pr-badge--orange">
-                              Skip traced · No numbers
+                              {PUBLIC_RECORDS_TEXT.skipTracedNoNumbers}
                             </span>
                           ) : (
                             <span className="pr-badge pr-badge--muted">
-                              Not skip traced
+                              {PUBLIC_RECORDS_TEXT.notSkipTraced}
                             </span>
                           ),
                       }}
                     />
-                    <td data-label="Distress">
+                    <td data-label={PUBLIC_RECORDS_TEXT.distress}>
                       <div className="pr-badges-col">
                         {cats.map((catId) => {
                           const c = CATEGORY_BY_ID[catId];
@@ -1483,7 +1581,7 @@ export default function PublicRecords({
                         })}
                       </div>
                     </td>
-                    <td data-label="Owner">
+                    <td data-label={PUBLIC_RECORDS_TEXT.owner}>
                       <strong>{ownerDisplay}</strong>
                     </td>
                     <PhoneCell
@@ -1534,23 +1632,28 @@ export default function PublicRecords({
                       }
                       onClear={() => handlePatchRecord(rec.id, { quality: "" })}
                     />
-                    <td data-label="Due / Value">
+                    <td data-label={PUBLIC_RECORDS_TEXT.dueValue}>
                       <div className="pr-details-cell">
                         {rec.amountDue > 0 && (
                           <div className="pr-amount-due">
-                            {formatMoney(rec.amountDue)} due
+                            {formatMoney(rec.amountDue)}{" "}
+                            {PUBLIC_RECORDS_TEXT.due}
                           </div>
                         )}
                         {rec.assessedValue > 0 && (
                           <div className="pr-assessed">
-                            Val: {formatMoney(rec.assessedValue)}
+                            {PUBLIC_RECORDS_TEXT.val}{" "}
+                            {formatMoney(rec.assessedValue)}
                           </div>
                         )}
                         {!rec.amountDue && !rec.assessedValue && "—"}
                       </div>
                     </td>
                     <NotesCell notes={detailsText} />
-                    <td data-label="Source" className="pr-source-td">
+                    <td
+                      data-label={PUBLIC_RECORDS_TEXT.source}
+                      className="pr-source-td"
+                    >
                       <div className="pr-source-cell">
                         {rec.sourceUrl ? (
                           <a
@@ -1571,7 +1674,10 @@ export default function PublicRecords({
                         )}
                       </div>
                     </td>
-                    <td data-label="Pulled" className="pr-pulled-cell">
+                    <td
+                      data-label={PUBLIC_RECORDS_TEXT.pulled}
+                      className="pr-pulled-cell"
+                    >
                       {formatPullDateLabel(pullKey)}
                     </td>
                     <ActionCell className="acc-col-action-mobile">
@@ -1589,8 +1695,8 @@ export default function PublicRecords({
                           }
                           title={
                             hasSkipTraceContacts(rec)
-                              ? "View or edit saved contacts"
-                              : "Automatically search & save owner phone numbers"
+                              ? PUBLIC_RECORDS_TEXT.viewOrEditSavedContacts
+                              : PUBLIC_RECORDS_TEXT.automaticallySearchSaveOwnerPhoneNumbers
                           }
                         >
                           {skippingRowId === rec.id ? (
@@ -1603,10 +1709,10 @@ export default function PublicRecords({
                             <Search size={12} />
                           )}
                           {skippingRowId === rec.id
-                            ? "Tracing…"
+                            ? PUBLIC_RECORDS_TEXT.tracing2
                             : hasSkipTraceContacts(rec)
-                              ? "Contacts"
-                              : "Skip Trace"}
+                              ? PUBLIC_RECORDS_TEXT.contacts
+                              : PUBLIC_RECORDS_TEXT.skipTrace2}
                         </button>
                         {hasSkipTraceContacts(rec) && (
                           <button
@@ -1614,10 +1720,12 @@ export default function PublicRecords({
                             className="leads-export-btn pr-compact-btn"
                             disabled={skippingRowId === rec.id}
                             onClick={() => handleQuickSkipTrace(rec)}
-                            title="Run skip trace again and replace contacts with fresh results"
+                            title={
+                              PUBLIC_RECORDS_TEXT.runSkipTraceAgainAndReplace
+                            }
                           >
                             <RefreshCw size={12} />
-                            Re-trace
+                            {PUBLIC_RECORDS_TEXT.reTrace}
                           </button>
                         )}
                         {!hasSkipTraceContacts(rec) && (
@@ -1631,9 +1739,9 @@ export default function PublicRecords({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="leads-mls-link"
-                                title="TruePeopleSearch"
+                                title={PUBLIC_RECORDS_TEXT.truepeoplesearch}
                               >
-                                TPS
+                                {PUBLIC_RECORDS_TEXT.tps}
                               </a>
                             )}
                             {quickUrls.fastPeopleAddress && (
@@ -1645,9 +1753,9 @@ export default function PublicRecords({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="leads-mls-link"
-                                title="FastPeopleSearch"
+                                title={PUBLIC_RECORDS_TEXT.fastpeoplesearch}
                               >
-                                FPS
+                                {PUBLIC_RECORDS_TEXT.fps}
                               </a>
                             )}
                           </div>
@@ -1671,12 +1779,15 @@ export default function PublicRecords({
                   <tr
                     key={`date-${pullKey}`}
                     className="pr-date-divider-row"
-                    aria-label={`Pulled ${formatPullDateLabel(pullKey)}`}
+                    aria-label={PUBLIC_RECORDS_TEXT.pulled2(
+                      formatPullDateLabel(pullKey),
+                    )}
                   >
                     <td colSpan={15}>
                       <span className="pr-date-divider-label">
                         <CalendarClock size={12} />
-                        Pulled {formatPullDateLabel(pullKey)}
+                        {PUBLIC_RECORDS_TEXT.pulled}{" "}
+                        {formatPullDateLabel(pullKey)}
                       </span>
                     </td>
                   </tr>,
@@ -1738,7 +1849,7 @@ export default function PublicRecords({
       <Modal
         isOpen={csvModalOpen}
         onClose={() => setCsvModalOpen(false)}
-        title={`Import ${activeStateInfo.name} County CSV`}
+        title={PUBLIC_RECORDS_TEXT.importCountyCsv(activeStateInfo.name)}
         style={{
           width: "min(520px, 94vw)",
           maxWidth: "min(520px, 94vw)",
@@ -1747,17 +1858,15 @@ export default function PublicRecords({
       >
         <div className="pr-modal-body">
           <p className="pr-muted-note">
-            Upload a county probate court docket, tax-delinquent roll, vacant
-            list, or code-violation CSV for{" "}
+            {PUBLIC_RECORDS_TEXT.uploadACountyProbateCourtDocket}{" "}
             <strong>
               {activeStateInfo.name} ({activeState})
             </strong>
-            . Records are automatically deduplicated and ready for free skip
-            tracing and power dialing.
+            {PUBLIC_RECORDS_TEXT.recordsAreAutomaticallyDeduplicatedAndReady}
           </p>
 
           <label className="pr-field">
-            <span>Distress Category</span>
+            <span>{PUBLIC_RECORDS_TEXT.distressCategory}</span>
             <select
               className="leads-filter-select"
               value={csvCategory}
@@ -1781,7 +1890,7 @@ export default function PublicRecords({
             />
             {importingCsv && (
               <div className="pr-csv-loading">
-                <Spinner size={16} /> Importing records...
+                <Spinner size={16} /> {PUBLIC_RECORDS_TEXT.importingRecords}
               </div>
             )}
           </div>
@@ -1792,7 +1901,7 @@ export default function PublicRecords({
       <Modal
         isOpen={addStateModalOpen}
         onClose={() => setAddStateModalOpen(false)}
-        title="Add State Tab"
+        title={PUBLIC_RECORDS_TEXT.addStateTab}
         style={{
           width: "min(420px, 94vw)",
           maxWidth: "min(420px, 94vw)",
@@ -1801,12 +1910,10 @@ export default function PublicRecords({
       >
         <form className="pr-modal-body" onSubmit={handleAddStateTab}>
           <p className="pr-muted-note">
-            Choose a US state to add a new tab. Public Records will
-            automatically search public government open-data portals when you
-            click Refresh.
+            {PUBLIC_RECORDS_TEXT.chooseAUsStateToAdd}
           </p>
           <label className="pr-field">
-            <span>State</span>
+            <span>{PUBLIC_RECORDS_TEXT.state}</span>
             <select
               className="leads-filter-select"
               value={newStateCode}
@@ -1826,10 +1933,10 @@ export default function PublicRecords({
               className="secondary-btn"
               onClick={() => setAddStateModalOpen(false)}
             >
-              Cancel
+              {PUBLIC_RECORDS_TEXT.cancel}
             </button>
             <button type="submit" className="primary-btn">
-              <Plus size={14} /> Add Tab
+              <Plus size={14} /> {PUBLIC_RECORDS_TEXT.addTab}
             </button>
           </div>
         </form>

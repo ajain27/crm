@@ -9,15 +9,16 @@ import {
   COMPANY_SIGNATURE,
 } from "../../../../dealAnalyzer/components/sellerFinance/OfferAgreementPdfTemplate";
 import "../../../../dealAnalyzer/components/sellerFinance/OfferAgreementPdfTemplate.css";
+import { CRM_TEXT } from "../../../../../constants/strings";
 
 const COMPANY = {
-  name: "YOU WIN ESTATES",
-  tagline: "REAL ESTATE INVESTMENT & ACQUISITIONS",
+  name: CRM_TEXT.youWinEstates2,
+  tagline: CRM_TEXT.realEstateInvestmentAcquisitions,
   web: "https://www.uvinestates.com/",
   phone: "+1 206-822-8019",
 };
 
-const BUYER_COMPANY = "You Win Estates";
+const BUYER_COMPANY = CRM_TEXT.youWinEstates;
 const BUYER_REP = "Ankit Jain";
 
 const COMPANY_EMAIL = "youwinestates@gmail.com";
@@ -27,12 +28,12 @@ const COMPANY_EMAIL = "youwinestates@gmail.com";
 // Novation clause; the no-assignment one drops both.
 const VARIANTS = {
   assignable: {
-    buyerName: "You Win Estates, and/or assigns",
-    sigCaption: "YouWin Estates, and/or assigns",
+    buyerName: CRM_TEXT.youWinEstatesAndOrAssigns,
+    sigCaption: CRM_TEXT.youwinEstatesAndOrAssigns,
   },
   noAssignment: {
-    buyerName: "You Win Estates",
-    sigCaption: "YouWin Estates",
+    buyerName: CRM_TEXT.youWinEstates,
+    sigCaption: CRM_TEXT.youwinEstates,
   },
 };
 
@@ -113,66 +114,38 @@ function AssignableClosingTerms({ closingDays, emdDays, liensSection }) {
   return (
     <>
       <p>
-        <strong>(a) Closing Date.</strong> Closing shall occur on or before{" "}
-        {numberToWords(closingDays)} ({closingDays}) calendar{" "}
-        {closingDays === 1 ? "day" : "days"} after the Effective Date (the{" "}
-        <strong>"Closing Date"</strong>). If the Closing Date falls on a
-        Saturday, Sunday, legal holiday, or a day the escrow/title agent or
-        county recording office is closed, it shall be the next business day.
+        <strong>{CRM_TEXT.aClosingDate}</strong>{" "}
+        {CRM_TEXT.closingShallOccurOnOrBefore} {numberToWords(closingDays)} (
+        {closingDays}
+        {CRM_TEXT.calendar} {closingDays === 1 ? CRM_TEXT.day : CRM_TEXT.days}{" "}
+        {CRM_TEXT.afterTheEffectiveDateThe}{" "}
+        <strong>{CRM_TEXT.closingDate2}</strong>
+        {CRM_TEXT.ifTheClosingDateFallsOn}
       </p>
       <p>
-        <strong>(b) Earnest Money.</strong> Buyer shall deliver the EMD to the
-        escrow/title agent within {businessDays(emdDays)} after the Effective
-        Date. If Buyer does not terminate this Agreement in writing before the
-        Inspection Period expires, the EMD becomes non-refundable to Buyer,
-        except that it shall be refunded to Buyer in full under Section 3(c),
-        Section 3(d), or {liens}.
+        <strong>{CRM_TEXT.bEarnestMoney}</strong>{" "}
+        {CRM_TEXT.buyerShallDeliverTheEmdTo3} {businessDays(emdDays)}{" "}
+        {CRM_TEXT.afterTheEffectiveDateIfBuyer} {liens}.
       </p>
       <p>
-        <strong>(c) Delays Not Caused by Either Party.</strong> If closing
-        cannot occur by the Closing Date because of (i) a title defect, lien, or
-        encumbrance, or (ii) a delay by the escrow/title agent, the recording
-        office, or a government agency that is not caused by Buyer or Seller,
-        the Closing Date shall automatically be extended by up to fifteen (15)
-        calendar days (the <strong>"Extension Period"</strong>). During the
-        Extension Period, Seller shall diligently work to cure any title matter
-        and Buyer shall remain ready to close. If closing still cannot occur by
-        the end of the Extension Period for one of these reasons, either party
-        may terminate this Agreement by written notice; the EMD shall then be
-        refunded to Buyer in full, and both parties shall be released from
-        further obligations. Buyer may instead elect in writing to accept title
-        as-is, subject to {liens}, and close. The parties may agree in writing
-        to any further extension.
+        <strong>{CRM_TEXT.cDelaysNotCausedByEither}</strong>{" "}
+        {CRM_TEXT.ifClosingCannotOccurByThe3}{" "}
+        <strong>{CRM_TEXT.extensionPeriod}</strong>
+        {CRM_TEXT.duringTheExtensionPeriodSellerShall} {liens}
+        {CRM_TEXT.andCloseThePartiesMayAgree}
       </p>
       <p>
-        <strong>(d) Seller's Failure to Close.</strong> If closing does not
-        occur because Seller fails to sign or deliver the deed or other closing
-        documents, deliver possession, satisfy its obligations under {liens}, or
-        otherwise perform, this Agreement shall not terminate automatically and
-        Seller shall not benefit from Section 3(c). Seller shall be in default.
-        Buyer shall be entitled to a full refund of the EMD and may pursue the
-        remedies in Section 5, including specific performance.
+        <strong>{CRM_TEXT.dSellersFailureToClose}</strong>{" "}
+        {CRM_TEXT.ifClosingDoesNotOccurBecause3} {liens}
+        {CRM_TEXT.orOtherwisePerformThisAgreementShall}
       </p>
       <p>
-        <strong>(e) Buyer's Failure to Close.</strong> If the Inspection Period
-        has expired without Buyer terminating this Agreement and Buyer fails to
-        close by the Closing Date (as extended under Section 3(c), if
-        applicable) for any reason not described in Sections 3(c) or 3(d),
-        Seller shall give Buyer written notice, and Buyer shall have three (3)
-        business days to close. If Buyer does not close within that time, Buyer
-        shall be in default, and the EMD shall be released to Seller as
-        liquidated damages, which shall be Seller's sole and exclusive remedy
-        under Section 5.
+        <strong>{CRM_TEXT.eBuyersFailureToClose}</strong>{" "}
+        {CRM_TEXT.ifTheInspectionPeriodHasExpired3}
       </p>
       <p>
-        <strong>(f) Assignment and Release of EMD.</strong> Any assignment or
-        novation under Section 6 shall not extend the Closing Date or change
-        Seller's rights under this Section 3. The EMD shall remain in escrow,
-        and this Section 3 shall control how it is released, whether or not this
-        Agreement has been assigned or novated. Buyer and Seller shall each
-        sign, within three (3) business days after a written request, any
-        instructions the escrow/title agent requires to release the EMD as this
-        Section 3 provides.
+        <strong>{CRM_TEXT.fAssignmentAndReleaseOfEmd}</strong>{" "}
+        {CRM_TEXT.anyAssignmentOrNovationUnderSection3}
       </p>
     </>
   );
@@ -192,7 +165,7 @@ export function AdditionalClause({ clause, number }) {
   if (parts.length === 0) return null;
   const lettered = parts.length > 1;
   return (
-    <Section number={number} title={clause.title || "ADDITIONAL TERMS"}>
+    <Section number={number} title={clause.title || CRM_TEXT.additionalTerms}>
       {parts.map((part, i) => {
         const label = [
           lettered && `(${String.fromCharCode(97 + i)})`,
@@ -254,73 +227,68 @@ const WholesaleOfferPdfTemplate = forwardRef(function WholesaleOfferPdfTemplate(
         </div>
         <div className="oa-pdf-contact">
           <p>
-            <strong>Web: </strong>
+            <strong>{CRM_TEXT.web} </strong>
             {COMPANY.web}
           </p>
           <p>
-            <strong>Email: </strong>
+            <strong>{CRM_TEXT.email} </strong>
             {COMPANY_EMAIL}
           </p>
           <p>
-            <strong>Phone: </strong>
+            <strong>{CRM_TEXT.phone2} </strong>
             {COMPANY.phone}
           </p>
         </div>
       </div>
 
       <div className="oa-pdf-title-bar">
-        <h1>PURCHASE AND SALE AGREEMENT</h1>
+        <h1>{CRM_TEXT.purchaseAndSaleAgreement}</h1>
       </div>
 
       <div className="oa-pdf-body">
         <p className="oa-pdf-intro">
-          This Purchase and Sale Agreement (<strong>"Agreement"</strong>) is
-          entered into and made effective as of the date of final mutual
-          acceptance execution below (<strong>"Effective Date"</strong>), by and
-          between the parties specified below:
+          {CRM_TEXT.thisPurchaseAndSaleAgreement}
+          <strong>{CRM_TEXT.agreement}</strong>
+          {CRM_TEXT.isEnteredIntoAndMadeEffective}
+          <strong>{CRM_TEXT.effectiveDate}</strong>
+          {CRM_TEXT.byAndBetweenThePartiesSpecified}
         </p>
 
         <div className="oa-pdf-fields">
-          <Field label="Seller Name(s):" value={sellerName} />
-          <Field label="Buyer Name:" value={variant.buyerName} />
-          <Field label="Property Address:" value={propertyAddress} />
+          <Field label={CRM_TEXT.sellerNameS} value={sellerName} />
+          <Field label={CRM_TEXT.buyerName} value={variant.buyerName} />
+          <Field label={CRM_TEXT.propertyAddress} value={propertyAddress} />
         </div>
 
-        <Section number={1} title="PURCHASE PRICE & FINANCIAL TERMS">
+        <Section number={1} title={CRM_TEXT.purchasePriceFinancialTerms}>
           <p>
-            Purchase Price:{" "}
+            {CRM_TEXT.purchasePrice}{" "}
             <span className="oa-pdf-inline-field">
               {purchasePrice > 0 ? fmt(purchasePrice) : "$ ________________"}
             </span>{" "}
-            &nbsp;&nbsp; Earnest Money Deposit (EMD):{" "}
+            {CRM_TEXT.earnestMoneyDepositEmd2}{" "}
             <span className="oa-pdf-inline-field">{fmt(emdAmount)}</span>
           </p>
           <p>
-            The Purchase Price shall be paid at closing in immediately available
-            funds. The Earnest Money Deposit (EMD) shall be held by a mutually
-            acceptable escrow or title agent and is fully refundable to Buyer
-            during the Inspection Period defined below.
+            {CRM_TEXT.thePurchasePriceShallBePaid}
             {!allowAssignment &&
-              ` Buyer shall deliver the EMD to the escrow/title agent within ${businessDays(emdDays)} after the Effective Date.`}
+              CRM_TEXT.buyerShallDeliverTheEmdTo4(businessDays(emdDays))}
           </p>
         </Section>
 
-        <Section number={2} title="INSPECTION & DUE DILIGENCE">
+        <Section number={2} title={CRM_TEXT.inspectionDueDiligence}>
           <p>
-            Buyer shall have a feasibility and inspection period of{" "}
-            {numberToWords(inspectionDays)} ({inspectionDays}) calendar{" "}
-            {inspectionDays === 1 ? "day" : "days"} following the Effective Date
-            (<strong>"Inspection Period"</strong>) to evaluate the Property.
-            Buyer, its consultants, and invited prospective partners or
-            representatives shall have reasonable access to inspect and show the
-            Property. Buyer may cancel this Agreement for any reason or no
-            reason during the Inspection Period by providing notice to Seller,
-            upon which this Agreement will terminate and the Earnest Money
-            Deposit shall be immediately refunded to Buyer in full.
+            {CRM_TEXT.buyerShallHaveAFeasibilityAnd2}{" "}
+            {numberToWords(inspectionDays)} ({inspectionDays}
+            {CRM_TEXT.calendar}{" "}
+            {inspectionDays === 1 ? CRM_TEXT.day : CRM_TEXT.days}{" "}
+            {CRM_TEXT.followingTheEffectiveDate}
+            <strong>{CRM_TEXT.inspectionPeriod2}</strong>
+            {CRM_TEXT.toEvaluateThePropertyBuyerIts}
           </p>
         </Section>
 
-        <Section number={3} title="CLOSING & TARGETED TIMELINE">
+        <Section number={3} title={CRM_TEXT.closingTargetedTimeline}>
           {allowAssignment ? (
             <AssignableClosingTerms
               closingDays={closingDays}
@@ -330,119 +298,61 @@ const WholesaleOfferPdfTemplate = forwardRef(function WholesaleOfferPdfTemplate(
           ) : (
             <>
               <p>
-                <strong>Targeted Closing Date:</strong> {closingDays}{" "}
-                {closingDays === 1 ? "day" : "days"} after mutual acceptance.
+                <strong>{CRM_TEXT.targetedClosingDate}</strong> {closingDays}{" "}
+                {closingDays === 1 ? CRM_TEXT.day : CRM_TEXT.days}{" "}
+                {CRM_TEXT.afterMutualAcceptance}
               </p>
               <p>
-                If closing cannot be completed within the specified timeframe
-                due to closing administrative delays or title defects not caused
-                by Buyer, this Agreement shall automatically become null and
-                void, the parties shall be released from all further
-                obligations, and the Earnest Money Deposit shall be promptly
-                returned to Buyer, unless extended or modified by the parties in
-                writing. However, if Buyer is unable to close within the{" "}
-                {numberToWords(closingDays)} ({closingDays}) day timeframe and
-                the Inspection Period has expired without Buyer terminating this
-                Agreement, the Earnest Money Deposit shall be non-refundable
-                (&quot;hard&quot;), Buyer shall not be entitled to any refund,
-                and the Earnest Money Deposit shall be released to Seller.
+                {CRM_TEXT.ifClosingCannotBeCompletedWithin}{" "}
+                {numberToWords(closingDays)} ({closingDays}
+                {CRM_TEXT.dayTimeframeAndTheInspectionPeriod}
               </p>
             </>
           )}
         </Section>
 
-        <Section number={4} title="CONDITION & RISK OF LOSS">
-          <p>
-            Seller shall maintain the Property in its current condition and keep
-            it fully insured against all loss, damage, or waste until the
-            closing date. In the event of damage to the Property prior to
-            closing, Buyer may elect to proceed with the transaction and collect
-            all applicable insurance proceeds.
-          </p>
+        <Section number={4} title={CRM_TEXT.conditionRiskOfLoss}>
+          <p>{CRM_TEXT.sellerShallMaintainThePropertyIn}</p>
         </Section>
 
-        <Section number={5} title="DEFAULT & REMEDIES">
-          <p>
-            If Buyer defaults under this Agreement, Seller's sole and exclusive
-            remedy shall be to retain the Earnest Money Deposit as liquidated
-            damages. If Seller defaults, Buyer may pursue all remedies allowed
-            by law, including specific performance.
-          </p>
+        <Section number={5} title={CRM_TEXT.defaultRemedies}>
+          <p>{CRM_TEXT.ifBuyerDefaultsUnderThisAgreement}</p>
         </Section>
 
         {allowAssignment && (
-          <Section number={6} title="SUCCESSORS, ASSIGNMENT & NOVATION">
+          <Section number={6} title={CRM_TEXT.successorsAssignmentNovation}>
             <p>
-              This Agreement shall bind and benefit the parties hereto and their
-              respective heirs, successors, representatives, and designees.
-              Buyer reserves the unrestricted right to assign this Agreement or
-              novate its rights and obligations to any affiliate, nominee,
-              partner, or third-party purchaser (
-              <strong>"Assignee/New Buyer"</strong>). Upon execution of a
-              novation agreement or written notice of assignment and assumption,
-              the original Buyer shall be fully and unconditionally released and
-              discharged from all further liability, covenants, and performance
-              under this Agreement, and the Assignee/New Buyer shall assume all
-              rights and obligations hereunder. Seller consents in advance to
-              such assignment or novation and agrees to execute all closing and
-              transfer documents necessary to complete the transaction with such
-              final designee.
+              {CRM_TEXT.thisAgreementShallBindAndBenefit}
+              <strong>{CRM_TEXT.assigneeNewBuyer}</strong>
+              {CRM_TEXT.uponExecutionOfANovationAgreement}
             </p>
           </Section>
         )}
 
-        <Section number={afterRemedies} title="ENTIRE AGREEMENT">
-          <p>
-            This contract constitutes the final and entire agreement between the
-            parties and supersedes all prior discussions, negotiations,
-            representations, or oral agreements. No modification shall be
-            binding unless made in writing and signed by both parties.
-          </p>
+        <Section number={afterRemedies} title={CRM_TEXT.entireAgreement}>
+          <p>{CRM_TEXT.thisContractConstitutesTheFinalAnd}</p>
         </Section>
 
-        <Section number={afterRemedies + 1} title="LIENS, TAXES & ENCUMBRANCES">
-          <p>
-            Seller shall convey title to the Property free and clear of all
-            liens, encumbrances, and monetary obligations. Any and all
-            mortgages, deeds of trust, tax liens, unpaid or delinquent property
-            taxes, special assessments, HOA dues, utility charges, judgments,
-            mechanic's liens, code violation fines, or any other amounts owed by
-            Seller or recorded against the Property as of the closing date shall
-            be paid in full at closing from Seller's proceeds and deducted from
-            the total amount payable to Seller. Buyer shall not be responsible
-            for paying, assuming, or satisfying any such liens, back taxes, or
-            other obligations against the Property. If the total of such amounts
-            exceeds Seller's proceeds, Seller shall pay the shortfall at or
-            before closing; otherwise Buyer may terminate this Agreement and the
-            Earnest Money Deposit shall be refunded to Buyer in full.
-          </p>
+        <Section
+          number={afterRemedies + 1}
+          title={CRM_TEXT.liensTaxesEncumbrances}
+        >
+          <p>{CRM_TEXT.sellerShallConveyTitleToThe2}</p>
         </Section>
 
         <Section
           number={afterRemedies + 2}
-          title="OFFER EXPIRATION & ACCEPTANCE"
+          title={CRM_TEXT.offerExpirationAcceptance}
         >
-          <p>
-            This offer is strictly conditioned upon acceptance and is valid only
-            for twenty-four (24) hours after being transmitted and delivered to
-            Seller. If this Agreement is not fully executed by Seller and
-            returned within said twenty-four (24) hour period, this offer shall
-            automatically terminate, become null and void, and be of no further
-            legal effect without requirement of written notice.
-          </p>
+          <p>{CRM_TEXT.thisOfferIsStrictlyConditionedUpon2}</p>
         </Section>
 
-        <Section number={afterRemedies + 3} title="CLOSING COSTS">
+        <Section number={afterRemedies + 3} title={CRM_TEXT.closingCosts}>
           <p>
-            All closing costs associated with this transaction shall be paid by
-            Buyer
-            {allowAssignment &&
-              " or, if this Agreement is assigned or novated, by the End Buyer (Assignee/New Buyer)"}{" "}
-            at the time of closing, including title insurance, escrow and
-            settlement fees, recording fees, State and County transfer taxes,
-            and document preparation fees. Seller shall not pay any closing
-            costs, and Seller's proceeds shall not be reduced by them. Seller's
-            obligations under Section {afterRemedies + 1} are unchanged.
+            {CRM_TEXT.allClosingCostsAssociatedWithThis3}
+            {allowAssignment && CRM_TEXT.orIfThisAgreementIsAssigned}{" "}
+            {CRM_TEXT.atTheTimeOfClosingIncluding} {afterRemedies + 1}{" "}
+            {CRM_TEXT.areUnchanged}
           </p>
         </Section>
 
@@ -451,32 +361,31 @@ const WholesaleOfferPdfTemplate = forwardRef(function WholesaleOfferPdfTemplate(
           number={additionalClauseNumber(allowAssignment)}
         />
 
-        <div className="oa-pdf-warning">
-          THIS IS INTENDED TO BE A LEGALLY BINDING CONTRACT. IF YOU DO NOT
-          UNDERSTAND THE LEGAL EFFECT OF ANY PART OF THIS AGREEMENT, SEEK
-          INDEPENDENT LEGAL COUNSEL BEFORE SIGNING.
-        </div>
+        <div className="oa-pdf-warning">{CRM_TEXT.thisIsIntendedToBeA}</div>
 
         <div className="oa-pdf-signatures">
           <div className="oa-pdf-sig-box">
-            <h3>SELLER</h3>
-            <SigLine label="Signature" />
-            <SigLine label="Printed Name" value={sellerName} />
-            <SigLine label="Effective Date" value={today} />
+            <h3>{CRM_TEXT.seller2}</h3>
+            <SigLine label={CRM_TEXT.signature} />
+            <SigLine label={CRM_TEXT.printedName} value={sellerName} />
+            <SigLine label={CRM_TEXT.effectiveDate3} value={today} />
           </div>
           <div className="oa-pdf-sig-box">
-            <h3>BUYER</h3>
-            <SigLine label="Company" value={BUYER_COMPANY} />
-            <SigLine label="Authorized Representative" value={BUYER_REP} />
-            <SigLine label="Signature" signature={COMPANY_SIGNATURE} />
-            <SigLine label="Effective Date" value={today} />
+            <h3>{CRM_TEXT.buyer}</h3>
+            <SigLine label={CRM_TEXT.company} value={BUYER_COMPANY} />
+            <SigLine
+              label={CRM_TEXT.authorizedRepresentative}
+              value={BUYER_REP}
+            />
+            <SigLine label={CRM_TEXT.signature} signature={COMPANY_SIGNATURE} />
+            <SigLine label={CRM_TEXT.effectiveDate3} value={today} />
             <p className="oa-pdf-sig-caption">{variant.sigCaption}</p>
           </div>
         </div>
       </div>
 
       <div className="oa-pdf-footer">
-        YOU WIN ESTATES — PURCHASE AND SALE AGREEMENT
+        {CRM_TEXT.youWinEstatesPurchaseAndSale}
       </div>
     </div>
   );

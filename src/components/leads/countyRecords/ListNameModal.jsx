@@ -1,6 +1,7 @@
 import { useState } from "react";
 import Modal from "../../modal/Modal";
 import ModalActions, { ActionButton } from "../../elements/ModalActions";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 const MAX_NAME_LENGTH = 60;
 
@@ -25,9 +26,9 @@ export default function ListNameModal({
     (n) => n.toLowerCase() === trimmed.toLowerCase(),
   );
   const error = !trimmed
-    ? "Enter a name for this list."
+    ? LEADS_TEXT.enterANameForThisList
     : taken
-      ? "You already have a list with this name."
+      ? LEADS_TEXT.youAlreadyHaveAListWith
       : "";
 
   function handleSubmit(e) {
@@ -50,13 +51,13 @@ export default function ListNameModal({
           end={
             <>
               <ActionButton
-                label="Cancel"
+                label={LEADS_TEXT.cancel}
                 onClick={onClose}
                 disabled={saving}
               />
               <ActionButton
                 busy={saving}
-                label={saving ? "Saving…" : submitLabel}
+                label={saving ? LEADS_TEXT.saving : submitLabel}
                 tone="primary"
                 onClick={handleSubmit}
                 disabled={!!error || saving}
@@ -68,13 +69,13 @@ export default function ListNameModal({
     >
       <form className="county-list-name-form" onSubmit={handleSubmit}>
         <label className="field">
-          <span>List name</span>
+          <span>{LEADS_TEXT.listName}</span>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={MAX_NAME_LENGTH}
-            placeholder="e.g. 2026 Delinquent"
-            aria-label="List name"
+            placeholder={LEADS_TEXT.eG2026Delinquent}
+            aria-label={LEADS_TEXT.listName}
             autoFocus
             disabled={saving}
           />

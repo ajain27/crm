@@ -1,5 +1,6 @@
 import { displayPhone } from "../../../utils/utils";
 import { useDial } from "./dialContext";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // A phone number that calls through the power dialer when clicked. `onDial`
 // (given the number) opens a page's own dialer; without it the number is
@@ -29,7 +30,7 @@ export default function DialLink({
       role="button"
       tabIndex={0}
       className={`${className} dial-link`}
-      title={`Call ${displayPhone(phone)} through the power dialer`}
+      title={LEADS_TEXT.callThroughThePowerDialer(displayPhone(phone))}
       onClick={handle}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") handle(e);

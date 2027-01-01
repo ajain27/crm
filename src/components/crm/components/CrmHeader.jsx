@@ -21,20 +21,21 @@ import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import logo from "../../../assets/logo.png";
 import { usePrimeRate } from "../../../hooks/usePrimeRate";
+import { CRM_TEXT } from "../../../constants/strings";
 
 const NAV_ITEMS = [
-  { id: "dashboard", label: "Dashboard", icon: Home },
-  { id: "leads", label: "Leads", icon: Crosshair },
-  { id: "deal-analyzer", label: "Deal Analyzer", icon: BarChart3 },
-  { id: "on-market-deals", label: "On Market Deals", icon: Store },
-  { id: "public-records", label: "Public Records", icon: FileSearch },
-  { id: "hedge-funds", label: "Hedge Funds", icon: Briefcase },
-  { id: "pm-deals", label: "PML Deals", icon: Landmark },
-  { id: "title-companies", label: "Title Companies", icon: Building2 },
-  { id: "rental-management", label: "Rental Management", icon: KeyRound },
-  { id: "mortgage", label: "Mortgage Calculator", icon: Calculator },
-  { id: "buyers", label: "Buyers List", icon: Users },
-  { id: "invoice-generator", label: "Invoice Generator", icon: Receipt },
+  { id: "dashboard", label: CRM_TEXT.dashboard, icon: Home },
+  { id: "leads", label: CRM_TEXT.leads, icon: Crosshair },
+  { id: "deal-analyzer", label: CRM_TEXT.dealAnalyzer, icon: BarChart3 },
+  { id: "on-market-deals", label: CRM_TEXT.onMarketDeals, icon: Store },
+  { id: "public-records", label: CRM_TEXT.publicRecords, icon: FileSearch },
+  { id: "hedge-funds", label: CRM_TEXT.hedgeFunds, icon: Briefcase },
+  { id: "pm-deals", label: CRM_TEXT.pmlDeals, icon: Landmark },
+  { id: "title-companies", label: CRM_TEXT.titleCompanies, icon: Building2 },
+  { id: "rental-management", label: CRM_TEXT.rentalManagement, icon: KeyRound },
+  { id: "mortgage", label: CRM_TEXT.mortgageCalculator, icon: Calculator },
+  { id: "buyers", label: CRM_TEXT.buyersList, icon: Users },
+  { id: "invoice-generator", label: CRM_TEXT.invoiceGenerator, icon: Receipt },
 ];
 
 function buildDisplayName(currentUser) {
@@ -107,14 +108,15 @@ function CrmHeader({
       )
     : NAV_ITEMS;
 
-  const primeAriaLabel = `Prime rate ${primeRate.rate.toFixed(2)}%`;
+  const primeAriaLabel = CRM_TEXT.primeRate(primeRate.rate.toFixed(2));
   const primeTooltip = primeRate.asOf
-    ? `US prime rate as of ${primeRate.asOf}${
+    ? CRM_TEXT.usPrimeRateAsOf(
+        primeRate.asOf,
         primeRate.source === "fallback" && primeRate.error
-          ? " (couldn't load today's rate)"
-          : ""
-      }`
-    : "US prime rate";
+          ? CRM_TEXT.couldntLoadTodaysRate
+          : "",
+      )
+    : CRM_TEXT.usPrimeRate;
 
   const [menuPosition, setMenuPosition] = useState(null);
   useLayoutEffect(() => {
@@ -144,11 +146,11 @@ function CrmHeader({
           type="button"
           className="mobile-hamburger"
           onClick={() => onToggleSidebar(true)}
-          aria-label="Open navigation"
+          aria-label={CRM_TEXT.openNavigation}
         >
           <Menu size={20} />
         </button>
-        <img src={logo} alt="You Win Estates" className="mobile-logo" />
+        <img src={logo} alt={CRM_TEXT.youWinEstates} className="mobile-logo" />
         {/* Phones/tablets: the prime rate sits in the bar, where the fixed
             corner badge would be hidden behind it. */}
         <div
@@ -157,7 +159,7 @@ function CrmHeader({
           aria-label={primeAriaLabel}
         >
           <TrendingUp size={12} />
-          <span>Prime</span>
+          <span>{CRM_TEXT.prime}</span>
           <strong>{primeRate.rate.toFixed(2)}%</strong>
         </div>
       </div>
@@ -179,16 +181,24 @@ function CrmHeader({
             type="button"
             className="sb-hamburger-btn"
             onClick={() => onToggleSidebar(!isSidebarOpen)}
-            aria-label={isSidebarOpen ? "Close navigation" : "Open navigation"}
-            title={isSidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
+            aria-label={
+              isSidebarOpen ? CRM_TEXT.closeNavigation : CRM_TEXT.openNavigation
+            }
+            title={
+              isSidebarOpen ? CRM_TEXT.collapseSidebar : CRM_TEXT.expandSidebar
+            }
           >
             <Menu size={19} />
           </button>
-          <img src={logo} alt="You Win Estates" className="sb-header-logo" />
+          <img
+            src={logo}
+            alt={CRM_TEXT.youWinEstates}
+            className="sb-header-logo"
+          />
         </div>
 
         {/* Nav */}
-        <nav className="sb-nav" aria-label="Main navigation">
+        <nav className="sb-nav" aria-label={CRM_TEXT.mainNavigation}>
           {navItems.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -212,10 +222,10 @@ function CrmHeader({
                   onToggleSidebar(false);
                 }
               }}
-              title="About"
+              title={CRM_TEXT.about}
             >
               <Info size={17} />
-              <span>About</span>
+              <span>{CRM_TEXT.about}</span>
             </button>
           )}
         </nav>
@@ -243,14 +253,14 @@ function CrmHeader({
                     className="profile-menu-item"
                     onClick={onEditProfile}
                   >
-                    Edit Profile
+                    {CRM_TEXT.editProfile}
                   </button>
                   <button
                     type="button"
                     className="profile-menu-item danger"
                     onClick={onSignOut}
                   >
-                    Sign Out
+                    {CRM_TEXT.signOut}
                   </button>
                 </div>,
                 document.body,
@@ -262,7 +272,7 @@ function CrmHeader({
                 type="button"
                 className="sb-user-btn"
                 onClick={onToggleProfileMenu}
-                aria-label="Open profile menu"
+                aria-label={CRM_TEXT.openProfileMenu}
               >
                 <div className="sb-avatar">
                   {currentUser?.profileImage ? (
@@ -271,7 +281,7 @@ function CrmHeader({
                       alt={
                         currentUser.firstName ||
                         currentUser.username ||
-                        "Profile"
+                        CRM_TEXT.profile
                       }
                       className="sb-avatar-img"
                     />
@@ -292,10 +302,12 @@ function CrmHeader({
                 onClick={onToggleTheme}
                 aria-label={
                   theme === "dark"
-                    ? "Switch to light theme"
-                    : "Switch to dark theme"
+                    ? CRM_TEXT.switchToLightTheme
+                    : CRM_TEXT.switchToDarkTheme
                 }
-                title={theme === "dark" ? "Light Mode" : "Dark Mode"}
+                title={
+                  theme === "dark" ? CRM_TEXT.lightMode : CRM_TEXT.darkMode
+                }
               >
                 {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
               </button>
@@ -312,7 +324,7 @@ function CrmHeader({
         aria-label={primeAriaLabel}
       >
         <TrendingUp size={12} />
-        <span>Prime</span>
+        <span>{CRM_TEXT.prime}</span>
         <strong>{primeRate.rate.toFixed(2)}%</strong>
       </div>
     </>

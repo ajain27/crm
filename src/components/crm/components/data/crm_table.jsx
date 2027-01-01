@@ -41,6 +41,7 @@ import {
   dealPhones,
   parseDealDialId,
 } from "../../../../utils/dealDialShared";
+import { CRM_TEXT } from "../../../../constants/strings";
 
 // A deal's call ends the way a lead's does, except it's already in the CRM
 // and isn't rated.
@@ -268,8 +269,8 @@ function Wholesale_data({
     if (!queue.length) {
       alert(
         deal.doNotCall
-          ? "This seller is marked Do Not Call."
-          : "This deal has no phone number that can be dialed.",
+          ? CRM_TEXT.thisSellerIsMarkedDoNot
+          : CRM_TEXT.thisDealHasNoPhoneNumber,
       );
       return;
     }
@@ -298,7 +299,7 @@ function Wholesale_data({
     { outcome, notes, counted, phoneResults },
   ) {
     const deal = dealOfDialId(entry.id);
-    if (!deal) throw new Error("This deal is no longer on the Dashboard.");
+    if (!deal) throw new Error(CRM_TEXT.thisDealIsNoLongerOn);
     const now = new Date();
     const calls = callCountOf(deal);
     const count = counted ? Math.max(calls, 1) : calls + 1;
@@ -388,7 +389,7 @@ function Wholesale_data({
               setCurrentPage(1);
             }}
           >
-            Active
+            {CRM_TEXT.active}
             <span className="deal-tab-count">{activeCount}</span>
           </button>
           <button
@@ -398,7 +399,7 @@ function Wholesale_data({
               setCurrentPage(1);
             }}
           >
-            Potential Deals
+            {CRM_TEXT.potentialDeals}
             <span className="deal-tab-count">{potentialCount}</span>
           </button>
           <button
@@ -408,7 +409,7 @@ function Wholesale_data({
               setCurrentPage(1);
             }}
           >
-            In Progress
+            {CRM_TEXT.inProgress}
             <span className="deal-tab-count">{inProgressCount}</span>
           </button>
           <button
@@ -418,7 +419,7 @@ function Wholesale_data({
               setCurrentPage(1);
             }}
           >
-            Inactive
+            {CRM_TEXT.inactive}
             <span className="deal-tab-count">{inactiveCount}</span>
           </button>
           <button
@@ -428,7 +429,7 @@ function Wholesale_data({
               setCurrentPage(1);
             }}
           >
-            Closed
+            {CRM_TEXT.closed}
             <span className="deal-tab-count">{closedCount}</span>
           </button>
         </div>
@@ -445,7 +446,7 @@ function Wholesale_data({
         {tab === "closed" && (
           <div style={{ minWidth: "200px" }}>
             <Select
-              label="Closed In"
+              label={CRM_TEXT.closedIn}
               value={filters?.closedMonth || "All"}
               onChange={(e) => {
                 setFilters({
@@ -469,14 +470,14 @@ function Wholesale_data({
       >
         <thead>
           <TableRow>
-            <th data-column="keep">Address</th>
+            <th data-column="keep">{CRM_TEXT.address}</th>
             {renderSortableHeader("ARV", "arv")}
             {renderSortableHeader("MAO", "mao")}
             {renderSortableHeader("Rehab", "rehabCost")}
-            <th>Offer Sent</th>
-            <th>Seller</th>
-            <th>Phone</th>
-            <th>Called</th>
+            <th>{CRM_TEXT.offerSent}</th>
+            <th>{CRM_TEXT.seller}</th>
+            <th>{CRM_TEXT.phone}</th>
+            <th>{CRM_TEXT.called}</th>
           </TableRow>
         </thead>
         <tbody>
@@ -501,7 +502,8 @@ function Wholesale_data({
         setCurrentPage={setCurrentPage}
       >
         <span>
-          Showing {currentDeals.length} of {tabFilteredDeals.length} results
+          {CRM_TEXT.showing} {currentDeals.length} {CRM_TEXT.of}{" "}
+          {tabFilteredDeals.length} {CRM_TEXT.results}
         </span>
       </Pagination>
 

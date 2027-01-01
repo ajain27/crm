@@ -1,4 +1,5 @@
 import { SimpleStat } from "../../elements/elements";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 export default function LeadsStatsRow({
   showTypeStats,
@@ -13,12 +14,12 @@ export default function LeadsStatsRow({
       {showTypeStats && (
         <>
           <SimpleStat
-            label="Residential"
+            label={LEADS_TEXT.residential}
             value={residentialCount}
             colorTheme="blue"
           />
           <SimpleStat
-            label="Commercial"
+            label={LEADS_TEXT.commercial}
             value={commercialCount}
             colorTheme="orange"
           />
@@ -26,15 +27,17 @@ export default function LeadsStatsRow({
       )}
       {/* PPC counts every lead the campaign produced, including deleted ones. */}
       <SimpleStat
-        label="PPC Campaign"
+        label={LEADS_TEXT.ppcCampaign}
         value={ppcActiveCount + ppcDeletedCount}
-        subtitle={ppcActiveCount > 0 ? `${ppcActiveCount} active` : undefined}
+        subtitle={
+          ppcActiveCount > 0 ? LEADS_TEXT.active(ppcActiveCount) : undefined
+        }
         colorTheme="green"
       />
       <SimpleStat
-        label="PPL Campaign"
+        label={LEADS_TEXT.pplCampaign}
         value={pplCount}
-        subtitle={pplCount > 0 ? `${pplCount} active` : undefined}
+        subtitle={pplCount > 0 ? LEADS_TEXT.active(pplCount) : undefined}
         colorTheme="blue"
       />
     </div>

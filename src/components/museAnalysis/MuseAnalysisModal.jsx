@@ -17,11 +17,11 @@ import { museRecordIds } from "./museRecordIds";
 import { readable } from "./verdictAnswers";
 import BuyerReportButton from "./buyerReport/BuyerReportButton";
 import "./MuseAnalysisModal.css";
+import { MUSE_ANALYSIS_TEXT } from "../../constants/strings";
 
 const STATUS_TEXT = {
-  pending:
-    "Waiting for Muse to pick this up. Muse checks every few minutes; you can close this window and come back.",
-  "in-progress": "Muse is analyzing it…",
+  pending: MUSE_ANALYSIS_TEXT.waitingForMuseToPickThis,
+  "in-progress": MUSE_ANALYSIS_TEXT.museIsAnalyzingIt,
 };
 
 const isWaiting = (request) =>
@@ -69,7 +69,7 @@ export default function MuseAnalysisModal({
         first = false;
         if (err) {
           // Can't tell whether Muse was already asked, so don't ask again.
-          setError("Couldn't load this analysis. Try again.");
+          setError(MUSE_ANALYSIS_TEXT.couldntLoadThisAnalysisTryAgain);
         } else if (opening && !isWaiting(latest)) {
           ask();
         }
@@ -88,7 +88,7 @@ export default function MuseAnalysisModal({
       await cancelMuseAnalysis(analysis.id);
     } catch (err) {
       console.error("Couldn't cancel the Muse request", err);
-      setError("Couldn't cancel the request. Try again.");
+      setError(MUSE_ANALYSIS_TEXT.couldntCancelTheRequestTryAgain);
     } finally {
       setCancelling(false);
     }
@@ -101,7 +101,7 @@ export default function MuseAnalysisModal({
       await requestMuseAnalysis(record, kind, userId);
     } catch (err) {
       console.error("Couldn't ask Muse", err);
-      setError("Couldn't send the request to Muse. Try again.");
+      setError(MUSE_ANALYSIS_TEXT.couldntSendTheRequestToMuse);
     } finally {
       setAsking(false);
     }
@@ -111,7 +111,7 @@ export default function MuseAnalysisModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Analyze with AI"
+      title={MUSE_ANALYSIS_TEXT.analyzeWithAi}
       className="muse-analysis-modal"
       style={{ width: "min(720px, 96vw)", height: "auto" }}
       actions={
@@ -126,23 +126,30 @@ export default function MuseAnalysisModal({
           }
           end={
             <>
-              <ActionButton label="Close" onClick={onClose} />
+              <ActionButton
+                label={MUSE_ANALYSIS_TEXT.close}
+                onClick={onClose}
+              />
               {waiting ? (
                 <ActionButton
                   icon={X}
                   tone="danger"
                   busy={cancelling}
-                  label="Cancel request"
+                  label={MUSE_ANALYSIS_TEXT.cancelRequest}
                   onClick={cancel}
                   disabled={cancelling}
-                  title="Stop waiting for Muse, so you can start over"
+                  title={MUSE_ANALYSIS_TEXT.stopWaitingForMuseSoYou}
                 />
               ) : (
                 <ActionButton
                   icon={Sparkles}
                   tone="primary"
                   busy={asking}
-                  label={lastDone ? "Analyze again" : "Try again"}
+                  label={
+                    lastDone
+                      ? MUSE_ANALYSIS_TEXT.analyzeAgain
+                      : MUSE_ANALYSIS_TEXT.tryAgain
+                  }
                   onClick={() => {
                     ask();
                     setAgain((n) => n + 1);
@@ -166,26 +173,26 @@ export default function MuseAnalysisModal({
           </>
         ) : asking || (analysis === undefined && !error) ? (
           <div className="muse-analysis-working">
-            <YweSpinner label={`Sending this ${kind} to Muse…`} />
+            <YweSpinner label={MUSE_ANALYSIS_TEXT.sendingThisToMuse(kind)} />
           </div>
         ) : analysis?.status === "failed" ? (
           <p className="muse-analysis-error" role="alert">
-            {analysis.error || `Muse couldn't analyze this ${kind}.`}
+            {analysis.error || MUSE_ANALYSIS_TEXT.museCouldntAnalyzeThis(kind)}
           </p>
         ) : analysis?.status === "cancelled" ? (
           <p className="muse-analysis-muted" role="status">
-            Request cancelled.
+            {MUSE_ANALYSIS_TEXT.requestCancelled}
           </p>
         ) : null}
         {analysis !== undefined && lastDone && (
           <>
             <div className="muse-analysis-when-row">
               <p className="muse-analysis-muted">
-                Analyzed {when(lastDone.completedAt)}
+                {MUSE_ANALYSIS_TEXT.analyzed} {when(lastDone.completedAt)}
               </p>
               <SpeakButton
                 text={readable(lastDone)}
-                label="Read the analysis aloud"
+                label={MUSE_ANALYSIS_TEXT.readTheAnalysisAloud}
               />
             </div>
             <MuseVerdict analysis={lastDone} />

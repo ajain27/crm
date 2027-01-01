@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { subscribeMuseCheckIn } from "../../firebase/museAnalysisStore";
 import { ago } from "./ago";
 import "./MuseAnalysisModal.css";
+import { MUSE_ANALYSIS_TEXT } from "../../constants/strings";
 
 // Muse checks every few minutes; quiet for longer than this, its schedule
 // has probably stopped.
@@ -33,10 +34,9 @@ export default function MuseCheckIn() {
       className={`muse-check-in ${quiet ? "muse-analysis-error" : "muse-analysis-muted"}`}
     >
       {lastPollAt
-        ? `Muse last checked in ${ago(lastPollAt, now)}.`
-        : "Muse hasn't checked in yet."}
-      {quiet &&
-        " Its schedule may have stopped: ask Muse to check the CRM for waiting requests."}
+        ? MUSE_ANALYSIS_TEXT.museLastCheckedIn(ago(lastPollAt, now))
+        : MUSE_ANALYSIS_TEXT.museHasntCheckedInYet}
+      {quiet && MUSE_ANALYSIS_TEXT.itsScheduleMayHaveStoppedAsk}
     </p>
   );
 }

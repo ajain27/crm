@@ -1,6 +1,7 @@
 import { createEmptyDealForm } from "../crm/components/crmConfig";
 import { formatCompsNote } from "../crm/components/data/comps/compsNote";
 import { HOME_TYPES, keywordLabel, listingArv, money } from "./marketDeals";
+import { ON_MARKET_DEALS_TEXT } from "../../constants/strings.js";
 
 // The property types a deal's window offers; the others count as houses,
 // with the listing's own type in the notes.
@@ -40,9 +41,11 @@ export function buildDealFromListing(
   const result = savedComps?.result;
   const notes = [
     [
-      `From On Market Deals: ${facts.join(" · ")}`,
+      ON_MARKET_DEALS_TEXT.fromOnMarketDeals(facts.join(" · ")),
       l.keywords?.length &&
-        `Matched keywords: ${l.keywords.map(keywordLabel).join(", ")}`,
+        ON_MARKET_DEALS_TEXT.matchedKeywords2(
+          l.keywords.map(keywordLabel).join(", "),
+        ),
       ...contacts.map(contactLine),
     ]
       .filter(Boolean)

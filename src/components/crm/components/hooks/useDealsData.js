@@ -4,6 +4,7 @@ import {
   deleteDealById,
 } from "../../../../firebase/firestoreService";
 import { uniqueById } from "../../../leads/leadUtils";
+import { CRM_TEXT } from "../../../../constants/strings.js";
 
 const isObject = (value) => value !== null && typeof value === "object";
 
@@ -71,9 +72,7 @@ export function useDealsData({ currentUser }) {
       },
       (error) => {
         console.error("Failed to load deals", error);
-        setErrorMessage(
-          "Unable to load deals. Check your Firebase connection and Firestore rules.",
-        );
+        setErrorMessage(CRM_TEXT.unableToLoadDealsCheckYour);
         setIsLoading(false);
       },
     );
@@ -81,7 +80,7 @@ export function useDealsData({ currentUser }) {
 
   async function deleteDeal(id) {
     const deal = deals.find((item) => item.id === id);
-    if (!window.confirm(`Delete ${deal?.address || "this deal"}?`))
+    if (!window.confirm(CRM_TEXT.delete3(deal?.address || CRM_TEXT.thisDeal)))
       return false;
 
     try {
@@ -90,7 +89,7 @@ export function useDealsData({ currentUser }) {
       return true;
     } catch (error) {
       console.error("Failed to delete property", error);
-      alert("Unable to delete property. Check your database connection.");
+      alert(CRM_TEXT.unableToDeletePropertyCheckYour);
       return false;
     }
   }

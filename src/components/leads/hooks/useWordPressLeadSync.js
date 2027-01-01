@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { leadIdentityKeys, stableWpLeadId } from "../leadUtils";
 import { fetchWordPressLeads } from "../wordpressLeadsApi";
+import { LEADS_TEXT } from "../../../constants/strings.js";
 
 // Pulls website-form leads from WordPress (once automatically on load, and
 // again on demand), shows them in the PPC list, and imports any the CRM
@@ -19,7 +20,7 @@ export function useWordPressLeadSync({
   async function sync({ silent = false } = {}) {
     if (!currentUser?.id || syncing) return;
     setSyncing(true);
-    if (!silent) setStatus("Syncing WordPress leads...");
+    if (!silent) setStatus(LEADS_TEXT.syncingWordpressLeads);
 
     try {
       const wpLeads = await fetchWordPressLeads();
@@ -61,16 +62,19 @@ export function useWordPressLeadSync({
         });
       }
 
-      const shown = `Showing ${fetched.length} WordPress lead${fetched.length !== 1 ? "s" : ""}.`;
+      const shown = LEADS_TEXT.showingWordpressLead(
+        fetched.length,
+        fetched.length !== 1 ? "s" : "",
+      );
       setStatus(
         imported.length
-          ? `${shown} Imported ${imported.length}.`
-          : `${shown} Local CRM is up to date.`,
+          ? LEADS_TEXT.imported2(shown, imported.length)
+          : LEADS_TEXT.localCrmIsUpToDate(shown),
       );
     } catch (err) {
       console.error("[WP sync] fetch failed", err);
-      setStatus(err.message || "Failed to sync WordPress leads.");
-      if (!silent) alert(err.message || "Failed to sync WordPress leads.");
+      setStatus(err.message || LEADS_TEXT.failedToSyncWordpressLeads);
+      if (!silent) alert(err.message || LEADS_TEXT.failedToSyncWordpressLeads);
     } finally {
       setSyncing(false);
     }

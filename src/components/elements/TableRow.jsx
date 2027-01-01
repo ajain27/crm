@@ -1,6 +1,7 @@
 import { cloneElement, useContext } from "react";
 import { X } from "lucide-react";
 import { TableColumnsContext, flattenCells } from "./tableColumns";
+import { ELEMENTS_TEXT } from "../../constants/strings";
 
 const isCardOnly = (cell) =>
   String(cell.props?.className || "").includes("acc-col-card-only");
@@ -65,7 +66,7 @@ function headerCell(th, column, table) {
       key: id,
       "data-column-id": id,
       "aria-label": label,
-      title: th.props.title || "Drag to move this column",
+      title: th.props.title || ELEMENTS_TEXT.dragToMoveThisColumn,
       onKeyDown: (e) => {
         if (!e.altKey || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
         e.preventDefault();
@@ -77,8 +78,8 @@ function headerCell(th, column, table) {
       <button
         type="button"
         className="col-remove-btn"
-        aria-label={`Remove ${label} column`}
-        title="Remove this column (Alt + ← → moves it)"
+        aria-label={ELEMENTS_TEXT.removeColumn(label)}
+        title={ELEMENTS_TEXT.removeThisColumnAltMovesIt}
         onClick={(e) => {
           e.stopPropagation();
           table.remove(id);

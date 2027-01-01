@@ -5,6 +5,7 @@ import { loadGooglePlaces } from "../../../utils/googleMapsLoader";
 import { findPlaceLocation } from "../../elements/StreetView";
 import { shortPrice } from "./leadComps";
 import "./LeadComps.css";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 const HOUSE_ICON =
   '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg>';
@@ -43,7 +44,7 @@ function pinElement(point, onSelect) {
   el.setAttribute(
     "aria-label",
     point.kind === "subject"
-      ? `Subject property: ${point.address}`
+      ? LEADS_TEXT.subjectProperty(point.address)
       : `${point.address}, sold ${shortPrice(point.price)}`,
   );
   if (point.kind === "subject") el.innerHTML = HOUSE_ICON;
@@ -175,20 +176,20 @@ export default function CompsMap({
       <div ref={containerRef} className="comps-map-canvas" />
       {showLoading && (
         <div className="comps-map-status">
-          <YweSpinner size="sm" label="Loading map…" />
+          <YweSpinner size="sm" label={LEADS_TEXT.loadingMap} />
         </div>
       )}
       {!showLoading && status === "error" && (
         <div className="comps-map-status">
           {points.length === 1
-            ? "Couldn't find this address on the map."
-            : "Couldn't load the map for these addresses."}
+            ? LEADS_TEXT.couldntFindThisAddressOnThe
+            : LEADS_TEXT.couldntLoadTheMapForThese}
         </div>
       )}
       {status === "ready" && missing > 0 && (
         <div className="comps-map-note">
-          {missing} {missing === 1 ? "address" : "addresses"} couldn't be found
-          on the map.
+          {missing} {missing === 1 ? LEADS_TEXT.address2 : LEADS_TEXT.addresses}{" "}
+          {LEADS_TEXT.couldntBeFoundOnTheMap}
         </div>
       )}
     </div>

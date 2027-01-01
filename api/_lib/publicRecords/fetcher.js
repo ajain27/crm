@@ -11,6 +11,7 @@ import {
   isApartmentRecord,
 } from "../../../src/utils/publicRecordsShared.js";
 import { getStateSources } from "./sources.js";
+import { API_TEXT } from "../../../src/constants/strings.js";
 
 const FETCH_TIMEOUT_MS = 12000;
 const MAX_RECORDS_PER_FEED = 50;
@@ -36,7 +37,7 @@ async function fetchJson(
       redirect,
     });
     if (!res.ok) {
-      throw new Error(`HTTP ${res.status}`);
+      throw new Error(API_TEXT.http(res.status));
     }
     return await res.json();
   } finally {
@@ -501,7 +502,7 @@ export async function pullStatePublicRecords(
   const code = String(stateCode || "").toUpperCase();
   const config = getStateSources(code);
   if (!config) {
-    throw new Error(`Unsupported state: ${stateCode}`);
+    throw new Error(API_TEXT.unsupportedState(stateCode));
   }
 
   const pulledAt = new Date().toISOString();
@@ -562,7 +563,7 @@ export async function pullStatePublicRecords(
         url: feed.portalUrl || feed.url,
         status: "error",
         count: 0,
-        error: res.reason?.message || "Request failed",
+        error: res.reason?.message || API_TEXT.requestFailed,
       });
     }
   }

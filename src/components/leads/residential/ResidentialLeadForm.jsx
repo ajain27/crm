@@ -20,6 +20,7 @@ import {
   SELLING_URGENCY_OPTIONS,
 } from "../leadsConfig";
 import Spinner from "../../elements/Spinner";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 const YES_NO = ["No", "Yes"];
 
@@ -29,7 +30,7 @@ const YES_NO = ["No", "Yes"];
 // that tab.
 export default function ResidentialLeadForm({
   leadForm,
-  title = "Add Residential Lead",
+  title = LEADS_TEXT.addResidentialLead,
   fixedSource,
   inModal = false,
 }) {
@@ -55,17 +56,17 @@ export default function ResidentialLeadForm({
 
   const agentNameField = (
     <TextField
-      label="Agent Name"
+      label={LEADS_TEXT.agentName}
       name="agentName"
       value={form.agentName}
       onChange={handleNameChange}
       onBlur={handleTrimBlur}
-      placeholder="Listing agent's name"
+      placeholder={LEADS_TEXT.listingAgentsName}
     />
   );
   const agentPhoneField = (
     <PhoneField
-      label="Agent Phone"
+      label={LEADS_TEXT.agentPhone}
       name="agentPhone"
       value={form.agentPhone}
       onChange={handlePhoneChange}
@@ -73,24 +74,24 @@ export default function ResidentialLeadForm({
   );
   const sellerNameField = (
     <TextField
-      label="Seller Name"
+      label={LEADS_TEXT.sellerName}
       name="sellerName"
       value={form.sellerName}
       onChange={handleNameChange}
       onBlur={handleTrimBlur}
-      placeholder="Seller's name"
+      placeholder={LEADS_TEXT.sellersName}
     />
   );
   const listingUrlField = (
     <TextField
-      label="Listing URL"
+      label={LEADS_TEXT.listingUrl}
       icon={Link2}
       type="url"
       name="url"
       value={form.url}
       onChange={handleChange}
       onBlur={handleTrimBlur}
-      placeholder="https://zillow.com/…"
+      placeholder={LEADS_TEXT.httpsZillowCom}
     />
   );
   const sourceField = fixedSource ? null : (
@@ -100,7 +101,7 @@ export default function ResidentialLeadForm({
   const formEl = (
     <form className="add-form leads-add-form" onSubmit={handleSubmit}>
       <LeadSelectField
-        label="Deal Type"
+        label={LEADS_TEXT.dealType}
         name="dealType"
         value={form.dealType || "Wholesale"}
         onChange={handleChange}
@@ -112,14 +113,14 @@ export default function ResidentialLeadForm({
         value={form.address}
         onChange={handleChange}
         onBlur={handleAddressBlur}
-        placeholder="e.g. 123 Main St, Dallas, TX 75201"
+        placeholder={LEADS_TEXT.eG123MainStDallas}
         action={<ZillowLink address={form.address} />}
       />
 
       {isRental ? (
         <>
           <LeadSelectField
-            label="On Market"
+            label={LEADS_TEXT.onMarket}
             name="onMarket"
             value={form.onMarket || "No"}
             onChange={handleChange}
@@ -130,7 +131,7 @@ export default function ResidentialLeadForm({
             <>
               <TextField
                 currency
-                label="Listed Price"
+                label={LEADS_TEXT.listedPrice}
                 name="listedPrice"
                 value={form.listedPrice}
                 onChange={handleChange}
@@ -148,21 +149,21 @@ export default function ResidentialLeadForm({
 
           <TextField
             currency
-            label="Rent"
+            label={LEADS_TEXT.rent}
             name="rent"
             value={form.rent}
             onChange={handleChange}
             placeholder="$0"
           />
           <LeadSelectField
-            label="Occupied"
+            label={LEADS_TEXT.occupied}
             name="occupied"
             value={form.occupied || "No"}
             onChange={handleChange}
             options={YES_NO}
           />
           <LeadSelectField
-            label="Offer Status"
+            label={LEADS_TEXT.offerStatus}
             name="offerStatus"
             value={form.offerStatus || "Not Sent"}
             onChange={handleChange}
@@ -173,14 +174,14 @@ export default function ResidentialLeadForm({
             <>
               <TextField
                 currency
-                label="Offer Price"
+                label={LEADS_TEXT.offerPrice}
                 name="offerPrice"
                 value={form.offerPrice}
                 onChange={handleChange}
                 placeholder="$0"
               />
               <LeadSelectField
-                label="Accepted"
+                label={LEADS_TEXT.accepted}
                 name="sellerAccepted"
                 value={form.sellerAccepted || "No"}
                 onChange={handleChange}
@@ -201,20 +202,20 @@ export default function ResidentialLeadForm({
           )}
 
           <TextField
-            label="First Name"
+            label={LEADS_TEXT.firstName}
             name="firstName"
             value={form.firstName}
             onChange={handleNameChange}
             onBlur={handleTrimBlur}
-            placeholder="Seller's first name"
+            placeholder={LEADS_TEXT.sellersFirstName}
           />
           <TextField
-            label="Last Name"
+            label={LEADS_TEXT.lastName}
             name="lastName"
             value={form.lastName}
             onChange={handleNameChange}
             onBlur={handleTrimBlur}
-            placeholder="Seller's last name"
+            placeholder={LEADS_TEXT.sellersLastName}
           />
           <PhoneField
             name="phone"
@@ -223,7 +224,7 @@ export default function ResidentialLeadForm({
           />
           <TextField
             currency
-            label="Asking Price"
+            label={LEADS_TEXT.askingPrice}
             name="askingPrice"
             value={form.askingPrice}
             onChange={handleChange}
@@ -233,7 +234,7 @@ export default function ResidentialLeadForm({
           {form.source === "PPL" && (
             <TextField
               currency
-              label="ARV"
+              label={LEADS_TEXT.arv}
               name="arv"
               value={form.arv}
               onChange={(e) =>
@@ -243,33 +244,33 @@ export default function ResidentialLeadForm({
             />
           )}
           <LeadSelectField
-            label="Who's Living in the Property"
+            label={LEADS_TEXT.whosLivingInTheProperty}
             name="occupant"
             value={form.occupant}
             onChange={handleChange}
             options={OCCUPANT_OPTIONS}
-            placeholder="Select…"
+            placeholder={LEADS_TEXT.select}
           />
           <LeadSelectField
-            label="Selling Urgency"
+            label={LEADS_TEXT.sellingUrgency}
             name="sellingUrgency"
             value={form.sellingUrgency}
             onChange={handleChange}
             options={SELLING_URGENCY_OPTIONS}
-            placeholder="Select…"
+            placeholder={LEADS_TEXT.select}
           />
           <LeadSelectField
-            label="Seller Motivation"
+            label={LEADS_TEXT.sellerMotivation}
             name="sellerMotivation"
             value={form.sellerMotivation}
             onChange={handleChange}
             options={SELLER_MOTIVATION_OPTIONS}
-            placeholder="Select…"
+            placeholder={LEADS_TEXT.select}
           />
 
           {form.source !== "Cold Call" && listingUrlField}
 
-          <LeadField label="Follow-Up Date" required>
+          <LeadField label={LEADS_TEXT.followUpDate} required>
             <input
               type="date"
               name="followUpDate"
@@ -282,25 +283,25 @@ export default function ResidentialLeadForm({
 
           {form.source !== "MLS / Zillow" && (
             <TextField
-              label="Email"
+              label={LEADS_TEXT.email}
               icon={Mail}
               type="email"
               name="email"
               value={form.email}
               onChange={handleChange}
               onBlur={handleTrimBlur}
-              placeholder="seller@email.com"
+              placeholder={LEADS_TEXT.sellerEmailCom}
             />
           )}
         </>
       )}
 
-      <LeadField label="Notes" className="leads-notes-field">
+      <LeadField label={LEADS_TEXT.notes} className="leads-notes-field">
         <textarea
           name="notes"
           value={form.notes}
           onChange={handleChange}
-          placeholder="Any initial notes about this lead…"
+          placeholder={LEADS_TEXT.anyInitialNotesAboutThisLead}
           rows={3}
         />
       </LeadField>
@@ -322,7 +323,7 @@ export default function ResidentialLeadForm({
         ) : (
           <Plus size={15} />
         )}
-        {saving ? "Saving…" : "Add Lead"}
+        {saving ? LEADS_TEXT.saving : LEADS_TEXT.addLead}
       </button>
     </form>
   );
@@ -338,7 +339,7 @@ export default function ResidentialLeadForm({
       <div className="panel-header">
         <div>
           <h2>{title}</h2>
-          <p>Log a property you want to follow up on.</p>
+          <p>{LEADS_TEXT.logAPropertyYouWantTo}</p>
         </div>
       </div>
 

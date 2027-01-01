@@ -2,6 +2,7 @@ import { Mail, Trash2 } from "lucide-react";
 import { Select } from "../../elements/elements";
 import ClearFiltersButton from "../../elements/ClearFiltersButton";
 import SearchBox from "../../elements/SearchBox";
+import { BUYERS_TEXT } from "../../../constants/strings";
 
 function BuyerFilters({
   filters,
@@ -35,27 +36,27 @@ function BuyerFilters({
     >
       <div className="panel-header">
         <div className="search-container search-container--inline">
-          <h2 style={{ margin: 0 }}>Find Buyer</h2>
+          <h2 style={{ margin: 0 }}>{BUYERS_TEXT.findBuyer}</h2>
           <SearchBox
             id="buyer-search"
             value={filters.search}
             onChange={handleFilter}
             onClear={() => setFilters((prev) => ({ ...prev, search: "" }))}
-            placeholder="Search buyers by name, email, phone, city..."
-            label="Find Buyer"
+            placeholder={BUYERS_TEXT.searchBuyersByNameEmailPhone}
+            label={BUYERS_TEXT.findBuyer}
           />
         </div>
       </div>
       <div className="filters">
         <Select
-          label="Filter by State"
+          label={BUYERS_TEXT.filterByState}
           name="state"
           value={filters.state}
           onChange={handleFilter}
           options={states}
         />
         <Select
-          label="Filter by Type"
+          label={BUYERS_TEXT.filterByType}
           name="realEstateType"
           value={filters.realEstateType}
           onChange={handleFilter}
@@ -76,13 +77,15 @@ function BuyerFilters({
               className="primary-btn buyer-compose-btn"
               onClick={onCompose}
             >
-              <Mail size={16} /> Compose Email ({selectedCount})
+              <Mail size={16} /> {BUYERS_TEXT.composeEmail}
+              {selectedCount})
             </button>
             <button
               className="danger-btn buyer-compose-btn"
               onClick={onDeleteSelected}
             >
-              <Trash2 size={16} /> Delete ({selectedCount})
+              <Trash2 size={16} /> {BUYERS_TEXT.delete}
+              {selectedCount})
             </button>
           </div>
         )}

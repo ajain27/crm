@@ -1,3 +1,5 @@
+import { API_TEXT } from "../src/constants/strings.js";
+
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Credentials", "true");
   res.setHeader("Access-Control-Allow-Origin", req.headers.origin || "*");
@@ -13,18 +15,18 @@ export default async function handler(req, res) {
   }
 
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({ error: API_TEXT.methodNotAllowed });
   }
 
   const apiKey = process.env.VITE_RESEND_API_KEY || process.env.RESEND_API_KEY;
   if (!apiKey) {
-    return res.status(500).json({ error: "Resend API key not configured." });
+    return res.status(500).json({ error: API_TEXT.resendApiKeyNotConfigured });
   }
 
   const { toEmail, subject, htmlContent, pdfBase64, invoiceNum } = req.body;
 
   if (!toEmail || !subject || !htmlContent) {
-    return res.status(400).json({ error: "Missing required fields." });
+    return res.status(400).json({ error: API_TEXT.missingRequiredFields });
   }
 
   const body = {
@@ -50,7 +52,7 @@ export default async function handler(req, res) {
   const data = await resendRes.json();
 
   if (!resendRes.ok) {
-    return res.status(resendRes.status).json({ error: data.message || "Send failed." });
+    return res.status(resendRes.status).json({ error: data.message || API_TEXT.sendFailed });
   }
 
   return res.status(200).json({ id: data.id });

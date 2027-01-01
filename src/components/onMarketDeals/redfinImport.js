@@ -1,13 +1,14 @@
 import { parseCsv } from "../leads/countyRecords/countyRecordsCsv";
 import { addressKey } from "./marketDeals";
+import { ON_MARKET_DEALS_TEXT } from "../../constants/strings.js";
 
 // Homes from a CSV downloaded from a Redfin search ("Download All"), as
 // On Market listings. SALE TYPE isn't kept: everything here is on market.
 
 // Which tab a home is on.
 export const IMPORT_TABS = [
-  { id: "single", label: "Single Family" },
-  { id: "multi", label: "Multi Family" },
+  { id: "single", label: ON_MARKET_DEALS_TEXT.singleFamily },
+  { id: "multi", label: ON_MARKET_DEALS_TEXT.multiFamily },
 ];
 
 export const importTabOf = (l) =>
@@ -50,9 +51,7 @@ export function parseRedfinCsv(text) {
   // The link's column name goes on: "URL (SEE https://…)".
   const urlColumn = names.findIndex((n) => n.startsWith("URL"));
   if (["ADDRESS", "PRICE", "PROPERTY TYPE"].some((n) => !names.includes(n))) {
-    throw new Error(
-      "This doesn't look like a Redfin file. On Redfin, search an area, choose Download All under the results, and import that CSV.",
-    );
+    throw new Error(ON_MARKET_DEALS_TEXT.thisDoesntLookLikeARedfin);
   }
 
   const byId = new Map();
@@ -129,9 +128,13 @@ export function importSummary({ listings, skipped }, alreadyHere) {
     skipped.noAddress && `${skipped.noAddress} without an address`,
   ].filter(Boolean);
   return [
-    `Imported ${homes(listings.length)}: ${listings.length - multi} single family, ${multi} multi family.`,
+    ON_MARKET_DEALS_TEXT.importedSingleFamilyMultiFamily(
+      homes(listings.length),
+      listings.length - multi,
+      multi,
+    ),
     alreadyHere > 0 && `${homes(alreadyHere)} already here updated.`,
-    left.length > 0 && `Left out: ${left.join(", ")}.`,
+    left.length > 0 && ON_MARKET_DEALS_TEXT.leftOut(left.join(", ")),
   ]
     .filter(Boolean)
     .join(" ");

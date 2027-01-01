@@ -18,6 +18,7 @@ import {
   saveReminder,
 } from "../../../firebase/remindersStore";
 import "./DashboardReminders.css";
+import { CRM_TEXT } from "../../../constants/strings";
 
 function getLocalTodayKey() {
   const now = new Date();
@@ -111,21 +112,21 @@ function InlineCalendar({ value, todayKey, onChange }) {
           className={`dash-cal-pill${value === todayKey ? " is-active" : ""}`}
           onClick={() => pickQuick(todayKey)}
         >
-          Today
+          {CRM_TEXT.today}
         </button>
         <button
           type="button"
           className={`dash-cal-pill${value === addDaysKey(1) ? " is-active" : ""}`}
           onClick={() => pickQuick(addDaysKey(1))}
         >
-          Tomorrow
+          {CRM_TEXT.tomorrow}
         </button>
         <button
           type="button"
           className={`dash-cal-pill${value === addDaysKey(7) ? " is-active" : ""}`}
           onClick={() => pickQuick(addDaysKey(7))}
         >
-          Next Week
+          {CRM_TEXT.nextWeek}
         </button>
       </div>
 
@@ -134,7 +135,7 @@ function InlineCalendar({ value, todayKey, onChange }) {
           type="button"
           className="dash-cal-nav"
           onClick={prevMonth}
-          aria-label="Previous month"
+          aria-label={CRM_TEXT.previousMonth}
         >
           <ChevronLeft size={15} />
         </button>
@@ -143,7 +144,7 @@ function InlineCalendar({ value, todayKey, onChange }) {
           type="button"
           className="dash-cal-nav"
           onClick={nextMonth}
-          aria-label="Next month"
+          aria-label={CRM_TEXT.nextMonth}
         >
           <ChevronRight size={15} />
         </button>
@@ -202,10 +203,7 @@ export default function DashboardReminders({ currentUser }) {
         if (alive) setReminders(rows);
       })
       .catch(() => {
-        if (alive)
-          setBarError(
-            "Couldn't load your reminders. Check your connection and refresh the page.",
-          );
+        if (alive) setBarError(CRM_TEXT.couldntLoadYourRemindersCheckYour);
       });
     return () => {
       alive = false;
@@ -243,11 +241,11 @@ export default function DashboardReminders({ currentUser }) {
   async function handleSave(e) {
     e.preventDefault();
     if (!text.trim()) {
-      setError("Please enter what you want to be reminded about.");
+      setError(CRM_TEXT.pleaseEnterWhatYouWantTo);
       return;
     }
     if (!date) {
-      setError("Please choose a date.");
+      setError(CRM_TEXT.pleaseChooseADate);
       return;
     }
     setSaving(true);
@@ -267,7 +265,7 @@ export default function DashboardReminders({ currentUser }) {
       setCalendarOpen(false);
       setModalOpen(false);
     } catch (err) {
-      setError(err.message || "Could not save reminder.");
+      setError(err.message || CRM_TEXT.couldNotSaveReminder);
     } finally {
       setSaving(false);
     }
@@ -279,7 +277,7 @@ export default function DashboardReminders({ currentUser }) {
     try {
       await saveReminder(updated);
     } catch {
-      setBarError(`Couldn't mark "${reminder.text}" as done. Try again.`);
+      setBarError(CRM_TEXT.couldntMarkAsDoneTryAgain(reminder.text));
       return;
     }
     setReminders((prev) =>
@@ -292,7 +290,7 @@ export default function DashboardReminders({ currentUser }) {
     try {
       await deleteReminderById(reminder.id);
     } catch {
-      setBarError(`Couldn't delete "${reminder.text}". Try again.`);
+      setBarError(CRM_TEXT.couldntDeleteTryAgain(reminder.text));
       return;
     }
     setReminders((prev) => prev.filter((r) => r.id !== reminder.id));
@@ -304,7 +302,7 @@ export default function DashboardReminders({ currentUser }) {
         <div
           className="dash-rem-alerts"
           role="region"
-          aria-label="Due reminders"
+          aria-label={CRM_TEXT.dueReminders}
         >
           {dueReminders.map((r) => {
             const isOverdue = r.date < todayKey;
@@ -318,7 +316,9 @@ export default function DashboardReminders({ currentUser }) {
                   <div className="dash-rem-alert-text">
                     <div className="dash-rem-alert-head">
                       <span className="dash-rem-badge">
-                        {isOverdue ? "Overdue Reminder" : "Reminder Today"}
+                        {isOverdue
+                          ? CRM_TEXT.overdueReminder
+                          : CRM_TEXT.reminderToday}
                       </span>
                       <span className="dash-rem-alert-sub">
                         {formatReminderDate(r.date)}
@@ -337,14 +337,14 @@ export default function DashboardReminders({ currentUser }) {
                     onClick={() => handleComplete(r)}
                   >
                     <Check size={14} />
-                    Done
+                    {CRM_TEXT.done}
                   </button>
                   <button
                     type="button"
                     className="dash-rem-icon-btn dash-rem-icon-btn--edit"
                     onClick={() => openForm(r)}
-                    aria-label={`Edit reminder ${r.text}`}
-                    title="Edit reminder"
+                    aria-label={CRM_TEXT.editReminder(r.text)}
+                    title={CRM_TEXT.editReminder2}
                   >
                     <Pencil size={14} />
                   </button>
@@ -352,8 +352,8 @@ export default function DashboardReminders({ currentUser }) {
                     type="button"
                     className="dash-rem-icon-btn"
                     onClick={() => handleDelete(r)}
-                    aria-label={`Delete reminder ${r.text}`}
-                    title="Delete reminder"
+                    aria-label={CRM_TEXT.deleteReminder(r.text)}
+                    title={CRM_TEXT.deleteReminder2}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -368,13 +368,18 @@ export default function DashboardReminders({ currentUser }) {
         <div className="dash-rem-bar-left">
           <Bell size={17} className="dash-rem-bar-icon" />
           <div className="dash-rem-bar-copy">
-            <strong>Reminders</strong>
+            <strong>{CRM_TEXT.reminders}</strong>
             <span>
               {dueReminders.length > 0
-                ? `${dueReminders.length} due today${upcomingReminders.length ? ` · ${upcomingReminders.length} upcoming` : ""}`
+                ? CRM_TEXT.dueToday(
+                    dueReminders.length,
+                    upcomingReminders.length
+                      ? CRM_TEXT.upcoming(upcomingReminders.length)
+                      : "",
+                  )
                 : upcomingReminders.length > 0
-                  ? `${upcomingReminders.length} upcoming scheduled`
-                  : "Stay on top of follow-ups and deadlines"}
+                  ? CRM_TEXT.upcomingScheduled(upcomingReminders.length)
+                  : CRM_TEXT.stayOnTopOfFollowUps}
             </span>
           </div>
         </div>
@@ -386,7 +391,8 @@ export default function DashboardReminders({ currentUser }) {
               onClick={() => setListOpen((v) => !v)}
             >
               <CalendarClock size={15} />
-              Upcoming Reminders ({upcomingReminders.length})
+              {CRM_TEXT.upcomingReminders}
+              {upcomingReminders.length})
             </button>
           )}
           <button
@@ -395,7 +401,7 @@ export default function DashboardReminders({ currentUser }) {
             onClick={() => openForm()}
           >
             <Plus size={16} />
-            Add Reminder
+            {CRM_TEXT.addReminder}
           </button>
         </div>
       </div>
@@ -423,8 +429,8 @@ export default function DashboardReminders({ currentUser }) {
                   type="button"
                   className="dash-rem-icon-btn dash-rem-icon-btn--edit"
                   onClick={() => openForm(r)}
-                  aria-label={`Edit reminder ${r.text}`}
-                  title="Edit reminder"
+                  aria-label={CRM_TEXT.editReminder(r.text)}
+                  title={CRM_TEXT.editReminder2}
                 >
                   <Pencil size={14} />
                 </button>
@@ -432,8 +438,8 @@ export default function DashboardReminders({ currentUser }) {
                   type="button"
                   className="dash-rem-icon-btn"
                   onClick={() => handleDelete(r)}
-                  aria-label={`Delete reminder ${r.text}`}
-                  title="Delete reminder"
+                  aria-label={CRM_TEXT.deleteReminder(r.text)}
+                  title={CRM_TEXT.deleteReminder2}
                 >
                   <Trash2 size={14} />
                 </button>
@@ -446,7 +452,7 @@ export default function DashboardReminders({ currentUser }) {
       {modalOpen && (
         <Modal
           isOpen
-          title={editing ? "Edit Reminder" : "Add Reminder"}
+          title={editing ? CRM_TEXT.editReminder3 : CRM_TEXT.addReminder}
           onClose={() => {
             setCalendarOpen(false);
             setModalOpen(false);
@@ -462,7 +468,7 @@ export default function DashboardReminders({ currentUser }) {
               end={
                 <>
                   <ActionButton
-                    label="Cancel"
+                    label={CRM_TEXT.cancel}
                     onClick={() => {
                       setCalendarOpen(false);
                       setModalOpen(false);
@@ -474,10 +480,10 @@ export default function DashboardReminders({ currentUser }) {
                     tone="primary"
                     label={
                       saving
-                        ? "Saving…"
+                        ? CRM_TEXT.saving
                         : editing
-                          ? "Save Changes"
-                          : "Save Reminder"
+                          ? CRM_TEXT.saveChanges
+                          : CRM_TEXT.saveReminder
                     }
                     busy={saving}
                     disabled={saving}
@@ -493,22 +499,22 @@ export default function DashboardReminders({ currentUser }) {
             onSubmit={handleSave}
           >
             <label className="dash-rem-field">
-              <span>Reminder *</span>
+              <span>{CRM_TEXT.reminder}</span>
               <input
                 required
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="e.g. Call John Smith about 123 Main St offer"
+                placeholder={CRM_TEXT.eGCallJohnSmithAbout}
               />
             </label>
             <div className="dash-rem-field dash-cal-wrap">
-              <span>Date *</span>
+              <span>{CRM_TEXT.date}</span>
               <button
                 type="button"
                 className={`dash-cal-trigger${calendarOpen ? " is-open" : ""}`}
                 onClick={() => setCalendarOpen((v) => !v)}
                 aria-expanded={calendarOpen}
-                aria-label="Pick reminder date"
+                aria-label={CRM_TEXT.pickReminderDate}
               >
                 <span>{formatReminderDate(date)}</span>
                 <Calendar size={16} className="dash-cal-trigger-icon" />
@@ -527,12 +533,12 @@ export default function DashboardReminders({ currentUser }) {
               )}
             </div>
             <label className="dash-rem-field">
-              <span>Notes (optional)</span>
+              <span>{CRM_TEXT.notesOptional}</span>
               <textarea
                 rows={2}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                placeholder="Extra details, phone number, or property address…"
+                placeholder={CRM_TEXT.extraDetailsPhoneNumberOrProperty}
               />
             </label>
             {error && <p className="dash-rem-error">{error}</p>}

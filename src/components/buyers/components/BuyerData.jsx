@@ -7,6 +7,7 @@ import Pagination from "../../pagination/Pagination";
 import DataTable from "../../elements/DataTable";
 import { PAGE_SIZE } from "../../pagination/usePagination";
 import { PhoneLink } from "../../leads/components/LeadTableCells";
+import { BUYERS_TEXT } from "../../../constants/strings";
 
 const EMPTY_SET = new Set();
 
@@ -77,19 +78,19 @@ function BuyerData({
                 onChange={() => onSelectAll(!allSelected)}
                 title={
                   allSelected
-                    ? "Clear selection"
-                    : `Select all ${filteredBuyers.length} buyers`
+                    ? BUYERS_TEXT.clearSelection
+                    : BUYERS_TEXT.selectAllBuyers(filteredBuyers.length)
                 }
-                aria-label="Select all buyers"
+                aria-label={BUYERS_TEXT.selectAllBuyers2}
               />
             </th>
-            <th data-column="keep">Name</th>
-            <th>Email</th>
-            <th>State</th>
-            <th>City</th>
-            <th>Buys</th>
-            <th>Phone Number</th>
-            <th>Notes</th>
+            <th data-column="keep">{BUYERS_TEXT.name}</th>
+            <th>{BUYERS_TEXT.email}</th>
+            <th>{BUYERS_TEXT.state}</th>
+            <th>{BUYERS_TEXT.city}</th>
+            <th>{BUYERS_TEXT.buys}</th>
+            <th>{BUYERS_TEXT.phoneNumber}</th>
+            <th>{BUYERS_TEXT.notes}</th>
           </TableRow>
         </thead>
         <tbody>
@@ -103,7 +104,7 @@ function BuyerData({
                   color: "var(--muted)",
                 }}
               >
-                No buyers found.
+                {BUYERS_TEXT.noBuyersFound}
               </td>
             </tr>
           )}
@@ -140,7 +141,7 @@ function BuyerData({
                     name, with the select checkbox beside it. */}
               <AccordionHeaderCell
                 id={buyer.id}
-                label="Name"
+                label={BUYERS_TEXT.name}
                 value={buyer.fullName || "—"}
                 valueClassName="readonly-input wide"
                 leading={
@@ -149,11 +150,11 @@ function BuyerData({
                     className="buyer-checkbox"
                     checked={selectedIds.has(buyer.id)}
                     onChange={() => onToggleSelect(buyer.id)}
-                    aria-label="Select buyer"
+                    aria-label={BUYERS_TEXT.selectBuyer}
                   />
                 }
               />
-              <td data-label="Email">
+              <td data-label={BUYERS_TEXT.email}>
                 {editingBuyerId === buyer.id && editingField === "email" ? (
                   <div className="inline-edit-row">
                     <input
@@ -173,7 +174,7 @@ function BuyerData({
                     <button
                       className="ghost-btn icon-button"
                       onClick={() => saveField(buyer.id)}
-                      title="Save"
+                      title={BUYERS_TEXT.save}
                     >
                       <Check size={16} color="var(--green)" />
                     </button>
@@ -184,16 +185,20 @@ function BuyerData({
                     <button
                       className="ghost-btn icon-button"
                       onClick={() => startEditingField(buyer, "email")}
-                      title="Edit Email"
+                      title={BUYERS_TEXT.editEmail}
                     >
                       <Edit2 size={16} color="var(--muted)" />
                     </button>
                   </div>
                 )}
               </td>
-              <ReadOnlyCell value={buyer.state} small label="State" />
-              <ReadOnlyCell value={buyer.city} label="City" />
-              <td data-label="Buys">
+              <ReadOnlyCell
+                value={buyer.state}
+                small
+                label={BUYERS_TEXT.state}
+              />
+              <ReadOnlyCell value={buyer.city} label={BUYERS_TEXT.city} />
+              <td data-label={BUYERS_TEXT.buys}>
                 {editingBuyerId === buyer.id &&
                 editingField === "realEstateType" ? (
                   <div className="buyer-type-edit">
@@ -220,7 +225,7 @@ function BuyerData({
                     <button
                       className="ghost-btn icon-button"
                       onClick={() => saveField(buyer.id)}
-                      title="Save"
+                      title={BUYERS_TEXT.save}
                     >
                       <Check size={16} color="var(--green)" />
                     </button>
@@ -238,14 +243,14 @@ function BuyerData({
                     <button
                       className="ghost-btn icon-button"
                       onClick={() => startEditingField(buyer, "realEstateType")}
-                      title="Edit Types"
+                      title={BUYERS_TEXT.editTypes}
                     >
                       <Edit2 size={16} color="var(--muted)" />
                     </button>
                   </div>
                 )}
               </td>
-              <td data-label="Phone Number">
+              <td data-label={BUYERS_TEXT.phoneNumber}>
                 {editingBuyerId === buyer.id && editingField === "phone" ? (
                   <div className="inline-edit-row">
                     <input
@@ -267,7 +272,7 @@ function BuyerData({
                     <button
                       className="ghost-btn icon-button"
                       onClick={() => saveField(buyer.id)}
-                      title="Save"
+                      title={BUYERS_TEXT.save}
                     >
                       <Check size={16} color="var(--green)" />
                     </button>
@@ -287,14 +292,14 @@ function BuyerData({
                     <button
                       className="ghost-btn icon-button"
                       onClick={() => startEditingField(buyer, "phone")}
-                      title="Edit Phone"
+                      title={BUYERS_TEXT.editPhone}
                     >
                       <Edit2 size={16} color="var(--muted)" />
                     </button>
                   </div>
                 )}
               </td>
-              <td data-label="Notes">
+              <td data-label={BUYERS_TEXT.notes}>
                 {editingBuyerId === buyer.id && editingField === "notes" ? (
                   <div className="inline-edit-row">
                     <textarea
@@ -314,7 +319,7 @@ function BuyerData({
                     <button
                       className="ghost-btn icon-button"
                       onClick={() => saveField(buyer.id)}
-                      title="Save"
+                      title={BUYERS_TEXT.save}
                     >
                       <Check size={16} color="var(--green)" />
                     </button>
@@ -335,7 +340,7 @@ function BuyerData({
                     <button
                       className="ghost-btn icon-button"
                       onClick={() => startEditingField(buyer, "notes")}
-                      title="Edit Notes"
+                      title={BUYERS_TEXT.editNotes}
                     >
                       <Edit2 size={16} color="var(--muted)" />
                     </button>
@@ -353,8 +358,9 @@ function BuyerData({
         setCurrentPage={setCurrentPage}
       >
         <div>
-          Showing {filteredBuyers.length > 0 ? startIndex + 1 : 0} to {endIndex}{" "}
-          of {filteredBuyers.length} results (Total Buyers: {buyers.length})
+          {BUYERS_TEXT.showing} {filteredBuyers.length > 0 ? startIndex + 1 : 0}{" "}
+          {BUYERS_TEXT.to} {endIndex} {BUYERS_TEXT.of} {filteredBuyers.length}{" "}
+          {BUYERS_TEXT.resultsTotalBuyers} {buyers.length})
         </div>
       </Pagination>
     </div>

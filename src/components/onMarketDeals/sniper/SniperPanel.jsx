@@ -36,6 +36,7 @@ import { smsThreadKey } from "../../../utils/smsShared";
 import { displayPhone } from "../../../utils/utils";
 import SmsChatDrawer from "../../sms/SmsChatDrawer";
 import "./SniperPanel.css";
+import { ON_MARKET_DEALS_TEXT } from "../../../constants/strings";
 
 const MAX_SNIPER_CITIES_PER_RUN = 4;
 const MAX_RETRIES = 3;
@@ -150,7 +151,7 @@ export default function SniperPanel({ currentUser, onCountChange }) {
     cancelRef.current = false;
     setRunning(true);
     setStatusMsg(null);
-    setProgress("Preparing target cities (>100k population)…");
+    setProgress(ON_MARKET_DEALS_TEXT.preparingTargetCities100kPopulation);
 
     const allCities = config.states.flatMap(
       (st) => SNIPER_CITIES_BY_STATE[st] || [],
@@ -180,7 +181,12 @@ export default function SniperPanel({ currentUser, onCountChange }) {
         if (cancelRef.current) break;
         const { city, state } = citiesToScan[i];
         setProgress(
-          `Scanning ${city}, ${state} (${i + 1}/${citiesToScan.length})…`,
+          ON_MARKET_DEALS_TEXT.scanning(
+            city,
+            state,
+            i + 1,
+            citiesToScan.length,
+          ),
         );
 
         const byKeyword = {};
@@ -192,7 +198,11 @@ export default function SniperPanel({ currentUser, onCountChange }) {
               () => cancelRef.current,
               (sec) =>
                 setProgress(
-                  `Firecrawl rate limit — waiting ${sec + 1}s before continuing ${city}, ${state}…`,
+                  ON_MARKET_DEALS_TEXT.firecrawlRateLimitWaitingSBefore(
+                    sec + 1,
+                    city,
+                    state,
+                  ),
                 ),
             );
             byKeyword[keyword] = Array.isArray(listings) ? listings : [];
@@ -200,7 +210,8 @@ export default function SniperPanel({ currentUser, onCountChange }) {
             if (cancelRef.current) break;
             fetchErrorCount += 1;
             if (!firstFetchError) {
-              firstFetchError = err?.message || "Could not load listings.";
+              firstFetchError =
+                err?.message || ON_MARKET_DEALS_TEXT.couldNotLoadListings;
             }
             console.warn("[Sniper] keyword fetch failed", city, keyword, err);
             byKeyword[keyword] = [];
@@ -245,7 +256,9 @@ export default function SniperPanel({ currentUser, onCountChange }) {
           let detailsFailed = false;
           if (listing.url) {
             setProgress(
-              `Checking agent & hard-sell filters for ${listing.street || listing.address}…`,
+              ON_MARKET_DEALS_TEXT.checkingAgentHardSellFiltersFor(
+                listing.street || listing.address,
+              ),
             );
             try {
               const det = await withRetry(
@@ -253,7 +266,10 @@ export default function SniperPanel({ currentUser, onCountChange }) {
                 () => cancelRef.current,
                 (sec) =>
                   setProgress(
-                    `Firecrawl rate limit — waiting ${sec + 1}s to load ${listing.street || listing.address}…`,
+                    ON_MARKET_DEALS_TEXT.firecrawlRateLimitWaitingSTo(
+                      sec + 1,
+                      listing.street || listing.address,
+                    ),
                   ),
               );
               fullListing = {
@@ -269,7 +285,8 @@ export default function SniperPanel({ currentUser, onCountChange }) {
               fetchErrorCount += 1;
               if (!firstFetchError) {
                 firstFetchError =
-                  err?.message || "Could not load listing details.";
+                  err?.message ||
+                  ON_MARKET_DEALS_TEXT.couldNotLoadListingDetails;
               }
               console.warn("[Sniper] details fetch failed", listing.url, err);
             }
@@ -289,7 +306,7 @@ export default function SniperPanel({ currentUser, onCountChange }) {
 
           if (!finalEval.eligible || !agent.phoneKey) {
             const reasonsOut = !agent.phoneKey
-              ? [...finalEval.rejects, "No listing agent phone"]
+              ? [...finalEval.rejects, ON_MARKET_DEALS_TEXT.noListingAgentPhone]
               : finalEval.rejects;
             cityBatch.push({
               listingId: String(fullListing.id),
@@ -354,7 +371,10 @@ export default function SniperPanel({ currentUser, onCountChange }) {
         if (addedReview === 0 && addedSkipped === 0 && fetchErrorCount > 0) {
           setStatusMsg({
             kind: "error",
-            text: `Sniper couldn't load listings (${fetchErrorCount} failed): ${firstFetchError}`,
+            text: ON_MARKET_DEALS_TEXT.sniperCouldntLoadListingsFailed(
+              fetchErrorCount,
+              firstFetchError,
+            ),
           });
         } else {
           const errNote =
@@ -363,7 +383,11 @@ export default function SniperPanel({ currentUser, onCountChange }) {
               : "";
           setStatusMsg({
             kind: fetchErrorCount > 0 ? "info" : "ok",
-            text: `Sniper finished: ${addedReview} ready for review, ${addedSkipped} skipped (hard sell / not single family / low score)${errNote}.`,
+            text: ON_MARKET_DEALS_TEXT.sniperFinishedReadyForReviewSkipped(
+              addedReview,
+              addedSkipped,
+              errNote,
+            ),
           });
         }
       }
@@ -371,7 +395,7 @@ export default function SniperPanel({ currentUser, onCountChange }) {
       if (!cancelRef.current) {
         setStatusMsg({
           kind: "error",
-          text: err?.message || "Sniper scan failed.",
+          text: err?.message || ON_MARKET_DEALS_TEXT.sniperScanFailed,
         });
       }
     } finally {
@@ -388,7 +412,7 @@ export default function SniperPanel({ currentUser, onCountChange }) {
     setProgress("");
     setStatusMsg({
       kind: "info",
-      text: "Sniper scan cancelled.",
+      text: ON_MARKET_DEALS_TEXT.sniperScanCancelled,
     });
   }
 
@@ -397,7 +421,7 @@ export default function SniperPanel({ currentUser, onCountChange }) {
     if (remainingToday <= 0) {
       setStatusMsg({
         kind: "error",
-        text: `Daily cap reached (${dailyCap} texts/day). Try again tomorrow.`,
+        text: ON_MARKET_DEALS_TEXT.dailyCapReachedTextsDayTry(dailyCap),
       });
       return;
     }
@@ -406,7 +430,7 @@ export default function SniperPanel({ currentUser, onCountChange }) {
     if (!item.agentPhone) {
       setStatusMsg({
         kind: "error",
-        text: "This listing has no agent phone number.",
+        text: ON_MARKET_DEALS_TEXT.thisListingHasNoAgentPhone,
       });
       return;
     }
@@ -431,12 +455,15 @@ export default function SniperPanel({ currentUser, onCountChange }) {
       });
       setStatusMsg({
         kind: "ok",
-        text: `Sent SMS to ${item.agentName || displayPhone(item.agentPhone)} for ${item.street || item.address}.`,
+        text: ON_MARKET_DEALS_TEXT.sentSmsToFor(
+          item.agentName || displayPhone(item.agentPhone),
+          item.street || item.address,
+        ),
       });
     } catch (err) {
       setStatusMsg({
         kind: "error",
-        text: err?.message || "Could not send SMS.",
+        text: err?.message || ON_MARKET_DEALS_TEXT.couldNotSendSms,
       });
     } finally {
       setSendingId("");
@@ -464,17 +491,21 @@ export default function SniperPanel({ currentUser, onCountChange }) {
           <div className="sniper-title">
             <Crosshair size={18} />
             <div>
-              <h3>Sniper Outreach · Review Mode</h3>
+              <h3>{ON_MARKET_DEALS_TEXT.sniperOutreachReviewMode}</h3>
               <p>
-                Single-family only · &gt;{config.minDom} days on market · Cities
-                &gt;100,000 pop · Skips hard sells automatically
+                {ON_MARKET_DEALS_TEXT.singleFamilyOnly}
+                {config.minDom} {ON_MARKET_DEALS_TEXT.daysOnMarketCities100000}
               </p>
             </div>
           </div>
           <div className="sniper-run-area">
-            <span className="sniper-cap-badge" title="Daily SMS limit">
+            <span
+              className="sniper-cap-badge"
+              title={ON_MARKET_DEALS_TEXT.dailySmsLimit}
+            >
               <ShieldCheck size={14} />
-              Sent today: <strong>{sentToday}</strong> / {dailyCap}
+              {ON_MARKET_DEALS_TEXT.sentToday} <strong>{sentToday}</strong> /{" "}
+              {dailyCap}
             </span>
             {running ? (
               <button
@@ -482,7 +513,7 @@ export default function SniperPanel({ currentUser, onCountChange }) {
                 className="secondary-btn sniper-cancel-btn"
                 onClick={handleCancelSniper}
               >
-                <XCircle size={14} /> Cancel
+                <XCircle size={14} /> {ON_MARKET_DEALS_TEXT.cancel}
               </button>
             ) : (
               <button
@@ -490,14 +521,18 @@ export default function SniperPanel({ currentUser, onCountChange }) {
                 className="primary-btn sniper-run-btn"
                 onClick={handleRunSniper}
               >
-                <RefreshCw size={14} /> Run Sniper
+                <RefreshCw size={14} /> {ON_MARKET_DEALS_TEXT.runSniper}
               </button>
             )}
           </div>
         </div>
 
         <div className="sniper-controls">
-          <div className="sniper-state-pills" role="group" aria-label="States">
+          <div
+            className="sniper-state-pills"
+            role="group"
+            aria-label={ON_MARKET_DEALS_TEXT.states}
+          >
             {SNIPER_TARGET_STATES.map((code) => {
               const active = config.states.includes(code);
               return (
@@ -511,11 +546,13 @@ export default function SniperPanel({ currentUser, onCountChange }) {
                 </button>
               );
             })}
-            <span className="sniper-note">WA excluded</span>
+            <span className="sniper-note">
+              {ON_MARKET_DEALS_TEXT.waExcluded}
+            </span>
           </div>
 
           <label className="sniper-inline-field">
-            <span>Min Score</span>
+            <span>{ON_MARKET_DEALS_TEXT.minScore}</span>
             <input
               type="number"
               min={40}
@@ -533,7 +570,7 @@ export default function SniperPanel({ currentUser, onCountChange }) {
           </label>
 
           <label className="sniper-inline-field">
-            <span>Daily Cap</span>
+            <span>{ON_MARKET_DEALS_TEXT.dailyCap}</span>
             <input
               type="number"
               min={1}
@@ -567,7 +604,8 @@ export default function SniperPanel({ currentUser, onCountChange }) {
           className={`sniper-subtab${subTab === "review" ? " is-active" : ""}`}
           onClick={() => setSubTab("review")}
         >
-          Review Queue ({reviewItems.length})
+          {ON_MARKET_DEALS_TEXT.reviewQueue}
+          {reviewItems.length})
         </button>
         <button
           type="button"
@@ -576,7 +614,8 @@ export default function SniperPanel({ currentUser, onCountChange }) {
           className={`sniper-subtab${subTab === "sent" ? " is-active" : ""}`}
           onClick={() => setSubTab("sent")}
         >
-          Sent ({sentItems.length})
+          {ON_MARKET_DEALS_TEXT.sent}
+          {sentItems.length})
         </button>
         <button
           type="button"
@@ -585,17 +624,18 @@ export default function SniperPanel({ currentUser, onCountChange }) {
           className={`sniper-subtab${subTab === "skipped" ? " is-active" : ""}`}
           onClick={() => setSubTab("skipped")}
         >
-          Skipped ({skippedItems.length})
+          {ON_MARKET_DEALS_TEXT.skipped}
+          {skippedItems.length})
         </button>
       </div>
 
       {visibleItems.length === 0 ? (
         <div className="sniper-empty">
           {subTab === "review"
-            ? 'No listings waiting for review yet. Click "Run Sniper" to scan MI, GA, and OH major cities (>100k pop) for 90+ DOM single-family deals.'
+            ? ON_MARKET_DEALS_TEXT.noListingsWaitingForReviewYet
             : subTab === "sent"
-              ? "No sniper texts sent yet."
-              : "No skipped listings logged yet."}
+              ? ON_MARKET_DEALS_TEXT.noSniperTextsSentYet
+              : ON_MARKET_DEALS_TEXT.noSkippedListingsLoggedYet}
         </div>
       ) : (
         <div className="sniper-list">
@@ -621,7 +661,7 @@ export default function SniperPanel({ currentUser, onCountChange }) {
                             target="_blank"
                             rel="noopener noreferrer"
                             className="sniper-ext-link"
-                            aria-label="Open listing"
+                            aria-label={ON_MARKET_DEALS_TEXT.openListing}
                           >
                             <ExternalLink size={13} />
                           </a>
@@ -630,9 +670,15 @@ export default function SniperPanel({ currentUser, onCountChange }) {
                       <div className="sniper-meta">
                         {item.price > 0 && <span>{money(item.price)}</span>}
                         {item.daysOnMarket > 0 && (
-                          <span>{item.daysOnMarket} DOM</span>
+                          <span>
+                            {item.daysOnMarket} {ON_MARKET_DEALS_TEXT.dom}
+                          </span>
                         )}
-                        {item.agentName && <span>Agent: {item.agentName}</span>}
+                        {item.agentName && (
+                          <span>
+                            {ON_MARKET_DEALS_TEXT.agent} {item.agentName}
+                          </span>
+                        )}
                         {item.agentPhone && (
                           <span>{displayPhone(item.agentPhone)}</span>
                         )}
@@ -645,7 +691,7 @@ export default function SniperPanel({ currentUser, onCountChange }) {
                       className="secondary-btn sniper-chat-btn"
                       onClick={() => setChatTarget(item)}
                     >
-                      <MessageSquare size={13} /> Chat
+                      <MessageSquare size={13} /> {ON_MARKET_DEALS_TEXT.chat}
                     </button>
                   )}
                 </div>
@@ -681,7 +727,7 @@ export default function SniperPanel({ currentUser, onCountChange }) {
                           [item.id]: e.target.value,
                         }))
                       }
-                      aria-label={`SMS for ${item.address}`}
+                      aria-label={ON_MARKET_DEALS_TEXT.smsFor(item.address)}
                     />
                     <div className="sniper-card-actions">
                       <button
@@ -689,7 +735,7 @@ export default function SniperPanel({ currentUser, onCountChange }) {
                         className="secondary-btn"
                         onClick={() => handleSkip(item)}
                       >
-                        Skip
+                        {ON_MARKET_DEALS_TEXT.skip}
                       </button>
                       <button
                         type="button"
@@ -702,7 +748,9 @@ export default function SniperPanel({ currentUser, onCountChange }) {
                         }
                       >
                         <Send size={13} />
-                        {sendingId === item.id ? "Sending…" : "Approve & Send"}
+                        {sendingId === item.id
+                          ? ON_MARKET_DEALS_TEXT.sending
+                          : ON_MARKET_DEALS_TEXT.approveSend}
                       </button>
                     </div>
                   </div>

@@ -1,5 +1,6 @@
 import nodemailer from "nodemailer";
 import { AUTOMATION_SENDER_EMAIL } from "../src/constants/emailSequence.js";
+import { API_TEXT } from "../src/constants/strings.js";
 
 // Every email this route sends (buyer emails, account activation, password
 // reset) goes out from the business Gmail, youwinestates@gmail.com, through
@@ -12,14 +13,14 @@ export default async function handler(req, res) {
 
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({ error: API_TEXT.methodNotAllowed });
   }
 
   const user = process.env.GMAIL_USER || AUTOMATION_SENDER_EMAIL;
   const pass = process.env.GMAIL_APP_PASSWORD;
   if (!pass) {
     return res.status(500).json({
-      error: `Email is not configured. Set GMAIL_APP_PASSWORD (an app password for ${user}).`,
+      error: API_TEXT.emailIsNotConfiguredSetGmail(user),
     });
   }
 
@@ -35,7 +36,7 @@ export default async function handler(req, res) {
   } = req.body || {};
   if (!toEmail || !subject || !textContent) {
     return res.status(400).json({
-      error: "toEmail, subject, and textContent are required.",
+      error: API_TEXT.toemailSubjectAndTextcontentAreRequired,
     });
   }
 
@@ -73,7 +74,7 @@ export default async function handler(req, res) {
       .json({ ok: true, provider: "gmail", messageId: info.messageId });
   } catch (err) {
     return res.status(502).json({
-      error: `Gmail could not send the email: ${err.message}`,
+      error: API_TEXT.gmailCouldNotSendTheEmail(err.message),
     });
   }
 }

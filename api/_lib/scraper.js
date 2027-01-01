@@ -12,6 +12,7 @@
 // Env: FIRECRAWL_API_KEY, CRAWL4AI_API_KEY, JINA_API_KEY (any of them).
 
 import { errorWithStatus } from "./comps/rules.js";
+import { API_TEXT } from "../../src/constants/strings.js";
 
 const HTML_TIMEOUT_MS = 45000;
 const EXTRACT_TIMEOUT_MS = 30000;
@@ -33,7 +34,7 @@ export function resetScraperState() {
 }
 
 function outOfCredits(name) {
-  const error = new Error(`${NAMES[name]} is out of credits.`);
+  const error = new Error(API_TEXT.isOutOfCredits(NAMES[name]));
   error.outOfCredits = true;
   return error;
 }
@@ -132,7 +133,7 @@ async function firecrawl(key, body) {
     );
   }
   if (!res.ok || !data.success) {
-    throw new Error(message || `Firecrawl failed (${res.status})`);
+    throw new Error(message || API_TEXT.firecrawlFailed(res.status));
   }
   return data.data || {};
 }
@@ -178,7 +179,9 @@ async function crawl4ai(key, path, body, timeoutMs) {
       ? rateLimited("crawl4ai", 30)
       : !res.ok || data.ok === false
         ? new Error(
-            `Crawl4AI failed (${data.reason || data.error || data.message || res.status})`,
+            API_TEXT.crawl4aiFailed(
+              data.reason || data.error || data.message || res.status,
+            ),
           )
         : null;
   if (error) {
@@ -208,7 +211,7 @@ async function jina(key, url) {
   }
   if (res.status === 429) throw rateLimited("jina", 30);
   if (!res.ok) {
-    throw new Error(`Jina failed (${data.message || res.status})`);
+    throw new Error(API_TEXT.jinaFailed(data.message || res.status));
   }
   return data.data?.html || "";
 }

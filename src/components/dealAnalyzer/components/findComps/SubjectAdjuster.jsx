@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 const fmt = (n) => (n != null ? `$${Math.round(n).toLocaleString()}` : "—");
 
@@ -18,11 +19,36 @@ const PROPERTY_TYPES = [
 
 // Editable facts: the displayed subject's key, the per-site key, label.
 const FIELDS = [
-  { key: "bedrooms", source: "beds", label: "Beds", step: "1" },
-  { key: "bathrooms", source: "baths", label: "Baths", step: "0.5" },
-  { key: "squareFootage", source: "sqft", label: "Sq Ft", step: "1" },
-  { key: "lotSqft", source: "lotSqft", label: "Lot (sq ft)", step: "1" },
-  { key: "yearBuilt", source: "yearBuilt", label: "Year Built", step: "1" },
+  {
+    key: "bedrooms",
+    source: "beds",
+    label: DEAL_ANALYZER_TEXT.beds,
+    step: "1",
+  },
+  {
+    key: "bathrooms",
+    source: "baths",
+    label: DEAL_ANALYZER_TEXT.baths,
+    step: "0.5",
+  },
+  {
+    key: "squareFootage",
+    source: "sqft",
+    label: DEAL_ANALYZER_TEXT.sqFt,
+    step: "1",
+  },
+  {
+    key: "lotSqft",
+    source: "lotSqft",
+    label: DEAL_ANALYZER_TEXT.lotSqFt,
+    step: "1",
+  },
+  {
+    key: "yearBuilt",
+    source: "yearBuilt",
+    label: DEAL_ANALYZER_TEXT.yearBuilt,
+    step: "1",
+  },
 ];
 
 function toForm(subject) {
@@ -90,13 +116,12 @@ export default function SubjectAdjuster({ subject, sources, onRerun }) {
 
   return (
     <form className="find-comps-subject" onSubmit={handleSubmit}>
-      <span className="find-comps-section-label">Subject Property</span>
+      <span className="find-comps-section-label">
+        {DEAL_ANALYZER_TEXT.subjectProperty}
+      </span>
       <p className="find-comps-adjust-hint">
-        {anyConflict
-          ? "Zillow, Redfin and Realtor.com don't agree on everything below. "
-          : ""}
-        Check the beds, baths, size, lot size and type, correct anything that's
-        wrong, and re-run the comps.
+        {anyConflict ? DEAL_ANALYZER_TEXT.zillowRedfinAndRealtorComDont : ""}
+        {DEAL_ANALYZER_TEXT.checkTheBedsBathsSizeLot}
       </p>
       <div className="find-comps-subject-grid">
         {FIELDS.map(({ key, source, label, step }) => {
@@ -128,15 +153,15 @@ export default function SubjectAdjuster({ subject, sources, onRerun }) {
         <label
           className={`find-comps-adjust-field${typeSites.conflict ? " find-comps-adjust-field--conflict" : ""}`}
         >
-          <span>Type</span>
+          <span>{DEAL_ANALYZER_TEXT.type}</span>
           <select
             value={form.propertyType}
             onChange={(e) =>
               setForm((p) => ({ ...p, propertyType: e.target.value }))
             }
-            aria-label="Property type"
+            aria-label={DEAL_ANALYZER_TEXT.propertyType}
           >
-            <option value="">Any</option>
+            <option value="">{DEAL_ANALYZER_TEXT.any}</option>
             {typeOptions.map((type) => (
               <option key={type} value={type}>
                 {type}
@@ -145,12 +170,14 @@ export default function SubjectAdjuster({ subject, sources, onRerun }) {
           </select>
           {typeSites.text && <small>{typeSites.text}</small>}
           {publicRecordsType && (
-            <small>Public records: {publicRecordsType}</small>
+            <small>
+              {DEAL_ANALYZER_TEXT.publicRecords} {publicRecordsType}
+            </small>
           )}
         </label>
         {subject?.annualTax != null && (
           <div className="find-comps-adjust-field">
-            <span>Annual Tax</span>
+            <span>{DEAL_ANALYZER_TEXT.annualTax}</span>
             <strong>{fmt(subject.annualTax)}</strong>
           </div>
         )}
@@ -162,7 +189,7 @@ export default function SubjectAdjuster({ subject, sources, onRerun }) {
           disabled={!changed}
         >
           <RefreshCw size={14} />
-          Re-run comps with these values
+          {DEAL_ANALYZER_TEXT.reRunCompsWithTheseValues}
         </button>
         {changed && (
           <button
@@ -170,7 +197,7 @@ export default function SubjectAdjuster({ subject, sources, onRerun }) {
             className="find-comps-adjust-reset"
             onClick={() => setForm(toForm(subject))}
           >
-            Undo changes
+            {DEAL_ANALYZER_TEXT.undoChanges}
           </button>
         )}
       </div>

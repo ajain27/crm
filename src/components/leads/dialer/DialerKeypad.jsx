@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#"];
 const KEY_NAMES = { "*": "Star", "#": "Pound" };
@@ -22,12 +23,12 @@ export default function DialerKeypad({ digits, onPress }) {
       ref={padRef}
       className="dialer-keypad"
       role="group"
-      aria-label="Keypad"
+      aria-label={LEADS_TEXT.keypad}
       tabIndex={-1}
       onKeyDown={typeKey}
     >
-      <div className="dialer-keypad-digits" aria-label="Keys pressed">
-        {digits || "Click or type the keys"}
+      <div className="dialer-keypad-digits" aria-label={LEADS_TEXT.keysPressed}>
+        {digits || LEADS_TEXT.clickOrTypeTheKeys}
       </div>
       {KEYS.map((key) => (
         <button

@@ -6,6 +6,7 @@ import { readable } from "./verdictAnswers";
 import BuyerReportButton from "./buyerReport/BuyerReportButton";
 import SpeakButton from "../elements/SpeakButton";
 import "./MuseAnalysisModal.css";
+import { MUSE_ANALYSIS_TEXT } from "../../constants/strings";
 
 function when(iso) {
   const d = iso ? new Date(iso) : null;
@@ -34,11 +35,11 @@ export default function MuseAnalysisSection({
   // A newer request than the analysis shown: still waiting, or failed.
   const status =
     latest.status === "pending"
-      ? "Muse is getting a new analysis: waiting for Muse to pick it up…"
+      ? MUSE_ANALYSIS_TEXT.museIsGettingANewAnalysis
       : latest.status === "in-progress"
-        ? "Muse is working on a new analysis…"
+        ? MUSE_ANALYSIS_TEXT.museIsWorkingOnANew
         : latest.status === "failed"
-          ? latest.error || "Muse couldn't analyze this."
+          ? latest.error || MUSE_ANALYSIS_TEXT.museCouldntAnalyzeThis2
           : "";
   // Cancelled with nothing analyzed yet: nothing to show.
   if (!status && !analysis) return null;
@@ -46,12 +47,12 @@ export default function MuseAnalysisSection({
   return (
     <div className={`${sectionClass} muse-analysis-section`}>
       <div className={`${labelClass} ldm-notes-label`}>
-        AI Analysis
+        {MUSE_ANALYSIS_TEXT.aiAnalysis}
         <span className="section-label-tools">
           {analysis && (
             <SpeakButton
               text={readable(analysis)}
-              label="Read the analysis aloud"
+              label={MUSE_ANALYSIS_TEXT.readTheAnalysisAloud}
             />
           )}
           {analysis?.summary && (
@@ -60,7 +61,9 @@ export default function MuseAnalysisSection({
               className="ldm-notes-toggle"
               onClick={() => setExpanded((v) => !v)}
             >
-              {expanded ? "Show less" : "Show full analysis"}
+              {expanded
+                ? MUSE_ANALYSIS_TEXT.showLess
+                : MUSE_ANALYSIS_TEXT.showFullAnalysis}
             </button>
           )}
         </span>
@@ -88,7 +91,7 @@ export default function MuseAnalysisSection({
               <MuseAnalysisText text={analysis.result} />
             )}
             <p className="muse-analysis-muted muse-analysis-when">
-              Muse, {when(analysis.completedAt)}
+              {MUSE_ANALYSIS_TEXT.muse} {when(analysis.completedAt)}
             </p>
             {record && (
               <div className="br-section-action">

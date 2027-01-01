@@ -1,3 +1,5 @@
+import { APP_TEXT } from "../constants/strings.js";
+
 // A property's main listing photo ({ url, data }), from its Zillow, Redfin
 // or Realtor.com page; null when it has none. `photoUrl` is one already
 // known (Muse's), tried first. Served by the listings function, as
@@ -32,6 +34,6 @@ async function load(address, photoUrl) {
   const data = await res.json().catch(() => null);
   if (res.ok && data) return data.photo;
   throw new Error(
-    data?.error || `Loading the listing photo failed (${res.status}).`,
+    data?.error || APP_TEXT.loadingTheListingPhotoFailed(res.status),
   );
 }

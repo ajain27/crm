@@ -13,17 +13,18 @@ import {
   countyRecordFields,
   phoneNumbers,
 } from "./countyRecords/countyRecordDeal";
+import { LEADS_TEXT } from "../../constants/strings.js";
 
 // Result groups, in the Leads page's tab order.
 export const SEARCH_GROUPS = [
-  { id: "residential", label: "Residential" },
-  { id: "commercial", label: "Commercial" },
-  { id: "ppc", label: "PPC" },
-  { id: "ppl", label: "PPL" },
-  { id: "coldcall", label: "Cold Calling" },
-  { id: "badleads", label: "Bad Leads" },
-  { id: "county", label: "County Records" },
-  { id: "crm", label: "In CRM" },
+  { id: "residential", label: LEADS_TEXT.residential },
+  { id: "commercial", label: LEADS_TEXT.commercial },
+  { id: "ppc", label: LEADS_TEXT.ppc },
+  { id: "ppl", label: LEADS_TEXT.ppl },
+  { id: "coldcall", label: LEADS_TEXT.coldCalling },
+  { id: "badleads", label: LEADS_TEXT.badLeads },
+  { id: "county", label: LEADS_TEXT.countyRecords },
+  { id: "crm", label: LEADS_TEXT.inCrm },
 ];
 
 // What a CRM deal is searched by: its address, the seller and the notes

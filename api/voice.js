@@ -17,6 +17,7 @@ import {
   smsConfig,
   smsSignatureValid,
 } from "./_lib/voice/sms.js";
+import { API_TEXT } from "../src/constants/strings.js";
 
 // The power dialer & SMS chat server, routed by ?action=:
 //   status          CRM → is the dialer / SMS set up
@@ -53,12 +54,12 @@ async function handleDialer(db, dialer, action, body, res) {
   if (!isDialerConfigured(dialer)) {
     const missing = DIALER_ENV_VARS.filter((name) => !process.env[name]);
     return res.status(500).json({
-      error: `The power dialer isn't set up yet (missing ${missing.join(", ") || "a valid DIALER_CALLER_ID"}).`,
+      error: API_TEXT.thePowerDialerIsntSetUp(missing.join(", ") || API_TEXT.aValidDialerCallerId),
     });
   }
   const { userId } = body;
   if (!(await crmUserCanCall(db, userId))) {
-    return res.status(403).json({ error: "This account can't place calls." });
+    return res.status(403).json({ error: API_TEXT.thisAccountCantPlaceCalls });
   }
   if (action === "dialer-token") return res.status(200).json({ token: dialerToken(dialer, userId) });
   const check = await checkDial(db, dialer, { leadId: body.leadId, userId, phone: body.phone });
@@ -95,12 +96,12 @@ async function handleSmsIncoming(db, sms, req, raw, res) {
 async function handleSmsSend(db, sms, body, res) {
   if (!isSmsConfigured(sms)) {
     return res.status(500).json({
-      error: "SMS is not configured yet (check TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_MESSAGING_SERVICE_SID or TWILIO_SMS_FROM).",
+      error: API_TEXT.smsIsNotConfiguredYetCheck,
     });
   }
   const { userId } = body;
   if (!(await crmUserCanCall(db, userId))) {
-    return res.status(403).json({ error: "This account can't send messages." });
+    return res.status(403).json({ error: API_TEXT.thisAccountCantSendMessages });
   }
   const result = await sendSmsMessage(db, sms, body);
   if (!result.ok) {
@@ -120,7 +121,7 @@ export default async function handler(req, res) {
       smsConfigured: isSmsConfigured(sms),
     });
   }
-  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  if (req.method !== "POST") return res.status(405).json({ error: API_TEXT.methodNotAllowed });
   if (
     ![
       "dialer-token",
@@ -130,7 +131,7 @@ export default async function handler(req, res) {
       "sms-incoming",
     ].includes(action)
   ) {
-    return res.status(404).json({ error: `Unknown action "${action}"` });
+    return res.status(404).json({ error: API_TEXT.unknownAction(action) });
   }
 
   const raw = await readRawBody(req);
@@ -141,7 +142,7 @@ export default async function handler(req, res) {
     console.error("voice: Firebase Admin not configured:", err);
     if (action === "dialer-twiml") return res.status(500).send("<Response><Hangup/></Response>");
     if (action === "sms-incoming") return res.status(500).send("<Response></Response>");
-    return res.status(500).json({ error: "Firebase Admin is not configured." });
+    return res.status(500).json({ error: API_TEXT.firebaseAdminIsNotConfigured });
   }
 
   if (action === "dialer-twiml") {
@@ -166,13 +167,13 @@ export default async function handler(req, res) {
   try {
     body = raw ? JSON.parse(raw) : {};
   } catch {
-    return res.status(400).json({ error: "Invalid JSON" });
+    return res.status(400).json({ error: API_TEXT.invalidJson });
   }
   try {
     if (action === "sms-send") return await handleSmsSend(db, sms, body, res);
     return await handleDialer(db, dialer, action, body, res);
   } catch (err) {
     console.error(`voice ${action} failed:`, err);
-    return res.status(500).json({ error: "Internal error" });
+    return res.status(500).json({ error: API_TEXT.internalError });
   }
 }

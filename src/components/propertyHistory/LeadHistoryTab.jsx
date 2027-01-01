@@ -3,6 +3,7 @@ import YweSpinner from "../loader/YweSpinner";
 import { requestPropertyHistory } from "../../services/propertyHistoryService";
 import { historyToSave, leadHistory } from "./propertyHistory";
 import { PriceHistory, PropertyHistory } from "./PropertyHistoryViews";
+import { PROPERTY_HISTORY_TEXT } from "../../constants/strings";
 
 // The lead windows' Price History and Property History tabs. A lead's
 // history comes with its comps run, or is looked up with Load history: never
@@ -35,7 +36,9 @@ export function useLeadHistory({ lead, draft, setDraft, onLoaded }) {
       }
     } catch (err) {
       if (current()) {
-        setError(err.message || "Couldn't load the property history.");
+        setError(
+          err.message || PROPERTY_HISTORY_TEXT.couldntLoadThePropertyHistory,
+        );
       }
     } finally {
       if (current()) setLoading(false);
@@ -64,7 +67,7 @@ export function LeadHistoryTab({ view, historyState, address, disabled }) {
     return (
       <YweSpinner
         block
-        label="Reading the property's history from Zillow, Redfin and Realtor.com… this can take up to a minute."
+        label={PROPERTY_HISTORY_TEXT.readingThePropertysHistoryFromZillow}
       />
     );
   }
@@ -72,15 +75,15 @@ export function LeadHistoryTab({ view, historyState, address, disabled }) {
     return (
       <div className="ldm-comps-empty">
         {String(address || "").trim()
-          ? "No history for this lead yet."
-          : "Add an address to look up the property's history."}
+          ? PROPERTY_HISTORY_TEXT.noHistoryForThisLeadYet
+          : PROPERTY_HISTORY_TEXT.addAnAddressToLookUp}
         <button
           type="button"
           className="secondary-btn"
           onClick={load}
           disabled={!canLoad}
         >
-          Load history
+          {PROPERTY_HISTORY_TEXT.loadHistory}
         </button>
         {error && <span className="ldm-history-error">{error}</span>}
       </div>
@@ -91,8 +94,8 @@ export function LeadHistoryTab({ view, historyState, address, disabled }) {
       <div className="ldm-history-head">
         <span className="ph-muted">
           {history.timeline?.some((e) => e.sources?.includes("Muse"))
-            ? "Found by Muse"
-            : "From Zillow, Redfin and Realtor.com"}
+            ? PROPERTY_HISTORY_TEXT.foundByMuse
+            : PROPERTY_HISTORY_TEXT.fromZillowRedfinAndRealtorCom}
           {fetchedDate(history.fetchedAt)
             ? ` · ${fetchedDate(history.fetchedAt)}`
             : ""}
@@ -103,7 +106,7 @@ export function LeadHistoryTab({ view, historyState, address, disabled }) {
           onClick={load}
           disabled={!canLoad}
         >
-          Refresh
+          {PROPERTY_HISTORY_TEXT.refresh}
         </button>
       </div>
       {error && <p className="ldm-history-error">{error}</p>}

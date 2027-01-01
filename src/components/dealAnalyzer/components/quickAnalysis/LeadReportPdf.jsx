@@ -4,6 +4,7 @@ import DealPdfLayout, {
   PdfSectionTitle,
 } from "../pdfExport/DealPdfLayout";
 import { medianPricePerSqft } from "../../../leads/comps/leadComps";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 // Fixed light colors: the report is always rendered light, whatever the
 // app's theme.
@@ -117,13 +118,15 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
             className="lr-photo"
             style={{ backgroundImage: `url(${frontImage})` }}
             role="img"
-            aria-label="Front of the property"
+            aria-label={DEAL_ANALYZER_TEXT.frontOfTheProperty}
           />
         ) : (
-          <div className="lr-photo lr-photo--empty">No photo</div>
+          <div className="lr-photo lr-photo--empty">
+            {DEAL_ANALYZER_TEXT.noPhoto}
+          </div>
         )}
         <div className="lr-hero-text">
-          <p className="lr-address">{address || "Property"}</p>
+          <p className="lr-address">{address || DEAL_ANALYZER_TEXT.property}</p>
           {factsLine(subject) && (
             <p className="lr-facts">{factsLine(subject)}</p>
           )}
@@ -131,47 +134,68 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
       </div>
 
       <div className="lr-tiles">
-        <Tile label={lot ? "Lot value" : "ARV"} value={money(arv)} />
         <Tile
-          label="Median $ / sq ft"
+          label={lot ? DEAL_ANALYZER_TEXT.lotValue : DEAL_ANALYZER_TEXT.arv}
+          value={money(arv)}
+        />
+        <Tile
+          label={DEAL_ANALYZER_TEXT.medianSqFt}
           value={ppsf ? `$${Math.round(ppsf)}` : "—"}
         />
-        <Tile label="Rent estimate" value={money(comps?.rent)} />
-        <Tile label="Comps used" value={used.length || "—"} />
+        <Tile
+          label={DEAL_ANALYZER_TEXT.rentEstimate2}
+          value={money(comps?.rent)}
+        />
+        <Tile label={DEAL_ANALYZER_TEXT.compsUsed} value={used.length || "—"} />
       </div>
 
-      <PdfSectionTitle>Value</PdfSectionTitle>
+      <PdfSectionTitle>{DEAL_ANALYZER_TEXT.value}</PdfSectionTitle>
       <div className="lr-two-col">
         <div>
           <PdfRow
-            label={lot ? "Lot value from comps" : "ARV from comps"}
+            label={
+              lot
+                ? DEAL_ANALYZER_TEXT.lotValueFromComps
+                : DEAL_ANALYZER_TEXT.arvFromComps
+            }
             value={money(comps?.arv)}
           />
           {lot && (
             <PdfRow
-              label="Average new-build sold price"
+              label={DEAL_ANALYZER_TEXT.averageNewBuildSoldPrice}
               value={money(lot.newBuildAverage)}
             />
           )}
-          <PdfRow label="Zestimate" value={money(estimates.zestimate)} />
           <PdfRow
-            label="Redfin Estimate"
+            label={DEAL_ANALYZER_TEXT.zestimate}
+            value={money(estimates.zestimate)}
+          />
+          <PdfRow
+            label={DEAL_ANALYZER_TEXT.redfinEstimate}
             value={money(estimates.redfinEstimate)}
           />
         </div>
         <div>
           <PdfRow
-            label="Median $ / sq ft"
+            label={DEAL_ANALYZER_TEXT.medianSqFt}
             value={ppsf ? `$${Math.round(ppsf)}` : "—"}
           />
-          <PdfRow label="Rent estimate" value={money(comps?.rent)} />
-          <PdfRow label="Comps run" value={comps?.date || "—"} />
+          <PdfRow
+            label={DEAL_ANALYZER_TEXT.rentEstimate2}
+            value={money(comps?.rent)}
+          />
+          <PdfRow
+            label={DEAL_ANALYZER_TEXT.compsRun}
+            value={comps?.date || "—"}
+          />
         </div>
       </div>
       {comps?.summary && <p className="lr-note">{comps.summary}</p>}
 
       <PdfSectionTitle>
-        {lot ? "New builds used for the lot value" : "Comps used for the ARV"}
+        {lot
+          ? DEAL_ANALYZER_TEXT.newBuildsUsedForTheLot
+          : DEAL_ANALYZER_TEXT.compsUsedForTheArv}
         {used.length ? ` (${used.length})` : ""}
       </PdfSectionTitle>
       {used.length ? (
@@ -191,16 +215,16 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
               arv > 0
                 ? {
                     value: arv,
-                    label: `${lot ? "Lot value" : "ARV"} ${money(arv)}`,
+                    label: `${lot ? DEAL_ANALYZER_TEXT.lotValue : DEAL_ANALYZER_TEXT.arv} ${money(arv)}`,
                   }
                 : null
             }
           />
           <p className="lr-bar-note">
             {[
-              ["Renovated", COLORS.renovated],
-              ["As-is", COLORS.asIs],
-              ["Condition unknown", COLORS.unknown],
+              [DEAL_ANALYZER_TEXT.renovated, COLORS.renovated],
+              [DEAL_ANALYZER_TEXT.asIs, COLORS.asIs],
+              [DEAL_ANALYZER_TEXT.conditionUnknown, COLORS.unknown],
             ].map(([label, color]) => (
               <span key={label} className="lr-key">
                 <span className="lr-dot" style={{ background: color }} />{" "}
@@ -211,15 +235,15 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
           <table className="lr-comps">
             <thead>
               <tr>
-                <th>Address</th>
-                <th>Sold</th>
-                <th className="lr-num">Price</th>
-                <th className="lr-num">Bd / Ba</th>
-                <th className="lr-num">Sq ft</th>
-                <th className="lr-num">$ / sq ft</th>
-                <th className="lr-num">Built</th>
-                <th className="lr-num">Distance</th>
-                <th>Condition</th>
+                <th>{DEAL_ANALYZER_TEXT.address}</th>
+                <th>{DEAL_ANALYZER_TEXT.sold}</th>
+                <th className="lr-num">{DEAL_ANALYZER_TEXT.price}</th>
+                <th className="lr-num">{DEAL_ANALYZER_TEXT.bdBa}</th>
+                <th className="lr-num">{DEAL_ANALYZER_TEXT.sqFt2}</th>
+                <th className="lr-num">{DEAL_ANALYZER_TEXT.sqFt3}</th>
+                <th className="lr-num">{DEAL_ANALYZER_TEXT.built}</th>
+                <th className="lr-num">{DEAL_ANALYZER_TEXT.distance}</th>
+                <th>{DEAL_ANALYZER_TEXT.condition}</th>
               </tr>
             </thead>
             <tbody>
@@ -233,9 +257,9 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
                   </td>
                   <td>
                     {c.status === "pending"
-                      ? "Pending"
+                      ? DEAL_ANALYZER_TEXT.pending
                       : c.status === "active"
-                        ? "For sale"
+                        ? DEAL_ANALYZER_TEXT.forSale
                         : c.soldDate || "—"}
                   </td>
                   <td className="lr-num">{money(c.price)}</td>
@@ -253,25 +277,28 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
           </table>
         </>
       ) : (
-        <p className="lr-empty">No comps run on this property yet.</p>
+        <p className="lr-empty">
+          {DEAL_ANALYZER_TEXT.noCompsRunOnThisProperty}
+        </p>
       )}
 
       {others.length > 0 && (
         <>
           <PdfSectionTitle>
-            Other nearby sales looked at ({others.length})
+            {DEAL_ANALYZER_TEXT.otherNearbySalesLookedAt}
+            {others.length})
           </PdfSectionTitle>
           <table className="lr-comps lr-comps--others">
             <thead>
               <tr>
-                <th>Address</th>
-                <th>Sold</th>
-                <th className="lr-num">Price</th>
-                <th className="lr-num">Bd / Ba</th>
-                <th className="lr-num">Sq ft</th>
-                <th className="lr-num">$ / sq ft</th>
-                <th className="lr-num">Distance</th>
-                <th>Why not used</th>
+                <th>{DEAL_ANALYZER_TEXT.address}</th>
+                <th>{DEAL_ANALYZER_TEXT.sold}</th>
+                <th className="lr-num">{DEAL_ANALYZER_TEXT.price}</th>
+                <th className="lr-num">{DEAL_ANALYZER_TEXT.bdBa}</th>
+                <th className="lr-num">{DEAL_ANALYZER_TEXT.sqFt2}</th>
+                <th className="lr-num">{DEAL_ANALYZER_TEXT.sqFt3}</th>
+                <th className="lr-num">{DEAL_ANALYZER_TEXT.distance}</th>
+                <th>{DEAL_ANALYZER_TEXT.whyNotUsed}</th>
               </tr>
             </thead>
             <tbody>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { duration } from "./marketDeals";
+import { ON_MARKET_DEALS_TEXT } from "../../constants/strings";
 
 // How long the search has been running, ticking every second. Counted from
 // its start time, so it stays right when the browser slows a background tab.
@@ -11,7 +12,8 @@ export default function SearchClock({ startedAt }) {
   }, []);
   return (
     <span className="omd-clock" role="timer">
-      Time spent: <strong>{duration(now - startedAt)}</strong>
+      {ON_MARKET_DEALS_TEXT.timeSpent}{" "}
+      <strong>{duration(now - startedAt)}</strong>
     </span>
   );
 }

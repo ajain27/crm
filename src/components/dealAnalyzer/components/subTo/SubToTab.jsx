@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Field, Select, AnimatedAmount } from "../../../elements/elements";
 import { calculateMonthlyPayment } from "../../../../utils/utils";
 import TabReport from "../pdfExport/TabReport";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 const initialSubToForm = {
   propertyValue: "",
@@ -268,7 +269,7 @@ function SubToTab({ tab }) {
       >
         {tab.prompts.map((prompt) => (
           <article key={prompt} className="deal-analyzer-card">
-            <strong>Review Focus</strong>
+            <strong>{DEAL_ANALYZER_TEXT.reviewFocus}</strong>
             <p>{prompt}</p>
           </article>
         ))}
@@ -281,18 +282,15 @@ function SubToTab({ tab }) {
       >
         <div className="panel-header deal-analyzer-form-header">
           <div>
-            <h2>Sub-To Inputs</h2>
-            <p>
-              Enter the core loan and carry assumptions to evaluate a subject-to
-              deal structure.
-            </p>
+            <h2>{DEAL_ANALYZER_TEXT.subToInputs}</h2>
+            <p>{DEAL_ANALYZER_TEXT.enterTheCoreLoanAndCarry}</p>
           </div>
         </div>
 
         <div className="deal-analyzer-form-grid">
           <Field
             currency
-            label="Property Value"
+            label={DEAL_ANALYZER_TEXT.propertyValue}
             name="propertyValue"
             value={form.propertyValue}
             onChange={handleChange}
@@ -301,7 +299,7 @@ function SubToTab({ tab }) {
           />
           <Field
             currency
-            label="Entry Fee"
+            label={DEAL_ANALYZER_TEXT.entryFee}
             name="entryFee"
             value={form.entryFee}
             onChange={handleChange}
@@ -311,7 +309,7 @@ function SubToTab({ tab }) {
           />
           <Field
             currency
-            label="Rehab Cost"
+            label={DEAL_ANALYZER_TEXT.rehabCost}
             name="rehabCost"
             value={form.rehabCost}
             onChange={handleChange}
@@ -323,7 +321,7 @@ function SubToTab({ tab }) {
           />
           <Field
             currency
-            label="Mortgage Balance"
+            label={DEAL_ANALYZER_TEXT.mortgageBalance}
             name="mortgageBalance"
             value={form.mortgageBalance}
             onChange={handleChange}
@@ -334,7 +332,7 @@ function SubToTab({ tab }) {
             required
           />
           <Select
-            label="Any Arrears"
+            label={DEAL_ANALYZER_TEXT.anyArrears}
             name="hasArrears"
             value={form.hasArrears}
             onChange={handleChange}
@@ -344,7 +342,7 @@ function SubToTab({ tab }) {
           {form.hasArrears === "Yes" ? (
             <Field
               currency
-              label="Arrears Amount"
+              label={DEAL_ANALYZER_TEXT.arrearsAmount}
               name="arrearsAmount"
               value={form.arrearsAmount}
               onChange={handleChange}
@@ -359,7 +357,7 @@ function SubToTab({ tab }) {
           ) : null}
 
           <Field
-            label="Interest"
+            label={DEAL_ANALYZER_TEXT.interest}
             name="interest"
             value={form.interest}
             onChange={handleChange}
@@ -369,7 +367,7 @@ function SubToTab({ tab }) {
           />
           <label className="field deal-analyzer-term-field">
             <span>
-              Term in Years
+              {DEAL_ANALYZER_TEXT.termInYears}
               <span className="required-marker">*</span>
             </span>
             <div className="deal-analyzer-term-shell">
@@ -385,7 +383,7 @@ function SubToTab({ tab }) {
               {termMonthsValue ? (
                 <span className="deal-analyzer-term-suffix" aria-hidden="true">
                   <span className="deal-analyzer-term-suffix-label">
-                    Total months
+                    {DEAL_ANALYZER_TEXT.totalMonths}
                   </span>
                   {termMonthsValue}
                 </span>
@@ -394,7 +392,7 @@ function SubToTab({ tab }) {
           </label>
           <Field
             currency
-            label="Tax (/yr)"
+            label={DEAL_ANALYZER_TEXT.taxYr}
             name="tax"
             value={form.tax}
             onChange={handleChange}
@@ -403,7 +401,7 @@ function SubToTab({ tab }) {
           />
           <Field
             currency
-            label="Insurance (/yr)"
+            label={DEAL_ANALYZER_TEXT.insuranceYr}
             name="insurance"
             value={form.insurance}
             onChange={handleChange}
@@ -418,13 +416,13 @@ function SubToTab({ tab }) {
               rel="noopener noreferrer"
               className="deal-analyzer-rent-estimate-btn"
             >
-              Get Rent Estimate ↗
+              {DEAL_ANALYZER_TEXT.getRentEstimate}
             </a>
           </div>
 
           <Field
             currency
-            label="Rent Estimate"
+            label={DEAL_ANALYZER_TEXT.rentEstimate}
             name="rentEstimate"
             value={form.rentEstimate}
             onChange={handleChange}
@@ -432,7 +430,7 @@ function SubToTab({ tab }) {
             required
           />
           <Field
-            label="Cash Flow"
+            label={DEAL_ANALYZER_TEXT.cashFlow}
             name="cashFlow"
             value={liveCashFlowValue}
             readOnly
@@ -440,20 +438,17 @@ function SubToTab({ tab }) {
           />
           {cashFlowBreakdown ? (
             <div className="deal-analyzer-calculation">
-              Cash Flow = Monthly Rent - (Monthly Principal + Interest Payment +
-              Monthly Tax + Monthly Insurance)
+              {DEAL_ANALYZER_TEXT.cashFlowMonthlyRentMonthlyPrincipal}
               <span>{cashFlowBreakdown}</span>
               {analysisSummary?.cashOnCashReturn != null ? (
                 <span>
-                  Cash on Cash Return = ({liveCashFlowValue} x 12) /{" "}
-                  {analysisSummary.totalEntryAmount} ={" "}
-                  {analysisSummary.cashOnCashValue}
+                  {DEAL_ANALYZER_TEXT.cashOnCashReturn3}
+                  {liveCashFlowValue} x 12) / {analysisSummary.totalEntryAmount}{" "}
+                  = {analysisSummary.cashOnCashValue}
                 </span>
               ) : null}
               <span>
-                Monthly principal + interest is calculated from Mortgage Balance
-                using `M = P x [r(1 + r)^n / ((1 + r)^n - 1)]`, where `r =
-                annual interest / 12` and `n = term x 12`.
+                {DEAL_ANALYZER_TEXT.monthlyPrincipalInterestIsCalculatedFrom}
               </span>
             </div>
           ) : null}
@@ -465,14 +460,14 @@ function SubToTab({ tab }) {
             onClick={handleCalculate}
             disabled={!isFormComplete}
           >
-            Calculate
+            {DEAL_ANALYZER_TEXT.calculate}
           </button>
         </div>
         {analysisSummary ? (
           <div className="deal-analyzer-summary">
             <div className="deal-analyzer-summary-grid">
               <div>
-                <span>Property Value</span>
+                <span>{DEAL_ANALYZER_TEXT.propertyValue}</span>
                 <strong>
                   <AnimatedAmount
                     value={analysisSummary.raw.propertyValue}
@@ -481,7 +476,7 @@ function SubToTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Entry Fee</span>
+                <span>{DEAL_ANALYZER_TEXT.entryFee}</span>
                 <strong>
                   <AnimatedAmount
                     value={analysisSummary.raw.entryFee}
@@ -490,7 +485,7 @@ function SubToTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Rehab Cost</span>
+                <span>{DEAL_ANALYZER_TEXT.rehabCost}</span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
                     value={analysisSummary.raw.rehabCost}
@@ -499,7 +494,7 @@ function SubToTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Mortgage Balance</span>
+                <span>{DEAL_ANALYZER_TEXT.mortgageBalance}</span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
                     value={analysisSummary.raw.mortgageBalance}
@@ -508,11 +503,11 @@ function SubToTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Any Arrears</span>
+                <span>{DEAL_ANALYZER_TEXT.anyArrears}</span>
                 <strong>{analysisSummary.hasArrears}</strong>
               </div>
               <div>
-                <span>Arrears Amount</span>
+                <span>{DEAL_ANALYZER_TEXT.arrearsAmount}</span>
                 <strong className="deal-analyzer-return-negative">
                   {analysisSummary.hasArrears === "Yes" ? (
                     <AnimatedAmount
@@ -525,7 +520,7 @@ function SubToTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Interest</span>
+                <span>{DEAL_ANALYZER_TEXT.interest}</span>
                 <strong
                   className={
                     analysisSummary.cashOnCashReturn != null ||
@@ -540,14 +535,14 @@ function SubToTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Term</span>
+                <span>{DEAL_ANALYZER_TEXT.term}</span>
                 <strong>
-                  {analysisSummary.termYears} years (
-                  {analysisSummary.totalMonths} months)
+                  {analysisSummary.termYears} {DEAL_ANALYZER_TEXT.years2}
+                  {analysisSummary.totalMonths} {DEAL_ANALYZER_TEXT.months}
                 </strong>
               </div>
               <div>
-                <span>Principal + Interest</span>
+                <span>{DEAL_ANALYZER_TEXT.principalInterest}</span>
                 <strong>
                   <AnimatedAmount
                     value={analysisSummary.raw.principalAndInterest}
@@ -556,11 +551,11 @@ function SubToTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Principal / Interest Split</span>
+                <span>{DEAL_ANALYZER_TEXT.principalInterestSplit}</span>
                 <strong>{analysisSummary.principalBreakdown || "--"}</strong>
               </div>
               <div>
-                <span>Total PITI (/mo)</span>
+                <span>{DEAL_ANALYZER_TEXT.totalPitiMo}</span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
                     value={analysisSummary.raw.piti}
@@ -569,7 +564,7 @@ function SubToTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Tax (/yr)</span>
+                <span>{DEAL_ANALYZER_TEXT.taxYr}</span>
                 <strong>
                   <AnimatedAmount
                     value={analysisSummary.raw.tax}
@@ -578,7 +573,7 @@ function SubToTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Insurance (/yr)</span>
+                <span>{DEAL_ANALYZER_TEXT.insuranceYr}</span>
                 <strong>
                   <AnimatedAmount
                     value={analysisSummary.raw.insurance}
@@ -587,7 +582,7 @@ function SubToTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Rent Estimate</span>
+                <span>{DEAL_ANALYZER_TEXT.rentEstimate}</span>
                 <strong>
                   <AnimatedAmount
                     value={analysisSummary.raw.rentEstimate}
@@ -596,7 +591,7 @@ function SubToTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Cash Flow</span>
+                <span>{DEAL_ANALYZER_TEXT.cashFlow}</span>
                 <strong className="deal-analyzer-return-positive">
                   <AnimatedAmount
                     value={analysisSummary.raw.cashFlow}
@@ -605,7 +600,7 @@ function SubToTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Total Entry</span>
+                <span>{DEAL_ANALYZER_TEXT.totalEntry}</span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
                     value={analysisSummary.raw.totalEntryAmount}
@@ -614,7 +609,7 @@ function SubToTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Cash on Cash Return</span>
+                <span>{DEAL_ANALYZER_TEXT.cashOnCashReturn}</span>
                 <strong
                   className={
                     analysisSummary.cashOnCashReturn != null &&
@@ -630,7 +625,7 @@ function SubToTab({ tab }) {
             <div
               className={`deal-analyzer-verdict ${analysisSummary.verdict === "DEAL" ? "deal-analyzer-verdict-positive" : "deal-analyzer-verdict-negative"}`}
             >
-              <span>Final Verdict</span>
+              <span>{DEAL_ANALYZER_TEXT.finalVerdict}</span>
               <strong>{analysisSummary.verdict}</strong>
             </div>
 
@@ -638,26 +633,29 @@ function SubToTab({ tab }) {
               filename="sub-to-report"
               tagline="Subject-To Deal Summary"
               verdict={{
-                label: "Final Verdict",
+                label: DEAL_ANALYZER_TEXT.finalVerdict,
                 value: `${analysisSummary.verdict} · Cash on Cash ${analysisSummary.cashOnCashValue}`,
                 positive: analysisSummary.verdict === "DEAL",
               }}
               sections={[
                 {
-                  title: "Entry",
+                  title: DEAL_ANALYZER_TEXT.entry,
                   rows: [
                     {
-                      label: "Property Value",
+                      label: DEAL_ANALYZER_TEXT.propertyValue,
                       value: analysisSummary.propertyValue,
                     },
-                    { label: "Entry Fee", value: analysisSummary.entryFee },
                     {
-                      label: "Rehab Cost",
+                      label: DEAL_ANALYZER_TEXT.entryFee,
+                      value: analysisSummary.entryFee,
+                    },
+                    {
+                      label: DEAL_ANALYZER_TEXT.rehabCost,
                       value: analysisSummary.rehabCost,
                       tone: "negative",
                     },
                     {
-                      label: "Arrears",
+                      label: DEAL_ANALYZER_TEXT.arrears,
                       value:
                         analysisSummary.hasArrears === "Yes"
                           ? analysisSummary.arrearsAmount
@@ -668,7 +666,7 @@ function SubToTab({ tab }) {
                           : undefined,
                     },
                     {
-                      label: "Total Entry",
+                      label: DEAL_ANALYZER_TEXT.totalEntry,
                       value: analysisSummary.totalEntryAmount,
                       bold: true,
                       tone: "negative",
@@ -676,14 +674,14 @@ function SubToTab({ tab }) {
                   ],
                 },
                 {
-                  title: "Existing Loan",
+                  title: DEAL_ANALYZER_TEXT.existingLoan,
                   rows: [
                     {
-                      label: "Mortgage Balance",
+                      label: DEAL_ANALYZER_TEXT.mortgageBalance,
                       value: analysisSummary.mortgageBalance,
                     },
                     {
-                      label: "Interest",
+                      label: DEAL_ANALYZER_TEXT.interest,
                       value: analysisSummary.interest,
                       tone:
                         parseFloat(analysisSummary.interest) < 5
@@ -691,26 +689,29 @@ function SubToTab({ tab }) {
                           : "negative",
                     },
                     {
-                      label: "Term",
+                      label: DEAL_ANALYZER_TEXT.term,
                       value: `${analysisSummary.termYears} years (${analysisSummary.totalMonths} months)`,
                     },
                     {
-                      label: "Principal + Interest (/mo)",
+                      label: DEAL_ANALYZER_TEXT.principalInterestMo,
                       value: formatAmount(
                         analysisSummary.raw.principalAndInterest,
                       ),
                     },
                     {
-                      label: "Principal / Interest Split",
+                      label: DEAL_ANALYZER_TEXT.principalInterestSplit,
                       value: analysisSummary.principalBreakdown || null,
                     },
-                    { label: "Tax (/yr)", value: analysisSummary.tax },
                     {
-                      label: "Insurance (/yr)",
+                      label: DEAL_ANALYZER_TEXT.taxYr,
+                      value: analysisSummary.tax,
+                    },
+                    {
+                      label: DEAL_ANALYZER_TEXT.insuranceYr,
                       value: analysisSummary.insurance,
                     },
                     {
-                      label: "Total PITI (/mo)",
+                      label: DEAL_ANALYZER_TEXT.totalPitiMo,
                       value: formatAmount(analysisSummary.raw.piti),
                       bold: true,
                       tone: "negative",
@@ -718,14 +719,14 @@ function SubToTab({ tab }) {
                   ],
                 },
                 {
-                  title: "Return",
+                  title: DEAL_ANALYZER_TEXT.return,
                   rows: [
                     {
-                      label: "Rent Estimate (/mo)",
+                      label: DEAL_ANALYZER_TEXT.rentEstimateMo,
                       value: analysisSummary.rentEstimate,
                     },
                     {
-                      label: "Cash Flow (/mo)",
+                      label: DEAL_ANALYZER_TEXT.cashFlowMo,
                       value: formatAmount(analysisSummary.raw.cashFlow),
                       tone:
                         analysisSummary.raw.cashFlow >= 0
@@ -733,7 +734,7 @@ function SubToTab({ tab }) {
                           : "negative",
                     },
                     {
-                      label: "Cash on Cash Return",
+                      label: DEAL_ANALYZER_TEXT.cashOnCashReturn,
                       value: analysisSummary.cashOnCashValue,
                       bold: true,
                       tone:
@@ -746,7 +747,7 @@ function SubToTab({ tab }) {
                 },
               ]}
               formula={{
-                text: "Cash Flow = Monthly Rent − (Principal + Interest + Monthly Tax + Monthly Insurance); Cash on Cash = (Cash Flow × 12) ÷ Total Entry. A deal needs positive cash flow and at least 8% cash on cash.",
+                text: DEAL_ANALYZER_TEXT.cashFlowMonthlyRentPrincipalInterest,
                 calc: `(${formatAmount(analysisSummary.raw.cashFlow)} × 12) ÷ ${analysisSummary.totalEntryAmount} = ${analysisSummary.cashOnCashValue}`,
               }}
             />

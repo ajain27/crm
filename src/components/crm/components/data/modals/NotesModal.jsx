@@ -1,5 +1,6 @@
 import Modal from "../../../../modal/Modal";
 import ModalActions, { ActionButton } from "../../../../elements/ModalActions";
+import { CRM_TEXT } from "../../../../../constants/strings";
 
 function NotesModal({
   isOpen,
@@ -13,15 +14,15 @@ function NotesModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={`Notes for ${selectedDeal?.address}`}
+      title={CRM_TEXT.notesFor(selectedDeal?.address)}
       style={{ maxWidth: "500px" }}
       actions={
         <ModalActions
           end={
             <>
-              <ActionButton label="Cancel" onClick={onClose} />
+              <ActionButton label={CRM_TEXT.cancel} onClick={onClose} />
               <ActionButton
-                label="Save Notes"
+                label={CRM_TEXT.saveNotes}
                 tone="primary"
                 onClick={saveNotes}
               />
@@ -34,7 +35,7 @@ function NotesModal({
         value={notesDraft}
         onChange={(e) => setNotesDraft(e.target.value)}
         rows="6"
-        placeholder="Add your notes here..."
+        placeholder={CRM_TEXT.addYourNotesHere}
       />
     </Modal>
   );

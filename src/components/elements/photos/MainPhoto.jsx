@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ImageOff, Loader2, Move } from "lucide-react";
 import { loadPhoto } from "./photoCache";
 import { useListingPhoto } from "./useListingPhoto";
+import { ELEMENTS_TEXT } from "../../../constants/strings";
 
 const clamp = (n) => Math.min(100, Math.max(0, n));
 
@@ -58,15 +59,15 @@ export default function MainPhoto({
         {listing.status === "finding" ? (
           <>
             <Loader2 size={24} className="spin" />
-            <span>Looking for the listing photo…</span>
+            <span>{ELEMENTS_TEXT.lookingForTheListingPhoto}</span>
           </>
         ) : (
           <>
             <ImageOff size={24} />
             <span>
               {listing.status === "none"
-                ? "No listing photo found"
-                : "No photo yet"}
+                ? ELEMENTS_TEXT.noListingPhotoFound
+                : ELEMENTS_TEXT.noPhotoYet}
             </span>
             {listing.status && listing.status !== "none" && (
               <span className="ddm-main-photo-error">{listing.status}</span>
@@ -77,7 +78,7 @@ export default function MainPhoto({
                 className="secondary-btn"
                 onClick={listing.find}
               >
-                Find photo
+                {ELEMENTS_TEXT.findPhoto}
               </button>
             )}
           </>
@@ -139,18 +140,18 @@ export default function MainPhoto({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      title="Drag to adjust which part of the photo shows"
+      title={ELEMENTS_TEXT.dragToAdjustWhichPartOf}
     >
       {data ? (
         <>
           <img
             src={data}
-            alt="Main photo"
+            alt={ELEMENTS_TEXT.mainPhoto}
             draggable={false}
             style={{ objectPosition: `${current.x}% ${current.y}%` }}
           />
           <span className="ddm-main-photo-hint">
-            <Move size={12} /> Drag to adjust
+            <Move size={12} /> {ELEMENTS_TEXT.dragToAdjust}
           </span>
         </>
       ) : (

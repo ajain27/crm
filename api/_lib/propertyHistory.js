@@ -16,6 +16,7 @@ import {
   serperSearch,
   listingQueries,
 } from "./comps/subject.js";
+import { API_TEXT } from "../../src/constants/strings.js";
 
 // Each site words events its own way; these are what the timeline shows.
 const EVENT_KINDS = [
@@ -163,7 +164,7 @@ export async function fetchPropertyHistory(address, env = process.env) {
       SITES.map(async ({ key }) => {
         const url = listingUrls[key];
         if (!url)
-          return [key, { url: null, data: null, error: "No page found" }];
+          return [key, { url: null, data: null, error: API_TEXT.noPageFound }];
         try {
           const data = await extractSubject(url, env);
           return [key, { url, data, error: null }];

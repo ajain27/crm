@@ -3,6 +3,7 @@ import { ActionButton } from "../elements/ModalActions";
 import { useMuseAnalysis } from "./useMuseAnalysis";
 import { museRecordIds } from "./museRecordIds";
 import { analysisIsCurrent } from "./museFingerprint";
+import { MUSE_ANALYSIS_TEXT } from "../../constants/strings";
 
 // "Analyze with AI" in a lead, deal or On Market listing window. Always on: clicking asks Muse
 // again even when nothing changed since its last analysis.
@@ -21,15 +22,24 @@ export default function AnalyzeWithAiButton({
     <ActionButton
       icon={Sparkles}
       busy={waiting}
-      label={waiting ? "Analyzing…" : "Analyze with AI"}
+      label={
+        waiting
+          ? MUSE_ANALYSIS_TEXT.analyzing
+          : MUSE_ANALYSIS_TEXT.analyzeWithAi
+      }
       onClick={onClick}
       disabled={disabled}
       title={
         waiting
-          ? "Muse is on it: click to see how it's going, or to cancel"
+          ? MUSE_ANALYSIS_TEXT.museIsOnItClickTo
           : current
-            ? `Muse already analyzed the ${kind} as it is now (see ${kind === "listing" ? "AI Analysis in this window" : "the Details tab"}). Click to analyze it again.`
-            : `Muse (Meta's AI agent) analyzes the ${kind}: comps, spread, buyer fit, next step`
+            ? MUSE_ANALYSIS_TEXT.museAlreadyAnalyzedTheAsIt(
+                kind,
+                kind === "listing"
+                  ? MUSE_ANALYSIS_TEXT.aiAnalysisInThisWindow
+                  : MUSE_ANALYSIS_TEXT.theDetailsTab,
+              )
+            : MUSE_ANALYSIS_TEXT.museMetasAiAgentAnalyzesThe(kind)
       }
     />
   );

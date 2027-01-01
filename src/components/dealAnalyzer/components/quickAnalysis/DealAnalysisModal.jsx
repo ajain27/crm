@@ -20,13 +20,30 @@ import {
   wholesaleNumbers,
 } from "./quickAnalysis";
 import "./DealAnalysisModal.css";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 // The work a property can need, as the Analyze window asks it.
 const WORK_OPTIONS = [
-  { value: "no-rehab", label: "None", hint: "Move-in ready" },
-  { value: "light", label: "Light", hint: "Carpet and paint" },
-  { value: "average", label: "Average", hint: "Plus kitchen and baths" },
-  { value: "heavy", label: "Heavy", hint: "Gut job: roof, siding, windows" },
+  {
+    value: "no-rehab",
+    label: DEAL_ANALYZER_TEXT.none,
+    hint: DEAL_ANALYZER_TEXT.moveInReady,
+  },
+  {
+    value: "light",
+    label: DEAL_ANALYZER_TEXT.light,
+    hint: DEAL_ANALYZER_TEXT.carpetAndPaint,
+  },
+  {
+    value: "average",
+    label: DEAL_ANALYZER_TEXT.average,
+    hint: DEAL_ANALYZER_TEXT.plusKitchenAndBaths,
+  },
+  {
+    value: "heavy",
+    label: DEAL_ANALYZER_TEXT.heavy,
+    hint: DEAL_ANALYZER_TEXT.gutJobRoofSidingWindows,
+  },
 ];
 
 function money(n) {
@@ -74,10 +91,10 @@ function AskingNote({ offer, askingPrice }) {
     <p
       className={`qa-asking ${gap >= 0 ? "qa-asking--ok" : "qa-asking--short"}`}
     >
-      Seller asks {money(askingPrice)}:{" "}
+      {DEAL_ANALYZER_TEXT.sellerAsks} {money(askingPrice)}:{" "}
       {gap >= 0
-        ? `${money(gap)} of room under this offer.`
-        : `${money(-gap)} more than this offer.`}
+        ? DEAL_ANALYZER_TEXT.ofRoomUnderThisOffer(money(gap))
+        : DEAL_ANALYZER_TEXT.moreThanThisOffer(money(-gap))}
     </p>
   );
 }
@@ -104,7 +121,7 @@ function ResultCard({
       <div className="qa-lines">{lines}</div>
       {offer < 0 && (
         <p className="qa-asking qa-asking--short">
-          The numbers don&apos;t work at this value.
+          {DEAL_ANALYZER_TEXT.theNumbersDontWorkAtThis}
         </p>
       )}
       {offer >= 0 && <AskingNote offer={offer} askingPrice={askingPrice} />}
@@ -130,7 +147,9 @@ export default function DealAnalysisModal({
 }) {
   const [defaults] = useState(() => analysisDefaults(item));
   // A vacant lot has no ARV, repairs or novation: only its own value.
-  const valueLabel = defaults.isLot ? "Lot value" : "ARV";
+  const valueLabel = defaults.isLot
+    ? DEAL_ANALYZER_TEXT.lotValue
+    : DEAL_ANALYZER_TEXT.arv;
   const [arv, setArv] = useState(defaults.arv ? String(defaults.arv) : "");
   const [rehabType, setRehabType] = useState(defaults.rehabType);
   const [repairCost, setRepairCost] = useState(
@@ -198,11 +217,11 @@ export default function DealAnalysisModal({
         requestAnimationFrame(() => requestAnimationFrame(resolve)),
       );
       const assets = await renderElementToPdfAssets(reportRef.current);
-      if (!assets) throw new Error("Nothing to capture");
+      if (!assets) throw new Error(DEAL_ANALYZER_TEXT.nothingToCapture);
       setPreview({ image: assets.imgDataUrl, blob: assets.blob });
     } catch (err) {
       console.error("Property report failed", err);
-      setReportError("Couldn't make the report. Try again.");
+      setReportError(DEAL_ANALYZER_TEXT.couldntMakeTheReportTryAgain);
     } finally {
       setReport(null);
       setReportBusy(false);
@@ -216,7 +235,7 @@ export default function DealAnalysisModal({
         onClose={onClose}
         title={
           <span className="qa-title">
-            <span>Analyze Deal</span>
+            <span>{DEAL_ANALYZER_TEXT.analyzeDeal}</span>
             {address && <span className="qa-title-address">{address}</span>}
           </span>
         }
@@ -231,15 +250,22 @@ export default function DealAnalysisModal({
             }
             end={
               <>
-                <ActionButton label="Close" onClick={onClose} />
+                <ActionButton
+                  label={DEAL_ANALYZER_TEXT.close}
+                  onClick={onClose}
+                />
                 <ActionButton
                   busy={reportBusy}
                   icon={FileText}
                   tone="primary"
-                  label={reportBusy ? "Making report…" : "View report"}
+                  label={
+                    reportBusy
+                      ? DEAL_ANALYZER_TEXT.makingReport
+                      : DEAL_ANALYZER_TEXT.viewReport
+                  }
                   onClick={viewReport}
                   disabled={reportBusy}
-                  title="A PDF report of the property with its photo and comps (no seller details or offers)"
+                  title={DEAL_ANALYZER_TEXT.aPdfReportOfTheProperty}
                 />
               </>
             }
@@ -251,19 +277,23 @@ export default function DealAnalysisModal({
             {defaults.isLot ? (
               <p className="qa-lot-note">
                 {defaults.lot
-                  ? `Vacant lot: new builds nearby sold for ${money(defaults.lot.newBuildAverage)} on average (${defaults.lot.newBuildCount} sold), and the lot is valued at ${Math.round(defaults.lot.share * 100)}% of that.`
-                  : "Vacant lot: click Run comps to value it at 10% of what new builds nearby sell for, or enter its value."}
+                  ? DEAL_ANALYZER_TEXT.vacantLotNewBuildsNearbySold(
+                      money(defaults.lot.newBuildAverage),
+                      defaults.lot.newBuildCount,
+                      Math.round(defaults.lot.share * 100),
+                    )
+                  : DEAL_ANALYZER_TEXT.vacantLotClickRunCompsTo}
               </p>
             ) : (
               <>
                 <div className="qa-question">
                   <span className="qa-question-label">
-                    How much work does the property need?
+                    {DEAL_ANALYZER_TEXT.howMuchWorkDoesTheProperty}
                   </span>
                   <div
                     className="qa-work"
                     role="radiogroup"
-                    aria-label="Work needed"
+                    aria-label={DEAL_ANALYZER_TEXT.workNeeded}
                   >
                     {WORK_OPTIONS.map((option) => (
                       <button
@@ -283,19 +313,26 @@ export default function DealAnalysisModal({
 
                 <label className="qa-question">
                   <span className="qa-question-label">
-                    What will the work cost?
+                    {DEAL_ANALYZER_TEXT.whatWillTheWorkCost}
                   </span>
                   <CurrencyInput
                     value={repairCost}
                     onValueChange={setRepairCost}
                     placeholder={estimate !== null ? money(estimate) : "$0"}
-                    aria-label="Repair cost"
+                    aria-label={DEAL_ANALYZER_TEXT.repairCost}
                   />
                   <span className="qa-hint">
                     {estimate !== null && rehabType !== "no-rehab"
-                      ? `Estimate ${money(estimate)}${defaults.sqft ? ` for ${defaults.sqft.toLocaleString("en-US")} sq ft` : ""}; used when this is empty.`
+                      ? DEAL_ANALYZER_TEXT.estimateUsedWhenThisIsEmpty(
+                          money(estimate),
+                          defaults.sqft
+                            ? DEAL_ANALYZER_TEXT.forSqFt(
+                                defaults.sqft.toLocaleString("en-US"),
+                              )
+                            : "",
+                        )
                       : rehabType && rehabType !== "no-rehab"
-                        ? "No estimate for this property; enter the cost."
+                        ? DEAL_ANALYZER_TEXT.noEstimateForThisPropertyEnter
                         : ""}
                   </span>
                 </label>
@@ -312,25 +349,25 @@ export default function DealAnalysisModal({
                 />
               </label>
               <label className="qa-field">
-                <span>Cash offer fee</span>
+                <span>{DEAL_ANALYZER_TEXT.cashOfferFee}</span>
                 <CurrencyInput
                   value={cashFee}
                   onValueChange={setCashFee}
-                  aria-label="Cash offer fee"
+                  aria-label={DEAL_ANALYZER_TEXT.cashOfferFee}
                 />
               </label>
               {!defaults.isLot && (
                 <label className="qa-field">
-                  <span>Novation fee</span>
+                  <span>{DEAL_ANALYZER_TEXT.novationFee}</span>
                   <CurrencyInput
                     value={novationFee}
                     onValueChange={setNovationFee}
-                    aria-label="Novation fee"
+                    aria-label={DEAL_ANALYZER_TEXT.novationFee}
                   />
                 </label>
               )}
               <label className="qa-field">
-                <span>Buyer&apos;s profit</span>
+                <span>{DEAL_ANALYZER_TEXT.buyersProfit}</span>
                 <span className="qa-pct">
                   <input
                     inputMode="decimal"
@@ -338,7 +375,7 @@ export default function DealAnalysisModal({
                     onChange={(e) =>
                       setBuyersProfit(e.target.value.replace(/[^0-9.]/g, ""))
                     }
-                    aria-label="Buyer's profit %"
+                    aria-label={DEAL_ANALYZER_TEXT.buyersProfit2}
                   />
                   <span>%</span>
                 </span>
@@ -357,40 +394,46 @@ export default function DealAnalysisModal({
           )}
           {!(inputs.arv > 0) ? (
             <p className="qa-empty">
-              Enter the {defaults.isLot ? "lot value" : "ARV"} to see the
-              numbers.
+              {DEAL_ANALYZER_TEXT.enterThe}{" "}
+              {defaults.isLot
+                ? DEAL_ANALYZER_TEXT.lotValue2
+                : DEAL_ANALYZER_TEXT.arv}{" "}
+              {DEAL_ANALYZER_TEXT.toSeeTheNumbers}
             </p>
           ) : !answered ? (
             <p className="qa-empty">
-              Pick the work needed (and its cost) to see the wholesale and
-              novation numbers.
+              {DEAL_ANALYZER_TEXT.pickTheWorkNeededAndIts}
             </p>
           ) : (
             <div
               className={`qa-results${defaults.isLot ? " qa-results--single" : ""}`}
             >
               <ResultCard
-                title="Wholesale"
-                offerLabel="Max offer to the seller (MAO)"
+                title={DEAL_ANALYZER_TEXT.wholesale}
+                offerLabel={DEAL_ANALYZER_TEXT.maxOfferToTheSellerMao}
                 offer={wholesale.mao}
                 askingPrice={defaults.askingPrice}
                 bar={
                   <SplitBar
                     arv={wholesale.arv}
                     parts={[
-                      { label: "Seller", value: wholesale.mao, tone: "offer" },
                       {
-                        label: "Repairs",
+                        label: DEAL_ANALYZER_TEXT.seller,
+                        value: wholesale.mao,
+                        tone: "offer",
+                      },
+                      {
+                        label: DEAL_ANALYZER_TEXT.repairs,
                         value: wholesale.repairs,
                         tone: "repairs",
                       },
                       {
-                        label: "Your fee",
+                        label: DEAL_ANALYZER_TEXT.yourFee,
                         value: wholesale.wholesaleFee,
                         tone: "fee",
                       },
                       {
-                        label: "Buyer's profit",
+                        label: DEAL_ANALYZER_TEXT.buyersProfit,
                         value: wholesale.buyersProfit,
                         tone: "reserve",
                       },
@@ -402,35 +445,41 @@ export default function DealAnalysisModal({
                     <Line label={valueLabel} value={wholesale.arv} />
                     <Line
                       sign="−"
-                      label={`Buyer's profit (${inputs.buyersProfitPct}%)`}
+                      label={DEAL_ANALYZER_TEXT.buyersProfit3(
+                        inputs.buyersProfitPct,
+                      )}
                       value={wholesale.buyersProfit}
                     />
                     {!defaults.isLot && (
                       <Line
                         sign="−"
-                        label="Repairs"
+                        label={DEAL_ANALYZER_TEXT.repairs}
                         value={wholesale.repairs}
                       />
                     )}
                     <Line
                       sign="−"
-                      label="Your wholesale fee"
+                      label={DEAL_ANALYZER_TEXT.yourWholesaleFee}
                       value={wholesale.wholesaleFee}
                     />
-                    <Line total label="Max offer (MAO)" value={wholesale.mao} />
+                    <Line
+                      total
+                      label={DEAL_ANALYZER_TEXT.maxOfferMao}
+                      value={wholesale.mao}
+                    />
                   </>
                 }
                 footer={
                   <div className="qa-footer">
-                    <span>Assign to your buyer at</span>
+                    <span>{DEAL_ANALYZER_TEXT.assignToYourBuyerAt}</span>
                     <strong>{money(wholesale.buyerPrice)}</strong>
                   </div>
                 }
               />
               {!defaults.isLot && (
                 <ResultCard
-                  title="Novation"
-                  offerLabel="Offer to the seller"
+                  title={DEAL_ANALYZER_TEXT.novation}
+                  offerLabel={DEAL_ANALYZER_TEXT.offerToTheSeller}
                   offer={novation.offer}
                   askingPrice={defaults.askingPrice}
                   bar={
@@ -438,22 +487,22 @@ export default function DealAnalysisModal({
                       arv={novation.arv}
                       parts={[
                         {
-                          label: "Seller",
+                          label: DEAL_ANALYZER_TEXT.seller,
                           value: novation.offer,
                           tone: "offer",
                         },
                         {
-                          label: "Repairs",
+                          label: DEAL_ANALYZER_TEXT.repairs,
                           value: novation.repairs,
                           tone: "repairs",
                         },
                         {
-                          label: "Your fee",
+                          label: DEAL_ANALYZER_TEXT.yourFee,
                           value: novation.wholesaleFee,
                           tone: "fee",
                         },
                         {
-                          label: "Selling costs",
+                          label: DEAL_ANALYZER_TEXT.sellingCosts,
                           value: novation.arv * 0.1,
                           tone: "reserve",
                         },
@@ -463,7 +512,7 @@ export default function DealAnalysisModal({
                   lines={
                     <>
                       <Line
-                        label="ARV (sold on the market)"
+                        label={DEAL_ANALYZER_TEXT.arvSoldOnTheMarket}
                         value={novation.arv}
                       />
                       {NOVATION_RESERVE.map(({ key, label, pct }) => (
@@ -474,22 +523,26 @@ export default function DealAnalysisModal({
                           value={novation[key]}
                         />
                       ))}
-                      <Line sign="−" label="Repairs" value={novation.repairs} />
                       <Line
                         sign="−"
-                        label="Your fee"
+                        label={DEAL_ANALYZER_TEXT.repairs}
+                        value={novation.repairs}
+                      />
+                      <Line
+                        sign="−"
+                        label={DEAL_ANALYZER_TEXT.yourFee}
                         value={novation.wholesaleFee}
                       />
                       <Line
                         total
-                        label="Offer to seller"
+                        label={DEAL_ANALYZER_TEXT.offerToSeller}
                         value={novation.offer}
                       />
                     </>
                   }
                   footer={
                     <div className="qa-footer">
-                      <span>Your profit at closing</span>
+                      <span>{DEAL_ANALYZER_TEXT.yourProfitAtClosing}</span>
                       <strong>{money(novation.wholesaleFee)}</strong>
                     </div>
                   }
@@ -497,18 +550,19 @@ export default function DealAnalysisModal({
               )}
               <div className="qa-legend" aria-hidden="true">
                 <span className="qa-legend-item qa-bar-part--offer">
-                  Seller
+                  {DEAL_ANALYZER_TEXT.seller}
                 </span>
                 {!defaults.isLot && (
                   <span className="qa-legend-item qa-bar-part--repairs">
-                    Repairs
+                    {DEAL_ANALYZER_TEXT.repairs}
                   </span>
                 )}
                 <span className="qa-legend-item qa-bar-part--fee">
-                  Your fee
+                  {DEAL_ANALYZER_TEXT.yourFee}
                 </span>
                 <span className="qa-legend-item qa-bar-part--reserve">
-                  Buyer&apos;s profit{!defaults.isLot && " / selling costs"}
+                  {DEAL_ANALYZER_TEXT.buyersProfit}
+                  {!defaults.isLot && DEAL_ANALYZER_TEXT.sellingCosts2}
                 </span>
               </div>
             </div>
@@ -516,7 +570,7 @@ export default function DealAnalysisModal({
         </div>
       </Modal>
       <PdfReportPreviewModal
-        title="Property Report"
+        title={DEAL_ANALYZER_TEXT.propertyReport}
         scroll
         previewImage={preview?.image}
         onClose={() => setPreview(null)}

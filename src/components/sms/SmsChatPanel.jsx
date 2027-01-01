@@ -8,6 +8,7 @@ import {
 } from "../../utils/smsShared";
 import { displayPhone } from "../../utils/utils";
 import "./SmsChatPanel.css";
+import { SMS_TEXT } from "../../constants/strings";
 
 function formatMsgTime(iso) {
   if (!iso) return "";
@@ -101,7 +102,7 @@ export default function SmsChatPanel({
       setDraft("");
       draftDirtyRef.current = false;
     } catch (err) {
-      setError(err.message || "Could not send message.");
+      setError(err.message || SMS_TEXT.couldNotSendMessage);
     } finally {
       setSending(false);
     }
@@ -117,9 +118,7 @@ export default function SmsChatPanel({
   if (!options.length) {
     return (
       <div className="sms-chat">
-        <div className="sms-chat-empty">
-          Add a phone number to this record to start texting.
-        </div>
+        <div className="sms-chat-empty">{SMS_TEXT.addAPhoneNumberToThis}</div>
       </div>
     );
   }
@@ -129,13 +128,13 @@ export default function SmsChatPanel({
       <div className="sms-chat-head">
         <span className="sms-chat-from">
           <MessageSquare size={14} />
-          Texting from <strong>(218) 400-7188</strong>
+          {SMS_TEXT.textingFrom} <strong>(218) 400-7188</strong>
         </span>
         {options.length > 1 && (
           <div
             className="sms-chat-phones"
             role="tablist"
-            aria-label="Recipient phone"
+            aria-label={SMS_TEXT.recipientPhone}
           >
             {options.map((opt) => (
               <button
@@ -158,11 +157,11 @@ export default function SmsChatPanel({
       <div className="sms-chat-thread" role="log" aria-live="polite">
         {messages.length === 0 ? (
           <div className="sms-chat-empty">
-            No messages with{" "}
+            {SMS_TEXT.noMessagesWith}{" "}
             <strong>
               {displayPhone(activeOption.number) || activeOption.number}
             </strong>{" "}
-            yet. Send the first text below!
+            {SMS_TEXT.yetSendTheFirstTextBelow}
           </div>
         ) : (
           messages.map((m) => (
@@ -197,7 +196,9 @@ export default function SmsChatPanel({
             setDraft(e.target.value);
           }}
           onKeyDown={handleKeyDown}
-          placeholder={`Text ${displayPhone(activeOption.number) || activeOption.number}… (Enter to send)`}
+          placeholder={SMS_TEXT.textEnterToSend(
+            displayPhone(activeOption.number) || activeOption.number,
+          )}
           maxLength={1600}
         />
         <button
@@ -206,7 +207,7 @@ export default function SmsChatPanel({
           disabled={sending || !draft.trim()}
         >
           <Send size={14} />
-          {sending ? "Sending…" : "Send"}
+          {sending ? SMS_TEXT.sending : SMS_TEXT.send}
         </button>
       </form>
     </div>

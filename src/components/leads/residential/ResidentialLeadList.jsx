@@ -39,6 +39,7 @@ import {
   sellerGroupPhones,
   sellerNameOf,
 } from "../leadUtils";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 export const RESIDENTIAL_FILTERS = {
   source: "",
@@ -102,14 +103,14 @@ export default function ResidentialLeadList({
       <LeadSearchInput
         value={search}
         onChange={listState.setSearch}
-        placeholder="Search anything: name, address, city, zip, phone, notes…"
+        placeholder={LEADS_TEXT.searchAnythingNameAddressCityZip}
       />
       <select
         value={filters.source}
         onChange={(e) => setFilter("source", e.target.value)}
         className="leads-filter-select"
       >
-        <option value="">All sources</option>
+        <option value="">{LEADS_TEXT.allSources}</option>
         {usedSources.map((s) => (
           <option key={s} value={s}>
             {s}
@@ -154,14 +155,14 @@ export default function ResidentialLeadList({
       />
       <LeadExportButton
         selectedLeads={selectedLeads}
-        listTitle="Residential Leads"
+        listTitle={LEADS_TEXT.residentialLeads}
       />
     </>
   );
 
   return (
     <LeadListPanel
-      title="Residential Lead List"
+      title={LEADS_TEXT.residentialLeadList}
       totalCount={leads.length}
       filteredLeads={sellerGroups.map((g) => g[0])}
       matchCount={filtered.length}
@@ -170,9 +171,9 @@ export default function ResidentialLeadList({
       actions={listActions}
       selectionActions={selectionActions}
       selectAll={selectAll}
-      noLeadsSubtitle="No leads yet."
-      noLeadsMessage="Add your first lead above to get started."
-      noMatchMessage="No leads match the current filters."
+      noLeadsSubtitle={LEADS_TEXT.noLeadsYet}
+      noLeadsMessage={LEADS_TEXT.addYourFirstLeadAboveTo}
+      noMatchMessage={LEADS_TEXT.noLeadsMatchTheCurrentFilters}
       revealDelay="140ms"
     >
       {(pageLeads) => (
@@ -181,13 +182,13 @@ export default function ResidentialLeadList({
             <TableRow>
               <SelectAllHeader {...selectAll} listState={listState} />
               <th></th>
-              <th data-column="keep">Address</th>
-              <th>Seller</th>
-              <th>Email</th>
-              <th>Phone</th>
-              <th>Notes</th>
-              <th>Called</th>
-              <th>Quality</th>
+              <th data-column="keep">{LEADS_TEXT.address}</th>
+              <th>{LEADS_TEXT.seller}</th>
+              <th>{LEADS_TEXT.email}</th>
+              <th>{LEADS_TEXT.phone}</th>
+              <th>{LEADS_TEXT.notes}</th>
+              <th>{LEADS_TEXT.called}</th>
+              <th>{LEADS_TEXT.quality}</th>
               <th></th>
               <th></th>
             </TableRow>
@@ -220,7 +221,7 @@ export default function ResidentialLeadList({
                       />
                     }
                     id={lead.id}
-                    label="Address"
+                    label={LEADS_TEXT.address}
                     value={<SellerAddresses leads={group} />}
                     card={{
                       title: (
@@ -233,7 +234,7 @@ export default function ResidentialLeadList({
                     }}
                     className="leads-address-cell"
                   />
-                  <td data-label="Seller">
+                  <td data-label={LEADS_TEXT.seller}>
                     {sellerNameOf(lead) || "—"}
                     <SellerPropertiesBadge count={group.length} />
                   </td>

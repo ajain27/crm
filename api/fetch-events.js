@@ -1,4 +1,5 @@
 import axios from "axios";
+import { API_TEXT } from "../src/constants/strings.js";
 
 export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Credentials", "true");
@@ -18,14 +19,14 @@ export default async function handler(req, res) {
   }
 
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({ error: API_TEXT.methodNotAllowed });
   }
 
   try {
     const { accessToken, timeMin, timeMax } = req.body;
 
     if (!accessToken) {
-      return res.status(400).json({ error: "Missing access token" });
+      return res.status(400).json({ error: API_TEXT.missingAccessToken });
     }
 
     const response = await axios.get(
@@ -56,7 +57,7 @@ export default async function handler(req, res) {
       error.response?.data || error.message
     );
     return res.status(500).json({
-      error: "Failed to fetch calendar events",
+      error: API_TEXT.failedToFetchCalendarEvents,
       details: error.response?.data?.error?.message || error.message,
     });
   }

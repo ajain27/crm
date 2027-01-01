@@ -76,6 +76,7 @@ import { STATE_OPTIONS } from "../../constants/stateOptions";
 import "../leads/Leads.css";
 import "./OnMarketDeals.css";
 import "./sniper/SniperPanel.css";
+import { ON_MARKET_DEALS_TEXT } from "../../constants/strings";
 
 // The chosen cities, keywords and settings, and each city's last results,
 // are kept in this browser so the page opens as it was left. Each search
@@ -202,12 +203,18 @@ function ListingCard({ listing: l, onOpen, favorite, onToggleFavorite }) {
     l.yearBuilt ? `built ${l.yearBuilt}` : null,
   ].filter(Boolean);
   const details = [
-    ["Price / sq ft", ppsf ? money(ppsf) : "—"],
-    ["Rent Zestimate", l.rentZestimate ? `${money(l.rentZestimate)}/mo` : "—"],
-    ["Tax assessed", money(l.taxAssessedValue)],
-    ["HOA", l.hoa ? `${money(l.hoa)}/mo` : "—"],
-    ["Type", HOME_TYPES[l.homeType] || l.propertyType || "—"],
-    ["MLS #", l.mls || "—"],
+    [ON_MARKET_DEALS_TEXT.priceSqFt, ppsf ? money(ppsf) : "—"],
+    [
+      ON_MARKET_DEALS_TEXT.rentZestimate,
+      l.rentZestimate ? `${money(l.rentZestimate)}/mo` : "—",
+    ],
+    [ON_MARKET_DEALS_TEXT.taxAssessed, money(l.taxAssessedValue)],
+    [ON_MARKET_DEALS_TEXT.hoa, l.hoa ? `${money(l.hoa)}/mo` : "—"],
+    [
+      ON_MARKET_DEALS_TEXT.type,
+      HOME_TYPES[l.homeType] || l.propertyType || "—",
+    ],
+    [ON_MARKET_DEALS_TEXT.mls, l.mls || "—"],
   ];
   return (
     <article
@@ -227,14 +234,18 @@ function ListingCard({ listing: l, onOpen, favorite, onToggleFavorite }) {
         ) : (
           <div className="omd-photo-empty">
             <ImageOff size={22} />
-            No photo
+            {ON_MARKET_DEALS_TEXT.noPhoto}
           </div>
         )}
         {l.daysOnMarket != null && (
-          <span className="omd-days">{l.daysOnMarket} days on market</span>
+          <span className="omd-days">
+            {l.daysOnMarket} {ON_MARKET_DEALS_TEXT.daysOnMarket3}
+          </span>
         )}
         {l.saleType === "For sale by owner" && (
-          <span className="omd-fsbo">For sale by owner</span>
+          <span className="omd-fsbo">
+            {ON_MARKET_DEALS_TEXT.forSaleByOwner}
+          </span>
         )}
         <FavoriteButton
           favorite={favorite}
@@ -248,12 +259,14 @@ function ListingCard({ listing: l, onOpen, favorite, onToggleFavorite }) {
         </div>
         {l.zestimate > 0 && (
           <div className="omd-zestimate">
-            Zestimate {money(l.zestimate)}
+            {ON_MARKET_DEALS_TEXT.zestimate} {money(l.zestimate)}
             {under !== null && (
               <span className={under > 0 ? "omd-under" : "omd-over"}>
                 {" · "}
                 {Math.abs(Math.round(under * 100))}%{" "}
-                {under > 0 ? "under" : "over"}
+                {under > 0
+                  ? ON_MARKET_DEALS_TEXT.under
+                  : ON_MARKET_DEALS_TEXT.over}
               </span>
             )}
           </div>
@@ -278,9 +291,14 @@ function ListingCard({ listing: l, onOpen, favorite, onToggleFavorite }) {
           ))}
         </dl>
         {l.broker && (
-          <div className="omd-muted omd-broker">Listed by {l.broker}</div>
+          <div className="omd-muted omd-broker">
+            {ON_MARKET_DEALS_TEXT.listedBy} {l.broker}
+          </div>
         )}
-        <div className="omd-keywords" aria-label="Matched keywords">
+        <div
+          className="omd-keywords"
+          aria-label={ON_MARKET_DEALS_TEXT.matchedKeywords}
+        >
           {l.keywords.map((k) => (
             <span key={k} className="omd-keyword">
               {keywordLabel(k)}
@@ -293,18 +311,18 @@ function ListingCard({ listing: l, onOpen, favorite, onToggleFavorite }) {
             className="omd-open-btn"
             onClick={() => onOpen(l)}
           >
-            View details
+            {ON_MARKET_DEALS_TEXT.viewDetails}
           </button>
           {l.zillowUrl && (
             <a href={l.zillowUrl} target="_blank" rel="noopener noreferrer">
               <ExternalLink size={13} />
-              Zillow
+              {ON_MARKET_DEALS_TEXT.zillow}
             </a>
           )}
           {l.redfinUrl && (
             <a href={l.redfinUrl} target="_blank" rel="noopener noreferrer">
               <ExternalLink size={13} />
-              Redfin
+              {ON_MARKET_DEALS_TEXT.redfin}
             </a>
           )}
           <StreetViewButton
@@ -409,7 +427,7 @@ export default function OnMarketDeals({
       setImported((prev) => prev || []);
       setImportNote({
         error: true,
-        text: "Couldn't load your imported homes. Reload the page to try again.",
+        text: ON_MARKET_DEALS_TEXT.couldntLoadYourImportedHomesReload,
       });
     });
   }, [userId]);
@@ -424,7 +442,7 @@ export default function OnMarketDeals({
       if (!found.length) {
         setImportNote({
           error: true,
-          text: `No homes to import. ${importSummary(parsed, 0)}`,
+          text: ON_MARKET_DEALS_TEXT.noHomesToImport(importSummary(parsed, 0)),
         });
         return;
       }
@@ -449,7 +467,7 @@ export default function OnMarketDeals({
       console.error("Couldn't import the Redfin file", err);
       setImportNote({
         error: true,
-        text: err.message || "Couldn't import the file. Try again.",
+        text: err.message || ON_MARKET_DEALS_TEXT.couldntImportTheFileTryAgain,
       });
     } finally {
       setImporting(false);
@@ -464,7 +482,7 @@ export default function OnMarketDeals({
       console.error("Couldn't remove the imported homes", err);
       setImportNote({
         error: true,
-        text: "Couldn't remove the homes. Try again.",
+        text: ON_MARKET_DEALS_TEXT.couldntRemoveTheHomesTryAgain,
       });
     }
   }
@@ -536,7 +554,9 @@ export default function OnMarketDeals({
         return next;
       });
     } catch (err) {
-      setDetailsError(err.message || "Couldn't load this home's details.");
+      setDetailsError(
+        err.message || ON_MARKET_DEALS_TEXT.couldntLoadThisHomesDetails,
+      );
     } finally {
       setDetailsLoading(false);
     }
@@ -673,7 +693,7 @@ export default function OnMarketDeals({
     if (allFailed) {
       setError(
         perCity[cityKey(toSearch[0])].failed[0]?.message ||
-          "Couldn't load listings. Try again in a minute.",
+          ON_MARKET_DEALS_TEXT.couldntLoadListingsTryAgainIn,
       );
     }
     setResults(next);
@@ -754,10 +774,16 @@ export default function OnMarketDeals({
       ? ` · total time ${duration(lastSearch.tookMs)}`
       : "";
   const statusLine = !cities.length
-    ? "Add a city or state to start. Each one takes about 1–2 minutes to search."
+    ? ON_MARKET_DEALS_TEXT.addACityOrStateTo
     : lastSearch
-      ? `Last searched ${timeAgo(lastSearch.fetchedAt)}${tookNote} · results are kept for a day`
-      : `Ready to search ${cities.length} ${cities.length === 1 ? "market" : "markets"} · about 1–2 minutes each`;
+      ? ON_MARKET_DEALS_TEXT.lastSearchedResultsAreKeptFor(
+          timeAgo(lastSearch.fetchedAt),
+          tookNote,
+        )
+      : ON_MARKET_DEALS_TEXT.readyToSearchAbout12(
+          cities.length,
+          cities.length === 1 ? "market" : "markets",
+        );
   const needsSearch = cities.some((c) => !isFresh(c));
 
   return (
@@ -765,7 +791,7 @@ export default function OnMarketDeals({
       <div
         className="sniper-subtabs"
         role="tablist"
-        aria-label="On Market Deals view"
+        aria-label={ON_MARKET_DEALS_TEXT.onMarketDealsView}
         style={{ marginBottom: "0.9rem" }}
       >
         <button
@@ -776,7 +802,7 @@ export default function OnMarketDeals({
           onClick={() => setActiveMode("search")}
         >
           <Search size={14} />
-          Search Deals
+          {ON_MARKET_DEALS_TEXT.searchDeals}
         </button>
         {IMPORT_TABS.map(({ id, label }) => {
           const Icon = IMPORT_ICONS[id];
@@ -806,7 +832,8 @@ export default function OnMarketDeals({
           onClick={() => setActiveMode("sniper")}
         >
           <Crosshair size={14} />
-          Sniper Outreach{sniperCount > 0 ? ` (${sniperCount})` : ""}
+          {ON_MARKET_DEALS_TEXT.sniperOutreach}
+          {sniperCount > 0 ? ` (${sniperCount})` : ""}
         </button>
       </div>
 
@@ -821,7 +848,7 @@ export default function OnMarketDeals({
           </span>
         ) : (
           <span className="omd-hint">
-            Redfin file: homes are sorted into Single Family and Multi Family
+            {ON_MARKET_DEALS_TEXT.redfinFileHomesAreSortedInto}
           </span>
         )}
       </div>
@@ -864,8 +891,10 @@ export default function OnMarketDeals({
               <div className="omd-block">
                 <div className="omd-block-head">
                   <MapPin size={16} />
-                  <h2>Markets</h2>
-                  <span className="omd-hint">Cities or whole states</span>
+                  <h2>{ON_MARKET_DEALS_TEXT.markets}</h2>
+                  <span className="omd-hint">
+                    {ON_MARKET_DEALS_TEXT.citiesOrWholeStates}
+                  </span>
                 </div>
                 <div
                   className={`omd-tag-input${searching ? " is-disabled" : ""}`}
@@ -877,7 +906,7 @@ export default function OnMarketDeals({
                       <button
                         type="button"
                         onClick={() => removeCity(c)}
-                        aria-label={`Remove ${marketLabel(c)}`}
+                        aria-label={ON_MARKET_DEALS_TEXT.remove(marketLabel(c))}
                         disabled={searching}
                       >
                         <X size={12} />
@@ -890,21 +919,23 @@ export default function OnMarketDeals({
                     onChange={(e) => setCityInput(e.target.value)}
                     placeholder={
                       cities.length
-                        ? "Add another city"
-                        : "Add a city, e.g. Pontiac, MI"
+                        ? ON_MARKET_DEALS_TEXT.addAnotherCity
+                        : ON_MARKET_DEALS_TEXT.addACityEGPontiac
                     }
-                    aria-label="Add a city"
+                    aria-label={ON_MARKET_DEALS_TEXT.addACity}
                     disabled={searching}
                   />
                 </div>
                 <select
                   className="omd-state-select"
-                  aria-label="Add a whole state"
+                  aria-label={ON_MARKET_DEALS_TEXT.addAWholeState}
                   value=""
                   onChange={(e) => addState(e.target.value)}
                   disabled={searching}
                 >
-                  <option value="">Or search a whole state…</option>
+                  <option value="">
+                    {ON_MARKET_DEALS_TEXT.orSearchAWholeState}
+                  </option>
                   {STATE_OPTIONS.filter((o) => o.value).map((o) => (
                     <option key={o.value} value={o.value}>
                       {o.label}
@@ -916,13 +947,15 @@ export default function OnMarketDeals({
               <div className="omd-block">
                 <div className="omd-block-head">
                   <Clock size={16} />
-                  <h2>Days on market</h2>
-                  <span className="omd-hint">Listed longer than</span>
+                  <h2>{ON_MARKET_DEALS_TEXT.daysOnMarket2}</h2>
+                  <span className="omd-hint">
+                    {ON_MARKET_DEALS_TEXT.listedLongerThan}
+                  </span>
                 </div>
                 <div
                   className="omd-segmented"
                   role="radiogroup"
-                  aria-label="On the market more than"
+                  aria-label={ON_MARKET_DEALS_TEXT.onTheMarketMoreThan}
                 >
                   {DAY_OPTIONS.map((days) => (
                     <button
@@ -936,7 +969,9 @@ export default function OnMarketDeals({
                         persist({ minDays: days });
                       }}
                     >
-                      {days === 0 ? "Any" : `${days}+ days`}
+                      {days === 0
+                        ? ON_MARKET_DEALS_TEXT.any
+                        : ON_MARKET_DEALS_TEXT.days(days)}
                     </button>
                   ))}
                 </div>
@@ -946,10 +981,10 @@ export default function OnMarketDeals({
             <div className="omd-block">
               <div className="omd-block-head">
                 <Tag size={16} />
-                <h2>Listing keywords</h2>
+                <h2>{ON_MARKET_DEALS_TEXT.listingKeywords}</h2>
                 <span className="omd-hint">
-                  {keywords.length} searches per market · quotes match the exact
-                  phrase
+                  {keywords.length}{" "}
+                  {ON_MARKET_DEALS_TEXT.searchesPerMarketQuotesMatchThe}
                 </span>
                 <button
                   type="button"
@@ -957,7 +992,9 @@ export default function OnMarketDeals({
                   onClick={() => setEditingKeywords((v) => !v)}
                   disabled={searching}
                 >
-                  {editingKeywords ? "Done" : "Edit"}
+                  {editingKeywords
+                    ? ON_MARKET_DEALS_TEXT.done
+                    : ON_MARKET_DEALS_TEXT.edit}
                 </button>
               </div>
               <div className="omd-chips">
@@ -971,7 +1008,9 @@ export default function OnMarketDeals({
                       <button
                         type="button"
                         onClick={() => removeKeyword(k)}
-                        aria-label={`Remove ${keywordLabel(k)}`}
+                        aria-label={ON_MARKET_DEALS_TEXT.remove(
+                          keywordLabel(k),
+                        )}
                         disabled={searching}
                       >
                         <X size={12} />
@@ -986,8 +1025,8 @@ export default function OnMarketDeals({
                     <input
                       value={keywordInput}
                       onChange={(e) => setKeywordInput(e.target.value)}
-                      placeholder='Add a keyword, e.g. "sweat equity"'
-                      aria-label="Add a keyword"
+                      placeholder={ON_MARKET_DEALS_TEXT.addAKeywordEGSweat}
+                      aria-label={ON_MARKET_DEALS_TEXT.addAKeyword}
                       disabled={searching}
                     />
                     <button
@@ -996,7 +1035,7 @@ export default function OnMarketDeals({
                       disabled={searching || !keywordInput.trim()}
                     >
                       <Plus size={14} />
-                      Add
+                      {ON_MARKET_DEALS_TEXT.add}
                     </button>
                   </form>
                   <button
@@ -1005,7 +1044,7 @@ export default function OnMarketDeals({
                     onClick={resetKeywords}
                     disabled={searching}
                   >
-                    Reset to defaults
+                    {ON_MARKET_DEALS_TEXT.resetToDefaults}
                   </button>
                 </div>
               )}
@@ -1022,7 +1061,7 @@ export default function OnMarketDeals({
                     disabled={searching}
                   >
                     <RefreshCw size={14} />
-                    Refresh
+                    {ON_MARKET_DEALS_TEXT.refresh}
                   </button>
                 )}
                 <button
@@ -1041,7 +1080,9 @@ export default function OnMarketDeals({
                   ) : (
                     <Search size={15} />
                   )}
-                  {searching ? "Searching…" : "Find deals"}
+                  {searching
+                    ? ON_MARKET_DEALS_TEXT.searching
+                    : ON_MARKET_DEALS_TEXT.findDeals}
                 </button>
               </div>
             </div>
@@ -1056,9 +1097,12 @@ export default function OnMarketDeals({
                 />
                 <YweSpinner
                   label={
-                    `Searching Zillow and Redfin… ${progress.done} of ${progress.total} searches` +
+                    ON_MARKET_DEALS_TEXT.searchingZillowAndRedfinOfSearches(
+                      progress.done,
+                      progress.total,
+                    ) +
                     (waitingUntil
-                      ? " · pausing for the scraper's per-minute limit, then continuing"
+                      ? ON_MARKET_DEALS_TEXT.pausingForTheScrapersPerMinute
                       : "")
                   }
                 />
@@ -1079,7 +1123,7 @@ export default function OnMarketDeals({
                     className={cityFilter === "all" ? "active" : ""}
                     onClick={() => setCityFilter("all")}
                   >
-                    All
+                    {ON_MARKET_DEALS_TEXT.all}
                     <span className="omd-tab-count">
                       {
                         visibleListings(
@@ -1113,7 +1157,7 @@ export default function OnMarketDeals({
                       size={13}
                       fill={favoriteList.length ? "currentColor" : "none"}
                     />
-                    Favorites
+                    {ON_MARKET_DEALS_TEXT.favorites}
                     <span className="omd-tab-count">{favoriteList.length}</span>
                   </button>
                 </div>
@@ -1122,11 +1166,13 @@ export default function OnMarketDeals({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onClear={() => setSearch("")}
-                  placeholder="Search address, city, ZIP, MLS#, broker…"
-                  label="Search these homes"
+                  placeholder={
+                    ON_MARKET_DEALS_TEXT.searchAddressCityZipMlsBroker
+                  }
+                  label={ON_MARKET_DEALS_TEXT.searchTheseHomes}
                 />
                 <label className="omd-sort">
-                  Sort
+                  {ON_MARKET_DEALS_TEXT.sort}
                   <select
                     value={sort}
                     onChange={(e) => {
@@ -1145,8 +1191,9 @@ export default function OnMarketDeals({
 
               {failedNotes.length > 0 && (
                 <p className="omd-muted omd-note">
-                  Some keyword searches didn't load — {failedNotes.join("; ")}.
-                  Refresh to try them again.
+                  {ON_MARKET_DEALS_TEXT.someKeywordSearchesDidntLoad}{" "}
+                  {failedNotes.join("; ")}
+                  {ON_MARKET_DEALS_TEXT.refreshToTryThemAgain}
                 </p>
               )}
 
@@ -1169,19 +1216,23 @@ export default function OnMarketDeals({
                     setCurrentPage={listingPages.setPage}
                   >
                     <span className="table-footer-count">
-                      {listingPages.from}–{listingPages.to} of{" "}
-                      {listingPages.total}{" "}
-                      {listingPages.total === 1 ? "home" : "homes"}
+                      {listingPages.from}–{listingPages.to}{" "}
+                      {ON_MARKET_DEALS_TEXT.of} {listingPages.total}{" "}
+                      {listingPages.total === 1
+                        ? ON_MARKET_DEALS_TEXT.home
+                        : ON_MARKET_DEALS_TEXT.homes}
                     </span>
                   </Pagination>
                 </>
               ) : (
                 <p className="omd-empty">
                   {search.trim()
-                    ? `No homes match "${search.trim()}".`
+                    ? ON_MARKET_DEALS_TEXT.noHomesMatch(search.trim())
                     : showingFavorites
-                      ? "No favorites yet — tap the heart on a home to save it here."
-                      : `No listings with these keywords have been on the market more than ${minDays} days.`}
+                      ? ON_MARKET_DEALS_TEXT.noFavoritesYetTapTheHeart
+                      : ON_MARKET_DEALS_TEXT.noListingsWithTheseKeywordsHave(
+                          minDays,
+                        )}
                 </p>
               )}
             </section>
@@ -1236,7 +1287,7 @@ export default function OnMarketDeals({
           facts={compsFacts(openListing, details[openListing.id])}
           savedRequestId={comps[openListing.id]?.result.museRequestId}
           manualSave
-          noteSavedLabel="Comps saved"
+          noteSavedLabel={ON_MARKET_DEALS_TEXT.compsSaved}
           onSaveNote={(_note, result, { useArv }) =>
             saveComps(openListing, result, useArv)
           }

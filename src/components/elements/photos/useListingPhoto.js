@@ -8,6 +8,7 @@ import {
   compressImage,
 } from "../../../utils/compressImage";
 import { rememberPhoto } from "./photoCache";
+import { ELEMENTS_TEXT } from "../../../constants/strings.js";
 
 // Properties already looked up by themselves in this browser, so one with
 // no photo isn't looked up on every opening, and a photo the user deleted
@@ -109,7 +110,8 @@ export function useListingPhoto({
       if (current()) setStatus("");
     } catch (err) {
       console.warn("Couldn't add the listing photo:", err);
-      if (current()) setStatus(err.message || "Couldn't load the photo.");
+      if (current())
+        setStatus(err.message || ELEMENTS_TEXT.couldntLoadThePhoto);
     }
   }
 

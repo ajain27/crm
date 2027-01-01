@@ -3,6 +3,7 @@ import { ExternalLink } from "lucide-react";
 import { StreetViewButton } from "../../../../elements/StreetView";
 import { splitCompsNotes } from "./compsNote";
 import { CALL_LINE, splitQaTable } from "./notesTable";
+import { CRM_TEXT } from "../../../../../constants/strings";
 
 const SOURCE_LABELS = {
   zillow: "Zillow",
@@ -43,22 +44,25 @@ function CompsNote({ comps }) {
     <div className="comps-note">
       <div className="run-comps-estimates">
         <div>
-          <span>ARV estimate</span>
+          <span>{CRM_TEXT.arvEstimate}</span>
           <strong>{comps.arv}</strong>
         </div>
         {comps.estimates && (
           <div>
-            <span>Zestimate · Redfin · average</span>
+            <span>{CRM_TEXT.zestimateRedfinAverage}</span>
             <strong>{comps.estimates}</strong>
           </div>
         )}
         <div>
-          <span>Rent estimate</span>
-          <strong>{comps.rent}/mo</strong>
+          <span>{CRM_TEXT.rentEstimate}</span>
+          <strong>
+            {comps.rent}
+            {CRM_TEXT.mo}
+          </strong>
         </div>
         {comps.property && (
           <div>
-            <span>Property</span>
+            <span>{CRM_TEXT.property}</span>
             <strong>{comps.property}</strong>
           </div>
         )}
@@ -68,15 +72,21 @@ function CompsNote({ comps }) {
 
       <h3 className="run-comps-heading">
         {comps.comps.length === 0
-          ? "No comps"
-          : `Top ${comps.comps.length} comp${comps.comps.length === 1 ? "" : "s"}`}
-        <span className="run-comps-method"> · run {comps.date}</span>
+          ? CRM_TEXT.noComps
+          : CRM_TEXT.topComp(
+              comps.comps.length,
+              comps.comps.length === 1 ? "" : "s",
+            )}
+        <span className="run-comps-method">
+          {" "}
+          {CRM_TEXT.run} {comps.date}
+        </span>
       </h3>
       {(comps.rules || comps.stats) && (
         <p className="run-comps-muted run-comps-rules">
           {comps.rules && (
             <>
-              <strong>Rules:</strong> {comps.rules}
+              <strong>{CRM_TEXT.rules}</strong> {comps.rules}
               <br />
             </>
           )}
@@ -94,12 +104,12 @@ function CompsNote({ comps }) {
               </div>
               <div className="run-comps-muted">
                 {comp.details}
-                {comp.ppsf ? ` · ${comp.ppsf}/sq ft` : ""}
+                {comp.ppsf ? CRM_TEXT.sqFt(comp.ppsf) : ""}
               </div>
               <div className="run-comps-links">
                 {comp.url && (
                   <NoteLink href={comp.url}>
-                    View on {sourceLabel(comp.url)}
+                    {CRM_TEXT.viewOn} {sourceLabel(comp.url)}
                   </NoteLink>
                 )}
                 <StreetViewButton address={comp.address} />

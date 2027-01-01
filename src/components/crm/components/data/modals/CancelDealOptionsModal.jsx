@@ -4,6 +4,7 @@ import CurrencyInput from "../../../../elements/CurrencyInput";
 import ModalActions, { ActionButton } from "../../../../elements/ModalActions";
 import { trimFieldOnBlur } from "../../../../../utils/utils";
 import { EMD_NONE, EMD_OTHER, EMD_REFUND } from "./MutualReleasePdfTemplate";
+import { CRM_TEXT } from "../../../../../constants/strings";
 
 function digitsOnly(value) {
   return String(value ?? "").replace(/[^0-9]/g, "");
@@ -44,11 +45,11 @@ export default function CancelDealOptionsModal({
   const amount = parseInt(form.emdAmount, 10) || 0;
   const amountError =
     form.emdHandling === EMD_REFUND && amount <= 0
-      ? "Enter the EMD amount to refund."
+      ? CRM_TEXT.enterTheEmdAmountToRefund
       : "";
   const otherError =
     form.emdHandling === EMD_OTHER && !form.emdOther.trim()
-      ? "Say how the EMD is handled."
+      ? CRM_TEXT.sayHowTheEmdIsHandled
       : "";
 
   function handleSubmit(e) {
@@ -72,7 +73,7 @@ export default function CancelDealOptionsModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Cancel Deal"
+      title={CRM_TEXT.cancelDeal}
       className="offer-options-modal"
       style={{
         width: "min(460px, 95vw)",
@@ -83,9 +84,9 @@ export default function CancelDealOptionsModal({
         <ModalActions
           end={
             <>
-              <ActionButton label="Back" onClick={onClose} />
+              <ActionButton label={CRM_TEXT.back} onClick={onClose} />
               <ActionButton
-                label="Generate Release"
+                label={CRM_TEXT.generateRelease}
                 tone="primary"
                 onClick={handleSubmit}
                 disabled={!!amountError || !!otherError}
@@ -97,44 +98,43 @@ export default function CancelDealOptionsModal({
     >
       <form className="offer-options-body" onSubmit={handleSubmit}>
         <p className="offer-options-intro">
-          Generates the Mutual Release &amp; Cancellation Agreement for the
-          seller to sign.
+          {CRM_TEXT.generatesTheMutualReleaseCancellationAgreement}
         </p>
 
         <label className="field">
-          <span>Seller Name(s)</span>
+          <span>{CRM_TEXT.sellerNameS2}</span>
           <input
             value={form.sellerName}
             onChange={update("sellerName")}
             onBlur={trimFieldOnBlur(update("sellerName"))}
-            placeholder="Seller's first and last name"
-            aria-label="Seller Name"
+            placeholder={CRM_TEXT.sellersFirstAndLastName}
+            aria-label={CRM_TEXT.sellerName}
           />
         </label>
 
         <label className="field">
-          <span>Agreement Date</span>
+          <span>{CRM_TEXT.agreementDate}</span>
           <input
             type="date"
             value={form.agreementDate}
             onChange={update("agreementDate")}
-            aria-label="Agreement Date"
+            aria-label={CRM_TEXT.agreementDate}
           />
         </label>
 
         <label className="field">
-          <span>Escrow / File No. (optional)</span>
+          <span>{CRM_TEXT.escrowFileNoOptional}</span>
           <input
             value={form.escrowNumber}
             onChange={update("escrowNumber")}
             onBlur={trimFieldOnBlur(update("escrowNumber"))}
-            placeholder="Left blank to fill in by hand"
-            aria-label="Escrow / File No."
+            placeholder={CRM_TEXT.leftBlankToFillInBy}
+            aria-label={CRM_TEXT.escrowFileNo}
           />
         </label>
 
         <fieldset className="offer-options-choice">
-          <legend>Earnest Money Deposit (EMD)</legend>
+          <legend>{CRM_TEXT.earnestMoneyDepositEmd}</legend>
           <label>
             <input
               type="radio"
@@ -143,8 +143,8 @@ export default function CancelDealOptionsModal({
               onChange={() => chooseEmd(EMD_REFUND)}
             />
             <span>
-              <strong>Refund in full to Buyer</strong>
-              <small>The EMD held by escrow/title comes back to us.</small>
+              <strong>{CRM_TEXT.refundInFullToBuyer}</strong>
+              <small>{CRM_TEXT.theEmdHeldByEscrowTitle}</small>
             </span>
           </label>
           <label>
@@ -155,7 +155,7 @@ export default function CancelDealOptionsModal({
               onChange={() => chooseEmd(EMD_NONE)}
             />
             <span>
-              <strong>No EMD was deposited</strong>
+              <strong>{CRM_TEXT.noEmdWasDeposited}</strong>
             </span>
           </label>
           <label>
@@ -166,22 +166,22 @@ export default function CancelDealOptionsModal({
               onChange={() => chooseEmd(EMD_OTHER)}
             />
             <span>
-              <strong>Other</strong>
-              <small>Write in how it's handled.</small>
+              <strong>{CRM_TEXT.other}</strong>
+              <small>{CRM_TEXT.writeInHowItsHandled}</small>
             </span>
           </label>
         </fieldset>
 
         {form.emdHandling === EMD_REFUND && (
           <label className="field">
-            <span>EMD Amount</span>
+            <span>{CRM_TEXT.emdAmount}</span>
             <CurrencyInput
               value={form.emdAmount}
               onValueChange={(v) =>
                 setForm((p) => ({ ...p, emdAmount: digitsOnly(v) }))
               }
               placeholder="$100"
-              aria-label="EMD Amount"
+              aria-label={CRM_TEXT.emdAmount}
             />
             {amountError && <span className="field-error">{amountError}</span>}
           </label>
@@ -189,13 +189,13 @@ export default function CancelDealOptionsModal({
 
         {form.emdHandling === EMD_OTHER && (
           <label className="field">
-            <span>How the EMD is handled</span>
+            <span>{CRM_TEXT.howTheEmdIsHandled}</span>
             <input
               value={form.emdOther}
               onChange={update("emdOther")}
               onBlur={trimFieldOnBlur(update("emdOther"))}
-              placeholder="e.g. $50 released to Seller, $50 refunded to Buyer"
-              aria-label="How the EMD is handled"
+              placeholder={CRM_TEXT.eG50ReleasedToSeller}
+              aria-label={CRM_TEXT.howTheEmdIsHandled}
             />
             {otherError && <span className="field-error">{otherError}</span>}
           </label>

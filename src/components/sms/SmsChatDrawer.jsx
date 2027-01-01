@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { MessageSquare, X } from "lucide-react";
 import SmsChatPanel from "./SmsChatPanel";
 import { displayPhone } from "../../utils/utils";
+import { SMS_TEXT } from "../../constants/strings";
 
 // Docked right-side slide-over SMS drawer so users can read the listing/lead
 // side by side while chatting, like a real CRM messenger.
@@ -32,13 +33,13 @@ export default function SmsChatDrawer({
   const heading =
     title ||
     contactName ||
-    (phones[0] ? displayPhone(phones[0]) || phones[0] : "SMS Chat");
+    (phones[0] ? displayPhone(phones[0]) || phones[0] : SMS_TEXT.smsChat);
 
   return createPortal(
     <aside
       className="sms-drawer"
       role="dialog"
-      aria-label={`SMS chat with ${heading}`}
+      aria-label={SMS_TEXT.smsChatWith(heading)}
     >
       <div className="sms-drawer-header">
         <div className="sms-drawer-title">
@@ -47,14 +48,14 @@ export default function SmsChatDrawer({
           </span>
           <div>
             <strong>{heading}</strong>
-            <span>{subtitle || address || "SMS · (218) 400-7188"}</span>
+            <span>{subtitle || address || SMS_TEXT.sms2184007188}</span>
           </div>
         </div>
         <button
           type="button"
           className="sms-drawer-close"
           onClick={onClose}
-          aria-label="Close chat drawer"
+          aria-label={SMS_TEXT.closeChatDrawer}
         >
           <X size={18} />
         </button>

@@ -13,6 +13,7 @@ import Modal from "../../modal/Modal";
 import { useAddressAutocomplete } from "../../../hooks/useAddressAutocomplete";
 import CurrencyInput from "../../elements/CurrencyInput";
 import ModalActions, { ActionButton } from "../../elements/ModalActions";
+import { BUYERS_TEXT } from "../../../constants/strings";
 
 // Sends through the app's email API (/api/send-email), which sends from
 // youwinestates@gmail.com — the same route account and reset emails use.
@@ -24,7 +25,7 @@ async function sendBuyerEmail({ toEmail, subject, body, attachments = [] }) {
       toEmail,
       subject,
       textContent: body,
-      fromName: "You Win Estates",
+      fromName: BUYERS_TEXT.youWinEstates,
       ...(attachments.length
         ? {
             attachments: attachments.map(
@@ -47,7 +48,7 @@ async function sendBuyerEmail({ toEmail, subject, body, attachments = [] }) {
   }
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || err.message || `HTTP ${res.status}`);
+    throw new Error(err.error || err.message || BUYERS_TEXT.http(res.status));
   }
   return res;
 }
@@ -91,7 +92,7 @@ const EMPTY_DEAL = {
   subject: "",
 };
 
-const SIGNATURE = "Ankit Jain\nOWNER | YOU WIN ESTATES LLC\nM: 206-822-8019";
+const SIGNATURE = BUYERS_TEXT.ankitJainOwnerYouWinEstates;
 
 const EMPTY_REGULAR = { subject: "", body: "\n\n" + SIGNATURE };
 
@@ -118,15 +119,15 @@ function deriveStateLabel(selectedBuyers) {
 
 function buildSubject(stateLabel) {
   return stateLabel
-    ? `Property available in ${stateLabel} — interested?`
-    : "Property available — interested?";
+    ? BUYERS_TEXT.propertyAvailableInInterested(stateLabel)
+    : BUYERS_TEXT.propertyAvailableInterested;
 }
 
 function buildDealBody(template, buyerFullName) {
   const firstName = getFirstName(buyerFullName);
   const bedsBaths =
     template.beds && template.baths
-      ? `${template.beds} Beds / ${template.baths} Baths`
+      ? BUYERS_TEXT.bedsBaths(template.beds, template.baths)
       : template.beds
         ? `${template.beds} Beds`
         : template.baths
@@ -136,20 +137,20 @@ function buildDealBody(template, buyerFullName) {
   return [
     `Hi ${firstName},`,
     "",
-    "I wanted to reach out about a property that may be a good fit for you.",
+    BUYERS_TEXT.iWantedToReachOutAbout,
     "",
     `Address: ${template.address || "[Property Address]"}`,
     `Price: ${template.price || "[Price]"}`,
     `ARV: ${template.arv || "[ARV]"}`,
-    `Est. Repairs: ${template.repairs || "[Repairs]"}`,
+    BUYERS_TEXT.estRepairs(template.repairs || "[Repairs]"),
     `Beds/Baths: ${bedsBaths}`,
     "",
-    `Photos and details: ${template.photosLink || "[Link]"}`,
+    BUYERS_TEXT.photosAndDetails(template.photosLink || "[Link]"),
     "",
-    "Reply if you'd like more info or to schedule a walkthrough.",
+    BUYERS_TEXT.replyIfYoudLikeMoreInfo,
     "",
     "Thanks,",
-    "You Win Estates",
+    BUYERS_TEXT.youWinEstates,
     "(206) 822-8019",
   ].join("\n");
 }
@@ -216,7 +217,10 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
     const total = attachedBytes + fresh.reduce((sum, f) => sum + f.size, 0);
     if (total > MAX_ATTACHMENT_BYTES) {
       setAttachError(
-        `Attachments can total up to ${formatBytes(MAX_ATTACHMENT_BYTES)} — these come to ${formatBytes(total)}. Share bigger files as a link (e.g. Google Drive).`,
+        BUYERS_TEXT.attachmentsCanTotalUpToThese(
+          formatBytes(MAX_ATTACHMENT_BYTES),
+          formatBytes(total),
+        ),
       );
       return;
     }
@@ -224,7 +228,7 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
       const read = await Promise.all(fresh.map(readAttachment));
       setAttachments((prev) => [...prev, ...read]);
     } catch {
-      setAttachError("Couldn't read that file. Try again.");
+      setAttachError(BUYERS_TEXT.couldntReadThatFileTryAgain);
     }
   }
 
@@ -392,7 +396,10 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
     <Modal
       isOpen={isOpen}
       onClose={sendStatus === "sending" ? undefined : handleClose}
-      title={`Compose Email — ${selectedBuyers.length} buyer${selectedBuyers.length !== 1 ? "s" : ""} selected`}
+      title={BUYERS_TEXT.composeEmailBuyerSelected(
+        selectedBuyers.length,
+        selectedBuyers.length !== 1 ? "s" : "",
+      )}
       style={{ maxWidth: "700px" }}
       closeOnOverlayClick={false}
       actions={
@@ -400,7 +407,9 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
           end={
             <>
               <ActionButton
-                label={sendStatus === "done" ? "Close" : "Cancel"}
+                label={
+                  sendStatus === "done" ? BUYERS_TEXT.close : BUYERS_TEXT.cancel
+                }
                 onClick={handleClose}
                 disabled={sendStatus === "sending"}
               />
@@ -414,10 +423,14 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
                     sendStatus === "sending" ? (
                       <>
                         <Loader size={14} className="spin-icon" />
-                        Sending {sendProgress.sent}/{sendProgress.total}...
+                        {BUYERS_TEXT.sending} {sendProgress.sent}/
+                        {sendProgress.total}...
                       </>
                     ) : (
-                      `Send to ${recipients.length} Buyer${recipients.length !== 1 ? "s" : ""}`
+                      BUYERS_TEXT.sendToBuyer(
+                        recipients.length,
+                        recipients.length !== 1 ? "s" : "",
+                      )
                     )
                   }
                 />
@@ -435,15 +448,16 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
             {sendErrors.length === 0 ? (
               <>
                 <CheckCircle size={15} />
-                Successfully sent to {sendProgress.sent} buyer
+                {BUYERS_TEXT.successfullySentTo} {sendProgress.sent}{" "}
+                {BUYERS_TEXT.buyer}
                 {sendProgress.sent !== 1 ? "s" : ""}.
               </>
             ) : (
               <>
                 <AlertCircle size={15} />
-                Sent to {sendProgress.sent} buyer
-                {sendProgress.sent !== 1 ? "s" : ""}. Failed:{" "}
-                {sendErrors.map((e) => e.name).join(", ")}.
+                {BUYERS_TEXT.sentTo} {sendProgress.sent} {BUYERS_TEXT.buyer}
+                {sendProgress.sent !== 1 ? "s" : ""}
+                {BUYERS_TEXT.failed} {sendErrors.map((e) => e.name).join(", ")}.
                 {[...new Set(sendErrors.map((e) => e.reason).filter(Boolean))]
                   .map((reason) => ` ${reason}`)
                   .join("")}
@@ -460,7 +474,7 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
             onClick={() => setMode("deal")}
             disabled={sendStatus === "sending"}
           >
-            Deal Email
+            {BUYERS_TEXT.dealEmail}
           </button>
           <button
             type="button"
@@ -468,24 +482,26 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
             onClick={() => setMode("regular")}
             disabled={sendStatus === "sending"}
           >
-            Regular Email
+            {BUYERS_TEXT.regularEmail}
           </button>
         </div>
 
         {skipped > 0 && sendStatus !== "done" && (
           <div className="mail-merge-warning">
-            {skipped} buyer{skipped !== 1 ? "s have" : " has"} no email address
-            and will be skipped.
+            {skipped} {BUYERS_TEXT.buyer}
+            {skipped !== 1 ? BUYERS_TEXT.sHave : BUYERS_TEXT.has}{" "}
+            {BUYERS_TEXT.noEmailAddressAndWillBe}
           </div>
         )}
 
         <div className="mail-merge-section-label">
-          Recipients ({recipients.length})
+          {BUYERS_TEXT.recipients}
+          {recipients.length})
         </div>
         <div className="mail-merge-recipients">
           {recipients.length === 0 ? (
             <span className="mail-merge-empty">
-              No selected buyers have an email address.
+              {BUYERS_TEXT.noSelectedBuyersHaveAnEmail}
             </span>
           ) : (
             recipients.map((b) =>
@@ -510,7 +526,7 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
                       }
                     }}
                     autoFocus
-                    placeholder="email@example.com"
+                    placeholder={BUYERS_TEXT.emailExampleCom}
                   />
                 </span>
               ) : (
@@ -521,7 +537,7 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
                     type="button"
                     className="mail-merge-chip-edit"
                     onClick={() => startEditingEmail(b)}
-                    title="Edit email"
+                    title={BUYERS_TEXT.editEmail2}
                     disabled={sendStatus === "sending"}
                   >
                     <Pencil size={11} />
@@ -532,7 +548,7 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
                     onClick={() =>
                       setRemovedIds((prev) => new Set([...prev, b.id]))
                     }
-                    title="Remove from this send"
+                    title={BUYERS_TEXT.removeFromThisSend}
                     disabled={sendStatus === "sending"}
                   >
                     <X size={11} />
@@ -545,10 +561,12 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
 
         {mode === "deal" ? (
           <>
-            <div className="mail-merge-section-label">Property Details</div>
+            <div className="mail-merge-section-label">
+              {BUYERS_TEXT.propertyDetails}
+            </div>
             <div className="mail-merge-grid">
               <label className="field mail-merge-full">
-                <span>Property Address *</span>
+                <span>{BUYERS_TEXT.propertyAddress}</span>
                 <AddressAutocompleteInput
                   name="address"
                   value={dealTemplate.address}
@@ -556,73 +574,75 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
                   onSelect={(address) =>
                     setDealTemplate((prev) => ({ ...prev, address }))
                   }
-                  placeholder="e.g. 123 Main St, Atlanta, GA 30301"
+                  placeholder={BUYERS_TEXT.eG123MainStAtlanta}
                   disabled={sendStatus === "sending"}
                 />
               </label>
               <label className="field">
-                <span>Price</span>
+                <span>{BUYERS_TEXT.price}</span>
                 <CurrencyInput
                   name="price"
                   value={dealTemplate.price}
                   onChange={handleDealChange}
-                  placeholder="e.g. $85,000"
+                  placeholder={BUYERS_TEXT.eG85000}
                   disabled={sendStatus === "sending"}
                 />
               </label>
               <label className="field">
-                <span>ARV</span>
+                <span>{BUYERS_TEXT.arv}</span>
                 <CurrencyInput
                   name="arv"
                   value={dealTemplate.arv}
                   onChange={handleDealChange}
-                  placeholder="e.g. $160,000"
+                  placeholder={BUYERS_TEXT.eG160000}
                   disabled={sendStatus === "sending"}
                 />
               </label>
               <label className="field">
-                <span>Repairs</span>
+                <span>{BUYERS_TEXT.repairs}</span>
                 <CurrencyInput
                   name="repairs"
                   value={dealTemplate.repairs}
                   onChange={handleDealChange}
-                  placeholder="e.g. $25,000"
+                  placeholder={BUYERS_TEXT.eG25000}
                   disabled={sendStatus === "sending"}
                 />
               </label>
               <label className="field">
-                <span>Beds</span>
+                <span>{BUYERS_TEXT.beds}</span>
                 <input
                   name="beds"
                   value={dealTemplate.beds}
                   onChange={handleDealChange}
-                  placeholder="e.g. 3"
+                  placeholder={BUYERS_TEXT.eG3}
                   disabled={sendStatus === "sending"}
                 />
               </label>
               <label className="field">
-                <span>Baths</span>
+                <span>{BUYERS_TEXT.baths}</span>
                 <input
                   name="baths"
                   value={dealTemplate.baths}
                   onChange={handleDealChange}
-                  placeholder="e.g. 2"
+                  placeholder={BUYERS_TEXT.eG2}
                   disabled={sendStatus === "sending"}
                 />
               </label>
               <label className="field mail-merge-full">
-                <span>Photos / Details Link</span>
+                <span>{BUYERS_TEXT.photosDetailsLink}</span>
                 <input
                   name="photosLink"
                   value={dealTemplate.photosLink}
                   onChange={handleDealChange}
-                  placeholder="e.g. https://drive.google.com/..."
+                  placeholder={BUYERS_TEXT.eGHttpsDriveGoogleCom}
                   disabled={sendStatus === "sending"}
                 />
               </label>
             </div>
 
-            <div className="mail-merge-section-label">Subject</div>
+            <div className="mail-merge-section-label">
+              {BUYERS_TEXT.subject}
+            </div>
             <label className="field mail-merge-full">
               <input
                 name="subject"
@@ -634,7 +654,7 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
             </label>
 
             <div className="mail-merge-section-label">
-              Email Preview
+              {BUYERS_TEXT.emailPreview}
               {recipients.length > 0 && (
                 <span
                   style={{
@@ -645,14 +665,16 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
                   }}
                 >
                   {dealBodyOverride !== null
-                    ? "(edited — sent to every recipient, greeted by their own first name)"
-                    : `(personalized for ${getFirstName(previewBuyer.fullName)})`}
+                    ? BUYERS_TEXT.editedSentToEveryRecipientGreeted
+                    : BUYERS_TEXT.personalizedFor(
+                        getFirstName(previewBuyer.fullName),
+                      )}
                 </span>
               )}
             </div>
             <div className="mail-merge-preview-wrap">
               <div className="mail-merge-preview-subject">
-                <span>Subject:</span> {previewSubject}
+                <span>{BUYERS_TEXT.subject2}</span> {previewSubject}
               </div>
               <textarea
                 className="mail-merge-preview mail-merge-preview-editable"
@@ -668,24 +690,28 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
           </>
         ) : (
           <>
-            <div className="mail-merge-section-label">Subject *</div>
+            <div className="mail-merge-section-label">
+              {BUYERS_TEXT.subject3}
+            </div>
             <label className="field mail-merge-full">
               <input
                 name="subject"
                 value={regularTemplate.subject}
                 onChange={handleRegularChange}
-                placeholder="e.g. Quick question for you"
+                placeholder={BUYERS_TEXT.eGQuickQuestionForYou}
                 disabled={sendStatus === "sending"}
               />
             </label>
 
-            <div className="mail-merge-section-label">Message *</div>
+            <div className="mail-merge-section-label">
+              {BUYERS_TEXT.message}
+            </div>
             <label className="field mail-merge-full">
               <textarea
                 name="body"
                 value={regularTemplate.body}
                 onChange={handleRegularChange}
-                placeholder="Type your message here…"
+                placeholder={BUYERS_TEXT.typeYourMessageHere}
                 rows={10}
                 disabled={sendStatus === "sending"}
                 style={{ resize: "vertical", fontFamily: "inherit" }}
@@ -694,10 +720,13 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
 
             {regularTemplate.subject && regularTemplate.body && (
               <>
-                <div className="mail-merge-section-label">Preview</div>
+                <div className="mail-merge-section-label">
+                  {BUYERS_TEXT.preview}
+                </div>
                 <div className="mail-merge-preview-wrap">
                   <div className="mail-merge-preview-subject">
-                    <span>Subject:</span> {regularTemplate.subject}
+                    <span>{BUYERS_TEXT.subject2}</span>{" "}
+                    {regularTemplate.subject}
                   </div>
                   <pre className="mail-merge-preview">
                     {regularTemplate.body}
@@ -709,10 +738,10 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
         )}
 
         <div className="mail-merge-section-label">
-          Attachments
+          {BUYERS_TEXT.attachments}
           {attachments.length > 0 && (
             <span className="mail-merge-attach-total">
-              {formatBytes(attachedBytes)} of{" "}
+              {formatBytes(attachedBytes)} {BUYERS_TEXT.of}{" "}
               {formatBytes(MAX_ATTACHMENT_BYTES)}
             </span>
           )}
@@ -729,7 +758,7 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
                 type="button"
                 onClick={() => removeAttachment(i)}
                 disabled={sendStatus === "sending"}
-                aria-label={`Remove ${a.filename}`}
+                aria-label={BUYERS_TEXT.remove(a.filename)}
               >
                 <X size={12} />
               </button>
@@ -742,7 +771,7 @@ function MailMergeModal({ isOpen, onClose, selectedBuyers }) {
             disabled={sendStatus === "sending"}
           >
             <Paperclip size={13} />
-            Attach files
+            {BUYERS_TEXT.attachFiles}
           </button>
           <input
             ref={fileInputRef}

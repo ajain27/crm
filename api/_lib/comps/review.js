@@ -6,6 +6,7 @@
 // give the same comps.
 
 import Anthropic from "@anthropic-ai/sdk";
+import { API_TEXT } from "../../../src/constants/strings.js";
 
 const CLAUDE_MODEL = "claude-opus-5-5";
 // Claude's review must finish inside the function's 60s limit
@@ -140,11 +141,11 @@ export async function claudeReview(
     ],
   });
   if (response.stop_reason === "refusal") {
-    throw new Error("Claude declined to review these comps.");
+    throw new Error(API_TEXT.claudeDeclinedToReviewTheseComps);
   }
   const text = response.content.find((block) => block.type === "text")?.text;
   if (!text || response.stop_reason === "max_tokens") {
-    throw new Error("Claude returned no result.");
+    throw new Error(API_TEXT.claudeReturnedNoResult);
   }
   const review = JSON.parse(text);
   // Keep only ids that exist; Claude can't add homes.

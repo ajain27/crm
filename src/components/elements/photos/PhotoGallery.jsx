@@ -10,6 +10,7 @@ import {
 import Modal from "../../modal/Modal";
 import { compressImage, isHeicFile } from "../../../utils/compressImage";
 import { loadPhoto, photoPosition, rememberPhoto } from "./photoCache";
+import { ELEMENTS_TEXT } from "../../../constants/strings";
 
 export const MAX_PHOTOS = 5;
 
@@ -65,13 +66,11 @@ export default function PhotoGallery({
     if (files.length === 0) return;
     // Some browsers report HEIC files with no type, so allow them by name.
     if (files.some((f) => !f.type.startsWith("image/") && !isHeicFile(f))) {
-      alert("Please choose image files.");
+      alert(ELEMENTS_TEXT.pleaseChooseImageFiles);
       return;
     }
     if (files.length > remaining) {
-      alert(
-        `You can have up to ${MAX_PHOTOS} photos. You can add ${remaining} more.`,
-      );
+      alert(ELEMENTS_TEXT.youCanHaveUpToPhotos(MAX_PHOTOS, remaining));
       return;
     }
 
@@ -97,14 +96,14 @@ export default function PhotoGallery({
       await onChange([...photos, ...added]);
     } catch (error) {
       console.error("Failed to upload photo", error);
-      alert(error?.message || "Unable to upload the photo.");
+      alert(error?.message || ELEMENTS_TEXT.unableToUploadThePhoto);
     } finally {
       setUploading(false);
     }
   }
 
   async function handleDelete(photoId) {
-    if (!window.confirm("Delete this photo?")) return;
+    if (!window.confirm(ELEMENTS_TEXT.deleteThisPhoto)) return;
     const next = photos.filter((p) => p.id !== photoId);
     try {
       await photoStore.remove(ownerId, photoId);
@@ -143,7 +142,7 @@ export default function PhotoGallery({
         className="ddm-photos-grid"
         title={
           compact && photos.length > 1
-            ? "Drag to reorder; the first is the main photo"
+            ? ELEMENTS_TEXT.dragToReorderTheFirstIs
             : undefined
         }
       >
@@ -182,12 +181,12 @@ export default function PhotoGallery({
               type="button"
               className="ddm-photo-thumb"
               onClick={() => setViewIndex(i)}
-              aria-label={`View photo ${i + 1}`}
+              aria-label={ELEMENTS_TEXT.viewPhoto(i + 1)}
             >
               {dataById[photo.id] ? (
                 <img
                   src={dataById[photo.id]}
-                  alt={`Photo ${i + 1}`}
+                  alt={ELEMENTS_TEXT.photo(i + 1)}
                   draggable={false}
                   style={{ objectPosition: photoPosition(photo) }}
                 />
@@ -196,14 +195,14 @@ export default function PhotoGallery({
               )}
             </button>
             {i === 0 ? (
-              <span className="ddm-photo-main-badge">Main</span>
+              <span className="ddm-photo-main-badge">{ELEMENTS_TEXT.main}</span>
             ) : (
               <button
                 type="button"
                 className="ddm-photo-make-main"
                 onClick={() => movePhoto(i, 0)}
-                aria-label={`Make photo ${i + 1} the main photo`}
-                title="Make main photo"
+                aria-label={ELEMENTS_TEXT.makePhotoTheMainPhoto(i + 1)}
+                title={ELEMENTS_TEXT.makeMainPhoto}
               >
                 <Star size={12} />
               </button>
@@ -212,8 +211,8 @@ export default function PhotoGallery({
               type="button"
               className="ddm-photo-delete"
               onClick={() => handleDelete(photo.id)}
-              aria-label={`Delete photo ${i + 1}`}
-              title="Delete photo"
+              aria-label={ELEMENTS_TEXT.deletePhoto(i + 1)}
+              title={ELEMENTS_TEXT.deletePhoto2}
             >
               <X size={14} />
             </button>
@@ -228,7 +227,7 @@ export default function PhotoGallery({
             ]
               .filter(Boolean)
               .join(" ")}
-            title={`Add photos (${photos.length} of ${MAX_PHOTOS} used)`}
+            title={ELEMENTS_TEXT.addPhotosOfUsed(photos.length, MAX_PHOTOS)}
           >
             {uploading ? (
               <Loader2 size={compact ? 16 : 20} className="spin" />
@@ -240,10 +239,10 @@ export default function PhotoGallery({
             {(!compact || photos.length === 0) && (
               <span>
                 {uploading
-                  ? "Uploading…"
+                  ? ELEMENTS_TEXT.uploading
                   : compact
-                    ? "Add photos"
-                    : "Add photo"}
+                    ? ELEMENTS_TEXT.addPhotos
+                    : ELEMENTS_TEXT.addPhoto}
               </span>
             )}
             <input
@@ -252,7 +251,7 @@ export default function PhotoGallery({
               multiple
               disabled={uploading}
               onChange={handleFiles}
-              aria-label="Add photos"
+              aria-label={ELEMENTS_TEXT.addPhotos}
             />
           </label>
         )}
@@ -260,10 +259,11 @@ export default function PhotoGallery({
       {!compact && (
         <div className="ddm-photos-count">
           <span>
-            {photos.length} of {MAX_PHOTOS} photos
+            {photos.length} {ELEMENTS_TEXT.of} {MAX_PHOTOS}{" "}
+            {ELEMENTS_TEXT.photos}
           </span>
           {photos.length > 1 && (
-            <span> · drag to reorder; the first is the main photo</span>
+            <span> {ELEMENTS_TEXT.dragToReorderTheFirstIs2}</span>
           )}
         </div>
       )}
@@ -272,7 +272,7 @@ export default function PhotoGallery({
         <Modal
           isOpen
           onClose={() => setViewIndex(null)}
-          title={`Photo ${viewIndex + 1} of ${photos.length}`}
+          title={ELEMENTS_TEXT.photoOf(viewIndex + 1, photos.length)}
           className="ddm-photo-viewer"
           style={{
             height: "auto",
@@ -286,13 +286,16 @@ export default function PhotoGallery({
                 type="button"
                 className="ddm-photo-nav"
                 onClick={() => step(-1)}
-                aria-label="Previous photo"
+                aria-label={ELEMENTS_TEXT.previousPhoto}
               >
                 <ChevronLeft size={22} />
               </button>
             )}
             {dataById[viewed.id] ? (
-              <img src={dataById[viewed.id]} alt={`Photo ${viewIndex + 1}`} />
+              <img
+                src={dataById[viewed.id]}
+                alt={ELEMENTS_TEXT.photo(viewIndex + 1)}
+              />
             ) : (
               <Loader2 size={24} className="spin" />
             )}
@@ -301,7 +304,7 @@ export default function PhotoGallery({
                 type="button"
                 className="ddm-photo-nav"
                 onClick={() => step(1)}
-                aria-label="Next photo"
+                aria-label={ELEMENTS_TEXT.nextPhoto}
               >
                 <ChevronRight size={22} />
               </button>

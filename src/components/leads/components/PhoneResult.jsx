@@ -1,4 +1,5 @@
 import { phoneResultKey, phoneResultLabel } from "../dialer/dialerQueue";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // A small tag beside a phone number: how the power dialer's last call to it
 // went ("Wrong number", "No answer"…). Nothing for a number not called.
@@ -8,7 +9,7 @@ export default function PhoneResult({ phone, results }) {
   return label ? (
     <span
       className={`phone-result phone-result--${outcome}`}
-      title={`Last call to this number: ${label}`}
+      title={LEADS_TEXT.lastCallToThisNumber(label)}
     >
       {label}
     </span>

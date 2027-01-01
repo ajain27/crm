@@ -1,3 +1,5 @@
+import { APP_TEXT } from "../constants/strings.js";
+
 // Loads homes for sale through /api/market-listings: one keyword's Zillow
 // search in a city (`keyword`), or Redfin's homes for sale there
 // (`redfin: true`); and one home's full details from its Zillow page. Used
@@ -19,14 +21,12 @@ async function post(body) {
   // No JSON error from the function means it never ran. Locally that's the
   // API server not being up, or one started before this endpoint existed.
   if (res.status === 404) {
-    throw new Error(
-      "The listings service wasn't found. Running locally? Restart `npm run dev` so the API server picks it up.",
-    );
+    throw new Error(APP_TEXT.theListingsServiceWasntFoundRunning);
   }
   throw new Error(
     [502, 503, 504].includes(res.status)
-      ? "The listings service isn't reachable. Running locally? Start the app with `npm run dev` so the API server runs too."
-      : `Loading listings failed (${res.status})`,
+      ? APP_TEXT.theListingsServiceIsntReachableRunning
+      : APP_TEXT.loadingListingsFailed(res.status),
   );
 }
 

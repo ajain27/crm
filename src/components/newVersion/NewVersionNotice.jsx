@@ -3,6 +3,7 @@ import { RotateCcw } from "lucide-react";
 import { ActionButton } from "../elements/ModalActions";
 import { isNewVersionLive } from "./newVersion";
 import "./NewVersionNotice.css";
+import { NEW_VERSION_TEXT } from "../../constants/strings";
 
 const CHECK_EVERY_MS = 5 * 60 * 1000;
 
@@ -35,13 +36,14 @@ export default function NewVersionNotice() {
   if (!ready || hidden) return null;
   return (
     <div className="new-version" role="status">
-      <span>
-        A new version of the CRM is ready. Save your work, then refresh.
-      </span>
-      <ActionButton label="Later" onClick={() => setHidden(true)} />
+      <span>{NEW_VERSION_TEXT.aNewVersionOfTheCrm}</span>
+      <ActionButton
+        label={NEW_VERSION_TEXT.later}
+        onClick={() => setHidden(true)}
+      />
       <ActionButton
         icon={RotateCcw}
-        label="Refresh"
+        label={NEW_VERSION_TEXT.refresh}
         tone="primary"
         onClick={() => window.location.reload()}
       />

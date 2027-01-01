@@ -1,3 +1,5 @@
+import { APP_TEXT } from "../constants/strings.js";
+
 const seedDeals = [
   {
     id: crypto.randomUUID(),
@@ -12,7 +14,7 @@ const seedDeals = [
     offerDate: "",
     sellerAccepted: "No",
     assigned: "No",
-    notes: "New lead. Needs comp review.",
+    notes: APP_TEXT.newLeadNeedsCompReview,
     closed: "No",
   },
 ];

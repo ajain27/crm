@@ -1,6 +1,7 @@
 import { SimpleStat, GaugeStat } from "../elements/elements";
 import { ClipboardList, DollarSign } from "lucide-react";
 import { currency, monthKey } from "../../utils/utils";
+import { STATS_TEXT } from "../../constants/strings";
 
 export default function StatsGrid({ deals, filteredDeals, filters }) {
   const now = new Date();
@@ -86,13 +87,16 @@ export default function StatsGrid({ deals, filteredDeals, filters }) {
   };
   const filteredNetRevenue = filteredDealsRevenue - closedJvSplitTotal;
 
-  let revenueLabel = "Total Revenue";
+  let revenueLabel = STATS_TEXT.totalRevenue;
   if (filters.closedMonth !== "All" && filters.year !== "All") {
-    revenueLabel = `${monthNames[filters.closedMonth]} ${filters.year} Revenue`;
+    revenueLabel = STATS_TEXT.revenue(
+      monthNames[filters.closedMonth],
+      filters.year,
+    );
   } else if (filters.closedMonth !== "All") {
-    revenueLabel = `${monthNames[filters.closedMonth]} Revenue`;
+    revenueLabel = STATS_TEXT.revenue2(monthNames[filters.closedMonth]);
   } else if (filters.year !== "All") {
-    revenueLabel = `${filters.year} Revenue`;
+    revenueLabel = STATS_TEXT.revenue2(filters.year);
   }
 
   return (
@@ -103,71 +107,71 @@ export default function StatsGrid({ deals, filteredDeals, filters }) {
     >
       <SimpleStat
         icon={<ClipboardList size={20} />}
-        label="Total Deals"
-        subtitle="All time"
+        label={STATS_TEXT.totalDeals}
+        subtitle={STATS_TEXT.allTime}
         value={deals.length}
         colorTheme="green"
       />
       <GaugeStat
-        label="Offers Made"
-        subtitle="Current month"
+        label={STATS_TEXT.offersMade}
+        subtitle={STATS_TEXT.currentMonth}
         value={offersThisMonth}
         max={Math.max(10, offersThisMonth * 2)}
         colorTheme="orange"
       />
       <GaugeStat
-        label="Active Deals"
+        label={STATS_TEXT.activeDeals}
         value={activeDeals}
         max={Math.max(10, offersThisMonth * 2)}
         colorTheme="orange"
       />
       <GaugeStat
-        label="Rejected Deals"
-        subtitle="Offer rejected"
+        label={STATS_TEXT.rejectedDeals}
+        subtitle={STATS_TEXT.offerRejected}
         value={deadDeals}
         max={Math.max(10, deadDeals * 2)}
         colorTheme="red"
       />
       <GaugeStat
-        label="Accepted"
-        subtitle="Current month"
+        label={STATS_TEXT.accepted}
+        subtitle={STATS_TEXT.currentMonth}
         value={acceptedOffers}
         max={Math.max(5, acceptedOffers * 2)}
         colorTheme="green"
       />
       <GaugeStat
-        label="Assigned"
-        subtitle="All time"
+        label={STATS_TEXT.assigned}
+        subtitle={STATS_TEXT.allTime}
         value={assignedDeals}
         max={Math.max(10, deals.length)}
         colorTheme="orange"
       />
       <GaugeStat
-        label="Closed"
-        subtitle="All time"
+        label={STATS_TEXT.closed}
+        subtitle={STATS_TEXT.allTime}
         value={closedDeals}
         max={Math.max(10, assignedDeals)}
         colorTheme="green"
       />
       <SimpleStat
         icon={<ClipboardList size={20} />}
-        label="JV Deals Closed"
-        subtitle="Closed JV deals"
+        label={STATS_TEXT.jvDealsClosed}
+        subtitle={STATS_TEXT.closedJvDeals}
         value={closedJvCount}
         colorTheme="orange"
       />
       <SimpleStat
         icon={<DollarSign size={20} />}
-        label="JV Split Total"
-        subtitle="Closed JV deals"
+        label={STATS_TEXT.jvSplitTotal}
+        subtitle={STATS_TEXT.closedJvDeals}
         numericValue={closedJvSplitTotal}
         format={currency}
         colorTheme="orange"
       />
       <SimpleStat
         icon={<DollarSign size={20} />}
-        label={`${currentMonthLabel} Gross Revenue`}
-        subtitle="Closed deals this month"
+        label={STATS_TEXT.grossRevenue(currentMonthLabel)}
+        subtitle={STATS_TEXT.closedDealsThisMonth}
         numericValue={currentMonthGrossRevenue}
         format={currency}
         colorTheme="green"
@@ -175,15 +179,15 @@ export default function StatsGrid({ deals, filteredDeals, filters }) {
       <SimpleStat
         icon={<DollarSign size={20} />}
         label={revenueLabel}
-        subtitle="Current filters"
+        subtitle={STATS_TEXT.currentFilters}
         numericValue={filteredDealsRevenue}
         format={currency}
         colorTheme="green"
       />
       <SimpleStat
         icon={<DollarSign size={20} />}
-        label="Net Revenue"
-        subtitle="Gross minus JV split"
+        label={STATS_TEXT.netRevenue}
+        subtitle={STATS_TEXT.grossMinusJvSplit}
         numericValue={filteredNetRevenue}
         format={currency}
         colorTheme="green"

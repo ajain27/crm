@@ -1,6 +1,7 @@
 import { Download } from "lucide-react";
 import Modal from "../../../modal/Modal";
 import ModalActions, { ActionButton } from "../../../elements/ModalActions";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 // The rendered report to look over before saving it: `onDownload` saves
 // the PDF. With `scroll`, the report shows at full width and scrolls
@@ -9,7 +10,7 @@ export default function PdfReportPreviewModal({
   previewImage,
   onClose,
   onDownload,
-  title = "Report",
+  title = DEAL_ANALYZER_TEXT.report,
   scroll = false,
 }) {
   return (
@@ -23,8 +24,8 @@ export default function PdfReportPreviewModal({
           type="button"
           className="modal-header-icon-btn"
           onClick={onDownload}
-          aria-label="Download report"
-          title="Download report"
+          aria-label={DEAL_ANALYZER_TEXT.downloadReport}
+          title={DEAL_ANALYZER_TEXT.downloadReport}
         >
           <Download size={20} />
         </button>
@@ -33,11 +34,14 @@ export default function PdfReportPreviewModal({
         <ModalActions
           end={
             <>
-              <ActionButton label="Close" onClick={onClose} />
+              <ActionButton
+                label={DEAL_ANALYZER_TEXT.close}
+                onClick={onClose}
+              />
               <ActionButton
                 icon={Download}
                 tone="primary"
-                label="Download PDF"
+                label={DEAL_ANALYZER_TEXT.downloadPdf}
                 onClick={onDownload}
               />
             </>
@@ -49,7 +53,7 @@ export default function PdfReportPreviewModal({
         <div className="pdf-report-preview-body">
           <img
             src={previewImage}
-            alt="Report preview"
+            alt={DEAL_ANALYZER_TEXT.reportPreview}
             className="pdf-report-preview-image"
           />
         </div>

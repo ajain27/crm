@@ -1,4 +1,5 @@
 import { STATE_OPTIONS } from "../../constants/stateOptions";
+import { ON_MARKET_DEALS_TEXT } from "../../constants/strings.js";
 // On Market Deals: combining each city's keyword searches into one list of
 // homes, and the filters and sorts the page offers.
 
@@ -16,12 +17,12 @@ export const DEFAULT_KEYWORDS = [
   '"needs work"',
   "rehab",
   '"motivated seller"',
-  '"bring all offers"',
+  ON_MARKET_DEALS_TEXT.bringAllOffers,
   '"estate sale"',
   "distressed",
   '"bank owned"',
   "foreclosure",
-  '"priced to sell"',
+  ON_MARKET_DEALS_TEXT.pricedToSell,
 ];
 
 // Listings on the market this many days or fewer are left out.
@@ -40,7 +41,7 @@ export const HOME_TYPES = {
   CONDO: "Condo",
   TOWNHOUSE: "Townhouse",
   MANUFACTURED: "Manufactured",
-  LOT: "Lot / land",
+  LOT: ON_MARKET_DEALS_TEXT.lotLand,
   APARTMENT: "Apartment",
 };
 
@@ -147,29 +148,29 @@ export const belowZestimate = (l) =>
 
 export const SORTS = {
   longest: {
-    label: "Longest on market",
+    label: ON_MARKET_DEALS_TEXT.longestOnMarket,
     compare: (a, b) => (b.daysOnMarket ?? 0) - (a.daysOnMarket ?? 0),
   },
   priceLow: {
-    label: "Price: low to high",
+    label: ON_MARKET_DEALS_TEXT.priceLowToHigh,
     compare: (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity),
   },
   priceHigh: {
-    label: "Price: high to low",
+    label: ON_MARKET_DEALS_TEXT.priceHighToLow,
     compare: (a, b) => (b.price ?? 0) - (a.price ?? 0),
   },
   ppsf: {
-    label: "Price per sq ft: low to high",
+    label: ON_MARKET_DEALS_TEXT.pricePerSqFtLowTo,
     compare: (a, b) =>
       (pricePerSqft(a) ?? Infinity) - (pricePerSqft(b) ?? Infinity),
   },
   zestimate: {
-    label: "Furthest below Zestimate",
+    label: ON_MARKET_DEALS_TEXT.furthestBelowZestimate,
     compare: (a, b) =>
       (belowZestimate(b) ?? -Infinity) - (belowZestimate(a) ?? -Infinity),
   },
   keywords: {
-    label: "Most keywords matched",
+    label: ON_MARKET_DEALS_TEXT.mostKeywordsMatched,
     compare: (a, b) => b.keywords.length - a.keywords.length,
   },
 };

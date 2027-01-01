@@ -31,6 +31,7 @@ import {
 import DialerKeypad from "./DialerKeypad";
 import { isMissingFileError } from "../../newVersion/newVersion";
 import PhoneResult from "../components/PhoneResult";
+import { LEADS_TEXT } from "../../../constants/strings";
 
 // Seconds before the next step happens on its own: logging "No answer"
 // after an unanswered call, or skipping a lead the server won't dial.
@@ -42,12 +43,9 @@ const KEY_TONE_MS = 240;
 
 // Twilio's reason for a failed call, plus what to do about the usual ones.
 const ERROR_HINTS = {
-  20101:
-    "Twilio rejected the CRM's login. In Vercel, check that TWILIO_ACCOUNT_SID, TWILIO_API_KEY_SID and TWILIO_API_KEY_SECRET are right and from the same account, then redeploy.",
-  31201:
-    "Twilio rejected the CRM's login. Check the Twilio settings in Vercel, then redeploy.",
-  31401:
-    "The browser blocked the microphone. Allow it for this site, then call again.",
+  20101: LEADS_TEXT.twilioRejectedTheCrmsLoginIn,
+  31201: LEADS_TEXT.twilioRejectedTheCrmsLoginCheck,
+  31401: LEADS_TEXT.theBrowserBlockedTheMicrophoneAllow,
 };
 
 function callErrorText(err, fallback) {
@@ -257,7 +255,7 @@ export default function PowerDialer({
         if (!err) markCalled(current, answeredRef.current);
         if (err) {
           setFailed(true);
-          setError(callErrorText(err, "The call failed."));
+          setError(callErrorText(err, LEADS_TEXT.theCallFailed));
           // A setup problem (login, microphone) would fail on every number.
           const canGoOn =
             currentNumbers.some((n) => !triedRef.current.has(n)) ||
@@ -282,7 +280,9 @@ export default function PowerDialer({
       call.on("disconnect", () => ended());
       call.on("cancel", () => ended());
       call.on("reject", () => ended());
-      call.on("error", (err) => ended(err || new Error("The call failed.")));
+      call.on("error", (err) =>
+        ended(err || new Error(LEADS_TEXT.theCallFailed)),
+      );
     } catch (err) {
       if (isStale()) return;
       // When Twilio refuses the connection, connect() rejects with nothing;
@@ -290,7 +290,7 @@ export default function PowerDialer({
       setError(
         callErrorText(
           err || deviceErrorRef.current,
-          "Couldn't connect to Twilio. Check your internet connection and try again.",
+          LEADS_TEXT.couldntConnectToTwilioCheckYour,
         ),
       );
       setFailed(true);
@@ -437,15 +437,13 @@ export default function PowerDialer({
         setCrmNotice({
           added,
           text: added
-            ? `${name} was added to the CRM. It's on the Dashboard now.`
-            : `${name} wasn't added to the CRM, so the call was saved as Talked.`,
+            ? LEADS_TEXT.wasAddedToTheCrmIts(name)
+            : LEADS_TEXT.wasntAddedToTheCrmSo(name),
         });
       }
     } catch (err) {
       console.error("[dialer] couldn't save the call", err);
-      setError(
-        "Couldn't save this call. Your notes are still here: try again.",
-      );
+      setError(LEADS_TEXT.couldntSaveThisCallYourNotes);
       return;
     } finally {
       setSaving(false);
@@ -480,7 +478,7 @@ export default function PowerDialer({
         if (cancelled) return;
         device = new Device(token, {
           codecPreferences: ["opus", "pcmu"],
-          closeProtection: "A call is in progress. Leave anyway?",
+          closeProtection: LEADS_TEXT.aCallIsInProgressLeave,
         });
         device.on("tokenWillExpire", async () => {
           try {
@@ -503,8 +501,8 @@ export default function PowerDialer({
         setNeedsRefresh(missing);
         setError(
           missing
-            ? "Couldn't load the calling tools, most likely because a new version of the CRM is out. Refresh the page, then call again."
-            : err?.message || "Couldn't start the dialer.",
+            ? LEADS_TEXT.couldntLoadTheCallingToolsMost
+            : err?.message || LEADS_TEXT.couldntStartTheDialer,
         );
         setPhase("error");
       }
@@ -579,7 +577,7 @@ export default function PowerDialer({
   const confirmLoseNotes = () =>
     phase === "done" ||
     !notes.trim() ||
-    window.confirm("Your notes for this call aren't saved. Leave them?");
+    window.confirm(LEADS_TEXT.yourNotesForThisCallArent);
 
   // Logs a lead that was called when it's left, with a call nothing was
   // picked for as Talked or No answer. false when it wasn't called.
@@ -604,7 +602,7 @@ export default function PowerDialer({
   }
 
   function close() {
-    if (callRef.current && !window.confirm("Hang up and close the dialer?"))
+    if (callRef.current && !window.confirm(LEADS_TEXT.hangUpAndCloseTheDialer))
       return;
     if (leaveCalledLead("close")) return;
     if (!confirmLoseNotes()) return;
@@ -620,8 +618,8 @@ export default function PowerDialer({
   const total = queue.length;
   const title =
     phase === "done"
-      ? "Power Dialer: finished"
-      : `Power Dialer: ${Math.min(index + 1, total)} of ${total}`;
+      ? LEADS_TEXT.powerDialerFinished
+      : LEADS_TEXT.powerDialerOf(Math.min(index + 1, total), total);
 
   return (
     <Modal
@@ -640,7 +638,9 @@ export default function PowerDialer({
           <div className="dialer-call-controls">
             <ActionButton
               icon={RotateCcw}
-              label={needsRefresh ? "Refresh page" : "Try again"}
+              label={
+                needsRefresh ? LEADS_TEXT.refreshPage : LEADS_TEXT.tryAgain
+              }
               tone="primary"
               onClick={() =>
                 needsRefresh ? window.location.reload() : callAgain(0)
@@ -665,7 +665,7 @@ export default function PowerDialer({
           )}
           <div className="dialer-lead">
             <div className="dialer-lead-name">
-              {sellerNameOf(lead) || "Unknown seller"}
+              {sellerNameOf(lead) || LEADS_TEXT.unknownSeller}
             </div>
             <div className="dialer-lead-address">{leadAddress(lead)}</div>
             {lead.notes && (
@@ -685,7 +685,10 @@ export default function PowerDialer({
               nextPhone={numbers[nextNumberIndex] || ""}
             />
             {numbers.length > 1 && (
-              <ul className="dialer-numbers" aria-label="This lead's numbers">
+              <ul
+                className="dialer-numbers"
+                aria-label={LEADS_TEXT.thisLeadsNumbers}
+              >
                 {numbers.map((n, i) => (
                   <li key={n} className={i === numberIndex ? "is-current" : ""}>
                     {formatPhone(n)}
@@ -710,35 +713,35 @@ export default function PowerDialer({
               <>
                 <ActionButton
                   icon={PhoneOff}
-                  label="Hang up"
+                  label={LEADS_TEXT.hangUp}
                   tone="danger"
                   onClick={hangUp}
                 />
                 <ActionButton
                   icon={muted ? MicOff : Mic}
-                  label={muted ? "Unmute" : "Mute"}
+                  label={muted ? LEADS_TEXT.unmute : LEADS_TEXT.mute}
                   onClick={toggleMute}
                   aria-pressed={muted}
                 />
                 <ActionButton
                   icon={Grip}
-                  label={keypadOpen ? "Hide keypad" : "Keypad"}
+                  label={keypadOpen ? LEADS_TEXT.hideKeypad : LEADS_TEXT.keypad}
                   onClick={() => setKeypadOpen((open) => !open)}
                   aria-expanded={keypadOpen}
                   disabled={phase !== "connected"}
                   title={
                     phase === "connected"
-                      ? "Press numbers for a phone menu or an extension"
-                      : "Opens once the call is answered"
+                      ? LEADS_TEXT.pressNumbersForAPhoneMenu
+                      : LEADS_TEXT.opensOnceTheCallIsAnswered
                   }
                 />
                 {/* Not while the call is live, so a stray click can't drop
                     it: hang up first. */}
                 <ActionButton
                   icon={RotateCcw}
-                  label="Call again"
+                  label={LEADS_TEXT.callAgain}
                   disabled
-                  title="Hang up first to call again"
+                  title={LEADS_TEXT.hangUpFirstToCallAgain}
                 />
               </>
             ) : (
@@ -747,10 +750,10 @@ export default function PowerDialer({
                   {phase !== "ready" && phone && (
                     <ActionButton
                       icon={RotateCcw}
-                      label="Call again"
+                      label={LEADS_TEXT.callAgain}
                       tone="primary"
                       onClick={() => callAgain()}
-                      title={`Call ${formatPhone(phone)} again`}
+                      title={LEADS_TEXT.callAgain2(formatPhone(phone))}
                     />
                   )}
                   {numbers.map(
@@ -759,7 +762,7 @@ export default function PowerDialer({
                         <ActionButton
                           key={n}
                           icon={Phone}
-                          label={`Call ${formatPhone(n)}`}
+                          label={LEADS_TEXT.call2(formatPhone(n))}
                           onClick={() => callAgain(i)}
                         />
                       ),
@@ -774,7 +777,7 @@ export default function PowerDialer({
           )}
 
           <label className="dialer-notes-label" htmlFor="dialer-notes">
-            Notes for this call
+            {LEADS_TEXT.notesForThisCall}
           </label>
           <textarea
             id="dialer-notes"
@@ -782,14 +785,14 @@ export default function PowerDialer({
             className="dialer-notes"
             value={notes}
             onChange={(e) => changeNotes(e.target.value)}
-            placeholder="e.g. Owner, wants $150k, call back next week"
+            placeholder={LEADS_TEXT.eGOwnerWants150kCall}
             rows={3}
           />
 
           <div
             className="dialer-outcomes"
             role="group"
-            aria-label="How did the call go?"
+            aria-label={LEADS_TEXT.howDidTheCallGo}
           >
             {outcomes
               .filter((o) => !o.retired)
@@ -815,15 +818,16 @@ export default function PowerDialer({
           {pendingOutcome && (
             <div className="dialer-pending" role="status">
               <span>
-                Type what was said above, then save. It goes in the{" "}
-                {pendingOutcome === "crm" ? "deal's" : "lead's"} notes.
+                {LEADS_TEXT.typeWhatWasSaidAboveThen}{" "}
+                {pendingOutcome === "crm" ? LEADS_TEXT.deals : LEADS_TEXT.leads}{" "}
+                {LEADS_TEXT.notes2}
               </span>
               <ActionButton
                 icon={Check}
                 label={
                   pendingOutcome === "crm"
-                    ? "Save and add to CRM"
-                    : `Save as ${outcomeLabel(pendingOutcome)}`
+                    ? LEADS_TEXT.saveAndAddToCrm
+                    : LEADS_TEXT.saveAs(outcomeLabel(pendingOutcome))
                 }
                 tone="primary"
                 onClick={() => log(pendingOutcome)}
@@ -835,15 +839,15 @@ export default function PowerDialer({
           <div className="dialer-footer">
             <ActionButton
               icon={paused ? Play : Pause}
-              label={paused ? "Resume" : "Pause after this call"}
+              label={paused ? LEADS_TEXT.resume : LEADS_TEXT.pauseAfterThisCall}
               onClick={togglePause}
             />
             <ActionButton
               icon={SkipForward}
-              label="Skip"
+              label={LEADS_TEXT.skip}
               onClick={skip}
               disabled={saving}
-              title="Go to the next lead, leaving this one's other numbers"
+              title={LEADS_TEXT.goToTheNextLeadLeaving}
             />
             {saving && <Spinner size={14} decorative />}
           </div>
@@ -865,54 +869,60 @@ function DialerStatus({
 }) {
   const number = formatPhone(phone);
   const goingOn = nextPhone
-    ? ` Calling the next number, ${formatPhone(nextPhone)}, in ${countdown}s.`
-    : ` Logging "No answer" and dialing the next lead in ${countdown}s.`;
+    ? LEADS_TEXT.callingTheNextNumberInS(formatPhone(nextPhone), countdown)
+    : LEADS_TEXT.loggingNoAnswerAndDialingThe(countdown);
   switch (phase) {
     case "connecting":
       return (
         <span>
-          <Spinner size={14} decorative /> Starting the dialer…
+          <Spinner size={14} decorative /> {LEADS_TEXT.startingTheDialer}
         </span>
       );
     case "checking":
       return (
         <span>
-          <Spinner size={14} decorative /> Checking {number}…
+          <Spinner size={14} decorative /> {LEADS_TEXT.checking} {number}…
         </span>
       );
     case "ringing":
-      return <span>Ringing {number}…</span>;
+      return (
+        <span>
+          {LEADS_TEXT.ringing} {number}…
+        </span>
+      );
     case "connected":
       return (
         <span className="dialer-status-live">
-          On the call with {number} · {formatDuration(seconds)}
+          {LEADS_TEXT.onTheCallWith} {number} · {formatDuration(seconds)}
         </span>
       );
     case "ended":
       if (failed && !answered)
         return (
           <span>
-            The call to {number} didn't go through.
+            {LEADS_TEXT.theCallTo} {number} {LEADS_TEXT.didntGoThrough}
             {countdown !== null && goingOn}
           </span>
         );
       return (
         <span>
-          Call ended
-          {answered ? ` after ${formatDuration(seconds)}` : ": no answer"}.
-          {countdown !== null && goingOn}
-          {countdown === null && " Pick how it went."}
+          {LEADS_TEXT.callEnded}
+          {answered
+            ? LEADS_TEXT.after(formatDuration(seconds))
+            : LEADS_TEXT.noAnswer}
+          .{countdown !== null && goingOn}
+          {countdown === null && LEADS_TEXT.pickHowItWent}
         </span>
       );
     case "blocked":
       return (
         <span>
-          Not dialed: {blockedReasons.join(" ")}
-          {countdown !== null && ` Skipping in ${countdown}s.`}
+          {LEADS_TEXT.notDialed} {blockedReasons.join(" ")}
+          {countdown !== null && LEADS_TEXT.skippingInS(countdown)}
         </span>
       );
     case "ready":
-      return <span>Paused. Press Resume to dial this lead.</span>;
+      return <span>{LEADS_TEXT.pausedPressResumeToDialThis}</span>;
     default:
       return null;
   }
@@ -926,12 +936,15 @@ function DialerSummary({ results, total }) {
   return (
     <div className="dialer-summary">
       <p>
-        Logged {results.length} of {total} lead{total === 1 ? "" : "s"}.
+        {LEADS_TEXT.logged} {results.length} {LEADS_TEXT.of2} {total}{" "}
+        {LEADS_TEXT.lead2}
+        {total === 1 ? "" : "s"}.
       </p>
       <ul>
         {Object.entries(counts).map(([outcome, n]) => (
           <li key={outcome}>
-            {outcome === "crm" ? "Added to CRM" : outcomeLabel(outcome)}: {n}
+            {outcome === "crm" ? LEADS_TEXT.addedToCrm : outcomeLabel(outcome)}:{" "}
+            {n}
           </li>
         ))}
       </ul>

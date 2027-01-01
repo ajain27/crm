@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Modal from "../../../../modal/Modal";
 import CurrencyInput from "../../../../elements/CurrencyInput";
 import ModalActions, { ActionButton } from "../../../../elements/ModalActions";
+import { CRM_TEXT } from "../../../../../constants/strings";
 
 // Asks for the closing date, the buyer's EMD (the Assignee Deposit), the
 // assignee's representative and the inspection period in days before the
@@ -37,10 +38,11 @@ export default function AssignmentOptionsModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
-  const closingError = closingDate ? "" : "Enter the closing date";
+  const closingError = closingDate ? "" : CRM_TEXT.enterTheClosingDate;
   // $0 and zero days are allowed; only an empty field is an error.
-  const emdError = emdAmount === "" ? "Enter the EMD amount" : "";
-  const daysError = inspectionDays === "" ? "Enter the inspection days" : "";
+  const emdError = emdAmount === "" ? CRM_TEXT.enterTheEmdAmount : "";
+  const daysError =
+    inspectionDays === "" ? CRM_TEXT.enterTheInspectionDays : "";
   const emd = parseInt(emdAmount, 10) || 0;
 
   function handleGenerate() {
@@ -58,7 +60,7 @@ export default function AssignmentOptionsModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Create Assignment"
+      title={CRM_TEXT.createAssignment}
       className="offer-options-modal"
       style={{
         width: "min(460px, 95vw)",
@@ -69,9 +71,9 @@ export default function AssignmentOptionsModal({
         <ModalActions
           end={
             <>
-              <ActionButton label="Cancel" onClick={onClose} />
+              <ActionButton label={CRM_TEXT.cancel} onClick={onClose} />
               <ActionButton
-                label="Generate"
+                label={CRM_TEXT.generate}
                 tone="primary"
                 onClick={handleGenerate}
               />
@@ -82,13 +84,13 @@ export default function AssignmentOptionsModal({
     >
       <div className="offer-options-body">
         <label className="field">
-          <span>Closing Date</span>
+          <span>{CRM_TEXT.closingDate}</span>
           <input
             type="date"
             value={closingDate}
             onChange={(e) => setClosingDate(e.target.value)}
             onBlur={() => setTouched(true)}
-            aria-label="Closing Date"
+            aria-label={CRM_TEXT.closingDate}
           />
           {touched && closingError && (
             <span className="field-error">{closingError}</span>
@@ -96,14 +98,14 @@ export default function AssignmentOptionsModal({
         </label>
 
         <label className="field">
-          <span>Earnest Money Deposit (EMD)</span>
+          <span>{CRM_TEXT.earnestMoneyDepositEmd}</span>
           <CurrencyInput
             value={emdAmount}
             onValueChange={(v) =>
               setEmdAmount(String(v ?? "").replace(/\D/g, ""))
             }
             placeholder="$5,000"
-            aria-label="Earnest Money Deposit"
+            aria-label={CRM_TEXT.earnestMoneyDeposit}
           />
           {touched && emdError && (
             <span className="field-error">{emdError}</span>
@@ -111,19 +113,19 @@ export default function AssignmentOptionsModal({
         </label>
 
         <label className="field">
-          <span>Assignee's Authorized Representative (optional)</span>
+          <span>{CRM_TEXT.assigneesAuthorizedRepresentativeOptional}</span>
           <input
             type="text"
             value={assigneeRep}
             onChange={(e) => setAssigneeRep(e.target.value)}
             onBlur={(e) => setAssigneeRep(e.target.value.trim())}
-            placeholder="Name of the person signing for the buyer"
-            aria-label="Assignee's Authorized Representative"
+            placeholder={CRM_TEXT.nameOfThePersonSigningFor}
+            aria-label={CRM_TEXT.assigneesAuthorizedRepresentative}
           />
         </label>
 
         <label className="field">
-          <span>Inspection Period (days, 0 for none)</span>
+          <span>{CRM_TEXT.inspectionPeriodDays0ForNone}</span>
           <input
             type="text"
             inputMode="numeric"
@@ -132,7 +134,7 @@ export default function AssignmentOptionsModal({
               setInspectionDays(e.target.value.replace(/\D/g, ""))
             }
             placeholder="7"
-            aria-label="Inspection Period"
+            aria-label={CRM_TEXT.inspectionPeriod}
           />
           {touched && daysError && (
             <span className="field-error">{daysError}</span>

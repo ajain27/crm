@@ -1,14 +1,15 @@
 import { BEST_OPTION, parseMuseText } from "./MuseAnalysisText";
 import { MONEY } from "../../utils/museArvShared";
+import { MUSE_ANALYSIS_TEXT } from "../../constants/strings.js";
 
 export { museArv } from "../../utils/museArvShared";
 
 // The three answers an analysis comes down to, as Muse sends them
 // (`verdict` on the request, see api/_lib/museAnalysis.js).
 export const VERDICT_FIELDS = [
-  { key: "bestNumber", label: "Best number" },
-  { key: "bestExit", label: "Best exit strategy" },
-  { key: "walkAway", label: "Walk-away number" },
+  { key: "bestNumber", label: MUSE_ANALYSIS_TEXT.bestNumber },
+  { key: "bestExit", label: MUSE_ANALYSIS_TEXT.bestExitStrategy },
+  { key: "walkAway", label: MUSE_ANALYSIS_TEXT.walkAwayNumber },
 ];
 
 const BEST_NUMBER = new RegExp(

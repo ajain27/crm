@@ -1,6 +1,7 @@
 import { doc, onSnapshot, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "./firestoreService";
 import { toE164 } from "../utils/voiceShared";
+import { APP_TEXT } from "../constants/strings.js";
 
 // The Do Not Call list: one document per number (its E.164 digits), which
 // the power dialer's server checks before every call. Numbers can be added
@@ -31,7 +32,7 @@ export async function addNumbersToDoNotCall(phones, userId) {
         {
           phone,
           doNotCall: true,
-          reason: "Added from the CRM",
+          reason: APP_TEXT.addedFromTheCrm,
           source: "crm_user",
           addedBy: userId,
           createdAt: now,
@@ -49,10 +50,10 @@ export async function addToDoNotCall(lead, userId) {
     [lead.phone, lead.phone2],
     userId,
   );
-  if (!numbers.length) throw new Error("No valid phone number.");
+  if (!numbers.length) throw new Error(APP_TEXT.noValidPhoneNumber);
   await updateDoc(doc(db, "leads", lead.id), {
     doNotCall: true,
     doNotCallAt: new Date().toISOString(),
-    doNotCallReason: "Added from the CRM",
+    doNotCallReason: APP_TEXT.addedFromTheCrm,
   });
 }

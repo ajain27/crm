@@ -1,3 +1,5 @@
+import { APP_TEXT } from "../constants/strings.js";
+
 // Shared SMS helpers used by both browser UI and api/_lib/voice/sms.js.
 
 export const DEFAULT_TWILIO_SMS_FROM = "+12184007188";
@@ -45,5 +47,5 @@ export function buildIntroSmsMessage({ address = "" } = {}) {
   const subject = cleanAddress
     ? `your property at ${cleanAddress}`
     : "your property";
-  return `Hi, I'm reaching out about ${subject}. Is it still available?`;
+  return APP_TEXT.hiImReachingOutAboutIs(subject);
 }

@@ -19,6 +19,7 @@ import {
   fmt,
   fmtCurrencyInput,
 } from "./fixAndFlipConfig";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 function FixAndFlipTab({ tab }) {
   const [form, setForm] = useState(initialForm);
@@ -97,7 +98,7 @@ function FixAndFlipTab({ tab }) {
   const longDurationLowProfit = duration > 6 && netProfit < 40000;
   const isDeal = ltvQualifies && netProfit > 0 && !longDurationLowProfit;
   const notDealReason = longDurationLowProfit
-    ? `Duration of ${duration} months exceeds 6 months with a net profit below $40,000 — holding costs outweigh the return.`
+    ? DEAL_ANALYZER_TEXT.durationOfMonthsExceeds6Months(duration)
     : null;
 
   const rehabCostReady =
@@ -165,7 +166,7 @@ function FixAndFlipTab({ tab }) {
       >
         {tab.prompts.map((prompt) => (
           <article key={prompt} className="deal-analyzer-card">
-            <strong>Review Focus</strong>
+            <strong>{DEAL_ANALYZER_TEXT.reviewFocus}</strong>
             <p>{prompt}</p>
           </article>
         ))}
@@ -178,19 +179,18 @@ function FixAndFlipTab({ tab }) {
       >
         <div className="panel-header deal-analyzer-form-header">
           <div>
-            <h2>Fix N Flip Inputs</h2>
-            <p>
-              Enter acquisition, rehab, duration, and hard money financing
-              assumptions.
-            </p>
+            <h2>{DEAL_ANALYZER_TEXT.fixNFlipInputs}</h2>
+            <p>{DEAL_ANALYZER_TEXT.enterAcquisitionRehabDurationAndHard}</p>
           </div>
         </div>
 
         {/* — Property & Deal */}
-        <div className="deal-analyzer-section-label">Property &amp; Deal</div>
+        <div className="deal-analyzer-section-label">
+          {DEAL_ANALYZER_TEXT.propertyDeal}
+        </div>
         <div className="deal-analyzer-form-grid">
           <label className="field">
-            <span>State</span>
+            <span>{DEAL_ANALYZER_TEXT.state}</span>
             <select name="state" value={form.state} onChange={handleChange}>
               {STATE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -201,28 +201,29 @@ function FixAndFlipTab({ tab }) {
           </label>
           <Field
             currency
-            label="ARV"
+            label={DEAL_ANALYZER_TEXT.arv}
             name="arv"
             value={form.arv}
             onChange={handleChange}
-            placeholder="e.g. $250,000"
+            placeholder={DEAL_ANALYZER_TEXT.eG250000}
             required
           />
           <Field
             currency
-            label="Purchase Price"
+            label={DEAL_ANALYZER_TEXT.purchasePrice}
             name="purchasePrice"
             value={form.purchasePrice}
             onChange={handleChange}
-            placeholder="e.g. $150,000"
+            placeholder={DEAL_ANALYZER_TEXT.eG150000}
             required
           />
 
           <label className="field deal-analyzer-output">
             <span>
-              Closing Costs{" "}
+              {DEAL_ANALYZER_TEXT.closingCosts}{" "}
               <span className="deal-analyzer-auto-badge">
-                {CLOSING_COSTS_PCT}% of ARV
+                {CLOSING_COSTS_PCT}
+                {DEAL_ANALYZER_TEXT.ofArv}
               </span>
             </span>
             <input
@@ -233,9 +234,10 @@ function FixAndFlipTab({ tab }) {
           </label>
           <label className="field deal-analyzer-output">
             <span>
-              Agent Commission{" "}
+              {DEAL_ANALYZER_TEXT.agentCommission}{" "}
               <span className="deal-analyzer-auto-badge">
-                {AGENT_COMMISSION_PCT}% of ARV
+                {AGENT_COMMISSION_PCT}
+                {DEAL_ANALYZER_TEXT.ofArv}
               </span>
             </span>
             <input
@@ -246,16 +248,16 @@ function FixAndFlipTab({ tab }) {
           </label>
 
           <Field
-            label="Square Footage"
+            label={DEAL_ANALYZER_TEXT.squareFootage}
             name="squareFootage"
             value={form.squareFootage}
             onChange={handleChange}
-            placeholder="e.g. 1,800"
+            placeholder={DEAL_ANALYZER_TEXT.eG1800}
           />
 
           {/* Rehab estimator */}
           <label className="field">
-            <span>Rehab Type</span>
+            <span>{DEAL_ANALYZER_TEXT.rehabType}</span>
             <select
               name="rehabType"
               value={form.rehabType}
@@ -274,9 +276,11 @@ function FixAndFlipTab({ tab }) {
               {autoRehabCost !== null ? (
                 <label className="field deal-analyzer-output">
                   <span>
-                    Min Rehab Cost
+                    {DEAL_ANALYZER_TEXT.minRehabCost}
                     <span className="deal-analyzer-auto-badge">
-                      {autoRehabEstimated ? "est. avg sqft" : "auto"}
+                      {autoRehabEstimated
+                        ? DEAL_ANALYZER_TEXT.estAvgSqft
+                        : DEAL_ANALYZER_TEXT.auto}
                     </span>
                     {/* {cheapMarket && (
                       <span className="deal-analyzer-auto-badge">
@@ -291,28 +295,28 @@ function FixAndFlipTab({ tab }) {
                   currency
                   label={
                     isManualRehab && form.rehabType && sqft > 5500
-                      ? "Min Rehab Cost (manual — sq ft > 3,500)"
-                      : "Min Rehab Cost"
+                      ? DEAL_ANALYZER_TEXT.minRehabCostManualSqFt
+                      : DEAL_ANALYZER_TEXT.minRehabCost
                   }
                   name="rehabCost"
                   value={form.rehabCost}
                   onChange={handleChange}
-                  placeholder="e.g. $30,000"
+                  placeholder={DEAL_ANALYZER_TEXT.eG30000}
                   required
                 />
               )}
 
               <Field
                 currency
-                label="Additional Rehab Cost"
+                label={DEAL_ANALYZER_TEXT.additionalRehabCost}
                 name="additionalRehabCost"
                 value={form.additionalRehabCost}
                 onChange={handleChange}
-                placeholder="e.g. $5,000"
+                placeholder={DEAL_ANALYZER_TEXT.eG5000}
               />
 
               <label className="field deal-analyzer-output">
-                <span>Total Rehab Cost</span>
+                <span>{DEAL_ANALYZER_TEXT.totalRehabCost}</span>
                 <input
                   value={totalRehab > 0 ? fmt(totalRehab) : ""}
                   readOnly
@@ -323,15 +327,15 @@ function FixAndFlipTab({ tab }) {
           )}
 
           <Field
-            label="Duration (Months)"
+            label={DEAL_ANALYZER_TEXT.durationMonths}
             name="durationMonths"
             value={form.durationMonths}
             onChange={handleChange}
-            placeholder="e.g. 6"
+            placeholder={DEAL_ANALYZER_TEXT.eG6}
             required
           />
           <label className="field deal-analyzer-output">
-            <span>Total Capital Needed</span>
+            <span>{DEAL_ANALYZER_TEXT.totalCapitalNeeded}</span>
             <input
               value={totalCapital > 0 ? fmt(totalCapital) : ""}
               readOnly
@@ -341,52 +345,54 @@ function FixAndFlipTab({ tab }) {
         </div>
 
         {/* — Hard Money Financing */}
-        <div className="deal-analyzer-section-label">Hard Money Financing</div>
+        <div className="deal-analyzer-section-label">
+          {DEAL_ANALYZER_TEXT.hardMoneyFinancing}
+        </div>
         <div className="deal-analyzer-form-grid">
           <Field
-            label="Points (%)"
+            label={DEAL_ANALYZER_TEXT.points}
             name="points"
             value={form.points}
             onChange={handleChange}
             onBlur={handleBlur}
-            placeholder="e.g. 2"
+            placeholder={DEAL_ANALYZER_TEXT.eG2}
             required
           />
           <Field
-            label="Interest Rate (% / year)"
+            label={DEAL_ANALYZER_TEXT.interestRateYear}
             name="interestRate"
             value={form.interestRate}
             onChange={handleChange}
             onBlur={handleBlur}
-            placeholder="e.g. 12"
+            placeholder={DEAL_ANALYZER_TEXT.eG12}
             required
           />
           <Field
             currency
-            label="Origination Fees"
+            label={DEAL_ANALYZER_TEXT.originationFees}
             name="originationFees"
             value={form.originationFees}
             onChange={handleChange}
-            placeholder="e.g. $1,500"
+            placeholder={DEAL_ANALYZER_TEXT.eG1500}
           />
           <Field
             currency
-            label="Doc Fees"
+            label={DEAL_ANALYZER_TEXT.docFees}
             name="legalFees"
             value={form.legalFees}
             onChange={handleChange}
-            placeholder="e.g. $1,000"
+            placeholder={DEAL_ANALYZER_TEXT.eG1000}
           />
           <Field
             currency
-            label="Appraisal Fees"
+            label={DEAL_ANALYZER_TEXT.appraisalFees}
             name="appraisalFees"
             value={form.appraisalFees}
             onChange={handleChange}
-            placeholder="e.g. $500"
+            placeholder={DEAL_ANALYZER_TEXT.eG500}
           />
           <label className="field deal-analyzer-output">
-            <span>Total Misc Fees</span>
+            <span>{DEAL_ANALYZER_TEXT.totalMiscFees}</span>
             <input
               value={miscFees > 0 ? fmt(miscFees) : ""}
               readOnly
@@ -394,7 +400,7 @@ function FixAndFlipTab({ tab }) {
             />
           </label>
           <label className="field deal-analyzer-output">
-            <span>Lender Funds (90% LTC)</span>
+            <span>{DEAL_ANALYZER_TEXT.lenderFunds90Ltc}</span>
             <input
               value={lenderFunds > 0 ? fmt(lenderFunds) : ""}
               readOnly
@@ -410,7 +416,7 @@ function FixAndFlipTab({ tab }) {
             onClick={handleCalculate}
             disabled={!isFormComplete}
           >
-            Calculate
+            {DEAL_ANALYZER_TEXT.calculate}
           </button>
         </div>
 
@@ -421,13 +427,13 @@ function FixAndFlipTab({ tab }) {
               className={`deal-analyzer-verdict ${summary.ltvQualifies ? "deal-analyzer-verdict-positive" : "deal-analyzer-verdict-negative"}`}
             >
               <div>
-                <span>LTV — Purchase Price ÷ ARV</span>
+                <span>{DEAL_ANALYZER_TEXT.ltvPurchasePriceArv}</span>
                 <strong>{summary.ltvPct.toFixed(1)}%</strong>
               </div>
               <strong>
                 {summary.ltvQualifies
-                  ? "Qualifies for Loan"
-                  : "Does Not Qualify (LTV > 70%)"}
+                  ? DEAL_ANALYZER_TEXT.qualifiesForLoan
+                  : DEAL_ANALYZER_TEXT.doesNotQualifyLtv70}
               </strong>
             </div>
 
@@ -436,44 +442,48 @@ function FixAndFlipTab({ tab }) {
               style={{ marginTop: "1.25rem" }}
             >
               <div>
-                <span>ARV</span>
+                <span>{DEAL_ANALYZER_TEXT.arv}</span>
                 <strong>
                   <AnimatedAmount value={summary.arv} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Purchase Price</span>
+                <span>{DEAL_ANALYZER_TEXT.purchasePrice}</span>
                 <strong>
                   <AnimatedAmount value={summary.purchasePrice} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Total Rehab Cost</span>
+                <span>{DEAL_ANALYZER_TEXT.totalRehabCost}</span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount value={summary.totalRehab} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Total Capital Needed</span>
+                <span>{DEAL_ANALYZER_TEXT.totalCapitalNeeded}</span>
                 <strong>
                   <AnimatedAmount value={summary.totalCapital} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Lender Funds (90% LTC)</span>
+                <span>{DEAL_ANALYZER_TEXT.lenderFunds90Ltc}</span>
                 <strong>
                   <AnimatedAmount value={summary.lenderFunds} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Points Cost ({summary.pointsPct}%)</span>
+                <span>
+                  {DEAL_ANALYZER_TEXT.pointsCost2}
+                  {summary.pointsPct}%)
+                </span>
                 <strong>
                   <AnimatedAmount value={summary.pointsCost} format={fmt} />
                 </strong>
               </div>
               <div>
                 <span>
-                  Monthly Interest (Loan × {summary.interestRatePct}% ÷ 12)
+                  {DEAL_ANALYZER_TEXT.monthlyInterestLoan}{" "}
+                  {summary.interestRatePct}% ÷ 12)
                 </span>
                 <strong>
                   <AnimatedAmount
@@ -483,13 +493,16 @@ function FixAndFlipTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Total Interest ({summary.duration} mo × monthly)</span>
+                <span>
+                  {DEAL_ANALYZER_TEXT.totalInterest2}
+                  {summary.duration} {DEAL_ANALYZER_TEXT.moMonthly}
+                </span>
                 <strong>
                   <AnimatedAmount value={summary.totalInterest} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Origination Fees</span>
+                <span>{DEAL_ANALYZER_TEXT.originationFees}</span>
                 <strong>
                   <AnimatedAmount
                     value={summary.originationFees}
@@ -498,25 +511,25 @@ function FixAndFlipTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Doc Fees</span>
+                <span>{DEAL_ANALYZER_TEXT.docFees}</span>
                 <strong>
                   <AnimatedAmount value={summary.legalFees} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Appraisal Fees</span>
+                <span>{DEAL_ANALYZER_TEXT.appraisalFees}</span>
                 <strong>
                   <AnimatedAmount value={summary.appraisalFees} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Total Misc Fees</span>
+                <span>{DEAL_ANALYZER_TEXT.totalMiscFees}</span>
                 <strong>
                   <AnimatedAmount value={summary.miscFees} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Total Financing Cost</span>
+                <span>{DEAL_ANALYZER_TEXT.totalFinancingCost}</span>
                 <strong>
                   <AnimatedAmount
                     value={summary.totalFinancingCost}
@@ -525,13 +538,19 @@ function FixAndFlipTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Closing Costs ({CLOSING_COSTS_PCT}%)</span>
+                <span>
+                  {DEAL_ANALYZER_TEXT.closingCosts2}
+                  {CLOSING_COSTS_PCT}%)
+                </span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount value={summary.closingCosts} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Agent Commission ({AGENT_COMMISSION_PCT}%)</span>
+                <span>
+                  {DEAL_ANALYZER_TEXT.agentCommission2}
+                  {AGENT_COMMISSION_PCT}%)
+                </span>
                 <strong className="deal-analyzer-return-negative">
                   <AnimatedAmount
                     value={summary.agentCommission}
@@ -540,13 +559,13 @@ function FixAndFlipTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>Total Out of Pocket</span>
+                <span>{DEAL_ANALYZER_TEXT.totalOutOfPocket}</span>
                 <strong>
                   <AnimatedAmount value={summary.outOfPocket} format={fmt} />
                 </strong>
               </div>
               <div>
-                <span>Net Profit</span>
+                <span>{DEAL_ANALYZER_TEXT.netProfit}</span>
                 <strong
                   className={
                     summary.netProfit >= 0
@@ -558,7 +577,7 @@ function FixAndFlipTab({ tab }) {
                 </strong>
               </div>
               <div>
-                <span>ROI</span>
+                <span>{DEAL_ANALYZER_TEXT.roi}</span>
                 <strong
                   className={
                     summary.roi >= 0
@@ -577,8 +596,7 @@ function FixAndFlipTab({ tab }) {
               className="deal-analyzer-calculation"
               style={{ marginTop: "1rem" }}
             >
-              Net Profit = ARV − Purchase Price − Total Rehab Cost − Total
-              Financing Cost − Closing Costs − Agent Commission
+              {DEAL_ANALYZER_TEXT.netProfitArvPurchasePriceTotal}
               <span>
                 {fmt(summary.arv)} − {fmt(summary.purchasePrice)} −{" "}
                 {fmt(summary.totalRehab)} − {fmt(summary.totalFinancingCost)} −{" "}
@@ -590,8 +608,12 @@ function FixAndFlipTab({ tab }) {
             <div
               className={`deal-analyzer-final-verdict ${summary.isDeal ? "deal-analyzer-verdict-positive" : "deal-analyzer-verdict-negative"}`}
             >
-              <span>Final Verdict</span>
-              <strong>{summary.isDeal ? "Deal" : "No Deal"}</strong>
+              <span>{DEAL_ANALYZER_TEXT.finalVerdict}</span>
+              <strong>
+                {summary.isDeal
+                  ? DEAL_ANALYZER_TEXT.deal
+                  : DEAL_ANALYZER_TEXT.noDeal}
+              </strong>
               {summary.notDealReason && (
                 <p className="deal-analyzer-verdict-reason">
                   {summary.notDealReason}
@@ -603,67 +625,81 @@ function FixAndFlipTab({ tab }) {
               filename="fix-and-flip-report"
               tagline="Fix & Flip Deal Summary"
               verdict={{
-                label: "Final Verdict",
+                label: DEAL_ANALYZER_TEXT.finalVerdict,
                 value: `${summary.isDeal ? "Deal" : "No Deal"} · Net Profit ${fmt(summary.netProfit)}`,
                 positive: summary.isDeal,
               }}
               sections={[
                 {
-                  title: "Deal",
+                  title: DEAL_ANALYZER_TEXT.deal,
                   rows: [
-                    { label: "ARV", value: fmt(summary.arv), tone: "positive" },
                     {
-                      label: "Purchase Price",
+                      label: DEAL_ANALYZER_TEXT.arv,
+                      value: fmt(summary.arv),
+                      tone: "positive",
+                    },
+                    {
+                      label: DEAL_ANALYZER_TEXT.purchasePrice,
                       value: fmt(summary.purchasePrice),
                     },
                     {
-                      label: "LTV (Purchase Price ÷ ARV)",
+                      label: DEAL_ANALYZER_TEXT.ltvPurchasePriceArv2,
                       value: `${summary.ltvPct.toFixed(1)}% — ${summary.ltvQualifies ? "Qualifies for Loan" : "Does Not Qualify (LTV > 70%)"}`,
                       tone: summary.ltvQualifies ? "positive" : "negative",
                     },
                     {
-                      label: "Total Rehab Cost",
+                      label: DEAL_ANALYZER_TEXT.totalRehabCost,
                       value: fmt(summary.totalRehab),
                       tone: "negative",
                     },
                     {
-                      label: "Total Capital Needed",
+                      label: DEAL_ANALYZER_TEXT.totalCapitalNeeded,
                       value: fmt(summary.totalCapital),
                       bold: true,
                     },
                   ],
                 },
                 {
-                  title: "Financing",
+                  title: DEAL_ANALYZER_TEXT.financing,
                   rows: [
                     {
-                      label: "Lender Funds (90% LTC)",
+                      label: DEAL_ANALYZER_TEXT.lenderFunds90Ltc,
                       value: fmt(summary.lenderFunds),
                     },
                     {
-                      label: `Points Cost (${summary.pointsPct}%)`,
+                      label: DEAL_ANALYZER_TEXT.pointsCost3(summary.pointsPct),
                       value: fmt(summary.pointsCost),
                     },
                     {
-                      label: `Monthly Interest (Loan × ${summary.interestRatePct}% ÷ 12)`,
+                      label: DEAL_ANALYZER_TEXT.monthlyInterestLoan12(
+                        summary.interestRatePct,
+                      ),
                       value: fmt(summary.monthlyInterest),
                     },
                     {
-                      label: `Total Interest (${summary.duration} mo × monthly)`,
+                      label: DEAL_ANALYZER_TEXT.totalInterestMoMonthly(
+                        summary.duration,
+                      ),
                       value: fmt(summary.totalInterest),
                     },
                     {
-                      label: "Origination Fees",
+                      label: DEAL_ANALYZER_TEXT.originationFees,
                       value: fmt(summary.originationFees),
                     },
-                    { label: "Doc Fees", value: fmt(summary.legalFees) },
                     {
-                      label: "Appraisal Fees",
+                      label: DEAL_ANALYZER_TEXT.docFees,
+                      value: fmt(summary.legalFees),
+                    },
+                    {
+                      label: DEAL_ANALYZER_TEXT.appraisalFees,
                       value: fmt(summary.appraisalFees),
                     },
-                    { label: "Total Misc Fees", value: fmt(summary.miscFees) },
                     {
-                      label: "Total Financing Cost",
+                      label: DEAL_ANALYZER_TEXT.totalMiscFees,
+                      value: fmt(summary.miscFees),
+                    },
+                    {
+                      label: DEAL_ANALYZER_TEXT.totalFinancingCost,
                       value: fmt(summary.totalFinancingCost),
                       bold: true,
                       tone: "negative",
@@ -671,30 +707,34 @@ function FixAndFlipTab({ tab }) {
                   ],
                 },
                 {
-                  title: "Selling & Return",
+                  title: DEAL_ANALYZER_TEXT.sellingReturn,
                   rows: [
                     {
-                      label: `Closing Costs (${CLOSING_COSTS_PCT}%)`,
+                      label:
+                        DEAL_ANALYZER_TEXT.closingCosts3(CLOSING_COSTS_PCT),
                       value: fmt(summary.closingCosts),
                       tone: "negative",
                     },
                     {
-                      label: `Agent Commission (${AGENT_COMMISSION_PCT}%)`,
+                      label:
+                        DEAL_ANALYZER_TEXT.agentCommission3(
+                          AGENT_COMMISSION_PCT,
+                        ),
                       value: fmt(summary.agentCommission),
                       tone: "negative",
                     },
                     {
-                      label: "Total Out of Pocket",
+                      label: DEAL_ANALYZER_TEXT.totalOutOfPocket,
                       value: fmt(summary.outOfPocket),
                     },
                     {
-                      label: "Net Profit",
+                      label: DEAL_ANALYZER_TEXT.netProfit,
                       value: fmt(summary.netProfit),
                       bold: true,
                       tone: summary.netProfit >= 0 ? "positive" : "negative",
                     },
                     {
-                      label: "ROI",
+                      label: DEAL_ANALYZER_TEXT.roi,
                       value: `${summary.roi.toFixed(1)}%`,
                       tone: summary.roi >= 0 ? "positive" : "negative",
                     },
@@ -702,7 +742,7 @@ function FixAndFlipTab({ tab }) {
                 },
               ]}
               formula={{
-                text: "Net Profit = ARV − Purchase Price − Total Rehab Cost − Total Financing Cost − Closing Costs − Agent Commission",
+                text: DEAL_ANALYZER_TEXT.netProfitArvPurchasePriceTotal,
                 calc: `${fmt(summary.arv)} − ${fmt(summary.purchasePrice)} − ${fmt(summary.totalRehab)} − ${fmt(summary.totalFinancingCost)} − ${fmt(summary.closingCosts)} − ${fmt(summary.agentCommission)} = ${fmt(summary.netProfit)}`,
               }}
               note={summary.notDealReason || ""}

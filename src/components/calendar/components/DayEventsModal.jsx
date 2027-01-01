@@ -1,4 +1,5 @@
 import { X } from "lucide-react";
+import { CALENDAR_TEXT } from "../../../constants/strings";
 
 export function DayEventsModal({
   day,
@@ -22,7 +23,9 @@ export function DayEventsModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-header">
-          <h3>Events for {dateStr}</h3>
+          <h3>
+            {CALENDAR_TEXT.eventsFor} {dateStr}
+          </h3>
           <button className="ghost-btn" onClick={onClose}>
             <X size={20} />
           </button>

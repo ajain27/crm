@@ -80,6 +80,7 @@ import {
   valueEstimates,
 } from "./arv.js";
 import { historyFromSources } from "../propertyHistory.js";
+import { API_TEXT } from "../../../src/constants/strings.js";
 
 // Vercel stops run-comps at 60 seconds (vercel.json), and a run still going
 // then fails with a 504 — the user gets "the comps service isn't
@@ -159,16 +160,17 @@ async function gatherSubject(address, env, started = Date.now()) {
     SITES.map(async (site) => {
       const url = listingUrls[site.key];
       if (!url) {
-        return [site.key, { url: null, data: null, error: "No page found" }];
+        return [
+          site.key,
+          { url: null, data: null, error: API_TEXT.noPageFound },
+        ];
       }
       try {
         const data = await within(
           extractSubject(url, env),
           started + SCRAPE_CUTOFF_MS - Date.now(),
           () => {
-            throw new Error(
-              "The page took too long to load; left out so comps finish in time",
-            );
+            throw new Error(API_TEXT.thePageTookTooLongTo);
           },
         );
         return [site.key, { url, data, error: null }];
@@ -361,8 +363,7 @@ export async function runComps(
     };
     if (!env.ANTHROPIC_API_KEY || candidates.length === 0) return out;
     if (timeLeft() < MIN_REVIEW_MS) {
-      out.aiError =
-        "Claude's review was skipped so comps finish in time (the listing pages were slow).";
+      out.aiError = API_TEXT.claudesReviewWasSkippedSoComps;
       return out;
     }
     try {
@@ -375,7 +376,7 @@ export async function runComps(
         claudeReview(property, candidates, env.ANTHROPIC_API_KEY, listingNotes),
         timeLeft() - 3000,
         () => {
-          throw new Error("Claude's review took too long");
+          throw new Error(API_TEXT.claudesReviewTookTooLong);
         },
       );
       out.picked = pickReviewed(candidates, review, COMP_RULES.maxComps).map(
@@ -451,7 +452,7 @@ export async function runComps(
         removedReasons.get(c.address) ||
         (c.misses.length
           ? c.misses.map(([, label]) => label).join(" · ")
-          : "Less alike than the comps picked"),
+          : API_TEXT.lessAlikeThanTheCompsPicked),
     }));
   const outsideRules = topComps.filter((c) => !c.meetsRules).length;
   // ARV is the value after repair: when enough comps look renovated, only

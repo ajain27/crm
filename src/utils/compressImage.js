@@ -1,3 +1,5 @@
+import { APP_TEXT } from "../constants/strings.js";
+
 // Firestore documents max out at 1 MB, so photos are stored as JPEG data
 // URLs kept under this size (the same budget contracts use).
 export const MAX_PHOTO_DATA_URL_LENGTH = 700 * 1024;
@@ -28,7 +30,7 @@ function loadImage(file) {
     };
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error(`"${file.name}" couldn't be read as an image.`));
+      reject(new Error(APP_TEXT.couldntBeReadAsAnImage(file.name)));
     };
     img.src = url;
   });
@@ -49,7 +51,7 @@ export async function compressImage(
     try {
       img = await loadImage(await heicToJpeg(file));
     } catch {
-      throw new Error(`"${file.name}" couldn't be converted from HEIC.`);
+      throw new Error(APP_TEXT.couldntBeConvertedFromHeic(file.name));
     }
   }
   let dimension = maxDimension;
@@ -71,5 +73,5 @@ export async function compressImage(
     }
     dimension = Math.round(dimension * 0.75);
   }
-  throw new Error(`"${file.name}" is too large to save, even compressed.`);
+  throw new Error(APP_TEXT.isTooLargeToSaveEven(file.name));
 }

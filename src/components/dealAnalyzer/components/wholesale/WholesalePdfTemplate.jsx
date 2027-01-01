@@ -5,6 +5,7 @@ import DealPdfLayout, {
   PdfSectionTitle,
 } from "../pdfExport/DealPdfLayout";
 import WholesalePieChartPdf from "./WholesalePieChartPdf";
+import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 const WholesalePdfTemplate = forwardRef(function WholesalePdfTemplate(
   { result },
@@ -16,50 +17,64 @@ const WholesalePdfTemplate = forwardRef(function WholesalePdfTemplate(
     <DealPdfLayout
       ref={ref}
       tagline="Wholesale Deal Summary"
-      verdictLabel="Maximum Allowable Offer (MAO)"
+      verdictLabel={DEAL_ANALYZER_TEXT.maximumAllowableOfferMao}
       verdictValue={fmt(result.mao)}
       verdictPositive={result.mao > 0}
     >
       {result.propertyAddress && (
         <>
-          <PdfSectionTitle>Property</PdfSectionTitle>
-          <PdfRow label="Property Address" value={result.propertyAddress} />
+          <PdfSectionTitle>{DEAL_ANALYZER_TEXT.property}</PdfSectionTitle>
+          <PdfRow
+            label={DEAL_ANALYZER_TEXT.propertyAddress}
+            value={result.propertyAddress}
+          />
         </>
       )}
 
-      <PdfSectionTitle>Breakdown</PdfSectionTitle>
-      <PdfRow label="ARV" value={fmt(result.arv)} tone="positive" />
+      <PdfSectionTitle>{DEAL_ANALYZER_TEXT.breakdown}</PdfSectionTitle>
       <PdfRow
-        label="Rehab Cost"
+        label={DEAL_ANALYZER_TEXT.arv}
+        value={fmt(result.arv)}
+        tone="positive"
+      />
+      <PdfRow
+        label={DEAL_ANALYZER_TEXT.rehabCost}
         value={fmt(result.baseRehab)}
         tone="negative"
       />
       {result.additionalRehab > 0 && (
         <PdfRow
-          label="Additional Rehab"
+          label={DEAL_ANALYZER_TEXT.additionalRehab}
           value={fmt(result.additionalRehab)}
           tone="negative"
         />
       )}
-      <PdfRow label="Total Rehab" value={fmt(result.rehab)} tone="negative" />
       <PdfRow
-        label="Assignment Fee"
+        label={DEAL_ANALYZER_TEXT.totalRehab}
+        value={fmt(result.rehab)}
+        tone="negative"
+      />
+      <PdfRow
+        label={DEAL_ANALYZER_TEXT.assignmentFee}
         value={fmt(result.wholesaleFee)}
         tone="positive"
       />
-      <PdfRow label="Buyer's Profit" value={`${result.buyersProfitPct}%`} />
       <PdfRow
-        label="Assign Deal (MAO + Assignment Fee)"
+        label={DEAL_ANALYZER_TEXT.buyersProfit4}
+        value={`${result.buyersProfitPct}%`}
+      />
+      <PdfRow
+        label={DEAL_ANALYZER_TEXT.assignDealMaoAssignmentFee}
         value={fmt(result.assignDeal)}
         bold
         tone="positive"
       />
 
-      <PdfSectionTitle>ARV Allocation</PdfSectionTitle>
+      <PdfSectionTitle>{DEAL_ANALYZER_TEXT.arvAllocation}</PdfSectionTitle>
       <WholesalePieChartPdf summary={result} />
 
       <p className="mm-pdf-formula">
-        MAO = ARV × (1 − Buyer's Profit %) − Total Rehab − Assignment Fee
+        {DEAL_ANALYZER_TEXT.maoArv1BuyersProfitTotal}
         <br />
         {fmt(result.arv)} × (1 − {result.buyersProfitPct}%) −{" "}
         {fmt(result.rehab)} − {fmt(result.wholesaleFee)} = {fmt(result.mao)}

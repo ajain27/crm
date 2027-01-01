@@ -6,6 +6,7 @@
 import { distanceMiles, errorWithStatus, isNum, typeBucket } from "./rules.js";
 import { extractJson, ogImageFromHtml, scrapeHtml } from "../scraper.js";
 import { buildingKey, spellStateHighway, unitOf } from "./address.js";
+import { API_TEXT } from "../../../src/constants/strings.js";
 
 export const SITES = [
   {
@@ -36,47 +37,44 @@ export const SUBJECT_SCHEMA = {
     address: { type: "string" },
     propertyType: {
       type: "string",
-      description:
-        "e.g. Single Family, Condo, Townhouse, Multi-Family (a duplex or two-family flat is Multi-Family)",
+      description: API_TEXT.eGSingleFamilyCondoTownhouse,
     },
     publicRecordsType: {
       type: "string",
-      description:
-        "The property type or land use from the page's public records / public facts / county records section (e.g. Duplex, Two Family, Single Family), not the listing's own type. Leave empty if the page has no public records.",
+      description: API_TEXT.thePropertyTypeOrLandUse,
     },
     beds: { type: "number" },
-    baths: { type: "number", description: "Total bathrooms, e.g. 2.5" },
+    baths: { type: "number", description: API_TEXT.totalBathroomsEG25 },
     sqft: { type: "number" },
     lotSqft: {
       type: "number",
-      description:
-        "Lot size in square feet (convert acres: 1 acre = 43,560 sq ft)",
+      description: API_TEXT.lotSizeInSquareFeetConvert,
     },
     yearBuilt: { type: "number" },
-    latitude: { type: "number", description: "This home's map latitude" },
-    longitude: { type: "number", description: "This home's map longitude" },
+    latitude: { type: "number", description: API_TEXT.thisHomesMapLatitude },
+    longitude: { type: "number", description: API_TEXT.thisHomesMapLongitude },
     valueEstimate: {
       type: "number",
-      description:
-        "The site's own estimated value of this home: the Zestimate on Zillow, the Redfin Estimate on Redfin, the estimate on Realtor.com. Not a list or sold price.",
+      description: API_TEXT.theSitesOwnEstimatedValueOf,
     },
-    rentEstimate: { type: "number", description: "Estimated monthly rent" },
+    rentEstimate: {
+      type: "number",
+      description: API_TEXT.estimatedMonthlyRent,
+    },
     annualTax: {
       type: "number",
-      description: "Most recent annual property tax",
+      description: API_TEXT.mostRecentAnnualPropertyTax,
     },
     priceHistory: {
       type: "array",
-      description:
-        "Every row of this home's price / sale / property history table",
+      description: API_TEXT.everyRowOfThisHomesPrice,
       items: {
         type: "object",
         properties: {
-          date: { type: "string", description: "As shown, e.g. 4/29/2025" },
+          date: { type: "string", description: API_TEXT.asShownEG429 },
           event: {
             type: "string",
-            description:
-              "e.g. Sold, Listed for sale, Price change, Pending, Listing removed, Listed for rent",
+            description: API_TEXT.eGSoldListedForSale,
           },
           price: { type: "number" },
         },
@@ -84,12 +82,12 @@ export const SUBJECT_SCHEMA = {
     },
     taxHistory: {
       type: "array",
-      description: "Every row of this home's tax history table",
+      description: API_TEXT.everyRowOfThisHomesTax,
       items: {
         type: "object",
         properties: {
           year: { type: "number" },
-          tax: { type: "number", description: "Property tax paid" },
+          tax: { type: "number", description: API_TEXT.propertyTaxPaid },
           assessedValue: { type: "number" },
         },
       },
