@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { compsInText } from "./museComps";
 import MuseAnalysisText, { parseMuseText } from "./MuseAnalysisText";
 
 const sample = `161 Cliff Heights Cir, Dallas, TX 75241 — 3bd/2ba.
@@ -105,5 +106,57 @@ SELLER PITCH (Hawa + stepdaughter together) Angle: grief, not price. Opening: "H
     );
     expect(container.querySelector("img")).toBeNull();
     expect(screen.getByText(/<img src=x/)).toBeInTheDocument();
+  });
+
+  describe("comps run together in a sentence", () => {
+    const comps =
+      "- ARV basis (SOLD comps only): 2398 Stair St, updated 3-unit, 3,024 sqft, sold $304,500 on 2026-02-06; 8451 Navy St, renovated 4-unit, 4,074 sqft, sold $335,000 on 2025-09-04; 1461 Clark St, 2,838 sqft near Clark Park, sold $340,000 on 2026-02-27; 1532 Livernois Ave, same street, 1,524 sqft, sold $230,000 on 2025-09-21. That supports $250K.";
+
+    it("shows one row per comp, and keeps the rest of the text", () => {
+      const { container } = render(<MuseAnalysisText text={comps} />);
+      const rows = within(
+        screen.getByRole("list", { name: "Comps" }),
+      ).getAllByRole("listitem");
+      expect(rows).toHaveLength(4);
+      expect(rows[0]).toHaveTextContent(
+        "2398 Stair Stupdated 3-unit · 3,024 sqft$304,500Sold Feb 6, 2026$101/sq ft",
+      );
+      expect(rows[2]).toHaveTextContent("2,838 sqft near Clark Park");
+      expect(screen.getByText("ARV basis (SOLD comps only):").tagName).toBe(
+        "STRONG",
+      );
+      expect(container).toHaveTextContent(/That supports \$250K\.$/);
+    });
+
+    it("reads the other ways a sale is written", () => {
+      const found = compsInText(
+        "1 Oak St — sold 1/5/2026 for $200K; 22 5th Ave: $210,000 (sold Mar 2026); 3 Elm St, 1,000 sqft, $150/sqft, pending at $150,000",
+      );
+      expect(
+        found.comps.map((c) => [c.address, c.price, c.status, c.date]),
+      ).toEqual([
+        ["1 Oak St", "$200K", "sold", "Jan 5, 2026"],
+        ["22 5th Ave", "$210,000", "sold", "Mar 2026"],
+        ["3 Elm St", "$150,000", "pending", ""],
+      ]);
+    });
+
+    it("reads comps given one to a bullet", () => {
+      render(
+        <MuseAnalysisText
+          text={"- 1 Oak St, sold $200,000\n- 2 Elm St, sold $210,000"}
+        />,
+      );
+      expect(screen.getAllByRole("list", { name: "Comps" })).toHaveLength(2);
+    });
+
+    it("leaves other text as it was", () => {
+      for (const text of [
+        "Asking: started $200,000; now $150,000 minimum.",
+        "Comp check: 1 Oak St sold $200,000, but it's far; treat with care.",
+        "3 sold comps; 2 pending.",
+      ])
+        expect(compsInText(text)).toBeNull();
+    });
   });
 });

@@ -488,11 +488,13 @@ export default function OnMarketDeals({
     }
   }
 
-  // Adds the home to the Dashboard as a deal, with its saved comps.
-  async function addToCrm(listing) {
+  // Adds the home to the Dashboard as a deal, with its saved comps. `aiArv`:
+  // the AI analysis's ARV, used when none was chosen from comps.
+  async function addToCrm(listing, aiArv) {
     const deal = buildDealFromListing(listing, {
       details: details[listing.id],
       savedComps: comps[listing.id],
+      aiArv,
       userId,
     });
     const saved = (await saveDeal(deal)) || deal;
@@ -1221,7 +1223,7 @@ export default function OnMarketDeals({
                 deals,
                 leads,
               }),
-              add: () => addToCrm(openListing),
+              add: (aiArv) => addToCrm(openListing, aiArv),
               openDeal: onOpenDeal,
             }
           }

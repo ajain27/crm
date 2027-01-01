@@ -31,11 +31,16 @@ import {
   HOME_TYPES,
   belowZestimate,
   keywordLabel,
+  listingArv,
   money,
   pricePerSqft,
 } from "./marketDeals";
 import { listingRecord } from "./listingRecord";
 import { ActionButton } from "../elements/ModalActions";
+import ArvHighlight from "../elements/ArvHighlight";
+import { useMuseAnalysis } from "../museAnalysis/useMuseAnalysis";
+import { listingRecordId } from "../museAnalysis/museRecordIds";
+import { museArv, museArvNumber } from "../../utils/museArvShared";
 import AnalyzeWithAiButton from "../museAnalysis/AnalyzeWithAiButton";
 import MuseAnalysisModal from "../museAnalysis/MuseAnalysisModal";
 import MuseAnalysisSection from "../museAnalysis/MuseAnalysisSection";
@@ -241,7 +246,7 @@ function DealSnapshot({ price, comps }) {
 
 // Muse's comps for the listing, once asked for with Run comps: ARV
 // snapshot, then the comps table and map (the lead windows' comps panel).
-function CompsSection({ listing: l, compsState }) {
+function CompsSection({ listing: l, compsState, aiArv }) {
   const { saved, run, useArv } = compsState;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -287,7 +292,9 @@ function CompsSection({ listing: l, compsState }) {
                 <span className="omd-muted">
                   {saved.arv > 0
                     ? `Analyze still uses ${money(saved.arv)}.`
-                    : "Fills it in Analyze."}
+                    : aiArv > 0
+                      ? `Analyze still uses the AI analysis's ${money(aiArv)}.`
+                      : "Fills it in Analyze."}
                 </span>
               </>
             )}
@@ -413,6 +420,9 @@ export default function ListingDetailsModal({
   // any, else Street View.
   const [mediaTab, setMediaTab] = useState(null);
   const showLoading = useMinLoading(Boolean(detailsState?.loading));
+  const { lastDone: aiAnalysis } = useMuseAnalysis(
+    l ? listingRecordId(l.id) : null,
+  );
   if (!l) return null;
   const { details, loading, error, retry } = detailsState;
   const aiRecord = listingRecord(l, details, compsState?.saved);
@@ -429,14 +439,19 @@ export default function ListingDetailsModal({
   const location =
     l.lat != null && l.lng != null ? { lat: l.lat, lng: l.lng } : undefined;
   // The Analyze window's inputs: list price as the asking price, and the ARV
-  // the user chose with Use ARV.
-  const compsArv = compsState?.saved?.arv;
+  // the user chose with Use ARV, else the AI analysis's.
+  const chosenArv = compsState?.saved?.arv;
+  const aiArv = museArvNumber(aiAnalysis);
+  const arv = listingArv(compsState?.saved, aiArv);
+  const savedComps = compsState?.saved
+    ? leadComps({ address: l.address, compsResult: compsState.saved.result })
+    : null;
   const analysisItem = {
     address: l.address,
     state: l.state,
     askingPrice: l.price ? String(l.price) : "",
     squareFootage: l.sqft ? String(l.sqft) : "",
-    arv: compsArv > 0 ? String(Math.round(compsArv)) : "",
+    arv: arv > 0 ? String(Math.round(arv)) : "",
     // Says when it was valued as a vacant lot.
     compsResult: compsState?.saved?.result,
   };
@@ -666,7 +681,12 @@ export default function ListingDetailsModal({
               title="Wholesale and novation numbers from the ARV, with a report"
             />
             {/* The agent's details come with the page's. */}
-            {crmState && <CrmButton crmState={crmState} disabled={loading} />}
+            {crmState && (
+              <CrmButton
+                crmState={{ ...crmState, add: () => crmState.add(aiArv) }}
+                disabled={loading}
+              />
+            )}
             {/* Once the page's details are in (or failed): Muse gets them. */}
             <AnalyzeWithAiButton
               record={aiRecord}
@@ -705,6 +725,14 @@ export default function ListingDetailsModal({
               )}
             </div>
           )}
+
+          <ArvHighlight
+            arv={chosenArv}
+            compsArv={savedComps?.arv}
+            compsDate={savedComps?.date}
+            lot={savedComps?.lot}
+            aiArv={museArv(aiAnalysis)}
+          />
 
           <MuseAnalysisSection
             recordId={aiRecord.id}
@@ -757,7 +785,7 @@ export default function ListingDetailsModal({
           </section>
         </div>
 
-        <CompsSection listing={l} compsState={compsState} />
+        <CompsSection listing={l} compsState={compsState} aiArv={aiArv} />
       </div>
       {analyzeOpen && (
         <DealAnalysisModal

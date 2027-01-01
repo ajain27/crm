@@ -633,6 +633,31 @@ describe("OnMarketDeals", () => {
     }
   });
 
+  it("shows the analysis's ARV, and puts it on the deal when none was chosen", async () => {
+    requestListingDetails.mockResolvedValue({ photos: [], contacts: [] });
+    muse.latest = {
+      id: "r1",
+      status: "done",
+      verdict: { arv: "$250K" },
+      result: "Numbers",
+    };
+    const saveDeal = vi.fn();
+    try {
+      await searchPontiac({ saveDeal });
+      await act(async () => {
+        fireEvent.click(screen.getByText("372 W Columbia Ave"));
+      });
+      const highlight = document.querySelector(".omd-modal .arv-highlight");
+      expect(highlight).toHaveTextContent("After repair value$250K");
+      await act(async () =>
+        fireEvent.click(screen.getByRole("button", { name: "Add to CRM" })),
+      );
+      expect(saveDeal.mock.calls[0][0].arv).toBe(250000);
+    } finally {
+      muse.latest = null;
+    }
+  });
+
   it("shows Street View in the window, opening on it when there are no photos", async () => {
     requestListingDetails.mockResolvedValue({
       contacts: [],

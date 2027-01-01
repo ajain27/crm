@@ -1,0 +1,42 @@
+@layer components {
+  /* Comps, one per row (CompRows): the home, then what it sold for. */
+  .comp-rows {
+    margin: 0.5rem 0;
+    border: 1px solid var(--line);
+    border-radius: 0.6rem;
+    overflow: hidden;
+  }
+
+  .comp-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.55rem 0.75rem;
+  }
+
+  .comp-row + .comp-row {
+    border-top: 1px solid var(--line);
+  }
+
+  .comp-row-home,
+  .comp-row-sale {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .comp-row-sale {
+    flex-shrink: 0;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .comp-row span {
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
+  .comp-row strong {
+    font-weight: 600;
+  }
+}

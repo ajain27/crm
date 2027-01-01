@@ -132,6 +132,11 @@ export function uniqueListings(listings) {
   return [...byId.values()];
 }
 
+// The ARV a listing goes by: the one chosen from its comps (Use ARV), else the
+// AI analysis's.
+export const listingArv = (savedComps, aiArv) =>
+  savedComps?.arv > 0 ? savedComps.arv : aiArv > 0 ? aiArv : null;
+
 export const pricePerSqft = (l) =>
   l.price > 0 && l.sqft > 0 ? l.price / l.sqft : null;
 

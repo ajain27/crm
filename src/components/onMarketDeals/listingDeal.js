@@ -1,6 +1,6 @@
 import { createEmptyDealForm } from "../crm/components/crmConfig";
 import { formatCompsNote } from "../crm/components/data/comps/compsNote";
-import { HOME_TYPES, keywordLabel, money } from "./marketDeals";
+import { HOME_TYPES, keywordLabel, listingArv, money } from "./marketDeals";
 
 // The property types a deal's window offers; the others count as houses,
 // with the listing's own type in the notes.
@@ -11,9 +11,13 @@ const contactLine = (c) =>
   `${c.role || "Contact"}: ${[c.name, c.phone, c.email].filter(Boolean).join(", ")}`;
 
 // The Dashboard deal for an On Market listing: its facts, the listing agent,
-// the ARV chosen with Use ARV, and its saved comps (`savedComps`, see
+// the ARV chosen with Use ARV (else the AI analysis's, `aiArv`), and its saved comps (`savedComps`, see
 // listingCompsStore), with the rest of what the listing says in the notes.
-export function buildDealFromListing(l, { details, savedComps, userId }) {
+export function buildDealFromListing(
+  l,
+  { details, savedComps, aiArv, userId },
+) {
+  const arv = listingArv(savedComps, aiArv);
   const contacts = details?.contacts || [];
   const agent =
     contacts.find((c) => /agent/i.test(c.role || "") && c.phone) ||
@@ -63,7 +67,7 @@ export function buildDealFromListing(l, { details, savedComps, userId }) {
     agentPhone: agent?.phone || "",
     squareFootage: l.sqft || "",
     lotSize: l.lotSqft ? String(l.lotSqft) : "",
-    arv: savedComps?.arv > 0 ? Math.round(savedComps.arv) : "",
+    arv: arv > 0 ? Math.round(arv) : "",
     source: "On Market Deals",
     // Its AI analysis is kept under the listing: see museRecordIds.
     listingId: String(l.id),

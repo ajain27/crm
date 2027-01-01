@@ -1,3 +1,6 @@
+import CompRows from "../elements/CompRows";
+import { compsInText } from "./museComps";
+
 // Muse's analysis is plain text: ALL-CAPS heading lines ("NUMBERS",
 // "RISKS / UNVERIFIED"), "- " bullets, "1. " numbered points and
 // paragraphs. Laid out here as headed sections with real lists; the
@@ -6,8 +9,9 @@
 // as one long paragraph; those are broken up: a leading "SELLER PITCH
 // (note)" becomes a heading, inline "A) … B) … C) …" options a list, one
 // per line, and a sentence opening with a label ("Opening:",
-// "Objections:") a paragraph of its own, label in bold. Built from React elements, never
-// as HTML, so nothing Muse writes can run in the page.
+// "Objections:") a paragraph of its own, label in bold. Comps run together in
+// a sentence are listed one per row (see museComps.js). Built from React
+// elements, never as HTML, so nothing Muse writes can run in the page.
 
 // "CASH ASSIGNMENT (best): Contract $18K-$22K, …", numbered or lettered.
 export const BEST_OPTION =
@@ -171,6 +175,19 @@ function Inline({ text, labels = false }) {
   );
 }
 
+// A list item's or paragraph's text, with any comps in it as rows.
+function Body({ text, labels }) {
+  const found = compsInText(text);
+  if (!found) return <Inline text={text} labels={labels} />;
+  return (
+    <>
+      {found.intro && <Inline text={found.intro} labels={labels} />}
+      <CompRows comps={found.comps} />
+      {found.rest && <Inline text={found.rest} labels={labels} />}
+    </>
+  );
+}
+
 export default function MuseAnalysisText({ text }) {
   const blocks = parseMuseText(text);
   return (
@@ -187,9 +204,10 @@ export default function MuseAnalysisText({ text }) {
           );
         if (block.type === "p")
           return (
-            <p key={i} className="muse-text-p">
-              <Inline text={block.text} labels={block.labels} />
-            </p>
+            // Not a <p>: comps in it are blocks.
+            <div key={i} className="muse-text-p">
+              <Body text={block.text} labels={block.labels} />
+            </div>
           );
         const List = block.type === "ol" ? "ol" : "ul";
         const letters = block.type === "letters";
@@ -205,7 +223,7 @@ export default function MuseAnalysisText({ text }) {
                   BEST_OPTION.test(item) ? "muse-text-best" : undefined
                 }
               >
-                <Inline text={item} labels />
+                <Body text={item} labels />
               </li>
             ))}
           </List>
