@@ -76,6 +76,41 @@ export function callStateText({ outcome, talkResult, followUpDate }) {
     .join(", ");
 }
 
+// Badge colors; the other outcomes (nobody reached) are gray.
+const TONES = {
+  talked: "talked",
+  good: "good",
+  bad: "bad",
+  not_interested: "bad",
+  wrong_number: "bad",
+};
+
+const dueLabel = (day, today) =>
+  day === today
+    ? ON_MARKET_DEALS_TEXT.followUpToday
+    : ON_MARKET_DEALS_TEXT.followUpWasDue(showDay(day));
+
+// What was picked in the home's menus, as one badge: { label: "Talked · Bad
+// lead", tone }, colored by what came of it. Null until it's been called.
+function callBadge({ outcome, talkResult, followUpDate }, today) {
+  const talk = TALK_RESULTS.find((t) => t.id === talkResult);
+  const parts = outcome ? [listingOutcomeLabel(outcome)] : [];
+  let tone = TONES[outcome] || "none";
+  if (followUpDate) {
+    const due = followUpDate <= today;
+    parts.push(
+      due
+        ? dueLabel(followUpDate, today)
+        : ON_MARKET_DEALS_TEXT.followUpBadge(showDay(followUpDate)),
+    );
+    tone = due ? "due" : "follow-up";
+  } else if (talk) {
+    parts.push(talk.label);
+    tone = TONES[talk.id] || "follow-up";
+  }
+  return parts.length ? { label: parts.join(" · "), tone } : null;
+}
+
 // A listing with how its last call went, and whether its follow-up is due:
 // on its day, and after it until another call result is picked.
 export function withCallState(listing, state, today) {
@@ -83,6 +118,7 @@ export function withCallState(listing, state, today) {
   return {
     ...listing,
     callResult: callStateText(state),
+    callBadge: callBadge(state, today),
     followUpDate,
     followUpDue: Boolean(followUpDate) && followUpDate <= today,
   };
@@ -99,11 +135,6 @@ export const dueFirst = (listings) => {
       ]
     : listings;
 };
-
-export const dueLabel = (listing, today) =>
-  listing.followUpDate === today
-    ? ON_MARKET_DEALS_TEXT.followUpToday
-    : ON_MARKET_DEALS_TEXT.followUpWasDue(showDay(listing.followUpDate));
 
 // The notes as the home's new deal starts with them.
 export function listingNotesForDeal(saved) {

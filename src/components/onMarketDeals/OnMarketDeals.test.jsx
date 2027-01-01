@@ -990,15 +990,27 @@ MLS Listing,Single Family Residential,9 Elm St,Detroit,MI,48213,1250000,1000,5,h
         talkResult: "follow_up",
         followUpDate: "2027-01-05",
       });
-      // Not its day yet.
-      expect(screen.queryByText("Follow up today")).toBeNull();
+      // Not its day yet: its row says what was picked.
+      expect(screen.queryByText(/Follow up today/)).toBeNull();
+      const row = screen.getByText("1441 Livernois Ave", {
+        selector: ".omd-address strong",
+      }).parentElement;
+      const badge = () => row.querySelector(".omd-call-badge").textContent;
+      expect(badge()).toBe("Talked · Follow up 1/5/2027");
+      await pick("How it went", "bad");
+      expect(badge()).toBe("Talked · Bad lead");
+      await pick("How it went", "follow_up");
+      expect(badge()).toBe("Talked · Follow up");
+      await pick("Follow up on", "2027-01-05");
       unmount();
 
       vi.setSystemTime(new Date(2027, 0, 5, 9));
       const again = render(<OnMarketDeals currentUser={{ id: "u1" }} />);
       fireEvent.click(screen.getByRole("tab", { name: /Multi Family/ }));
       expect(streets()).toEqual(["1441 Livernois Ave", "13445 Maiden St"]);
-      expect(screen.getAllByText("Follow up today")[0]).toBeInTheDocument();
+      expect(
+        screen.getAllByText("Talked · Follow up today")[0],
+      ).toBeInTheDocument();
       expect(
         screen.getByText("Talked, follow up 1/5/2027"),
       ).toBeInTheDocument();
@@ -1009,14 +1021,14 @@ MLS Listing,Single Family Residential,9 Elm St,Detroit,MI,48213,1250000,1000,5,h
       render(<OnMarketDeals currentUser={{ id: "u1" }} />);
       fireEvent.click(screen.getByRole("tab", { name: /Multi Family/ }));
       expect(
-        screen.getAllByText("Follow-up was due 1/5/2027")[0],
+        screen.getAllByText("Talked · Follow-up was due 1/5/2027")[0],
       ).toBeInTheDocument();
       await act(async () => fireEvent.click(screen.getAllByRole("row")[1]));
       await pick("Call result", "no_answer");
       expect(saved().followUpDate).toBe("2027-01-05");
       await pick("Call result", "not_interested");
       expect(saved().followUpDate).toBe("");
-      expect(screen.queryByText("Follow-up was due 1/5/2027")).toBeNull();
+      expect(screen.queryByText(/Follow-up was due/)).toBeNull();
     } finally {
       vi.useRealTimers();
     }

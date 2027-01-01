@@ -3900,6 +3900,7 @@ export const ON_MARKET_DEALS_TEXT = {
   followUp: "Follow up",
   followUpDate: "Follow up on",
   followUpOn: (day) => `follow up ${day}`,
+  followUpBadge: (day) => `Follow up ${day}`,
   followUpToday: "Follow up today",
   followUpWasDue: (day) => `Follow-up was due ${day}`,
   pickTodayOrLater: "Pick today or a later day.",

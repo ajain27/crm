@@ -37,13 +37,8 @@ import {
 import { buildDealFromListing } from "./listingDeal";
 import ListingDetailsModal from "./ListingDetailsModal";
 import ImportedListings from "./ImportedListings";
-import {
-  callState,
-  callsAbout,
-  dueFirst,
-  dueLabel,
-  withCallState,
-} from "./listingCalls";
+import CallBadge from "./CallBadge";
+import { callState, callsAbout, dueFirst, withCallState } from "./listingCalls";
 import { useToday } from "../../hooks/useToday";
 import {
   saveListingNotes,
@@ -204,13 +199,7 @@ function compsFacts(l, details) {
 // Clicks on the card's own links and buttons don't open the window.
 const INTERACTIVE = "a, button";
 
-function ListingCard({
-  listing: l,
-  today,
-  onOpen,
-  favorite,
-  onToggleFavorite,
-}) {
+function ListingCard({ listing: l, onOpen, favorite, onToggleFavorite }) {
   const [photoFailed, setPhotoFailed] = useState(false);
   const under = belowZestimate(l);
   const ppsf = pricePerSqft(l);
@@ -272,7 +261,7 @@ function ListingCard({
         />
       </div>
       <div className="omd-card-body">
-        {l.followUpDue && <span className="omd-due">{dueLabel(l, today)}</span>}
+        <CallBadge badge={l.callBadge} />
         <div className="omd-price-row">
           <strong className="omd-price">{money(l.price)}</strong>
           {l.statusText && <span className="omd-status">{l.statusText}</span>}
@@ -943,7 +932,6 @@ export default function OnMarketDeals({
                 setCounties(next);
                 persist({ counties: next });
               }}
-              today={today}
               loading={imported === null}
               favorites={favorites}
               onToggleFavorite={toggleFavorite}
@@ -1279,7 +1267,6 @@ export default function OnMarketDeals({
                       <ListingCard
                         key={l.id}
                         listing={l}
-                        today={today}
                         onOpen={openDetails}
                         favorite={Boolean(favorites[l.id])}
                         onToggleFavorite={toggleFavorite}

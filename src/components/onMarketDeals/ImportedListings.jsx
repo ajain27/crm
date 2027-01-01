@@ -12,7 +12,8 @@ import Pagination from "../pagination/Pagination";
 import { usePagination } from "../pagination/usePagination";
 import YweSpinner from "../loader/YweSpinner";
 import FavoriteButton from "./FavoriteButton";
-import { dueFirst, dueLabel } from "./listingCalls";
+import CallBadge from "./CallBadge";
+import { dueFirst } from "./listingCalls";
 import { matchesSearch, money, pricePerSqft } from "./marketDeals";
 import { useListingCounties } from "../../hooks/useListingCounties";
 import { ON_MARKET_DEALS_TEXT } from "../../constants/strings";
@@ -158,7 +159,6 @@ export default function ImportedListings({
   onPriceRange,
   county = "",
   onCounty,
-  today,
   loading,
   favorites,
   onToggleFavorite,
@@ -388,20 +388,15 @@ export default function ImportedListings({
                       <span className="omd-address">
                         <strong>{l.street}</strong>
                         <span className="omd-muted">{area}</span>
-                        {l.followUpDue && (
-                          <span className="omd-due">{dueLabel(l, today)}</span>
-                        )}
+                        <CallBadge badge={l.callBadge} />
                       </span>
                     }
                     card={{
                       title: l.street,
-                      subtitle: l.followUpDue ? (
+                      subtitle: (
                         <>
-                          {area}{" "}
-                          <span className="omd-due">{dueLabel(l, today)}</span>
+                          {area} <CallBadge badge={l.callBadge} />
                         </>
-                      ) : (
-                        area
                       ),
                       aside: money(l.price),
                     }}
