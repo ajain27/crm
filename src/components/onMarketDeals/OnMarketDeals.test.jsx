@@ -512,10 +512,8 @@ describe("OnMarketDeals", () => {
       const result = screen.getByLabelText("Call result");
       expect([...result.options].map((o) => o.textContent)).toEqual([
         "Not called yet",
+        "Called",
         "Talked",
-        "No answer",
-        "Left voicemail",
-        "Did not connect",
         "Wrong number",
         "Not interested",
       ]);
@@ -570,7 +568,8 @@ describe("OnMarketDeals", () => {
         screen.getByText("Call to Donna (1/1/2027): Left voicemail"),
       ).toBeInTheDocument();
       expect(screen.queryByText("Another home")).toBeNull();
-      expect(screen.getByLabelText("Call result")).toHaveValue("voicemail");
+      expect(screen.getByLabelText("Call result")).toHaveValue("called");
+      expect(screen.getByLabelText("How it went")).toHaveValue("voicemail");
       fireEvent.change(screen.getByLabelText("Notes"), {
         target: { value: "Call Monday" },
       });
@@ -1019,8 +1018,22 @@ MLS Listing,Single Family Residential,9 Elm St,Detroit,MI,48213,1250000,1000,5,h
         screen.getAllByText("Talked · Follow-up was due 1/5/2027")[0],
       ).toBeInTheDocument();
       await act(async () => fireEvent.click(screen.getAllByRole("row")[1]));
-      await pick("Call result", "no_answer");
-      expect(saved().followUpDate).toBe("2027-01-05");
+      await pick("Call result", "called");
+      const options = [...screen.getByLabelText("How it went").options];
+      expect(options.map((o) => o.textContent)).toEqual([
+        "Choose one",
+        "Did not connect",
+        "Left voicemail",
+        "No answer",
+      ]);
+      await pick("How it went", "voicemail");
+      expect(saved()).toMatchObject({
+        outcome: "voicemail",
+        followUpDate: "2027-01-05",
+      });
+      expect(badge()).toBe(
+        "Called · Left voicemail · Follow-up was due 1/5/2027",
+      );
       await pick("Call result", "not_interested");
       expect(saved().followUpDate).toBe("");
       expect(screen.queryByText(/Follow-up was due/)).toBeNull();

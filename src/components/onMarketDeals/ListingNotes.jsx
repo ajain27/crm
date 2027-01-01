@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { todayStr } from "../leads/leadUtils";
 import {
+  CALLED,
+  CALLED_RESULTS,
   FOLLOW_UP,
   LISTING_OUTCOMES,
   TALK_RESULTS,
   afterCall,
+  isCalled,
   listingOutcomeLabel,
 } from "./listingCalls";
 import { ON_MARKET_DEALS_TEXT } from "../../constants/strings";
@@ -107,14 +110,16 @@ export default function ListingNotes({ notesState }) {
     run({ ...call, ...next, outcomeAt: new Date().toISOString() });
 
   // The dialer may have logged an outcome the list doesn't offer.
-  const options = LISTING_OUTCOMES.some((o) => o.id === outcome)
-    ? LISTING_OUTCOMES
-    : [
-        ...LISTING_OUTCOMES,
-        ...(outcome
-          ? [{ id: outcome, label: listingOutcomeLabel(outcome) }]
-          : []),
-      ];
+  const called = isCalled(outcome);
+  const options =
+    called || LISTING_OUTCOMES.some((o) => o.id === outcome)
+      ? LISTING_OUTCOMES
+      : [
+          ...LISTING_OUTCOMES,
+          ...(outcome
+            ? [{ id: outcome, label: listingOutcomeLabel(outcome) }]
+            : []),
+        ];
 
   return (
     <section className="omd-modal-card omd-notes">
@@ -143,7 +148,7 @@ export default function ListingNotes({ notesState }) {
             <label className="omd-notes-field">
               <span>{ON_MARKET_DEALS_TEXT.callResult}</span>
               <select
-                value={outcome}
+                value={called ? CALLED : outcome}
                 onChange={(e) => saveCall(afterCall(call, e.target.value))}
               >
                 <option value="">{ON_MARKET_DEALS_TEXT.notCalledYet}</option>
@@ -154,6 +159,24 @@ export default function ListingNotes({ notesState }) {
                 ))}
               </select>
             </label>
+            {called && (
+              <label className="omd-notes-field">
+                <span>{ON_MARKET_DEALS_TEXT.talkResult}</span>
+                <select
+                  value={outcome === CALLED ? "" : outcome}
+                  onChange={(e) =>
+                    saveCall(afterCall(call, e.target.value || CALLED))
+                  }
+                >
+                  <option value="">{ON_MARKET_DEALS_TEXT.chooseOne}</option>
+                  {CALLED_RESULTS.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {outcome === "talked" && (
               <label className="omd-notes-field">
                 <span>{ON_MARKET_DEALS_TEXT.talkResult}</span>

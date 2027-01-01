@@ -3932,6 +3932,7 @@ export const ON_MARKET_DEALS_TEXT = {
   callResult: "Call result",
   callResultLine: (label, date) => `Call result: ${label} (${date})`,
   notCalledYet: "Not called yet",
+  called: "Called",
   notInterested: "Not interested",
   talkResult: "How it went",
   chooseOne: "Choose one",

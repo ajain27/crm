@@ -5,17 +5,39 @@ import { ON_MARKET_DEALS_TEXT } from "../../constants/strings";
 
 const fromDialer = (id) => DIAL_OUTCOMES.find((o) => o.id === id);
 
+const option = ({ id, label }) => ({ id, label });
+
+// Called, but nobody was reached; CALLED_RESULTS says what happened instead.
+export const CALLED = "called";
+
 // How a call about a listed home can go: the dialer's outcomes, and the
 // agent or seller saying no.
 export const LISTING_OUTCOMES = [
-  ...["talked", "no_answer", "voicemail", "no_connect", "wrong_number"].map(
-    fromDialer,
-  ),
+  { id: CALLED, label: ON_MARKET_DEALS_TEXT.called },
+  ...["talked", "wrong_number"].map(fromDialer),
   { id: "not_interested", label: ON_MARKET_DEALS_TEXT.notInterested },
-].map(({ id, label }) => ({ id, label }));
+].map(option);
+
+// The second menu after Called. Each is saved as the outcome itself, as the
+// dialer does.
+export const CALLED_RESULTS = ["no_connect", "voicemail", "no_answer"]
+  .map(fromDialer)
+  .map(option);
+
+export const isCalled = (outcome) =>
+  outcome === CALLED || CALLED_RESULTS.some((r) => r.id === outcome);
 
 export const listingOutcomeLabel = (id) =>
   LISTING_OUTCOMES.find((o) => o.id === id)?.label || outcomeLabel(id);
+
+// "Called" and "Left voicemail", or just "Wrong number".
+const outcomeParts = (outcome) => {
+  if (!outcome) return [];
+  const label = listingOutcomeLabel(outcome);
+  return isCalled(outcome) && outcome !== CALLED
+    ? [ON_MARKET_DEALS_TEXT.called, label]
+    : [label];
+};
 
 // The power dialer's calls about the home: [{ line, outcome, at }]. They
 // move to its deal's notes once it has one (see useCallNotesToDeals).
@@ -33,15 +55,13 @@ export const TALK_RESULTS = [
   { id: FOLLOW_UP, label: ON_MARKET_DEALS_TEXT.followUp },
 ];
 
-// Not reached: a follow-up that was planned still stands.
-const NOT_REACHED = ["no_answer", "voicemail", "no_connect"];
-
 // How things stand after a call with this outcome: { outcome, talkResult,
-// followUpDate }, from how they stood before.
+// followUpDate }, from how they stood before. When nobody was reached, a
+// follow-up that was planned still stands.
 export const afterCall = (before, outcome) => ({
   outcome,
   talkResult: "",
-  followUpDate: NOT_REACHED.includes(outcome) ? before.followUpDate || "" : "",
+  followUpDate: isCalled(outcome) ? before.followUpDate || "" : "",
 });
 
 // How the last call went: what was picked by hand, or the dialer's outcome
@@ -63,11 +83,11 @@ export function showDay(day) {
   return `${month}/${date}/${year}`;
 }
 
-// "Talked, good lead" or "No answer, follow up 1/5/2027".
+// "Talked, good lead" or "Called, no answer, follow up 1/5/2027".
 export function callStateText({ outcome, talkResult, followUpDate }) {
   const talk = TALK_RESULTS.find((t) => t.id === talkResult)?.label;
   return [
-    outcome && listingOutcomeLabel(outcome),
+    ...outcomeParts(outcome).map((part, i) => (i ? part.toLowerCase() : part)),
     followUpDate
       ? ON_MARKET_DEALS_TEXT.followUpOn(showDay(followUpDate))
       : talk?.toLowerCase(),
@@ -94,7 +114,7 @@ const dueLabel = (day, today) =>
 // lead", tone }, colored by what came of it. Null until it's been called.
 function callBadge({ outcome, talkResult, followUpDate }, today) {
   const talk = TALK_RESULTS.find((t) => t.id === talkResult);
-  const parts = outcome ? [listingOutcomeLabel(outcome)] : [];
+  const parts = outcomeParts(outcome);
   let tone = TONES[outcome] || "none";
   if (followUpDate) {
     const due = followUpDate <= today;

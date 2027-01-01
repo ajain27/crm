@@ -676,6 +676,12 @@ describe("PotentialLeads", () => {
     ).toBeInTheDocument();
   });
 
+  // The checkbox in the label with this text. Testing Library's role and label
+  // queries match every label on the page to its control, which on a full page
+  // of leads is slow enough to time out on a busy computer.
+  const checkboxOf = (text) =>
+    within(screen.getByText(text).closest("label")).getByRole("checkbox");
+
   it("selects every lead matching the filters, on all pages, and only those", () => {
     const leads = Array.from({ length: 120 }, (_, i) => ({
       id: `l${i}`,
@@ -687,23 +693,27 @@ describe("PotentialLeads", () => {
     render(
       <PotentialLeads {...baseProps({ leads, initialTab: "coldcall" })} />,
     );
-    const selectAll = () =>
-      screen.getByRole("checkbox", { name: /Select all \d+/ });
+    const selectAll = () => checkboxOf(/Select all \d+/);
 
     fireEvent.click(selectAll());
     expect(screen.getByText("120 selected")).toBeInTheDocument();
 
     // Filtering leaves the called ones selected but hidden; selecting all
     // again drops them.
-    fireEvent.change(screen.getByLabelText("Filter by called"), {
-      target: { value: "notCalled" },
-    });
+    fireEvent.change(
+      within(document.querySelector(".leads-filters")).getByLabelText(
+        "Filter by called",
+      ),
+      {
+        target: { value: "notCalled" },
+      },
+    );
     expect(screen.getByText(/Select all 100 matching leads/)).toBeVisible();
     expect(selectAll()).not.toBeChecked();
     fireEvent.click(selectAll());
     expect(screen.getByText("100 selected")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Power dial selected (100)" }),
+      screen.getByText("Power dial selected (100)", { selector: "button" }),
     ).toBeInTheDocument();
 
     fireEvent.click(selectAll());
@@ -747,8 +757,7 @@ describe("PotentialLeads", () => {
     render(
       <PotentialLeads {...baseProps({ leads, initialTab: "coldcall" })} />,
     );
-    const selectPage = () =>
-      screen.getByRole("checkbox", { name: /Select this page/ });
+    const selectPage = () => checkboxOf(/Select this page/);
     const pageCount = () =>
       Number(screen.getByText(/Select this page/).textContent.match(/\d+/)[0]);
 
@@ -758,7 +767,7 @@ describe("PotentialLeads", () => {
     expect(selectPage()).toBeChecked();
     expect(screen.getByText(`${first} selected`)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /next/i }));
+    fireEvent.click(screen.getByText("Next"));
     expect(selectPage()).not.toBeChecked();
     const second = pageCount();
     fireEvent.click(selectPage());
@@ -768,7 +777,7 @@ describe("PotentialLeads", () => {
     fireEvent.click(selectPage());
     expect(screen.getByText(`${first} selected`)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("checkbox", { name: /Select all 60/ }));
+    fireEvent.click(checkboxOf(/Select all 60/));
     expect(screen.getByText("60 selected")).toBeInTheDocument();
     expect(selectPage()).toBeChecked();
   });
