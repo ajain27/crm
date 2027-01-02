@@ -3683,6 +3683,7 @@ export const MUSE_ANALYSIS_TEXT = {
   theDetailsTab: "the Details tab",
   // museAnalysis/MuseAnalysisModal.jsx
   startAnalysis: "Start analysis",
+  backToAnalysis: "Back to analysis",
   notesForMuse: "Anything Muse should consider? (optional)",
   notesForMusePlaceholder:
     "Example: needs a new roof, tenant pays $1,200 a month, seller wants to close in 2 weeks",

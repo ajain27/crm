@@ -40,7 +40,7 @@ vi.mock("../../firebase/museAnalysisStore", () => ({
     onData(null);
     return () => {};
   },
-  cancelMuseAnalysis: vi.fn(),
+  cancelWaitingMuseRequests: vi.fn(),
   subscribeMuseCheckIn: () => () => {},
   subscribeLatestMuseAnalysis: (id, onData) => {
     onData(muse.latest, muse.latest);

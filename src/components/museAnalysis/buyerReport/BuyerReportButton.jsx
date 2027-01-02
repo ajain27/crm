@@ -96,8 +96,9 @@ export default function BuyerReportButton({
   useEffect(() => {
     if (askAgain === askedAgain.current) return;
     askedAgain.current = askAgain;
+    if (!address || loading || waiting) return;
     autoAsked.current = true;
-    if (address && !loading && !waiting) ask();
+    ask();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [askAgain]);
 

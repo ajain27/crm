@@ -1,12 +1,13 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import MuseAnalysisModal from "./MuseAnalysisModal";
+import { AnalysisContext } from "./analysisContext";
 import { museFingerprint } from "./museFingerprint";
 
 const store = vi.hoisted(() => ({
   listener: null,
   requestMuseAnalysis: vi.fn().mockResolvedValue({ id: "r1" }),
-  cancelMuseAnalysis: vi.fn().mockResolvedValue(undefined),
+  cancelWaitingMuseRequests: vi.fn().mockResolvedValue(undefined),
 }));
 const buyer = vi.hoisted(() => ({
   listener: null,
@@ -21,7 +22,7 @@ vi.mock("../../firebase/buyerReportStore", () => ({
 }));
 vi.mock("../../firebase/museAnalysisStore", () => ({
   requestMuseAnalysis: store.requestMuseAnalysis,
-  cancelMuseAnalysis: store.cancelMuseAnalysis,
+  cancelWaitingMuseRequests: store.cancelWaitingMuseRequests,
   subscribeMuseCheckIn: () => () => {},
   subscribeLatestMuseAnalysis: (id, onData) => {
     store.listener = onData;
@@ -74,7 +75,7 @@ describe("Analyze with AI", () => {
     expect(buyer.request).toHaveBeenCalledTimes(1);
     await press("Analyze again");
     expect(buyer.request).toHaveBeenCalledTimes(1);
-    await press("Analyze again");
+    await press("Start analysis");
     expect(buyer.request).toHaveBeenCalledTimes(2);
   });
 
@@ -111,6 +112,11 @@ describe("Analyze with AI", () => {
     ).toBeInTheDocument();
     await press("Analyze again");
     expect(notesBox()).toHaveValue("Needs a roof");
+    // The box on its own: the analysis is a click away.
+    expect(screen.queryByText(/Notes Muse was given/)).toBeNull();
+    await press("Back to analysis");
+    expect(notesBox()).toBeNull();
+    expect(screen.getByText(/Notes Muse was given/)).toBeInTheDocument();
   });
 
   it("keeps the buyer PDF off until there's an analysis", async () => {
@@ -125,6 +131,19 @@ describe("Analyze with AI", () => {
     const done = { id: "r1", status: "done", result: "x" };
     await push(done, done);
     expect(screen.getByRole("button", { name: "Buyer PDF" })).toBeEnabled();
+  });
+
+  it("can cancel a buyer report still being made after the analysis", async () => {
+    store.cancelWaitingMuseRequests.mockClear();
+    render(
+      <AnalysisContext.Provider value={{ "buyer:1 oak st": "waiting" }}>
+        <MuseAnalysisModal isOpen onClose={vi.fn()} record={lead} kind="lead" />
+      </AnalysisContext.Provider>,
+    );
+    const done = { id: "r1", status: "done", result: "x" };
+    await act(async () => store.listener(done, done));
+    await press("Cancel request");
+    expect(store.cancelWaitingMuseRequests).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the notes when they couldn't be sent", async () => {
@@ -164,7 +183,7 @@ describe("Analyze with AI", () => {
     const push = renderModal();
     const done = { status: "done", fingerprint: museFingerprint(lead) };
     await push(done, done);
-    await press("Analyze again");
+    await press("Start analysis");
     expect(store.requestMuseAnalysis).toHaveBeenCalledTimes(1);
   });
 
@@ -191,7 +210,10 @@ describe("Analyze with AI", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Cancel request" }));
     });
-    expect(store.cancelMuseAnalysis).toHaveBeenCalledWith("r1");
+    expect(store.cancelWaitingMuseRequests).toHaveBeenCalledWith([
+      "l1",
+      "buyer:1 oak st",
+    ]);
 
     await push({ id: "r1", status: "cancelled" });
     expect(screen.getByRole("status")).toHaveTextContent(/Request cancelled/);
@@ -216,6 +238,7 @@ describe("Analyze with AI", () => {
       completedAt: "2026-12-20T10:00:00.000Z",
     };
     await push(done, done);
+    await press("Back to analysis");
     expect(screen.getByText("Good spread")).toBeInTheDocument();
     expect(screen.getByText(/Offer \$150k/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Analyze again" })).toBeEnabled();

@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   doc,
+  getDocs,
   onSnapshot,
   query,
   updateDoc,
@@ -89,6 +90,20 @@ export function cancelMuseAnalysis(requestId) {
     status: "cancelled",
     cancelledAt: new Date().toISOString(),
   });
+}
+
+// Cancels every request Muse hasn't answered yet under these ids.
+export async function cancelWaitingMuseRequests(recordIds) {
+  const ids = [recordIds].flat().filter(Boolean);
+  if (!ids.length) return;
+  const { docs } = await getDocs(
+    query(collection(db, "analysisRequests"), where("recordId", "in", ids)),
+  );
+  await Promise.all(
+    docs
+      .filter((d) => ["pending", "in-progress"].includes(d.data().status))
+      .map((d) => cancelMuseAnalysis(d.id)),
+  );
 }
 
 // The record's latest request (null when Muse was never asked), live;

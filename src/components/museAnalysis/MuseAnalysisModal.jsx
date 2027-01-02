@@ -4,7 +4,7 @@ import Modal from "../modal/Modal";
 import ModalActions, { ActionButton } from "../elements/ModalActions";
 import YweSpinner from "../loader/YweSpinner";
 import {
-  cancelMuseAnalysis,
+  cancelWaitingMuseRequests,
   requestMuseAnalysis,
   subscribeLatestMuseAnalysis,
 } from "../../firebase/museAnalysisStore";
@@ -14,7 +14,12 @@ import MuseVerdict from "./MuseVerdict";
 import MuseCheckIn from "./MuseCheckIn";
 import MuseStopwatch from "./MuseStopwatch";
 import { useAnalysisStatuses } from "./analysisContext";
-import { museRecordIds, reportWaiting } from "./museRecordIds";
+import {
+  buyerReportAddress,
+  buyerReportRecordId,
+  museRecordIds,
+  reportWaiting,
+} from "./museRecordIds";
 import { MAX_USER_NOTES } from "../../utils/museNotesShared";
 import { readable } from "./verdictAnswers";
 import BuyerReportButton from "./buyerReport/BuyerReportButton";
@@ -37,7 +42,8 @@ function when(iso) {
 // "Analyze with AI": asks Muse (Meta's AI agent) to analyze a lead, a deal
 // or an On Market listing (`kind`: "lead" | "deal" | "listing"). It first
 // offers a box for notes Muse should consider (optional), unless a request
-// is already waiting. Muse's analysis shows, live, as soon as it lands. See src/firebase/museAnalysisStore.js and
+// is already waiting. Muse's analysis shows, live, as soon as it lands.
+// See src/firebase/museAnalysisStore.js and
 // api/_lib/museAnalysis.js.
 export default function MuseAnalysisModal({
   isOpen,
@@ -51,9 +57,10 @@ export default function MuseAnalysisModal({
   const [asking, setAsking] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState("");
-  // Analyze again also gets a fresh end-buyer report.
+  // Each analysis asked for gets a fresh end-buyer report too.
   const [again, setAgain] = useState(0);
-  // The notes box, before anything is sent to Muse.
+  // The notes box, before anything is sent to Muse. It stands in for the
+  // analysis there is, so it's in sight wherever that was scrolled to.
   const [prompting, setPrompting] = useState(false);
   const [notes, setNotes] = useState("");
 
@@ -89,12 +96,16 @@ export default function MuseAnalysisModal({
 
   const waiting = isWaiting(analysis);
 
-  // Gives up on a request Muse hasn't answered, so it can be asked again.
+  // Gives up on what Muse hasn't answered, the analysis and the buyer report
+  // asked for with it, so it can be asked again.
   async function cancel() {
     setCancelling(true);
     setError("");
     try {
-      await cancelMuseAnalysis(analysis.id);
+      await cancelWaitingMuseRequests([
+        ...museRecordIds(record),
+        buyerReportRecordId(buyerReportAddress(record)),
+      ]);
     } catch (err) {
       console.error("Couldn't cancel the Muse request", err);
       setError(MUSE_ANALYSIS_TEXT.couldntCancelTheRequestTryAgain);
@@ -113,7 +124,7 @@ export default function MuseAnalysisModal({
     setAsking(true);
     setError("");
     setPrompting(false);
-    if (lastDone) setAgain((n) => n + 1);
+    setAgain((n) => n + 1);
     try {
       await requestMuseAnalysis(record, kind, userId, notes);
     } catch (err) {
@@ -147,11 +158,18 @@ export default function MuseAnalysisModal({
           }
           end={
             <>
-              <ActionButton
-                label={MUSE_ANALYSIS_TEXT.close}
-                onClick={onClose}
-              />
-              {waiting ? (
+              {prompting && lastDone && !waiting ? (
+                <ActionButton
+                  label={MUSE_ANALYSIS_TEXT.backToAnalysis}
+                  onClick={() => setPrompting(false)}
+                />
+              ) : (
+                <ActionButton
+                  label={MUSE_ANALYSIS_TEXT.close}
+                  onClick={onClose}
+                />
+              )}
+              {(waiting || reporting) && (
                 <ActionButton
                   icon={X}
                   tone="danger"
@@ -161,13 +179,14 @@ export default function MuseAnalysisModal({
                   disabled={cancelling}
                   title={MUSE_ANALYSIS_TEXT.stopWaitingForMuseSoYou}
                 />
-              ) : (
+              )}
+              {!waiting && (
                 <ActionButton
                   icon={Sparkles}
                   tone="primary"
                   busy={asking}
                   label={
-                    prompting && !lastDone
+                    prompting
                       ? MUSE_ANALYSIS_TEXT.startAnalysis
                       : lastDone
                         ? MUSE_ANALYSIS_TEXT.analyzeAgain
@@ -218,7 +237,7 @@ export default function MuseAnalysisModal({
             <small>{MUSE_ANALYSIS_TEXT.notesForMuseHint}</small>
           </label>
         )}
-        {analysis !== undefined && lastDone && (
+        {analysis !== undefined && lastDone && !(prompting && !waiting) && (
           <>
             <div className="muse-analysis-when-row">
               <p className="muse-analysis-muted">
