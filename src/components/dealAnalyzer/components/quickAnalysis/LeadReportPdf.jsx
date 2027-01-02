@@ -4,7 +4,7 @@ import DealPdfLayout, {
   PdfSectionTitle,
 } from "../pdfExport/DealPdfLayout";
 import { medianPricePerSqft } from "../../../leads/comps/leadComps";
-import { forAgent } from "./agentReport";
+import { forAgent, summaryForAgent } from "./agentReport";
 import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 // Fixed light colors: the report is always rendered light, whatever the
@@ -89,13 +89,14 @@ function BarChart({ rows, marker }) {
 }
 
 // The property report the Analyze window shows: the house's photo and
-// facts, the price to buy it at (`price`), its value (comps, Zestimate,
+// facts, the price to buy it at (`price`), its `arv` and `repairs` as entered in
+// the window, its value (comps, Zestimate,
 // Redfin), its condition, repairs and area (`details`, see agentReport.js) and
 // every comp and other nearby sale, with a chart. It may go to the listing
 // agent: nothing about the seller, a fee or an assignment is in it. Rendered off-screen and captured into a PDF
 // (see renderElementToPdfAssets).
 const LeadReportPdf = forwardRef(function LeadReportPdf(
-  { address, frontImage, comps, arv: arvProp, price, details },
+  { address, frontImage, comps, arv: arvProp, price, repairs, details },
   ref,
 ) {
   // The comps' facts, with what they lack from Muse's report.
@@ -105,14 +106,18 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
       Object.entries(comps?.subject || {}).filter(([, v]) => v),
     ),
   };
-  const repairs = details?.repairs;
+  // Muse's list of repairs only when it comes to the amount entered.
+  const repairItems =
+    repairs && details?.repairs?.total === repairs.total
+      ? details.repairs.items || []
+      : [];
   const estimates = comps?.estimates || {};
   const used = comps?.comps || [];
   const others = comps?.otherSales || [];
   const ppsf = comps ? medianPricePerSqft(used) : null;
   const lot = comps?.lot || null;
-  const summary = forAgent(comps?.summary);
   const arv = arvProp > 0 ? arvProp : comps?.arv;
+  const summary = summaryForAgent(comps?.summary, comps?.arv === arv);
 
   return (
     <DealPdfLayout
@@ -173,12 +178,8 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
       <div className="lr-two-col">
         <div>
           <PdfRow
-            label={
-              lot
-                ? DEAL_ANALYZER_TEXT.lotValueFromComps
-                : DEAL_ANALYZER_TEXT.arvFromComps
-            }
-            value={money(comps?.arv)}
+            label={lot ? DEAL_ANALYZER_TEXT.lotValue : DEAL_ANALYZER_TEXT.arv}
+            value={money(arv)}
           />
           {lot && (
             <PdfRow
@@ -212,16 +213,22 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
       </div>
       {summary && <p className="lr-note">{summary}</p>}
 
-      {(details?.condition || repairs?.total > 0) && (
+      {(details?.condition || repairs) && (
         <>
           <PdfSectionTitle>
             {DEAL_ANALYZER_TEXT.conditionAndRepairs}
           </PdfSectionTitle>
-          {details.condition && <p className="lr-text">{details.condition}</p>}
-          {(repairs?.items || []).map((r, i) => (
+          {details?.condition && <p className="lr-text">{details.condition}</p>}
+          {repairItems.map((r, i) => (
             <PdfRow key={i} label={r.item} value={money(r.cost)} />
           ))}
-          {repairs?.total > 0 && (
+          {repairs?.work && (
+            <PdfRow
+              label={DEAL_ANALYZER_TEXT.workNeeded}
+              value={`${repairs.work.label}: ${repairs.work.hint}`}
+            />
+          )}
+          {repairs && (
             <PdfRow
               bold
               label={DEAL_ANALYZER_TEXT.estimatedRepairs}

@@ -1982,14 +1982,11 @@ export const DEAL_ANALYZER_TEXT = {
   analyzeDeal: "Analyze Deal",
   makingReport: "Making report…",
   viewReport: "View report",
-  priceInTheReport: "Price to show in the report",
-  noPriceInTheReport: "Empty: the report won't show a price.",
-  priceNotCheckedAgainstABuyer:
-    "From Muse's best number. Not checked against what a buyer can pay.",
-  priceLeavesTooLittle: (leaves, buyerTop, most) =>
-    `Leaves you ${leaves}: a buyer can pay about ${buyerTop}. Stay at ${most} or less to make $5,000.`,
-  priceLeavesYou: (leaves, buyerTop, most) =>
-    `Leaves you about ${leaves}: a buyer can pay about ${buyerTop}. You can go up to ${most} and still make $5,000. The report shows only the price.`,
+  theReportShowsThePrice: (price) =>
+    `The report shows your max offer, ${price}, as the best price.`,
+  noPriceInTheReport:
+    "The report shows a best price once there's a max offer above.",
+  theReportShowsThemToo: "The report uses them too.",
   analyzeWithAiForDetails:
     "For the condition, repairs and area in the report, run Analyze with AI first.",
   ourBestPrice: "Our best price",
@@ -2044,8 +2041,6 @@ export const DEAL_ANALYZER_TEXT = {
   rentEstimate2: "Rent estimate",
   compsUsed: "Comps used",
   value: "Value",
-  lotValueFromComps: "Lot value from comps",
-  arvFromComps: "ARV from comps",
   averageNewBuildSoldPrice: "Average new-build sold price",
   zestimate: "Zestimate",
   redfinEstimate: "Redfin Estimate",

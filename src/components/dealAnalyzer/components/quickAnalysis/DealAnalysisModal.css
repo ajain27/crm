@@ -93,16 +93,6 @@
     font-size: 0.75rem;
   }
 
-  .qa-hint--warn {
-    color: var(--red);
-  }
-
-  .qa-report-price {
-    padding: 1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.875rem;
-  }
-
   .qa-assumptions {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));

@@ -6,7 +6,6 @@ import {
   renderElementToPdfAssets,
 } from "../../../../utils/pdfExport";
 import { clearPhotoCache } from "../../../elements/photos/photoCache";
-import { reportPrice } from "./agentReport";
 import { reportFilename } from "./leadReport";
 
 vi.mock("../../../../utils/pdfExport", () => ({
@@ -71,7 +70,11 @@ describe("DealAnalysisModal report", () => {
     muse.requests = {
       l1: {
         status: "done",
-        verdict: { bestNumber: "$90K-$95K", bestExit: "Cash assignment" },
+        verdict: {
+          arv: "$190K",
+          bestNumber: "$90K-$95K",
+          bestExit: "Cash assignment",
+        },
         result: "CASH ASSIGNMENT: walk away above $97K",
       },
       "buyer:6212 n 45th st tampa fl 33610": {
@@ -104,20 +107,29 @@ describe("DealAnalysisModal report", () => {
         address={lead.address}
       />,
     );
-    const price = screen.getByLabelText("Price to show in the report");
-    expect(price).toHaveValue("$95,000");
-    fireEvent.change(price, { target: { value: "200000" } });
-    expect(screen.getByText(/to make \$5,000/)).toBeInTheDocument();
-    fireEvent.change(price, { target: { value: "94000" } });
+    // The AI analysis's ARV, not the comps' $184,672.
+    expect(screen.getByLabelText("ARV")).toHaveValue("$190,000");
+    fireEvent.click(screen.getByRole("radio", { name: /Light/ }));
+    for (const [label, value] of [
+      ["Repair cost", "18000"],
+      ["ARV", "90000"],
+      ["Cash offer fee", "10000"],
+      ["Buyer's profit %", "20"],
+    ]) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    }
+    expect(screen.getByText(/max offer, \$44,000/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "View report" }));
     await screen.findByAltText("Report preview");
+    // This window's numbers, not Muse's.
     expect(text).toContain("Our best price");
-    expect(text).toContain("$94,000");
+    expect(text).toContain("$44,000");
+    expect(text).toContain("Estimated repairs$18,000");
+    expect(text).not.toMatch(/Roof\$|\$30,000|\$184,672|\$190,000|\$200,000/);
     expect(text).toContain("The roof is worn.");
-    expect(text).toContain("Roof$30,000");
     expect(text).toContain("Verify the flood zone");
     expect(text).toContain("Homes sell in 40 days.");
-    expect(text).not.toMatch(/assign|buyer|flip|profit|walk away|\$95,000/i);
+    expect(text).not.toMatch(/assign|buyer|flip|profit|walk away|\bfee\b/i);
     vi.unstubAllGlobals();
   });
 
@@ -179,11 +191,13 @@ describe("DealAnalysisModal report", () => {
     expect(text).toContain("5810 N 31st St, Tampa, FL");
     expect(text).toContain("Distressed sale (foreclosure)");
     expect(captured.querySelectorAll(".lr-bar-row").length).toBeGreaterThan(0);
-    // Nothing about the seller or the offer: it's shared with buyers.
+    // Nothing about the seller or the fee: it may go to the listing agent.
     expect(text).not.toContain("Ann Bell");
     expect(text).not.toContain("Seller");
     expect(text).not.toContain("Offer to seller");
-    expect(text).not.toContain("$89,270");
+    // The cash offer is its price; the novation offer stays out.
+    expect(text).toContain("Our best price");
+    expect(text).toContain("$89,270");
     expect(text).not.toContain("$116,205");
     expect(text).not.toContain("fee");
     expect(captured.querySelectorAll(".lr-donut-svg")).toHaveLength(0);
@@ -209,39 +223,6 @@ describe("DealAnalysisModal report", () => {
     ).toBeInTheDocument();
     expect(downloadPdfBlob).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
-  });
-});
-
-describe("reportPrice", () => {
-  const verdict = (bestNumber) => ({ verdict: { bestNumber } });
-  it("leaves $10,000, or as little as $5,000 to stay in the best number", () => {
-    expect(reportPrice({ windowTop: 73000 }).price).toBe(63000);
-    const report = {
-      strategy: "rental",
-      arv: 200000,
-      rent: 1000,
-      operatingCosts: 400,
-      repairs: { total: 0 },
-      holdMonths: 1,
-      monthlyCosts: 0,
-      hardMoney: { ratePercent: 12, points: 2, ltcPercent: 90 },
-    };
-    const { buyerTop } = reportPrice({ report });
-    const k = (less) => `$${(buyerTop - less).toLocaleString("en-US")}`;
-    const at = (range) =>
-      buyerTop - reportPrice({ report, analysis: verdict(range) }).price;
-    expect(at(`${k(8000)}-${k(2000)}`)).toBe(8000);
-    expect(at(`${k(30000)}-${k(20000)}`)).toBe(20000);
-    // A best number too close to the buyer's top gives way.
-    const close = at(k(1000));
-    expect(close).toBeGreaterThanOrEqual(5000);
-    expect(close).toBeLessThan(5500);
-  });
-
-  it("has no price when nothing says", () => {
-    expect(reportPrice({}).price).toBeNull();
-    expect(reportPrice({ windowTop: 4000 }).price).toBeNull();
-    expect(reportPrice({ analysis: verdict("$65K-$68K") }).price).toBe(65000);
   });
 });
 

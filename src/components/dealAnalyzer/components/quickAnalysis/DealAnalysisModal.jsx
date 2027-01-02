@@ -8,7 +8,8 @@ import {
   buyerReportRecordId,
   museRecordIds,
 } from "../../../museAnalysis/museRecordIds";
-import { agentDetails, ASSIGNMENT_FEE, reportPrice } from "./agentReport";
+import { museArvNumber } from "../../../../utils/museArvShared";
+import { agentDetails } from "./agentReport";
 import { leadComps } from "../../../leads/comps/leadComps";
 import {
   downloadPdfBlob,
@@ -141,7 +142,8 @@ function ResultCard({
 // needs and what it'll cost, then lays out the wholesale and novation
 // numbers from its ARV. `item` is the deal or lead (its draft).
 // View report shows a PDF report of the property, its comps, what Muse found
-// out about it and the price to buy it at (nothing about the seller, a fee or
+// out about it and the price to buy it at, which is the max offer worked out
+// here, with this window's ARV and repairs (nothing about the seller, a fee or
 // an assignment: it may go to the listing agent), to download from there; its front picture is the item's main photo (`photos[0]` from
 // `photoStore`, owned by `ownerId`), else Street View.
 export default function DealAnalysisModal({
@@ -160,7 +162,23 @@ export default function DealAnalysisModal({
   const valueLabel = defaults.isLot
     ? DEAL_ANALYZER_TEXT.lotValue
     : DEAL_ANALYZER_TEXT.arv;
-  const [arv, setArv] = useState(defaults.arv ? String(defaults.arv) : "");
+  const { lastDone: analysis } = useMuseAnalysis(
+    museRecordIds({ ...record, id: record?.id || ownerId }),
+  );
+  const { lastDone: buyerReport } = useMuseAnalysis([
+    ...new Set(
+      [address, buyerReportAddress(record)]
+        .map(buyerReportRecordId)
+        .filter(Boolean),
+    ),
+  ]);
+  const museReport = buyerReport?.buyerReport;
+  // The ARV typed here, else the AI analysis's, else the property's own. A lot
+  // valued from its comps keeps that value.
+  const [typedArv, setTypedArv] = useState(null);
+  const arv =
+    typedArv ??
+    String((!defaults.lot && museArvNumber(analysis)) || defaults.arv || "");
   const [rehabType, setRehabType] = useState(defaults.rehabType);
   const [repairCost, setRepairCost] = useState(
     defaults.repairCost === "" ? "" : String(defaults.repairCost),
@@ -203,43 +221,6 @@ export default function DealAnalysisModal({
   });
   const showNumbers = inputs.arv > 0 && answered;
 
-  const { lastDone: analysis } = useMuseAnalysis(
-    museRecordIds({ ...record, id: record?.id || ownerId }),
-  );
-  const { lastDone: buyerReport } = useMuseAnalysis([
-    ...new Set(
-      [address, buyerReportAddress(record)]
-        .map(buyerReportRecordId)
-        .filter(Boolean),
-    ),
-  ]);
-  const museReport = buyerReport?.buyerReport;
-  const suggested = reportPrice({
-    analysis,
-    report: museReport,
-    windowTop: showNumbers ? wholesale.buyerPrice : null,
-  });
-  // The price the report shows: the one typed (none when emptied), else the
-  // one worked out.
-  const [typedPrice, setTypedPrice] = useState(null);
-  const priceText = typedPrice ?? String(suggested.price ?? "");
-  const price = parseCurrency(priceText);
-  const leaves = suggested.buyerTop - price;
-  const priceHint = !(price > 0)
-    ? DEAL_ANALYZER_TEXT.noPriceInTheReport
-    : suggested.buyerTop === null
-      ? DEAL_ANALYZER_TEXT.priceNotCheckedAgainstABuyer
-      : leaves < ASSIGNMENT_FEE.least
-        ? DEAL_ANALYZER_TEXT.priceLeavesTooLittle(
-            money(leaves),
-            money(suggested.buyerTop),
-            money(Math.max(0, suggested.most)),
-          )
-        : DEAL_ANALYZER_TEXT.priceLeavesYou(
-            money(leaves),
-            money(suggested.buyerTop),
-            money(suggested.most),
-          );
   // Without comps of its own, the report uses the ones Muse found for it.
   const comps =
     leadComps(item) ||
@@ -310,8 +291,17 @@ export default function DealAnalysisModal({
         actions={
           <ModalActions
             start={
-              reportError && (
+              reportError ? (
                 <span className="qa-report-error">{reportError}</span>
+              ) : (
+                <span className="qa-hint">
+                  {showNumbers && wholesale.mao > 0
+                    ? DEAL_ANALYZER_TEXT.theReportShowsThePrice(
+                        money(wholesale.mao),
+                      )
+                    : DEAL_ANALYZER_TEXT.noPriceInTheReport}{" "}
+                  {!museReport && DEAL_ANALYZER_TEXT.analyzeWithAiForDetails}
+                </span>
               )
             }
             end={
@@ -410,7 +400,7 @@ export default function DealAnalysisModal({
                 <span>{valueLabel}</span>
                 <CurrencyInput
                   value={arv}
-                  onValueChange={setArv}
+                  onValueChange={setTypedArv}
                   aria-label={valueLabel}
                 />
               </label>
@@ -449,31 +439,22 @@ export default function DealAnalysisModal({
             </div>
           </div>
 
-          <label className="qa-question qa-report-price">
-            <span className="qa-question-label">
-              {DEAL_ANALYZER_TEXT.priceInTheReport}
-            </span>
-            <CurrencyInput
-              value={priceText}
-              onValueChange={setTypedPrice}
-              aria-label={DEAL_ANALYZER_TEXT.priceInTheReport}
-            />
-            <span
-              className={`qa-hint${price > 0 && suggested.buyerTop !== null && leaves < ASSIGNMENT_FEE.least ? " qa-hint--warn" : ""}`}
-            >
-              {priceHint}{" "}
-              {!museReport && DEAL_ANALYZER_TEXT.analyzeWithAiForDetails}
-            </span>
-          </label>
-
           {report && (
             <LeadReportPdf
               ref={reportRef}
               address={address}
               frontImage={report.frontImage}
               comps={comps}
-              arv={inputs.arv || museReport?.arv}
-              price={price}
+              arv={inputs.arv}
+              price={showNumbers ? wholesale.mao : null}
+              repairs={
+                answered && !defaults.isLot
+                  ? {
+                      total: repairs,
+                      work: WORK_OPTIONS.find((o) => o.value === rehabType),
+                    }
+                  : null
+              }
               details={agentDetails(museReport)}
             />
           )}
@@ -487,7 +468,8 @@ export default function DealAnalysisModal({
             </p>
           ) : !answered ? (
             <p className="qa-empty">
-              {DEAL_ANALYZER_TEXT.pickTheWorkNeededAndIts}
+              {DEAL_ANALYZER_TEXT.pickTheWorkNeededAndIts}{" "}
+              {DEAL_ANALYZER_TEXT.theReportShowsThemToo}
             </p>
           ) : (
             <div
