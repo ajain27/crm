@@ -282,7 +282,7 @@ export default function ResidentialLeadList({
                         : undefined
                     }
                   />
-                  <NotesCell notes={lead.notes} />
+                  <NotesCell notes={lead.notes} record={lead} />
                   <CallCell
                     count={lead.callCount}
                     onChange={(count) => onSetCalls(lead, count)}

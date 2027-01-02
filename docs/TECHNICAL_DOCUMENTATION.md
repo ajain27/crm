@@ -812,6 +812,7 @@ This file is the source of the About window and of the PDF download, which is bu
 
 | Date | Change |
 |---|---|
+| 2027-01-02 | Comps in a lead's or deal's notes show its current ARV (the AI analysis's, once there is one) instead of the one from when the comps were run (`CompsNoteView`; the saved note is unchanged). |
 | 2027-01-02 | The property report (**Analyze**, **View report**) has the condition, repairs, area and our best price, and nothing about an assignment (§5.9). |
 | 2027-01-02 | **Analyze with AI** first asks for optional notes Muse should consider; they go with the request as `userNotes` (§5.9). |
 | 2027-01-01 | Leads, deals, public records and listed homes show how many text replies are unread on their row or card (`sms/UnreadSmsProvider.jsx`, `smsReads`, one per user). Opening the chat or replying marks them read. A listed home gets the agent's reply by the address last texted about. A deal's Messages tab and the new-SMS popup use the seller's or agent's number saved on the deal. Leads, deals and listed homes show an **Analyzing…** pill while Muse works on them or their buyer report and **Analyzed** after; **Ask Muse again** in the Buyer PDF window redoes both, and **Analyze with AI** says **Analyzing…** meanwhile (`museAnalysis/AnalysisStatusProvider.jsx`, live from `analysisRequests`). |

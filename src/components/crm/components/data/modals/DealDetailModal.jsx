@@ -1861,6 +1861,7 @@ function DealDetailModal({
                 {showNotesView ? (
                   <CompsNoteView
                     notes={draft.notes}
+                    record={draft}
                     className="ldm-notes-view"
                   />
                 ) : (

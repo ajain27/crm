@@ -1,6 +1,8 @@
 import { Fragment } from "react";
 import { ExternalLink } from "lucide-react";
 import { StreetViewButton } from "../../../../elements/StreetView";
+import { parseMoney } from "../../../../leads/comps/compsCopy";
+import { withoutArv } from "../../../../../utils/arvText";
 import { splitCompsNotes } from "./compsNote";
 import { CALL_LINE, splitQaTable } from "./notesTable";
 import { CRM_TEXT } from "../../../../../constants/strings";
@@ -39,13 +41,18 @@ function NoteLink({ href, children }) {
   );
 }
 
-function CompsNote({ comps }) {
+// `arv`: the property's own, shown in place of the one the comps came to.
+function CompsNote({ comps, arv }) {
+  const other = arv && arv !== parseMoney(comps.arv);
+  const summary = other ? withoutArv(comps.summary) : comps.summary;
   return (
     <div className="comps-note">
       <div className="run-comps-estimates">
         <div>
-          <span>{CRM_TEXT.arvEstimate}</span>
-          <strong>{comps.arv}</strong>
+          <span>{other ? CRM_TEXT.arv : CRM_TEXT.arvEstimate}</span>
+          <strong>
+            {other ? `$${arv.toLocaleString("en-US")}` : comps.arv}
+          </strong>
         </div>
         {comps.estimates && (
           <div>
@@ -68,7 +75,7 @@ function CompsNote({ comps }) {
         )}
       </div>
 
-      {comps.summary && <p className="run-comps-summary">{comps.summary}</p>}
+      {summary && <p className="run-comps-summary">{summary}</p>}
 
       <h3 className="run-comps-heading">
         {comps.comps.length === 0
@@ -174,13 +181,17 @@ function NoteText({ text }) {
 }
 
 // Notes with any comps notes in them laid out like the comps window, and
-// Question / Answer tables as rows; everything else stays as written.
-export default function CompsNoteView({ notes, className = "" }) {
+// Question / Answer tables as rows; everything else stays as written. With the
+// lead or deal they're on (`record`), its comps show its ARV, the same as
+// everywhere else, and not the one from when they were run. A vacant lot keeps
+// its comps' value.
+export default function CompsNoteView({ notes, record, className = "" }) {
+  const arv = record?.compsResult?.lot ? null : parseMoney(record?.arv);
   return (
     <div className={`comps-note-view ${className}`.trim()}>
       {splitCompsNotes(notes).map((seg, i) =>
         seg.type === "comps" ? (
-          <CompsNote key={i} comps={seg.comps} />
+          <CompsNote key={i} comps={seg.comps} arv={arv} />
         ) : (
           <NoteText key={i} text={seg.text} />
         ),

@@ -387,7 +387,8 @@ export function SourceCell({ source }) {
   );
 }
 
-export function NotesCell({ notes, className = "" }) {
+// `record`: the lead or deal the notes are on (see CompsNoteView).
+export function NotesCell({ notes, record, className = "" }) {
   return (
     <td
       className={`leads-notes-cell acc-col-block ${className}`.trim()}
@@ -399,7 +400,11 @@ export function NotesCell({ notes, className = "" }) {
             {notes}
           </span>
           {/* Shown instead of the preview in the expanded card */}
-          <CompsNoteView notes={notes} className="leads-notes-full" />
+          <CompsNoteView
+            notes={notes}
+            record={record}
+            className="leads-notes-full"
+          />
         </>
       ) : (
         EMPTY

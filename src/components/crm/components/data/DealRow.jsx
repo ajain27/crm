@@ -177,7 +177,11 @@ function DealRow({
       >
         {group.map(formatFullAddress).filter(Boolean).join("  ·  ") || "—"}
       </td>
-      <NotesCell className="acc-col-card-only" notes={deal.notes} />
+      <NotesCell
+        className="acc-col-card-only"
+        notes={deal.notes}
+        record={deal}
+      />
     </TableRow>
   );
 }

@@ -761,6 +761,7 @@ export default function LeadDetailModal({
                 {showNotesView ? (
                   <CompsNoteView
                     notes={draft.notes}
+                    record={draft}
                     className="ldm-notes-view"
                   />
                 ) : (

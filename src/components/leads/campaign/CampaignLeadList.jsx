@@ -289,7 +289,7 @@ export default function CampaignLeadList({
                     >
                       <SellerAddresses leads={group} />
                     </td>
-                    <NotesCell notes={lead.notes} />
+                    <NotesCell notes={lead.notes} record={lead} />
                     <DateAddedCell date={lead.dateAdded} />
                     {!readOnly && (
                       <>
