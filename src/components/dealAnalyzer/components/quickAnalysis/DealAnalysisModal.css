@@ -93,6 +93,16 @@
     font-size: 0.75rem;
   }
 
+  .qa-hint--warn {
+    color: var(--red);
+  }
+
+  .qa-report-price {
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: 0.875rem;
+  }
+
   .qa-assumptions {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -360,6 +370,33 @@
     margin: 6px 0 0;
     color: #4b5563;
     font-size: 13px;
+  }
+
+  .lr-price {
+    margin: 20px 0 0;
+  }
+
+  .lr-price small {
+    display: block;
+    margin-top: 2px;
+    font-size: 11px;
+    font-weight: 400;
+  }
+
+  .lr-text {
+    margin: 8px 0;
+    color: #4b5563;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+
+  .lr-list {
+    margin: 8px 0;
+    padding-left: 18px;
+    list-style: disc;
+    color: #4b5563;
+    font-size: 12.5px;
+    line-height: 1.55;
   }
 
   .lr-tiles {

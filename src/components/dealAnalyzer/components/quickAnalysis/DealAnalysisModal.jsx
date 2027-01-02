@@ -2,6 +2,13 @@ import { useRef, useState } from "react";
 import { FileText } from "lucide-react";
 import Modal from "../../../modal/Modal";
 import ModalActions, { ActionButton } from "../../../elements/ModalActions";
+import { useMuseAnalysis } from "../../../museAnalysis/useMuseAnalysis";
+import {
+  buyerReportAddress,
+  buyerReportRecordId,
+  museRecordIds,
+} from "../../../museAnalysis/museRecordIds";
+import { agentDetails, ASSIGNMENT_FEE, reportPrice } from "./agentReport";
 import { leadComps } from "../../../leads/comps/leadComps";
 import {
   downloadPdfBlob,
@@ -133,8 +140,9 @@ function ResultCard({
 // Analyze a deal or lead from its window: asks how much work the property
 // needs and what it'll cost, then lays out the wholesale and novation
 // numbers from its ARV. `item` is the deal or lead (its draft).
-// View report shows a PDF report of the property and its comps (nothing
-// about the seller or the offer), to download from there; its front picture is the item's main photo (`photos[0]` from
+// View report shows a PDF report of the property, its comps, what Muse found
+// out about it and the price to buy it at (nothing about the seller, a fee or
+// an assignment: it may go to the listing agent), to download from there; its front picture is the item's main photo (`photos[0]` from
 // `photoStore`, owned by `ownerId`), else Street View.
 export default function DealAnalysisModal({
   isOpen,
@@ -144,6 +152,8 @@ export default function DealAnalysisModal({
   photoStore,
   ownerId,
   photos,
+  // What its Muse analyses are kept under, when that isn't the item itself.
+  record = item,
 }) {
   const [defaults] = useState(() => analysisDefaults(item));
   // A vacant lot has no ARV, repairs or novation: only its own value.
@@ -192,6 +202,62 @@ export default function DealAnalysisModal({
     wholesaleFee: inputs.novationFee,
   });
   const showNumbers = inputs.arv > 0 && answered;
+
+  const { lastDone: analysis } = useMuseAnalysis(
+    museRecordIds({ ...record, id: record?.id || ownerId }),
+  );
+  const { lastDone: buyerReport } = useMuseAnalysis([
+    ...new Set(
+      [address, buyerReportAddress(record)]
+        .map(buyerReportRecordId)
+        .filter(Boolean),
+    ),
+  ]);
+  const museReport = buyerReport?.buyerReport;
+  const suggested = reportPrice({
+    analysis,
+    report: museReport,
+    windowTop: showNumbers ? wholesale.buyerPrice : null,
+  });
+  // The price the report shows: the one typed (none when emptied), else the
+  // one worked out.
+  const [typedPrice, setTypedPrice] = useState(null);
+  const priceText = typedPrice ?? String(suggested.price ?? "");
+  const price = parseCurrency(priceText);
+  const leaves = suggested.buyerTop - price;
+  const priceHint = !(price > 0)
+    ? DEAL_ANALYZER_TEXT.noPriceInTheReport
+    : suggested.buyerTop === null
+      ? DEAL_ANALYZER_TEXT.priceNotCheckedAgainstABuyer
+      : leaves < ASSIGNMENT_FEE.least
+        ? DEAL_ANALYZER_TEXT.priceLeavesTooLittle(
+            money(leaves),
+            money(suggested.buyerTop),
+            money(Math.max(0, suggested.most)),
+          )
+        : DEAL_ANALYZER_TEXT.priceLeavesYou(
+            money(leaves),
+            money(suggested.buyerTop),
+            money(suggested.most),
+          );
+  // Without comps of its own, the report uses the ones Muse found for it.
+  const comps =
+    leadComps(item) ||
+    (museReport
+      ? leadComps({
+          address,
+          compsResult: {
+            runAt: buyerReport.completedAt,
+            address,
+            arvEstimate: museReport.arv,
+            lot: museReport.lot,
+            rentEstimate: museReport.rent,
+            property: museReport.property,
+            topComps: museReport.comps,
+            summary: museReport.summary,
+          },
+        })
+      : null);
 
   // The report, mounted off-screen only while it's being captured.
   const reportRef = useRef(null);
@@ -383,13 +449,32 @@ export default function DealAnalysisModal({
             </div>
           </div>
 
+          <label className="qa-question qa-report-price">
+            <span className="qa-question-label">
+              {DEAL_ANALYZER_TEXT.priceInTheReport}
+            </span>
+            <CurrencyInput
+              value={priceText}
+              onValueChange={setTypedPrice}
+              aria-label={DEAL_ANALYZER_TEXT.priceInTheReport}
+            />
+            <span
+              className={`qa-hint${price > 0 && suggested.buyerTop !== null && leaves < ASSIGNMENT_FEE.least ? " qa-hint--warn" : ""}`}
+            >
+              {priceHint}{" "}
+              {!museReport && DEAL_ANALYZER_TEXT.analyzeWithAiForDetails}
+            </span>
+          </label>
+
           {report && (
             <LeadReportPdf
               ref={reportRef}
               address={address}
               frontImage={report.frontImage}
-              comps={leadComps(item)}
-              arv={inputs.arv}
+              comps={comps}
+              arv={inputs.arv || museReport?.arv}
+              price={price}
+              details={agentDetails(museReport)}
             />
           )}
           {!(inputs.arv > 0) ? (

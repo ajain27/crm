@@ -4,6 +4,7 @@ import DealPdfLayout, {
   PdfSectionTitle,
 } from "../pdfExport/DealPdfLayout";
 import { medianPricePerSqft } from "../../../leads/comps/leadComps";
+import { forAgent } from "./agentReport";
 import { DEAL_ANALYZER_TEXT } from "../../../../constants/strings";
 
 // Fixed light colors: the report is always rendered light, whatever the
@@ -88,20 +89,29 @@ function BarChart({ rows, marker }) {
 }
 
 // The property report the Analyze window shows: the house's photo and
-// facts, its value (comps, Zestimate, Redfin) and every comp and other
-// nearby sale, with a chart. Nothing about the seller or the offer is in
-// it, so it can be shared. Rendered off-screen and captured into a PDF
+// facts, the price to buy it at (`price`), its value (comps, Zestimate,
+// Redfin), its condition, repairs and area (`details`, see agentReport.js) and
+// every comp and other nearby sale, with a chart. It may go to the listing
+// agent: nothing about the seller, a fee or an assignment is in it. Rendered off-screen and captured into a PDF
 // (see renderElementToPdfAssets).
 const LeadReportPdf = forwardRef(function LeadReportPdf(
-  { address, frontImage, comps, arv: arvProp },
+  { address, frontImage, comps, arv: arvProp, price, details },
   ref,
 ) {
-  const subject = comps?.subject || {};
+  // The comps' facts, with what they lack from Muse's report.
+  const subject = {
+    ...details?.property,
+    ...Object.fromEntries(
+      Object.entries(comps?.subject || {}).filter(([, v]) => v),
+    ),
+  };
+  const repairs = details?.repairs;
   const estimates = comps?.estimates || {};
   const used = comps?.comps || [];
   const others = comps?.otherSales || [];
   const ppsf = comps ? medianPricePerSqft(used) : null;
   const lot = comps?.lot || null;
+  const summary = forAgent(comps?.summary);
   const arv = arvProp > 0 ? arvProp : comps?.arv;
 
   return (
@@ -132,6 +142,16 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
           )}
         </div>
       </div>
+
+      {price > 0 && (
+        <div className="mm-pdf-verdict mm-pdf-verdict-positive lr-price">
+          <span>
+            {DEAL_ANALYZER_TEXT.ourBestPrice}
+            <small>{DEAL_ANALYZER_TEXT.ourBestPriceBasis}</small>
+          </span>
+          <strong>{money(price)}</strong>
+        </div>
+      )}
 
       <div className="lr-tiles">
         <Tile
@@ -190,7 +210,44 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
           />
         </div>
       </div>
-      {comps?.summary && <p className="lr-note">{comps.summary}</p>}
+      {summary && <p className="lr-note">{summary}</p>}
+
+      {(details?.condition || repairs?.total > 0) && (
+        <>
+          <PdfSectionTitle>
+            {DEAL_ANALYZER_TEXT.conditionAndRepairs}
+          </PdfSectionTitle>
+          {details.condition && <p className="lr-text">{details.condition}</p>}
+          {(repairs?.items || []).map((r, i) => (
+            <PdfRow key={i} label={r.item} value={money(r.cost)} />
+          ))}
+          {repairs?.total > 0 && (
+            <PdfRow
+              bold
+              label={DEAL_ANALYZER_TEXT.estimatedRepairs}
+              value={money(repairs.total)}
+            />
+          )}
+        </>
+      )}
+      {details?.checks?.length > 0 && (
+        <>
+          <PdfSectionTitle>
+            {DEAL_ANALYZER_TEXT.whatThePriceTakesIntoAccount}
+          </PdfSectionTitle>
+          <ul className="lr-list">
+            {details.checks.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {details?.area && (
+        <>
+          <PdfSectionTitle>{DEAL_ANALYZER_TEXT.theArea}</PdfSectionTitle>
+          <p className="lr-text">{details.area}</p>
+        </>
+      )}
 
       <PdfSectionTitle>
         {lot
@@ -313,7 +370,7 @@ const LeadReportPdf = forwardRef(function LeadReportPdf(
                   <td className="lr-num">{num(c.sqft)}</td>
                   <td className="lr-num">{perSqft(c)}</td>
                   <td className="lr-num">{miles(c.distance)}</td>
-                  <td className="lr-reason">{c.reason || "—"}</td>
+                  <td className="lr-reason">{forAgent(c.reason) || "—"}</td>
                 </tr>
               ))}
             </tbody>

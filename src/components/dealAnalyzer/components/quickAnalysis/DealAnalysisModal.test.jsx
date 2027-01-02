@@ -6,11 +6,21 @@ import {
   renderElementToPdfAssets,
 } from "../../../../utils/pdfExport";
 import { clearPhotoCache } from "../../../elements/photos/photoCache";
+import { reportPrice } from "./agentReport";
 import { reportFilename } from "./leadReport";
 
 vi.mock("../../../../utils/pdfExport", () => ({
   renderElementToPdfAssets: vi.fn(),
   downloadPdfBlob: vi.fn(),
+}));
+
+const muse = vi.hoisted(() => ({ requests: {} }));
+vi.mock("../../../../firebase/museAnalysisStore", () => ({
+  subscribeLatestMuseAnalysis: (ids, onData) => {
+    const found = ids.map((id) => muse.requests[id]).find(Boolean) || null;
+    onData(found, found);
+    return () => {};
+  },
 }));
 
 const lead = {
@@ -54,6 +64,61 @@ describe("DealAnalysisModal report", () => {
   afterEach(() => {
     vi.clearAllMocks();
     clearPhotoCache();
+    muse.requests = {};
+  });
+
+  it("gives an agent the price and the details, and nothing of the assignment", async () => {
+    muse.requests = {
+      l1: {
+        status: "done",
+        verdict: { bestNumber: "$90K-$95K", bestExit: "Cash assignment" },
+        result: "CASH ASSIGNMENT: walk away above $97K",
+      },
+      "buyer:6212 n 45th st tampa fl 33610": {
+        status: "done",
+        buyerReport: {
+          strategy: "flip",
+          arv: 200000,
+          repairs: { total: 30000, items: [{ item: "Roof", cost: 30000 }] },
+          holdMonths: 6,
+          monthlyCosts: 300,
+          hardMoney: { ratePercent: 12, points: 2, ltcPercent: 90 },
+          condition: "The roof is worn. A flipper makes a good profit here.",
+          area: "Homes sell in 40 days.",
+          risks: ["Verify the flood zone", "Thin margin for an end buyer"],
+          comps: [],
+        },
+      },
+    };
+    let text;
+    renderElementToPdfAssets.mockImplementation(async (el) => {
+      text = el.textContent;
+      return { blob: new Blob(["pdf"]), imgDataUrl: "data:," };
+    });
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+    render(
+      <DealAnalysisModal
+        isOpen
+        onClose={() => {}}
+        item={lead}
+        address={lead.address}
+      />,
+    );
+    const price = screen.getByLabelText("Price to show in the report");
+    expect(price).toHaveValue("$95,000");
+    fireEvent.change(price, { target: { value: "200000" } });
+    expect(screen.getByText(/to make \$5,000/)).toBeInTheDocument();
+    fireEvent.change(price, { target: { value: "94000" } });
+    fireEvent.click(screen.getByRole("button", { name: "View report" }));
+    await screen.findByAltText("Report preview");
+    expect(text).toContain("Our best price");
+    expect(text).toContain("$94,000");
+    expect(text).toContain("The roof is worn.");
+    expect(text).toContain("Roof$30,000");
+    expect(text).toContain("Verify the flood zone");
+    expect(text).toContain("Homes sell in 40 days.");
+    expect(text).not.toMatch(/assign|buyer|flip|profit|walk away|\$95,000/i);
+    vi.unstubAllGlobals();
   });
 
   it("shows a report with the photo and comps, to download from there", async () => {
@@ -144,6 +209,39 @@ describe("DealAnalysisModal report", () => {
     ).toBeInTheDocument();
     expect(downloadPdfBlob).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+});
+
+describe("reportPrice", () => {
+  const verdict = (bestNumber) => ({ verdict: { bestNumber } });
+  it("leaves $10,000, or as little as $5,000 to stay in the best number", () => {
+    expect(reportPrice({ windowTop: 73000 }).price).toBe(63000);
+    const report = {
+      strategy: "rental",
+      arv: 200000,
+      rent: 1000,
+      operatingCosts: 400,
+      repairs: { total: 0 },
+      holdMonths: 1,
+      monthlyCosts: 0,
+      hardMoney: { ratePercent: 12, points: 2, ltcPercent: 90 },
+    };
+    const { buyerTop } = reportPrice({ report });
+    const k = (less) => `$${(buyerTop - less).toLocaleString("en-US")}`;
+    const at = (range) =>
+      buyerTop - reportPrice({ report, analysis: verdict(range) }).price;
+    expect(at(`${k(8000)}-${k(2000)}`)).toBe(8000);
+    expect(at(`${k(30000)}-${k(20000)}`)).toBe(20000);
+    // A best number too close to the buyer's top gives way.
+    const close = at(k(1000));
+    expect(close).toBeGreaterThanOrEqual(5000);
+    expect(close).toBeLessThan(5500);
+  });
+
+  it("has no price when nothing says", () => {
+    expect(reportPrice({}).price).toBeNull();
+    expect(reportPrice({ windowTop: 4000 }).price).toBeNull();
+    expect(reportPrice({ analysis: verdict("$65K-$68K") }).price).toBe(65000);
   });
 });
 

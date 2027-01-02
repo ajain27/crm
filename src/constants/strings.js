@@ -1982,8 +1982,25 @@ export const DEAL_ANALYZER_TEXT = {
   analyzeDeal: "Analyze Deal",
   makingReport: "Making report…",
   viewReport: "View report",
+  priceInTheReport: "Price to show in the report",
+  noPriceInTheReport: "Empty: the report won't show a price.",
+  priceNotCheckedAgainstABuyer:
+    "From Muse's best number. Not checked against what a buyer can pay.",
+  priceLeavesTooLittle: (leaves, buyerTop, most) =>
+    `Leaves you ${leaves}: a buyer can pay about ${buyerTop}. Stay at ${most} or less to make $5,000.`,
+  priceLeavesYou: (leaves, buyerTop, most) =>
+    `Leaves you about ${leaves}: a buyer can pay about ${buyerTop}. You can go up to ${most} and still make $5,000. The report shows only the price.`,
+  analyzeWithAiForDetails:
+    "For the condition, repairs and area in the report, run Analyze with AI first.",
+  ourBestPrice: "Our best price",
+  ourBestPriceBasis:
+    "Based on the nearby sales, condition and repairs in this report",
+  conditionAndRepairs: "Condition and repairs",
+  estimatedRepairs: "Estimated repairs",
+  whatThePriceTakesIntoAccount: "What the price takes into account",
+  theArea: "The area",
   aPdfReportOfTheProperty:
-    "A PDF report of the property with its photo and comps (no seller details or offers)",
+    "A PDF report of the property with its photo and comps (no seller details, fees or assignment)",
   vacantLotNewBuildsNearbySold: (newBuildAverage, newBuildCount, value) =>
     `Vacant lot: new builds nearby sold for ${newBuildAverage} on average (${newBuildCount} sold), and the lot is valued at ${value}% of that.`,
   vacantLotClickRunCompsTo:

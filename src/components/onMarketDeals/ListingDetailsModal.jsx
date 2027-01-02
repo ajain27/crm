@@ -886,6 +886,7 @@ export default function ListingDetailsModal({
           isOpen
           onClose={() => setAnalyzeOpen(false)}
           item={analysisItem}
+          record={aiRecord}
           address={l.address}
         />
       )}
