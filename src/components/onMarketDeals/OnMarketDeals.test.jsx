@@ -700,6 +700,9 @@ describe("OnMarketDeals", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Analyze with AI" }));
     });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Start analysis" }));
+    });
     expect(muse.request).toHaveBeenCalledTimes(1);
     const [record, kind, userId] = muse.request.mock.calls[0];
     expect([kind, userId]).toEqual(["listing", "u1"]);

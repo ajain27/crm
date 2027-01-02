@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "crypto";
 import { museArvNumber } from "../../src/utils/museArvShared.js";
+import { cleanUserNotes } from "../../src/utils/museNotesShared.js";
 import { arvPatch } from "./museRecordArv.js";
 import {
   BUYER_REPORT_GUIDE,
@@ -33,6 +34,9 @@ import { COMPS_GUIDE, cleanComps, compsTask } from "./museComps.js";
 // request carries it (`record`), with its own `task`. Muse answers it like a
 // lead or deal.
 //
+// Notes the user typed for Muse go with a lead, deal or listing request as
+// `userNotes`, and its `task` says to weigh them. Without any, neither changes.
+//
 // The end-buyer report is kind "buyer-report": record is the address and
 // nothing else, with its own `task` and `respondWith` (see
 // museBuyerReport.js); Muse answers { id, buyerReport }.
@@ -45,6 +49,10 @@ export const MUSE_STATUS_ID = "muse-status";
 export const MUSE_SOURCES = { lead: "leads", deal: "properties" };
 export const LISTING_TASK =
   "Analyze record, a home listed for sale on the open market, as a wholesale or investment purchase. The seller is represented by a listing agent and record.askingPrice is the list price. Cover the comps and ARV (record.comps, when there, are ones the CRM already found: check them), the spread against the asking price, what the days on market and the listing's wording say about how motivated the seller is, buyer fit, the best exit strategy, the best number to offer, the walk-away number and the next step with the agent. Answer with verdict, summary and result, as for a lead or deal.";
+export const ANALYSIS_TASK =
+  "Analyze record as usual, and answer with verdict, summary and result.";
+export const USER_NOTES_TASK =
+  "userNotes is what the user asked you to consider for this analysis. Take it into account in the repairs, ARV, exit, verdict and every number it affects. Where it differs from record, go by userNotes. If the comps or public sources contradict it, say so. Say in result how it changed the analysis.";
 const BATCH = 10;
 // A request Muse claimed but never answered is offered again after this.
 export const CLAIM_TIMEOUT_MS = 30 * 60 * 1000;
@@ -97,6 +105,13 @@ function cleanVerdict(verdict) {
     if (text) out[key] = text;
   }
   return out;
+}
+
+// What a request adds when the user typed notes for Muse; nothing otherwise.
+function withUserNotes(request, task) {
+  const userNotes = cleanUserNotes(request.userNotes);
+  if (!userNotes) return task ? { task } : {};
+  return { task: `${task || ANALYSIS_TASK} ${USER_NOTES_TASK}`, userNotes };
 }
 
 // Notes that Muse checked in, so the CRM can say whether it's still
@@ -198,7 +213,7 @@ async function pending(db, res) {
         kind: "listing",
         recordId: request.recordId,
         requestedAt: request.requestedAt,
-        task: LISTING_TASK,
+        ...withUserNotes(request, LISTING_TASK),
         record: request.record,
       });
       continue;
@@ -220,6 +235,7 @@ async function pending(db, res) {
       kind: found.kind,
       recordId: found.record.id,
       requestedAt: request.requestedAt,
+      ...withUserNotes(request),
       record: found.record,
     });
   }

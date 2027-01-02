@@ -16,8 +16,8 @@ const isWaiting = (r) => r?.status === "pending" || r?.status === "in-progress";
 
 // "Buyer PDF" beside an AI analysis: the report to send to end buyers.
 // Without one it asks Muse; once Muse answers, it opens the report to look
-// over and download. `autoAsk` asks by itself when the property has none
-// yet; raising `askAgain` (a count) asks for a fresh one.
+// over and download. While `autoAsk`, it asks by itself (once) when the
+// property has none yet; raising `askAgain` (a count) asks for a fresh one.
 export default function BuyerReportButton({
   record,
   // "lead", "deal" or "listing": what "Ask Muse again" has analyzed again.
@@ -25,6 +25,8 @@ export default function BuyerReportButton({
   userId,
   autoAsk = false,
   askAgain = 0,
+  // No finished analysis yet, so there is nothing to make a PDF of.
+  disabled = false,
   // The property's AI analysis, to check the buyer's range against its best
   // number. Only for the user: none of it goes in the report.
   analysis,
@@ -34,6 +36,7 @@ export default function BuyerReportButton({
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
+  const autoAsked = useRef(false);
   const { loading, latest, lastDone } = state;
   const waiting = isWaiting(latest);
   const report = lastDone?.buyerReport;
@@ -50,7 +53,10 @@ export default function BuyerReportButton({
     try {
       await Promise.all([
         !waiting && requestBuyerReport(address, userId),
-        both && kind && !analyzing && requestMuseAnalysis(record, kind, userId),
+        both &&
+          kind &&
+          !analyzing &&
+          requestMuseAnalysis(record, kind, userId, analysis?.userNotes),
       ]);
     } catch (err) {
       console.error("Couldn't ask Muse for the buyer report", err);
@@ -64,21 +70,33 @@ export default function BuyerReportButton({
     setState({ loading: true });
     setOpen(false);
     if (!address) return undefined;
-    let first = true;
+    autoAsked.current = false;
     return subscribeBuyerReport(address, (newest, done, err) => {
-      setState({ loading: false, latest: newest, lastDone: done });
-      // Only when it's sure there's none.
-      if (first && autoAsk && !newest && !err) ask();
-      first = false;
+      setState({
+        loading: false,
+        latest: newest,
+        lastDone: done,
+        failedToLoad: Boolean(err),
+      });
     });
     // Once per property.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [address]);
 
+  useEffect(() => {
+    // Only when it's sure there's none.
+    if (!autoAsk || autoAsked.current || !address) return;
+    if (loading || latest || state.failedToLoad) return;
+    autoAsked.current = true;
+    ask();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoAsk, address, state]);
+
   const askedAgain = useRef(askAgain);
   useEffect(() => {
     if (askAgain === askedAgain.current) return;
     askedAgain.current = askAgain;
+    autoAsked.current = true;
     if (address && !loading && !waiting) ask();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [askAgain]);
@@ -91,7 +109,7 @@ export default function BuyerReportButton({
       <ActionButton
         icon={FileText}
         label={
-          report
+          report || (disabled && !working)
             ? MUSE_ANALYSIS_TEXT.buyerPdf
             : working
               ? MUSE_ANALYSIS_TEXT.makingBuyerPdf
@@ -100,14 +118,16 @@ export default function BuyerReportButton({
                 : MUSE_ANALYSIS_TEXT.makeBuyerPdf
         }
         busy={!report && working}
-        disabled={loading || (!report && working)}
+        disabled={disabled || loading || (!report && working)}
         onClick={report ? () => setOpen(true) : () => ask()}
         title={
-          report
-            ? MUSE_ANALYSIS_TEXT.theReportToSendToEnd
-            : working
-              ? MUSE_ANALYSIS_TEXT.museIsResearchingItFromThe
-              : failed || error || MUSE_ANALYSIS_TEXT.haveMuseWriteAReportOn
+          disabled
+            ? MUSE_ANALYSIS_TEXT.buyerPdfAfterAnalysis
+            : report
+              ? MUSE_ANALYSIS_TEXT.theReportToSendToEnd
+              : working
+                ? MUSE_ANALYSIS_TEXT.museIsResearchingItFromThe
+                : failed || error || MUSE_ANALYSIS_TEXT.haveMuseWriteAReportOn
         }
       />
       {!report && (failed || error) && (

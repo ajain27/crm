@@ -45,6 +45,12 @@ function renderModal() {
     act(async () => store.listener(analysis, lastDone, err));
 }
 
+const press = (name) =>
+  act(async () => {
+    fireEvent.click(screen.getByRole("button", { name }));
+  });
+const notesBox = () => screen.queryByLabelText(/Anything Muse should consider/);
+
 describe("Analyze with AI", () => {
   beforeEach(() => {
     store.requestMuseAnalysis.mockClear();
@@ -55,6 +61,10 @@ describe("Analyze with AI", () => {
     const push = renderModal();
     await push(null);
     await act(async () => buyer.listener(null, null));
+    // Nothing is sent until the user says go.
+    expect(buyer.request).not.toHaveBeenCalled();
+    await press("Start analysis");
+    await push({ id: "r1", status: "pending" });
     expect(buyer.request.mock.calls).toEqual([["1 Oak St", "u1"]]);
     // Not again on its own, but with Analyze again.
     const done = { id: "r1", status: "done", result: "x" };
@@ -62,21 +72,69 @@ describe("Analyze with AI", () => {
     await push(done, done);
     await act(async () => buyer.listener(report, report));
     expect(buyer.request).toHaveBeenCalledTimes(1);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Analyze again" }));
-    });
+    await press("Analyze again");
+    expect(buyer.request).toHaveBeenCalledTimes(1);
+    await press("Analyze again");
     expect(buyer.request).toHaveBeenCalledTimes(2);
   });
 
-  it("asks Muse by itself when opened, once", async () => {
+  it("offers a box for notes first, and works without any", async () => {
     const push = renderModal();
     expect(screen.getByRole("status")).toHaveTextContent(/Sending this lead/);
     expect(store.requestMuseAnalysis).not.toHaveBeenCalled();
     await push(null);
-    expect(store.requestMuseAnalysis).toHaveBeenCalledWith(lead, "lead", "u1");
+    expect(notesBox()).toBeInTheDocument();
+    expect(store.requestMuseAnalysis).not.toHaveBeenCalled();
+    await press("Start analysis");
+    expect(store.requestMuseAnalysis).toHaveBeenCalledWith(
+      lead,
+      "lead",
+      "u1",
+      "",
+    );
+    expect(notesBox()).toBeNull();
     await push({ id: "r1", status: "pending" });
     await push({ id: "r1", status: "failed" });
     expect(store.requestMuseAnalysis).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends the notes, shows them with the analysis and offers them again", async () => {
+    const push = renderModal();
+    await push(null);
+    fireEvent.change(notesBox(), { target: { value: "Needs a roof" } });
+    await press("Start analysis");
+    expect(store.requestMuseAnalysis.mock.calls[0][3]).toBe("Needs a roof");
+    const done = { status: "done", result: "x", userNotes: "Needs a roof" };
+    await push(done, done);
+    expect(
+      screen.getByText("Notes Muse was given: Needs a roof"),
+    ).toBeInTheDocument();
+    await press("Analyze again");
+    expect(notesBox()).toHaveValue("Needs a roof");
+  });
+
+  it("keeps the buyer PDF off until there's an analysis", async () => {
+    const push = renderModal();
+    await push(null);
+    await act(async () => buyer.listener(null, null));
+    expect(screen.getByRole("button", { name: "Buyer PDF" })).toBeDisabled();
+    const report = { id: "b1", status: "done", buyerReport: {} };
+    await push({ id: "r1", status: "pending" });
+    await act(async () => buyer.listener(report, report));
+    expect(screen.getByRole("button", { name: "Buyer PDF" })).toBeDisabled();
+    const done = { id: "r1", status: "done", result: "x" };
+    await push(done, done);
+    expect(screen.getByRole("button", { name: "Buyer PDF" })).toBeEnabled();
+  });
+
+  it("keeps the notes when they couldn't be sent", async () => {
+    store.requestMuseAnalysis.mockRejectedValueOnce(new Error("offline"));
+    const push = renderModal();
+    await push(null);
+    fireEvent.change(notesBox(), { target: { value: "Needs a roof" } });
+    await press("Start analysis");
+    expect(screen.getByRole("alert")).toHaveTextContent(/Couldn't send/);
+    expect(notesBox()).toHaveValue("Needs a roof");
   });
 
   it("decides afresh each time it's opened", async () => {
@@ -99,13 +157,14 @@ describe("Analyze with AI", () => {
     // Muse answered meanwhile, and the lead has changed since.
     const old = { id: "r1", status: "done", fingerprint: "old" };
     await push(old, old);
-    expect(store.requestMuseAnalysis).toHaveBeenCalledTimes(1);
+    expect(notesBox()).toBeInTheDocument();
   });
 
   it("asks again even when nothing changed since the last analysis", async () => {
     const push = renderModal();
     const done = { status: "done", fingerprint: museFingerprint(lead) };
     await push(done, done);
+    await press("Analyze again");
     expect(store.requestMuseAnalysis).toHaveBeenCalledTimes(1);
   });
 
@@ -138,9 +197,8 @@ describe("Analyze with AI", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/Request cancelled/);
     // A cancel sticks until the user starts over.
     expect(store.requestMuseAnalysis).not.toHaveBeenCalled();
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    });
+    await press("Try again");
+    await press("Start analysis");
     expect(store.requestMuseAnalysis).toHaveBeenCalledTimes(1);
     await push({ id: "r1", status: "in-progress" });
     expect(screen.getByRole("status")).toHaveTextContent(/Muse is analyzing/);

@@ -45,6 +45,7 @@ x-muse-secret: <secret>
 - `respondWith` describes the answer to send back for each request (see below).
 - `kind` is `lead`, `deal`, `listing`, `comps` or `buyer-report`. For `lead` and `deal`, `record` is the lead or deal itself, with every field the CRM stores.
 - A `listing` request is a home for sale from On Market Deals. `record` holds the listing (`askingPrice`, facts, description, links, and `comps` when they've been run), and `task` says what to cover. Answer it exactly like a lead or deal: `verdict`, `summary` and `result`.
+- A `lead`, `deal` or `listing` request may have `userNotes`: what the user typed for Muse to consider in this analysis. Take them into account in every number they affect, go by them where they differ from `record`, and say in `result` how they changed the analysis. `task` repeats this. Without `userNotes`, analyze as usual.
 - A `comps` request is different: it has its own `task` and `respondWith`, which replace the ones at the top. See "Answer a comps request" below.
 - A `buyer-report` request also has its own `task` and `respondWith`. See "Answer a buyer report request" below.
 - The endpoint returns at most 10 requests, oldest first.

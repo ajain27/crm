@@ -160,6 +160,35 @@ describe("Muse analysis endpoint", () => {
     expect(db.store.analysisRequests.r1.summary).toBe("Offer $60K");
   });
 
+  it("passes on the notes typed for Muse, and nothing extra without any", async () => {
+    const ask = (id, kind, more) => ({
+      kind,
+      recordId: id,
+      status: "pending",
+      requestedAt: "2026-12-28T10:00:00.000Z",
+      ...more,
+    });
+    const record = { id: "listing:9", address: "9 Elm St" };
+    const db = fakeDb({
+      leads: { l1: { address: "1 Oak St" } },
+      analysisRequests: {
+        a: ask("l1", "lead", { userNotes: " Needs a roof " }),
+        b: ask("l1", "lead", { userNotes: "  " }),
+        c: ask("listing:9", "listing", { record, userNotes: "Tenant stays" }),
+      },
+    });
+    const { requests } = (await call(db, { muse: "pending" })).body;
+    const [a, b, c] = ["a", "b", "c"].map((id) =>
+      requests.find((r) => r.id === id),
+    );
+    expect(a.userNotes).toBe("Needs a roof");
+    expect(a.task).toMatch(/userNotes/);
+    expect(b).not.toHaveProperty("userNotes");
+    expect(b).not.toHaveProperty("task");
+    expect(c.userNotes).toBe("Tenant stays");
+    expect(c.task).toMatch(/listed for sale.*userNotes/);
+  });
+
   it("notes when Muse checked in, without offering the note as a request", async () => {
     const db = fakeDb(base);
     await call(db, { muse: "pending", secret: "nope" });

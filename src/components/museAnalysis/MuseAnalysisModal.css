@@ -40,6 +40,35 @@
     color: var(--red, #dc2626);
   }
 
+  /* The notes box shown before Muse is asked. */
+  .muse-analysis-notes {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .muse-analysis-notes:last-child {
+    margin-bottom: 1rem;
+  }
+
+  .muse-analysis-notes textarea {
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+    font-weight: 400;
+  }
+
+  .muse-analysis-notes small {
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  .muse-analysis-considered {
+    white-space: pre-wrap;
+  }
+
   .muse-check-in {
     margin: 0;
     font-size: 0.8125rem;

@@ -187,7 +187,12 @@ describe("the end-buyer report", () => {
   it("has both the analysis and the report redone by Ask Muse again", async () => {
     const view = (statuses) => (
       <AnalysisContext.Provider value={statuses}>
-        <BuyerReportButton record={deal} kind="deal" userId="u1" />
+        <BuyerReportButton
+          record={deal}
+          kind="deal"
+          userId="u1"
+          analysis={{ userNotes: "Needs a roof" }}
+        />
       </AnalysisContext.Provider>
     );
     const { rerender } = render(view({ d1: "done" }));
@@ -199,7 +204,11 @@ describe("the end-buyer report", () => {
       fireEvent.click(screen.getByRole("button", { name: "Ask Muse again" }));
     });
     expect(store.request).toHaveBeenCalledTimes(1);
-    expect(store.analyze.mock.calls).toEqual([[deal, "deal", "u1"]]);
+    // The notes typed for Muse go to the analysis again, never to the report.
+    expect(store.analyze.mock.calls).toEqual([
+      [deal, "deal", "u1", "Needs a roof"],
+    ]);
+    expect(JSON.stringify(store.request.mock.calls)).not.toContain("roof");
     rerender(view({ d1: "waiting" }));
     expect(screen.getByRole("button", { name: "Analyzing…" })).toBeDisabled();
   });

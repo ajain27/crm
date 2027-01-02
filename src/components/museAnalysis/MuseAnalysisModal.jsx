@@ -15,6 +15,7 @@ import MuseCheckIn from "./MuseCheckIn";
 import MuseStopwatch from "./MuseStopwatch";
 import { useAnalysisStatuses } from "./analysisContext";
 import { museRecordIds, reportWaiting } from "./museRecordIds";
+import { MAX_USER_NOTES } from "../../utils/museNotesShared";
 import { readable } from "./verdictAnswers";
 import BuyerReportButton from "./buyerReport/BuyerReportButton";
 import "./MuseAnalysisModal.css";
@@ -33,11 +34,10 @@ function when(iso) {
   return d && !isNaN(d) ? d.toLocaleString("en-US") : "";
 }
 
-// "Analyze with AI": opening it asks Muse (Meta's AI agent) to analyze a
-// lead, a deal or an On Market listing (`kind`: "lead" | "deal" |
-// "listing"), unless a request is already
-// waiting. Muse's analysis shows,
-// live, as soon as it lands. See src/firebase/museAnalysisStore.js and
+// "Analyze with AI": asks Muse (Meta's AI agent) to analyze a lead, a deal
+// or an On Market listing (`kind`: "lead" | "deal" | "listing"). It first
+// offers a box for notes Muse should consider (optional), unless a request
+// is already waiting. Muse's analysis shows, live, as soon as it lands. See src/firebase/museAnalysisStore.js and
 // api/_lib/museAnalysis.js.
 export default function MuseAnalysisModal({
   isOpen,
@@ -53,16 +53,21 @@ export default function MuseAnalysisModal({
   const [error, setError] = useState("");
   // Analyze again also gets a fresh end-buyer report.
   const [again, setAgain] = useState(0);
+  // The notes box, before anything is sent to Muse.
+  const [prompting, setPrompting] = useState(false);
+  const [notes, setNotes] = useState("");
 
   const reporting = reportWaiting(useAnalysisStatuses(), record);
 
   useEffect(() => {
     if (!isOpen || !record?.id) return undefined;
-    // Asks by itself on the first answer only, so cancelling or a failure
-    // doesn't send another request.
+    // Offers the notes box on the first answer only: after that, a button
+    // brings it back.
     let first = true;
     setAnalysis(undefined);
     setError("");
+    setPrompting(false);
+    setNotes("");
     return subscribeLatestMuseAnalysis(
       museRecordIds(record),
       (latest, done, err) => {
@@ -76,14 +81,13 @@ export default function MuseAnalysisModal({
         } else if (opening && !isWaiting(latest) && !(done && reporting)) {
           // While only its buyer report is being redone, the analysis it has
           // shows instead.
-          ask();
+          prompt(done);
         }
       },
     );
   }, [isOpen, record?.id]);
 
   const waiting = isWaiting(analysis);
-  // Muse already analyzed the record as it is now.
 
   // Gives up on a request Muse hasn't answered, so it can be asked again.
   async function cancel() {
@@ -99,13 +103,22 @@ export default function MuseAnalysisModal({
     }
   }
 
+  // Starts from the notes of the analysis there is, to keep or change.
+  function prompt(done) {
+    setNotes((typed) => typed || done?.userNotes || "");
+    setPrompting(true);
+  }
+
   async function ask() {
     setAsking(true);
     setError("");
+    setPrompting(false);
+    if (lastDone) setAgain((n) => n + 1);
     try {
-      await requestMuseAnalysis(record, kind, userId);
+      await requestMuseAnalysis(record, kind, userId, notes);
     } catch (err) {
       console.error("Couldn't ask Muse", err);
+      setPrompting(true);
       setError(MUSE_ANALYSIS_TEXT.couldntSendTheRequestToMuse);
     } finally {
       setAsking(false);
@@ -126,9 +139,10 @@ export default function MuseAnalysisModal({
               record={record}
               kind={kind}
               userId={userId}
-              autoAsk
+              autoAsk={waiting}
               analysis={lastDone}
               askAgain={again}
+              disabled={!lastDone}
             />
           }
           end={
@@ -153,14 +167,13 @@ export default function MuseAnalysisModal({
                   tone="primary"
                   busy={asking}
                   label={
-                    lastDone
-                      ? MUSE_ANALYSIS_TEXT.analyzeAgain
-                      : MUSE_ANALYSIS_TEXT.tryAgain
+                    prompting && !lastDone
+                      ? MUSE_ANALYSIS_TEXT.startAnalysis
+                      : lastDone
+                        ? MUSE_ANALYSIS_TEXT.analyzeAgain
+                        : MUSE_ANALYSIS_TEXT.tryAgain
                   }
-                  onClick={() => {
-                    ask();
-                    setAgain((n) => n + 1);
-                  }}
+                  onClick={prompting ? ask : () => prompt(lastDone)}
                   disabled={asking || analysis === undefined}
                 />
               )}
@@ -191,6 +204,20 @@ export default function MuseAnalysisModal({
             {MUSE_ANALYSIS_TEXT.requestCancelled}
           </p>
         ) : null}
+        {prompting && !waiting && (
+          <label className="muse-analysis-notes">
+            <span>{MUSE_ANALYSIS_TEXT.notesForMuse}</span>
+            <textarea
+              rows={4}
+              maxLength={MAX_USER_NOTES}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              onBlur={() => setNotes((typed) => typed.trim())}
+              placeholder={MUSE_ANALYSIS_TEXT.notesForMusePlaceholder}
+            />
+            <small>{MUSE_ANALYSIS_TEXT.notesForMuseHint}</small>
+          </label>
+        )}
         {analysis !== undefined && lastDone && (
           <>
             <div className="muse-analysis-when-row">
@@ -202,6 +229,11 @@ export default function MuseAnalysisModal({
                 label={MUSE_ANALYSIS_TEXT.readTheAnalysisAloud}
               />
             </div>
+            {lastDone.userNotes && (
+              <p className="muse-analysis-muted muse-analysis-considered">
+                {MUSE_ANALYSIS_TEXT.notesConsidered(lastDone.userNotes)}
+              </p>
+            )}
             <MuseVerdict analysis={lastDone} />
             {lastDone.summary && (
               <p className="muse-analysis-summary">{lastDone.summary}</p>

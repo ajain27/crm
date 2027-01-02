@@ -9,6 +9,7 @@ import {
 } from "firebase/firestore";
 import { db } from "./firestoreService";
 import { analysisStatuses } from "../components/museAnalysis/analysisStatuses";
+import { cleanUserNotes } from "../utils/museNotesShared";
 import { museFingerprint } from "../components/museAnalysis/museFingerprint";
 
 // "Analyze with AI": a request per click, in analysisRequests. Muse
@@ -23,7 +24,9 @@ import { museFingerprint } from "../components/museAnalysis/museFingerprint";
 //   longer offered it, and a result it sends for it anyway is refused.
 
 // Asks Muse to analyze `record`, a lead, a deal or a listing (`kind`).
-export function requestMuseAnalysis(record, kind, userId) {
+// `notes`: what the user wants Muse to consider; left out when blank.
+export function requestMuseAnalysis(record, kind, userId, notes) {
+  const userNotes = cleanUserNotes(notes);
   return addDoc(collection(db, "analysisRequests"), {
     kind,
     recordId: record.id,
@@ -34,6 +37,7 @@ export function requestMuseAnalysis(record, kind, userId) {
     // The record as it was asked about: see museFingerprint.
     fingerprint: museFingerprint(record),
     ...(kind === "listing" ? { record } : {}),
+    ...(userNotes ? { userNotes } : {}),
     status: "pending",
     requestedAt: new Date().toISOString(),
   });

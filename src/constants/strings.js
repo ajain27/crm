@@ -3682,6 +3682,13 @@ export const MUSE_ANALYSIS_TEXT = {
   aiAnalysisInThisWindow: "AI Analysis in this window",
   theDetailsTab: "the Details tab",
   // museAnalysis/MuseAnalysisModal.jsx
+  startAnalysis: "Start analysis",
+  notesForMuse: "Anything Muse should consider? (optional)",
+  notesForMusePlaceholder:
+    "Example: needs a new roof, tenant pays $1,200 a month, seller wants to close in 2 weeks",
+  notesForMuseHint:
+    "Leave it blank for the usual analysis. These notes don't go in the Buyer PDF.",
+  notesConsidered: (notes) => `Notes Muse was given: ${notes}`,
   waitingForMuseToPickThis:
     "Waiting for Muse to pick this up. Muse checks every few minutes; you can close this window and come back.",
   museIsAnalyzingIt: "Muse is analyzing it…",
@@ -3718,6 +3725,7 @@ export const MUSE_ANALYSIS_TEXT = {
   notInThisAnalysis: "Not in this analysis",
   // museAnalysis/buyerReport/BuyerReportButton.jsx
   buyerPdf: "Buyer PDF",
+  buyerPdfAfterAnalysis: "Ready once Muse finishes the analysis",
   makingBuyerPdf: "Making buyer PDF…",
   retryBuyerPdf: "Retry buyer PDF",
   makeBuyerPdf: "Make buyer PDF",
